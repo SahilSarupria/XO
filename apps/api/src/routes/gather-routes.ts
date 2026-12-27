@@ -367,6 +367,11 @@ export function registerGatherRoutes(
       const v = form.get(k);
       return typeof v === 'string' ? v : undefined;
     };
+    // several of the choices come one by one, and are one answer
+    const picked = (): string | undefined => {
+      const all = form.getAll('many').filter((x): x is string => typeof x === 'string');
+      return all.length > 0 ? all.slice(0, 20).join(', ') : undefined;
+    };
     const what = req.query.get('do');
     // somebody who begins on the page anybody may open
     if (o.person === undefined) {
@@ -374,7 +379,7 @@ export function registerGatherRoutes(
       if ((said('website') ?? '') !== '') return goTo('?');
       const first = newcomer(o.g, 'pnew00000').pieces[0]!;
       const a = o.g.asks.find((x) => x.id === first.ask)!;
-      const value = said('none') === '1' ? 'None' : (said('pick') ?? said('v') ?? '');
+      const value = said('none') === '1' ? 'None' : (picked() ?? said('pick') ?? said('v') ?? '');
       if (a.kind !== 'file') {
         if (said('back') === '1') return stepOf(o, undefined, first, { said: value });
         const x = tried(o.g, first, value, said('sure') === '1');
@@ -416,7 +421,7 @@ export function registerGatherRoutes(
     let took: Took;
     if (a.kind === 'file') took = await takeFiles(o.c, o.g, p, piece, await filesOf(form));
     else {
-      const value = said('none') === '1' && a.none === true ? 'None' : (said('pick') ?? said('v') ?? '');
+      const value = said('none') === '1' && a.none === true ? 'None' : (picked() ?? said('pick') ?? said('v') ?? '');
       if (said('back') === '1') return stepOf(o, p, piece, { said: value, change: true });
       took = await takeValue(o.c, o.g, p, piece, value, said('sure') === '1');
     }

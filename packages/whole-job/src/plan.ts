@@ -75,6 +75,8 @@ export interface Plan {
   readonly answer?: true;
   /** ADR 0146: or until they have given everything they are asked for on a page of their own. */
   readonly gather?: string;
+  /** ADR 0150: the plan of who goes where that these letters tell each one's own part of, and which sending of it. */
+  readonly board?: string;
   readonly stops: readonly Stop[];
 }
 /** Whether anything shows that somebody needs nothing more. */

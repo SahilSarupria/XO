@@ -35,6 +35,11 @@ button,.b{display:block;width:100%;font:inherit;font-weight:600;text-align:cente
 .pick button,.quiet{background:var(--card);color:var(--ink);border-color:var(--line)}
 .pick button:hover,.quiet:hover{border-color:var(--act)}
 .pick button.was{border-color:var(--act);box-shadow:inset 0 0 0 1.5px var(--act)}
+.many{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.6rem,1fr));gap:.6rem}
+.many label{position:relative;display:block}.many input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.many span{display:flex;align-items:center;justify-content:center;min-height:4rem;padding:.5rem;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;text-align:center;overflow-wrap:anywhere}
+.many input:checked+span{background:var(--act);border-color:var(--act);color:var(--on)}
+.many input:focus-visible+span{outline:3px solid var(--act);outline-offset:3px}
 .go{margin-top:.8rem}
 .drop{display:block;border:2px dashed var(--line);border-radius:14px;background:var(--card);padding:1.2rem 1rem;text-align:center}
 .drop b{display:block;margin:.5rem 0 .8rem}
@@ -139,6 +144,10 @@ function field(a: Ask, value: string, had: string | undefined): string {
     case 'choice': {
       const all = a.kind === 'yes_no' ? ['Yes', 'No'] : (a.choices ?? []);
       const was = value !== '' ? value : (had ?? '');
+      if (a.many === true) {
+        const on = was.toLowerCase().split(/\s*,\s*/);
+        return `<div class="many">${all.map((x) => `<label><input type="checkbox" name="many" value="${esc(x)}"${on.includes(x.toLowerCase()) ? ' checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div><button class="go">Next</button>${a.none === true ? '<button class="quiet go" name="none" value="1" formnovalidate>None of these</button>' : ''}`;
+      }
       return `<div class="pick">${all
         .map(
           (x) =>

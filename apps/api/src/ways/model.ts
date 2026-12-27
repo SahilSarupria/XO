@@ -4,8 +4,8 @@
  * authority: each part is held against the list, and one that does not fit is dropped and said to have been.
  */
 import { defineResponseSchema, defineTemplate, type JsonSchema } from '@xo/ai-core';
-import type { FilterTest, PlanWorkspace, Schedule } from '@xo/understanding';
-import { checkWant, columnsOf, type Act, type Cond, type Want } from '@xo/ways';
+import { columnFacts, type FilterTest, type PlanWorkspace, type Schedule } from '@xo/understanding';
+import { checkWant, columnsOf, personColumn, type Act, type Cond, type Want } from '@xo/ways';
 import { governedText, type GovernedDeps } from '../chat/governed.js';
 
 const str: JsonSchema = { type: 'string' };
@@ -52,9 +52,15 @@ export function listsFor(ws: PlanWorkspace): string {
   return ws.datasets
     .slice(0, 14)
     .map((d, i) => {
+      const facts = columnFacts(d);
+      // what is different in every row of a short list is who or what the row is, and sorts nothing: a name does not go to a model
+      const own = (h: string) => h === personColumn(facts) || (facts.find((f) => f.header === h)?.distinct ?? 0) >= 0.9;
       const cols = columnsOf(d)
         .slice(0, 24)
-        .map((c) => `  - ${c.header} (${HOLDS[c.kind]}${c.values !== undefined ? `: ${c.values.slice(0, 12).join('; ')}` : ''})`);
+        .map(
+          (c) =>
+            `  - ${c.header} (${HOLDS[c.kind]}${c.values !== undefined && !own(c.header) ? `: ${c.values.slice(0, 12).join('; ')}` : ''})`,
+        );
       return `${i + 1}. ${d.label}\n${cols.join('\n')}`;
     })
     .join('\n');

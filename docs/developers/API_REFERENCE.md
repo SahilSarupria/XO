@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-931 operations in 157 areas.
+949 operations in 158 areas.
 
 ## .well-known
 
@@ -1126,6 +1126,29 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/pictures/behind` | The rows behind a picture, or behind one bar or point of it | `postWorkspacesPicturesBehind` / `post_workspaces_pictures_behind` |
 | `POST /workspaces/{workspaceId}/pictures/draw` | The picture of a view, worked out from what the files say now (ADR 0131) | `postWorkspacesPicturesDraw` / `post_workspaces_pictures_draw` |
 | `GET /workspaces/{workspaceId}/pictures/first-look` | A few pictures of what is here, for somebody who has not asked yet | `listWorkspacesPicturesFirstLook` / `list_workspaces_pictures_first_look` |
+
+## placings
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/placings` | The plans that are used | `listWorkspacesPlacings` / `list_workspaces_placings` |
+| `POST /workspaces/{workspaceId}/placings` | A plan from its words: a rota, turns, times, seats, groups, or things shared out (ADR 0148, 0149) | `postWorkspacesPlacings` / `post_workspaces_placings` |
+| `GET /workspaces/{workspaceId}/placings/{placingId}` | One plan as it stands: the board, everybody on it, the rules, and what stays empty | `getWorkspacesPlacings` / `get_workspaces_placings` |
+| `DELETE /workspaces/{workspaceId}/placings/{placingId}` | Take a plan away; letters that were sent stay sent | `deleteWorkspacesPlacings` / `delete_workspaces_placings` |
+| `POST /workspaces/{workspaceId}/placings/{placingId}/again` | The same for the days after it, or for days that are named | `postWorkspacesPlacingsAgain` / `post_workspaces_placings_again` |
+| `POST /workspaces/{workspaceId}/placings/{placingId}/another` | Another plan that is as good; whoever was put somewhere by hand stays | `postWorkspacesPlacingsAnother` / `post_workspaces_placings_another` |
+| `POST /workspaces/{workspaceId}/placings/{placingId}/ask` | Ask them when they can, on pages of their own (ADR 0151) | `postWorkspacesPlacingsAsk` / `post_workspaces_placings_ask` |
+| `POST /workspaces/{workspaceId}/placings/{placingId}/change` | Another number, day or hour; a rule put in, switched off or taken out | `postWorkspacesPlacingsChange` / `post_workspaces_placings_change` |
+| `GET /workspaces/{workspaceId}/placings/{placingId}/could` | Who could take a place, and what stands in the way of everybody else | `listWorkspacesPlacingsCould` / `list_workspaces_placings_could` |
+| `GET /workspaces/{workspaceId}/placings/{placingId}/file` | The plan as an Excel file: the board, each one’s own part, and a row for each place somebody has | `listWorkspacesPlacingsFile` / `list_workspaces_placings_file` |
+| `POST /workspaces/{workspaceId}/placings/{placingId}/hear` | What they said is taken into the plan | `postWorkspacesPlacingsHear` / `post_workspaces_placings_hear` |
+| `GET /workspaces/{workspaceId}/placings/{placingId}/letter` | What everybody would be told: the letter with its fields, the first one filled in, and who has no address | `listWorkspacesPlacingsLetter` / `list_workspaces_placings_letter` |
+| `POST /workspaces/{workspaceId}/placings/{placingId}/mend` | What is empty or breaks a rule put right, with everybody else where they are | `postWorkspacesPlacingsMend` / `post_workspaces_placings_mend` |
+| `POST /workspaces/{workspaceId}/placings/{placingId}/move` | Somebody moved by a person here: nothing else moves, and what it breaks is shown, not forbidden | `postWorkspacesPlacingsMove` / `post_workspaces_placings_move` |
+| `POST /workspaces/{workspaceId}/placings/{placingId}/say` | What somebody says of a plan that stands: “Ben is ill on Thursday”, “one more on Friday” | `postWorkspacesPlacingsSay` / `post_workspaces_placings_say` |
+| `POST /workspaces/{workspaceId}/placings/{placingId}/send` | Letters with each one’s own part, got ready and waiting for a yes (ADR 0150) | `postWorkspacesPlacingsSend` / `post_workspaces_placings_send` |
+| `POST /workspaces/{workspaceId}/placings/{placingId}/undo` | As it was before the last change | `postWorkspacesPlacingsUndo` / `post_workspaces_placings_undo` |
+| `POST /workspaces/{workspaceId}/placings/{placingId}/use` | This is the plan; or it is not, after all | `postWorkspacesPlacingsUse` / `post_workspaces_placings_use` |
 
 ## plans
 

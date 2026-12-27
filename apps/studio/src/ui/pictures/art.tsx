@@ -31,6 +31,25 @@ export const ART = {
       )}
     </S>
   ),
+  rota: (
+    <S>
+      {card(14, 6, 92, 56)}
+      {[0, 1, 2, 3, 4].map((c) =>
+        [0, 1].map((r) => (
+          <circle
+            key={`${c}${r}`}
+            className={(c + r) % 3 === 0 ? 'art-1' : (c + r) % 3 === 1 ? 'art-2' : 'art-quiet'}
+            cx={26 + c * 17}
+            cy={26 + r * 20}
+            r="6.5"
+          />
+        )),
+      )}
+      {[0, 1, 2, 3, 4].map((c) => (
+        <rect key={c} className="art-quiet" x={21 + c * 17} y="11" width="10" height="3" rx="1.5" />
+      ))}
+    </S>
+  ),
   numbers: (
     <S>
       {[

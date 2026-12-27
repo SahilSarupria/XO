@@ -1,0 +1,977 @@
+[
+  {
+    "list": "surgery",
+    "say": "Make a rota of the volunteers for next week, 2 people per day",
+    "read": "shifts “Rota” · 2027-01-04..2027-01-10 days 123456 · ×2 · even · guessed days"
+  },
+  {
+    "list": "surgery",
+    "say": "Plan reception cover for February, mornings and afternoons, one person each, always a keyholder in the morning",
+    "read": "shifts “Reception cover” · 2027-02-01..2027-02-28 days 123456 · Morning×1, Afternoon×1 · has(n:1,who:column:Keyholder,values:[Yes],where:rows:[Morning]) · even · guessed days"
+  },
+  {
+    "list": "surgery",
+    "say": "Can you sort out who's on the desk next week? We need two at a time, and Tom can't do Thursday",
+    "read": "shifts “Desk” · 2027-01-04..2027-01-10 days 123456 · ×2 · not(who:ids:[Tom Birch],where:days:[4]) · even · guessed days"
+  },
+  {
+    "list": "surgery",
+    "say": "I need the volunteers rostered for the next 3 weeks, at least 2 per day, no one more than 3 days a week",
+    "read": "shifts “Rota” · 2027-01-04..2027-01-24 days 123456 · ×2 · most(n:3,per:week) · even · guessed days"
+  },
+  {
+    "list": "surgery",
+    "say": "Put together a rota Monday to Friday 9-1 and 1-5 with two volunteers on each, one of them experienced",
+    "read": "shifts “Rota” · 2027-01-04..2027-01-10 days 12345 · Morning 9-13×2, Afternoon 13-17×2 · has(n:1,who:column:Experience,values:[experienced]) · even · guessed when"
+  },
+  {
+    "list": "surgery",
+    "say": "Take turns locking up every evening next week",
+    "read": "turns “Locking up” · 2027-01-04..2027-01-10 · ×1 · every day · even · spaced"
+  },
+  {
+    "list": "surgery",
+    "say": "Set up 15 minute calls with each volunteer on Wednesday between 10 and 1",
+    "read": "slots “Calls” · 2026-12-30..2026-12-30 days 3 · 15 min 10-13"
+  },
+  {
+    "list": "surgery",
+    "say": "Who's doing which day next week? Nina only Mondays, Dan off on Tuesday",
+    "read": "turns “Turns” · 2027-01-04..2027-01-10 days 12345 · ×1 · every day · only(who:ids:[Nina Koch],where:days:[1]) · not(who:ids:[Dan Frost],where:days:[2]) · even · spaced · not used doing"
+  },
+  {
+    "list": "school",
+    "say": "Split the pupils into groups of 5, mixed by reading level",
+    "read": "groups “Groups” · Group ? of 5 · mix(column:Reading level)"
+  },
+  {
+    "list": "school",
+    "say": "Divide class 4A into three teams with boys and girls spread evenly",
+    "read": "groups “Teams” · where Class equals 4A · Team 3 of ? · mix(column:Gender)"
+  },
+  {
+    "list": "school",
+    "say": "Pair every pupil with someone from the other class",
+    "read": "groups “Pairs” · Pair ? of 2 · apart(by:column:Class)"
+  },
+  {
+    "list": "school",
+    "say": "Make reading groups of six with the same reading level together",
+    "read": "groups “Reading groups” · Group ? of 6 · together(by:column:Reading level)"
+  },
+  {
+    "list": "school",
+    "say": "Break duty rota for the staff in January, two a day on weekdays, nobody two days in a row",
+    "read": "shifts “Break duty rota” · 2027-01-01..2027-01-31 days 12345 · ×2 · row(n:1) · even"
+  },
+  {
+    "list": "school",
+    "say": "Parents evening: 10 minute slots for every pupil from 4pm to 9pm on 21 January",
+    "read": "slots “Times” · 2027-01-21..2027-01-21 · 10 min 16-21 · not used parents"
+  },
+  {
+    "list": "school",
+    "say": "Put the children into 4 mixed houses: Red, Blue, Green and Gold",
+    "read": "groups “Groups” · to Red/Blue/Green/Gold · not used children"
+  },
+  {
+    "list": "school",
+    "say": "Share the pupils between the staff, about the same number each",
+    "read": "share “Who does what” · to a list · even"
+  },
+  {
+    "list": "conf",
+    "say": "Seat the delegates at 8 tables, nobody next to someone from their own organisation",
+    "read": "groups “Seating” · Table 8 of ? · apart(by:column:Organisation)"
+  },
+  {
+    "list": "conf",
+    "say": "Put the delegates into workshop groups of 10, mix the countries",
+    "read": "groups “Workshop groups” · Group ? of 10 · mix(column:Country)"
+  },
+  {
+    "list": "conf",
+    "say": "Schedule the talks into slots of 40 minutes from 9 to 5 on 12 March",
+    "read": "slots “Talks” · 2027-03-12..2027-03-12 · 40 min 9-17"
+  },
+  {
+    "list": "conf",
+    "say": "Assign the talks to three rooms, same topic together",
+    "read": "groups “Rooms” · Room 3 of ? · together(by:column:Topic)"
+  },
+  {
+    "list": "conf",
+    "say": "Split the French delegates into 2 groups",
+    "read": "groups “Groups” · Group 2 of ? · not used french"
+  },
+  {
+    "list": "conf",
+    "say": "Seating plan for 60 people, 10 per table",
+    "read": "groups “Seating” · Table ? of 10"
+  },
+  {
+    "list": "haul",
+    "say": "Divide the deliveries between the drivers, same town together, about the same weight each",
+    "read": "share “Who does what” · to a list · same(column:Town) · weigh(column:Weight kg)"
+  },
+  {
+    "list": "haul",
+    "say": "Share tomorrow's deliveries out over three vans evenly by weight",
+    "read": "share “Who does what” · where Date date_within  · Van 3 of ? · weigh(column:Weight kg)"
+  },
+  {
+    "list": "haul",
+    "say": "Allocate the deliveries to Maya, Tom and Priya, Tom does York",
+    "read": "share “Who does what” · to Maya Lopez/Tom Birch/Priya Nair · only(who:column:Town,values:[York],where:cols:[Tom Birch])"
+  },
+  {
+    "list": "haul",
+    "say": "Driver rota for the week of 4 January, three drivers a day, Monday to Saturday",
+    "read": "shifts “Driver rota” · 2027-01-04..2027-01-10 days 123456 · ×3 · even"
+  },
+  {
+    "list": "haul",
+    "say": "Give Leeds to Maya and split the rest of the deliveries between Tom and Oscar",
+    "read": "share “Who does what” · to Tom Birch/Oscar Holm/Maya Lopez · only(who:column:Town,values:[Leeds],where:cols:[Maya Lopez])"
+  },
+  {
+    "list": "haul",
+    "say": "Each driver should get at most 8 deliveries, divide them up",
+    "read": "share “Who does what” · to a list · ? of 8"
+  },
+  {
+    "list": "none",
+    "say": "Me and Sam alternate the school run every weekday",
+    "read": "turns “School run” · for Me/Sam · 2026-12-29.. days 12345 · ×1 · every day ×10 · even · spaced · guessed when"
+  },
+  {
+    "list": "none",
+    "say": "Rota for bin day: Kim, Lee, Max and Noa, one a week until the end of June",
+    "read": "turns “Bin day” · for Kim/Lee/Max/Noa · 2027-01-04..2027-06-30 · ×1 · every week · even · spaced"
+  },
+  {
+    "list": "none",
+    "say": "Draw teams of 3 from Al, Bea, Cal, Dee, Eli, Fay, Gus, Hal and Ivy, Al and Bea not together",
+    "read": "groups “Teams” · for Al/Bea/Cal/Dee/Eli/Fay/Gus/Hal/Ivy · Team ? of 3 · apart(by:ids:2)"
+  },
+  {
+    "list": "club",
+    "say": "Put the members into crews of 4, each with at least one advanced",
+    "read": "groups “Crews” · Crew ? of 4 · has(n:1,who:column:Level,values:[Advanced])"
+  },
+  {
+    "list": "club",
+    "say": "Who sets up the boathouse? One member every Saturday until the end of March, take turns",
+    "read": "turns “Turns” · 2027-01-02..2027-03-31 · ×1 · every week on 6 · even · spaced · not used sets,boathouse"
+  },
+  {
+    "list": "club",
+    "say": "Split everyone into beginners and the rest... no, just make 3 even training groups by level",
+    "read": "groups “Training groups” · Group 3 of ? · mix(column:Level)"
+  },
+  {
+    "list": "club",
+    "say": "Book each member a 20 minute technique session next Tuesday and Thursday from 5pm to 9pm, two at once",
+    "read": "slots “Sessions” · 2027-01-05..2027-01-07 days 24 · 20 min 17-21 2 at once · not used technique"
+  },
+  {
+    "list": "club",
+    "say": "Make pairs, one from Blue with one from Red",
+    "read": "groups “Pairs” · Pair ? of 2 · apart(by:column:Boat)"
+  },
+  {
+    "list": "club",
+    "say": "Coaching rota for the next two weeks, Mondays to Thursdays, one member each evening",
+    "read": "shifts “Coaching rota” · 2027-01-04..2027-01-17 days 1234 · Evening×1 · even"
+  },
+  {
+    "list": "clinic",
+    "say": "Build the nurse rota for January: early, late and night, two on each, at least one senior on every shift, 11 hours between shifts",
+    "read": "shifts “Nurse rota” · 2027-01-01..2027-01-31 · Early×2, Late×2, Night×2 · has(n:1,who:column:Grade,values:[Senior]) · rest(hours:11) · even · guessed days"
+  },
+  {
+    "list": "clinic",
+    "say": "Night cover next week, one nurse a night, no more than 2 nights each",
+    "read": "shifts “Night cover” · 2027-01-04..2027-01-10 · Night×1 · most(n:2,per:all,where:rows:[Night]) · even · guessed days"
+  },
+  {
+    "list": "clinic",
+    "say": "Give every patient a half hour visit on 6 January from 9 till 4",
+    "read": "slots “Visits” · 2027-01-06..2027-01-06 · 30 min 9-16"
+  },
+  {
+    "list": "clinic",
+    "say": "Assign the patients to Hana, Erik and Julia, new ones evenly",
+    "read": "share “Who does what” · to Hana Sato/Erik Lund/Julia Weiss · even"
+  },
+  {
+    "list": "clinic",
+    "say": "Weekend rota for the nurses for the next 6 weeks, 2 on Saturday and 1 on Sunday, nobody two weekends in a row",
+    "read": "shifts “Weekend rota” · 2027-01-04..2027-02-14 days 60 · ×2 · needs 2 on 6, 1 on 0 · row(n:1,of:week) · even"
+  },
+  {
+    "list": "clinic",
+    "say": "Schedule nurses for next week 8am-8pm and 8pm-8am, 3 by day and 1 by night",
+    "read": "shifts “Rota” · 2027-01-04..2027-01-10 · Day 8-20×3, Night 20-8×1 · even · guessed days"
+  },
+  {
+    "list": "shop",
+    "say": "I need a schedule for the shop next week: open Tuesday to Sunday 10-6, 4 people a day, someone till trained always there",
+    "read": "shifts “Rota” · 2027-01-04..2027-01-10 days 234560 ·  10-18×4 · has(n:1,who:column:Till trained,values:[Yes]) · even · not used shop"
+  },
+  {
+    "list": "shop",
+    "say": "Plan the Christmas sale week from 2 to 8 January, five on the floor every day, six on Saturday",
+    "read": "shifts “Christmas sale week” · 2027-01-02..2027-01-08 days 1234560 · ×5 · needs 6 on 6 · even"
+  },
+  {
+    "list": "shop",
+    "say": "Lunch breaks: put everyone in 3 slots of 30 minutes from 12",
+    "read": "slots “Lunch breaks” · 2027-01-04..2027-01-04 · 30 min 12-13.5 4 at once · guessed when"
+  },
+  {
+    "list": "shop",
+    "say": "Stocktake teams of 3 for Monday, mix the departments",
+    "read": "groups “Stocktake teams” · Team ? of 3 · mix(column:Department) · not used monday"
+  },
+  {
+    "list": "shop",
+    "say": "Who works the bank holiday on 1 January? I need 3 volunteers from the floor",
+    "read": "shifts “Rota” · where Department equals Floor · 2027-01-01..2027-01-01 · ×3 · even · not used bank,holiday"
+  },
+  {
+    "list": "shop",
+    "say": "Make next weeks rota but Bruno and Farah should not work together and Erik only works mornings",
+    "read": "shifts “Rota” · 2027-01-04..2027-01-10 days 12345 · Morning×2, Evening×2 · apart(by:ids:[Bruno Costa,Farah Aziz]) · only(who:ids:[Erik Lund],where:rows:[Morning]) · even · guessed parts,when,days,need"
+  },
+  {
+    "list": "agency",
+    "say": "Distribute the new leads among the reps fairly, same region to the same rep",
+    "read": "share “Who does what” · where Stage equals New · to a list · same(column:Region) · even"
+  },
+  {
+    "list": "agency",
+    "say": "Divide the leads over the 4 reps so the value is balanced",
+    "read": "share “Who does what” · to a list · weigh(column:Value)"
+  },
+  {
+    "list": "agency",
+    "say": "Give Anneke the North leads, share the others out equally",
+    "read": "share “Who does what” · to a list · only(who:column:Region,values:[North],where:cols:[Anneke Visser]) · even"
+  },
+  {
+    "list": "agency",
+    "say": "Assign 5 leads to each rep",
+    "read": "share “Who does what” · to a list · ? of 5"
+  },
+  {
+    "list": "agency",
+    "say": "Split leads between Bruno and Dalia, not the lost ones",
+    "read": "share “Who does what” · where Stage not_equals Lost · to Bruno Costa/Dalia Haddad"
+  },
+  {
+    "list": "camp",
+    "say": "Cabins of 6 for the kids, same age together",
+    "read": "groups “Cabins” · Cabin ? of 6 · together(by:column:Age)"
+  },
+  {
+    "list": "camp",
+    "say": "Sort the kids into 4 groups with a mix of ages and schools, each group gets a leader",
+    "read": "groups “Groups” · Group 4 of ? · mix(column:Age) · mix(column:School) · not used gets,leader"
+  },
+  {
+    "list": "camp",
+    "say": "Put 36 kids on 3 buses, school friends on the same bus",
+    "read": "groups “Buses” · Bus 3 of ? · together(by:column:School)"
+  },
+  {
+    "list": "camp",
+    "say": "Canoe lists: groups of 9, at least 5 swimmers in every one",
+    "read": "groups “Canoe lists” · Group ? of 9 · has(n:5,who:column:Swims,values:[Yes])"
+  },
+  {
+    "list": "camp",
+    "say": "Leaders rota for lunch duty Monday to Friday next week, 2 a day",
+    "read": "shifts “Leaders rota” · 2027-01-04..2027-01-10 days 12345 · ×2 · even · not used lunch"
+  },
+  {
+    "list": "camp",
+    "say": "Allocate each leader 6 kids",
+    "read": "share “Who does what” · to a list · ? of 6"
+  },
+  {
+    "list": "none",
+    "say": "Dog walking next week between me, Jo and Pat, twice a day",
+    "read": "shifts “Dog walking” · for Me/Jo/Pat · 2027-01-04..2027-01-10 · Morning×1, Evening×1 · even · guessed days,need"
+  },
+  {
+    "list": "none",
+    "say": "Make a cleaning rota for the flat: Ana, Bea, Cleo, one week each until May",
+    "read": "turns “Cleaning” · for Ana/Bea/Cleo · 2027-01-04..2027-04-30 · ×1 · every week · even · spaced · not used flat"
+  },
+  {
+    "list": "none",
+    "say": "Seat 12 people at two tables: Al, Bo, Cy, Di, Ed, Flo, Gil, Hal, Ina, Jay, Kim, Lou. Al and Bo at the same table, Cy and Di apart",
+    "read": "groups “Seating” · for Al/Bo/Cy/Di/Ed/Flo/Gil/Hal/Ina/Jay/Kim/Lou · Table 2 of ? · apart(by:ids:2) · together(by:ids:2)"
+  },
+  {
+    "list": "none",
+    "say": "Order of presentations on Friday from 2pm, 10 minutes each: Ana, Ben, Carl, Dee, Eva",
+    "read": "slots “Presentations” · for Ana/Ben/Carl/Dee/Eva · 2027-01-01..2027-01-01 days 5 · 10 min 14-14.83"
+  },
+  {
+    "list": "choir",
+    "say": "Arrange lifts to the concert: 8 cars, each with someone who has a car, 4 people per car",
+    "read": "groups “Cars” · Car 8 of 4 · has(n:1,who:column:Car,values:[Yes]) · not used lifts,concert"
+  },
+  {
+    "list": "choir",
+    "say": "Divide the choir into four small groups with a balance of voices",
+    "read": "groups “Groups” · Group 4 of ? · mix(column:Voice)"
+  },
+  {
+    "list": "choir",
+    "say": "Which two people bring cake each rehearsal? Rehearsals are every Wednesday, start on 6 January",
+    "read": "turns “Turns” · 2027-01-06.. · ×2 · every week on 3 ×8 · even · spaced · guessed when · not used bring,cake,rehearsal,rehearsals"
+  },
+  {
+    "list": "choir",
+    "say": "Sectional practice: split by voice into groups",
+    "read": "groups “Sectional practice” · Group 4 of ? · together(by:column:Voice)"
+  },
+  {
+    "list": "choir",
+    "say": "I want everybody to have a 15-minute solo slot on 9 January, 10am to 6pm",
+    "read": "slots “Times” · 2027-01-09..2027-01-09 · 15 min 10-18 · not used solo"
+  },
+  {
+    "list": "choir",
+    "say": "Mix up the seating for the dinner, tables of 6, no two basses at the same table",
+    "read": "groups “Seating” · Table ? of 6 · apart(by:column:Voice,values:[Bass]) · mix(column:Voice) · not used dinner"
+  },
+  {
+    "list": "kitchen",
+    "say": "Do the rota from Wednesday 6 to Sunday 10 January, lunch 11-4 and dinner 4-11, 1 chef and 3 others per shift",
+    "read": "shifts “Rota” · 2027-01-06..2027-01-10 · Lunch 11-16×4, Dinner 16-23×4 · has(n:1,who:column:Position,values:[Chef]) · even"
+  },
+  {
+    "list": "kitchen",
+    "say": "Who's working this weekend? Three in the day, five in the evening",
+    "read": "shifts “Rota” · 2027-01-02..2027-01-03 · Day×3, Evening×5 · even"
+  },
+  {
+    "list": "kitchen",
+    "say": "I need a new shift plan for February, nobody more than 5 shifts a week, everyone gets at least one weekend off",
+    "read": "shifts “Rota” · 2027-02-01..2027-02-28 days 1234560 · Morning×2, Evening×2 · most(n:5,per:week) · even · guessed parts,days,need · not used everyone gets at least one weekend off"
+  },
+  {
+    "list": "kitchen",
+    "say": "Next week's schedule: Agnes can't do Thursday, Leo wants Friday off, at least 4 people every evening",
+    "read": "shifts “Rota” · 2027-01-04..2027-01-10 days 1234560 · Evening×4 · not(who:ids:[Agnes Bell],where:days:[4]) · even · guessed days · unknown Leo · not used wants,friday"
+  },
+  {
+    "list": "kitchen",
+    "say": "Staff the restaurant 6 to 10 January with four per night",
+    "read": "shifts “Rota” · 2027-01-06..2027-01-10 · Night×4 · even · not used restaurant"
+  },
+  {
+    "list": "kitchen",
+    "say": "Bar duty next week, one person per evening, only bar staff",
+    "read": "shifts “Bar duty” · where Position equals Bar · 2027-01-04..2027-01-10 days 1234560 · Evening×1 · even · guessed days"
+  },
+  {
+    "list": "charity",
+    "say": "Plan drivers for the food parcels, everyone takes the same number of households, keep each postcode with one helper",
+    "read": "-"
+  },
+  {
+    "list": "charity",
+    "say": "Saturday stall: who stands when? 9 to 12 and 12 to 3, two people each, next Saturday",
+    "read": "shifts “Saturday stall” · 2027-01-02..2027-01-02 days 6 · Morning 9-12×2, Afternoon 12-15×2 · even · not used stands"
+  },
+  {
+    "list": "charity",
+    "say": "Match every household with a helper",
+    "read": "share “Who does what” · to a list"
+  },
+  {
+    "list": "charity",
+    "say": "Set up a rota for the phone line for 4 weeks, one helper per day Monday to Friday, nobody more than twice a week",
+    "read": "shifts “Rota” · 2027-01-04..2027-01-31 days 12345 · ×1 · most(n:2,per:week) · even"
+  },
+  {
+    "list": "charity",
+    "say": "Send two helpers to each of these places: Library, Church, School",
+    "read": "groups “Places” · to Library/Church/School · Place ? of 2"
+  },
+  {
+    "list": "charity",
+    "say": "Give Greta the N1 households and divide the remaining ones fairly",
+    "read": "share “Who does what” · to a list · only(who:column:Postcode,values:[N1],where:cols:[Greta Holt]) · even"
+  },
+  {
+    "list": "uni",
+    "say": "Make project groups of 4 or 5, different programmes in each group",
+    "read": "groups “Project groups” · Group ? of 5 · mix(column:Programme)"
+  },
+  {
+    "list": "uni",
+    "say": "Assign students to the topics, five students per topic",
+    "read": "share “Who does what” · to a list · ? of 5"
+  },
+  {
+    "list": "uni",
+    "say": "Shuffle the class into 9 random groups",
+    "read": "groups “Groups” · Group 9 of ? · not used shuffle"
+  },
+  {
+    "list": "uni",
+    "say": "Peer review: pair students up, not from the same home country",
+    "read": "groups “Peer review” · Pair ? of 2 · apart(by:column:Home country) · not used students"
+  },
+  {
+    "list": "uni",
+    "say": "Oral exams, 25 minutes with a 5 minute break, 11 to 15 January, 9:00 to 16:00",
+    "read": "slots “Oral exams” · 2027-01-11..2027-01-15 days 12345 · 25 min 9-16 gap 5"
+  },
+  {
+    "list": "uni",
+    "say": "Three study groups with about the same average mark",
+    "read": "groups “Study groups” · Group 3 of ? · weigh(column:Mark)"
+  },
+  {
+    "list": "office",
+    "say": "Front desk next week: morning and afternoon, one from Oslo and one from Bergen each time",
+    "read": "shifts “Front desk” · 2027-01-04..2027-01-10 days 12345 · Morning×2, Afternoon×2 · has(n:1,who:column:Office,values:[Oslo]) · has(n:1,who:column:Office,values:[Bergen]) · even · guessed days"
+  },
+  {
+    "list": "office",
+    "say": "On-call rota for the next 10 weeks, one person per week, a senior every other week",
+    "read": "turns “On-call” · 2027-01-04.. · ×1 · every week ×10 · even · spaced · not used on-call,senior"
+  },
+  {
+    "list": "office",
+    "say": "Plan who is in the office next week, at least 3 people each day, everyone comes in twice",
+    "read": "shifts “Rota” · 2027-01-04..2027-01-10 days 12345 · ×3 · most(n:2,per:all) · least(n:2,per:all) · even · guessed days · not used office"
+  },
+  {
+    "list": "office",
+    "say": "Let Esme, Greta and Karin take turns with the newsletter, monthly, starting in February",
+    "read": "turns “Newsletter” · for Esme Park/Greta Holt/Karin Voss · 2027-02-01.. · ×1 · every month ×4 · even · spaced · guessed when"
+  },
+  {
+    "list": "office",
+    "say": "Make a holiday cover plan from 4 to 15 January, minimum two people a day",
+    "read": "shifts “Holiday cover” · 2027-01-04..2027-01-15 days 12345 · ×2 · even · guessed days"
+  },
+  {
+    "list": "office",
+    "say": "Who takes minutes in our weekly meeting? go round the team",
+    "read": "turns “Minutes” · 2027-01-04.. · ×1 · every week ×10 · even · spaced · guessed when · not used meeting"
+  },
+  {
+    "list": "none",
+    "say": "Chore rota for Tia, Uwe, Vera and Wim: dishes, bins, vacuuming, bathroom, swap every week",
+    "read": "shifts “Chore rota” · for Tia/Uwe/Vera/Wim · 2027-01-04..2027-01-31 days 1 · Dishes×1, Bins×1, Vacuuming×1, Bathroom×1 · every week · even · guessed when"
+  },
+  {
+    "list": "none",
+    "say": "Car pool for next week, Rita, Sven and Tom drive in turn, Tom not on Tuesday",
+    "read": "turns “Car pool” · for Rita/Sven/Tom · 2027-01-04..2027-01-10 · ×1 · every day · not(who:ids:1,where:days:[2]) · even · spaced · not used drive"
+  },
+  {
+    "list": "none",
+    "say": "Split Amir, Bella, Carlos, Dana, Emre, Fiona, Gabe and Holly into two football teams, Amir and Bella are captains",
+    "read": "groups “Football teams” · for Amir/Bella/Carlos/Dana/Emre/Fiona/Gabe/Holly · Team 2 of ? · apart(by:ids:2)"
+  },
+  {
+    "list": "none",
+    "say": "Table tennis round: pair up Ana, Boris, Cem, Doro, Eli and Fay",
+    "read": "groups “Table tennis round” · for Ana/Boris/Cem/Doro/Eli/Fay · Pair ? of 2"
+  },
+  {
+    "list": "museum",
+    "say": "We open Tuesday to Sunday. Plan the guides for the week of 11 January, three in the morning and two in the afternoon",
+    "read": "shifts “Rota” · 2027-01-11..2027-01-17 days 234560 · Morning×3, Afternoon×2 · even"
+  },
+  {
+    "list": "museum",
+    "say": "Weekend duty in February, two guides per day, one of them a first aider",
+    "read": "shifts “Weekend duty” · 2027-02-01..2027-02-28 days 60 · ×2 · has(n:1,who:column:First aider,values:[Yes]) · even"
+  },
+  {
+    "list": "museum",
+    "say": "Can you do a rota for the ticket desk: 4 weeks from 4 January, 1 person each day, nobody more than 3 times a week, Gwen not on Fridays",
+    "read": "shifts “Rota” · 2027-01-04..2027-01-31 days 1234560 · ×1 · most(n:3,per:week) · not(who:ids:[Gwen Pryce],where:days:[5]) · even · guessed days · not used 4 January,ticket,desk,january"
+  },
+  {
+    "list": "museum",
+    "say": "School tours on 14 January: 45 minutes each, one guide per tour, from 9 to 1",
+    "read": "slots “School tours” · 2027-01-14..2027-01-14 · 45 min 9-13"
+  },
+  {
+    "list": "museum",
+    "say": "Late opening every Thursday until the end of February, take turns",
+    "read": "turns “Turns” · 2026-12-31..2027-02-28 · ×1 · every week on 4 · even · spaced · not used opening"
+  },
+  {
+    "list": "museum",
+    "say": "Give the guides their shifts for next week. Nobody works 4 days in a row and Hassan and Iona work together",
+    "read": "shifts “Rota” · 2027-01-04..2027-01-10 days 1234560 · ×2 · together(by:ids:[Hassan Malik,Iona Shaw]) · row(n:3) · even · guessed days,need"
+  },
+  {
+    "list": "league",
+    "say": "Pick four balanced teams by rating",
+    "read": "groups “Teams” · Team 4 of ? · weigh(column:Rating) · not used pick"
+  },
+  {
+    "list": "league",
+    "say": "Make 6 teams of 4 with one keeper in each",
+    "read": "groups “Teams” · Team 6 of 4 · has(n:1,who:column:Position,values:[Keeper])"
+  },
+  {
+    "list": "league",
+    "say": "Draw pairs for the tournament, players of the same club should not meet",
+    "read": "groups “Pairs” · Pair ? of 2 · apart(by:column:Club) · not used tournament"
+  },
+  {
+    "list": "league",
+    "say": "Three training groups, forwards spread evenly",
+    "read": "groups “Training groups” · Group 3 of ? · mix(column:Position)"
+  },
+  {
+    "list": "league",
+    "say": "Who referees which week? One player per week for the next 8 weeks",
+    "read": "turns “Turns” · 2027-01-04.. · ×1 · every week ×8 · even · spaced · not used referees"
+  },
+  {
+    "list": "league",
+    "say": "Put Alma and Bjorn in different teams and split everybody into 3 teams",
+    "read": "groups “Teams” · Team 3 of ? · twice Alma,Bjorn"
+  },
+  {
+    "list": "farm",
+    "say": "Divide the fields among the pickers so that everyone has about the same number of rows",
+    "read": "share “Who does what” · to a list · weigh(column:Rows)"
+  },
+  {
+    "list": "farm",
+    "say": "Picking crews of 5 for next week, a driver in each crew",
+    "read": "groups “Picking crews” · Crew ? of 5 · has(n:1,who:column:Can drive,values:[Yes])"
+  },
+  {
+    "list": "farm",
+    "say": "Early shift 5 to 1 every day from 4 to 9 January, six pickers",
+    "read": "shifts “Rota” · 2027-01-04..2027-01-09 days 1234560 · Early 5-13×6 · even"
+  },
+  {
+    "list": "farm",
+    "say": "Who can work Thursday to Saturday? We need 4 a day",
+    "read": "shifts “Rota” · 2027-01-04..2027-01-10 days 456 · ×4 · even · guessed when"
+  },
+  {
+    "list": "farm",
+    "say": "Hand out the fields: Upper farm to Celia and Dario, the others to everybody else",
+    "read": "share “Hand out the fields” · to a list · only(who:column:Farm,values:[Upper],where:cols:[Celia Marsh,Dario Conti])"
+  },
+  {
+    "list": "farm",
+    "say": "Water the greenhouse twice a day over the weekend, share it between Edith, Fabian and Gwen",
+    "read": "shifts “Rota” · for Edith Osei/Fabian Kurz/Gwen Pryce · 2027-01-02..2027-01-03 · Morning×1, Evening×1 · even · guessed need · not used water,greenhouse"
+  },
+  {
+    "list": "wedding",
+    "say": "Table plan please: round tables of 10, parties stay together, children not without an adult",
+    "read": "groups “Round tables” · Table ? of 10 · together(by:column:Party) · not used children,adult"
+  },
+  {
+    "list": "wedding",
+    "say": "Seat everyone at 7 tables, same language together where possible",
+    "read": "groups “Seating” · Table 7 of ? · together(by:column:Language)"
+  },
+  {
+    "list": "wedding",
+    "say": "Split the invitees into two buses, keep each party on one bus",
+    "read": "groups “Buses” · Bus 2 of ? · together(by:column:Party)"
+  },
+  {
+    "list": "wedding",
+    "say": "Dinner in two sittings, half and half, vegans in the first",
+    "read": "groups “Sittings” · Sitting 2 of ? · at(who:column:Menu,values:[Vegan],where:cols:[Sitting 1]) · not used dinner"
+  },
+  {
+    "list": "wedding",
+    "say": "Make groups for the photo session, one group per party",
+    "read": "groups “Groups” · Group 13 of ? · together(by:column:Party) · not used photo,session"
+  },
+  {
+    "list": "wedding",
+    "say": "Put the vegans at tables 1 and 2, everybody else anywhere, 8 per table",
+    "read": "groups “Seating” · Table ? of 8 · at(who:column:Menu,values:[Vegan],where:cols:[Table 1,Table 2]) · not used anywhere"
+  },
+  {
+    "list": "firm",
+    "say": "Assign the waiting cases to the consultants by skill, no more than 3 each",
+    "read": "share “Who does what” · where State equals Waiting · to a list · ? of 3 · match(column:Type,with:Skill)"
+  },
+  {
+    "list": "firm",
+    "say": "Spread the open work so nobody has more than two cases and the budgets are similar",
+    "read": "-"
+  },
+  {
+    "list": "firm",
+    "say": "Desk days next week: each consultant comes in exactly two days, at least three per day",
+    "read": "shifts “Desk days” · 2027-01-04..2027-01-10 days 12345 · ×3 · most(n:2,per:all) · least(n:2,per:all) · even · guessed days"
+  },
+  {
+    "list": "firm",
+    "say": "Interview slots with all consultants, 40 minutes, Monday and Tuesday mornings",
+    "read": "slots “Interviews” · 2027-01-04..2027-01-05 days 12 · 40 min 9-12"
+  },
+  {
+    "list": "firm",
+    "say": "Rotate who chairs the Monday meeting for the next quarter",
+    "read": "turns “Chairs the Monday meeting” · 2027-01-04..2027-03-31 · ×1 · every week on 1 · even · spaced"
+  },
+  {
+    "list": "firm",
+    "say": "Buddy system: match everyone from Porto with someone from Lyon",
+    "read": "groups “Buddy system” · Pair ? of 2 · apart(by:column:Site)"
+  },
+  {
+    "list": "none",
+    "say": "Shifts for the bar on Saturday, 6pm to 10pm and 10pm to 2am, two each: Tia, Raul, Mo, Bex, Zoe",
+    "read": "shifts “Rota” · for Tia/Raul/Mo/Bex/Zoe · 2027-01-02..2027-01-02 days 6 · Evening 18-22×2, Night 22-2×2 · even · not used bar"
+  },
+  {
+    "list": "none",
+    "say": "Me, Lena and Omar share the night feeds this week",
+    "read": "turns “Night feeds” · for Me/Lena/Omar · 2026-12-28..2027-01-03 · ×1 · every day · even · spaced"
+  },
+  {
+    "list": "none",
+    "say": "Order the speeches for Friday evening, five minutes each: Dad, Aunt Mary, Leo, Sofia",
+    "read": "slots “Speeches” · for Dad/Aunt Mary/Leo/Sofia · 2027-01-01..2027-01-01 days 5 · 5 min 17-21"
+  },
+  {
+    "list": "none",
+    "say": "Teams of two for the treasure hunt: Al, Bea, Cy, Dot, Ed, Fern",
+    "read": "groups “Teams” · for Al/Bea/Cy/Dot/Ed/Fern · Team ? of 2 · not used treasure,hunt"
+  },
+  {
+    "list": "pool",
+    "say": "Pool rota for the week starting 11 January: 7am to 2pm and 2pm to 9pm, three lifeguards on each, always one senior, trainees never alone",
+    "read": "shifts “Pool rota” · 2027-01-11..2027-01-17 days 1234560 · Morning 7-14×3, Afternoon 14-21×3 · has(n:1,who:column:Level,values:[Senior]) · even · guessed days · not used trainees,alone"
+  },
+  {
+    "list": "pool",
+    "say": "Work out who guards when next week, 4 per day",
+    "read": "shifts “Rota” · 2027-01-04..2027-01-10 days 1234560 · ×4 · even · guessed days · not used guards"
+  },
+  {
+    "list": "pool",
+    "say": "We're short next weekend, who can cover? I need three on Saturday and two on Sunday",
+    "read": "shifts “Cover” · 2027-01-09..2027-01-10 · ×2 · needs 3 on 6, 2 on 0 · even · not used we're,short"
+  },
+  {
+    "list": "pool",
+    "say": "January schedule for the lifeguards, two on weekdays and four at weekends, nobody more than 6 days in a row",
+    "read": "shifts “Rota” · 2027-01-01..2027-01-31 days 1234560 · ×2 · needs 2 on 12345, 4 on 60 · row(n:6) · even · guessed days"
+  },
+  {
+    "list": "pool",
+    "say": "Caleb and Freya can't work together. Make next week's rota with 2 people every morning and 3 every afternoon",
+    "read": "shifts “Rota” · 2027-01-04..2027-01-10 days 1234560 · Morning×2, Afternoon×3 · apart(by:ids:[Caleb Stone,Freya Lund]) · even · guessed parts,days"
+  },
+  {
+    "list": "pool",
+    "say": "Training sessions with each lifeguard, half an hour, next Wednesday from 8",
+    "read": "slots “Sessions” · 2027-01-06..2027-01-06 days 3 · 30 min 8-15 · not used training"
+  },
+  {
+    "list": "sales",
+    "say": "Assign the open prospects to the sellers by city",
+    "read": "share “Who does what” · where Status equals Open · to a list · match(column:City,with:City)"
+  },
+  {
+    "list": "sales",
+    "say": "Share out the prospects evenly, 6 per seller",
+    "read": "share “Who does what” · to a list · ? of 6 · even"
+  },
+  {
+    "list": "sales",
+    "say": "Marco should get Rome, split everything else between Ismail, Joanna and Kenji",
+    "read": "share “Who does what” · to Ismail Kaya/Joanna Lis/Kenji Abe/Marco Pini · only(who:column:City,values:[Rome],where:cols:[Marco Pini])"
+  },
+  {
+    "list": "sales",
+    "say": "Each seller calls four prospects tomorrow, hand them out",
+    "read": "share “Who does what” · to a list · ? of 4"
+  },
+  {
+    "list": "sales",
+    "say": "Divide the prospects so that every seller has about the same total size",
+    "read": "share “Who does what” · to a list · weigh(column:Size)"
+  },
+  {
+    "list": "sales",
+    "say": "Give the big ones to Laila and the rest to everyone else",
+    "read": "share “Who does what” · to a list · not used big,laila,rest"
+  },
+  {
+    "list": "course",
+    "say": "Break the trainees into groups of three from different departments",
+    "read": "groups “Groups” · Group ? of 3 · apart(by:column:Department) · not used break"
+  },
+  {
+    "list": "course",
+    "say": "Four teams please, every team needs at least two people with a laptop",
+    "read": "groups “Teams” · Team 4 of ? · has(n:2,who:column:Laptop,values:[Yes])"
+  },
+  {
+    "list": "course",
+    "say": "Assign seats in three classrooms, 9 each, keep each grade together",
+    "read": "groups “Classrooms” · Classroom 3 of 9 · together(by:column:Grade)"
+  },
+  {
+    "list": "course",
+    "say": "Random pairs for the icebreaker",
+    "read": "groups “Pairs” · Pair ? of 2 · not used icebreaker"
+  },
+  {
+    "list": "course",
+    "say": "Presentation order for Thursday 7 January, 12 minutes per trainee, two rooms at once, starting at 1pm",
+    "read": "slots “Presentations” · 2027-01-07..2027-01-07 · 12 min 13-15.8 2 at once"
+  },
+  {
+    "list": "course",
+    "say": "Project teams: Ahmed, Britt and Caleb lead one each, everybody else mixed by department",
+    "read": "groups “Project teams” · Group ? of 4 · mix(column:Department) · guessed size · twice Ahmed,Britt,Caleb · not used lead"
+  },
+  {
+    "list": "gala",
+    "say": "Seating for the gala: 6 round tables of ten, one VIP at each table, colleagues from the same company apart",
+    "read": "groups “Round tables” · Table 6 of 10 · apart(by:column:Company) · has(n:1,who:column:VIP,values:[Yes])"
+  },
+  {
+    "list": "gala",
+    "say": "Put all the halal guests at one table and mix the rest",
+    "read": "groups “Seating” · where Diet equals Halal · Table ? of 8 · mix(column:Company) · guessed size · not used rest"
+  },
+  {
+    "list": "gala",
+    "say": "Arrange the guests around tables of 12, couples sit together",
+    "read": "groups “Around tables” · Table ? of 12 · not used couples,together"
+  },
+  {
+    "list": "gala",
+    "say": "Bus transfer in three trips, 20 people per trip",
+    "read": "groups “Trips” · Trip 3 of 20 · not used bus,transfer"
+  },
+  {
+    "list": "gala",
+    "say": "Who sits with whom? 10 tables, max 6 at each, same company not at the same table",
+    "read": "groups “Seating” · Table 10 of 6 · apart(by:column:Company)"
+  },
+  {
+    "list": "hostel",
+    "say": "Put the travellers into the dorms, groups stay together",
+    "read": "groups “Dorms” · to a list room Beds · together(by:column:Group)"
+  },
+  {
+    "list": "hostel",
+    "say": "Reception rota next week, morning and evening, one person each, only reception people",
+    "read": "shifts “Reception rota” · where Role equals Reception · 2027-01-04..2027-01-10 days 12345 · Morning×1, Evening×1 · even · guessed days"
+  },
+  {
+    "list": "hostel",
+    "say": "Cleaning turns for the kitchen among the crew, daily for two weeks",
+    "read": "turns “Turns” · where Role equals Cleaning · 2026-12-29.. · ×1 · every day ×14 · even · spaced · not used kitchen"
+  },
+  {
+    "list": "hostel",
+    "say": "Each day next week one person opens and one person closes, never the same one two days running",
+    "read": "shifts “Rota” · 2027-01-04..2027-01-10 days 1234560 · Opens×1, Closes×1 · row(n:1) · even"
+  },
+  {
+    "list": "hostel",
+    "say": "Who can swap with Emeka on Friday",
+    "read": "-"
+  },
+  {
+    "list": "hostel",
+    "say": "Set the crew's shifts for 4 to 17 January: early, late, two per shift, max four shifts per person per week, days off as in the list",
+    "read": "shifts “Rota” · 2027-01-04..2027-01-17 · Early×2, Late×2 · most(n:4,per:week) · even · guessed days"
+  },
+  {
+    "list": "none",
+    "say": "Plan babysitting for the next four Saturdays: Ida, Jan and Kai take turns",
+    "read": "turns “Babysitting” · for Ida/Jan/Kai · 2027-01-02.. · ×1 · every week on 6 ×4 · even · spaced"
+  },
+  {
+    "list": "none",
+    "say": "Set up a round robin of 20 minute chats on Tuesday morning for Ann, Ben, Cat and Dan",
+    "read": "slots “Times” · for Ann/Ben/Cat/Dan · 2026-12-29..2026-12-29 days 2 · 20 min 9-12 · not used robin,chats"
+  },
+  {
+    "list": "none",
+    "say": "Split the household jobs between Ola, Per and Siv: shopping, laundry, cooking, garden. Change every week",
+    "read": "shifts “Rota” · for Ola/Per/Siv · 2027-01-04..2027-01-31 days 1 · Shopping×1, Laundry×1, Cooking×1, Garden×1 · every week · even · guessed when · not used household"
+  },
+  {
+    "list": "none",
+    "say": "Three-person teams from Abe, Bo, Cil, Dag, Eva, Fin, Gro, Hal, Ine, with Abe and Bo apart",
+    "read": "groups “Person teams” · for Abe/Bo/Cil/Dag/Eva/Fin/Gro/Hal/Ine · Team ? of 3 · apart(by:ids:2)"
+  },
+  {
+    "list": "theatre",
+    "say": "Ushers for the show week 14 to 23 January, every evening except Monday, four each night, at least one who speaks sign language",
+    "read": "shifts “Rota” · 2027-01-14..2027-01-23 days 023456 · Evening×4 · has(n:1,who:column:Speaks sign language,values:[Yes]) · even · guessed days"
+  },
+  {
+    "list": "theatre",
+    "say": "Front of house rota: Thursdays to Saturdays in February, 3 people, new ones always with an experienced one",
+    "read": "shifts “Front of house rota” · 2027-02-01..2027-02-28 days 456 · ×3 · has(n:1,who:column:Experience,values:[Experienced]) · even"
+  },
+  {
+    "list": "theatre",
+    "say": "Need 2 ushers for the matinee on Saturday 9 January and 5 for the evening",
+    "read": "-"
+  },
+  {
+    "list": "theatre",
+    "say": "Spread January's shows over the ushers, nobody more than 3 a week, everybody at least once",
+    "read": "-"
+  },
+  {
+    "list": "theatre",
+    "say": "Elsa is only free on Fridays and Femi never works with Boris, please do next week with three per evening",
+    "read": "shifts “Rota” · 2027-01-04..2027-01-10 days 1234560 · Evening×3 · apart(by:ids:[Femi Ade,Boris Kern]) · only(who:ids:[Elsa Virtanen],where:days:[5]) · even · guessed days"
+  },
+  {
+    "list": "camp2",
+    "say": "Sort the scouts into tents of 3, same patrol together, similar ages",
+    "read": "groups “Tents” · Tent ? of 3 · together(by:column:Patrol) · weigh(column:Age)"
+  },
+  {
+    "list": "camp2",
+    "say": "Divide the scouts over the activities, no more than there are places",
+    "read": "share “Who does what” · to a list room Places"
+  },
+  {
+    "list": "camp2",
+    "say": "Washing up: 4 scouts a day from 3 to 14 January, everyone the same number of times",
+    "read": "shifts “Washing up” · 2027-01-03..2027-01-14 · ×4 · even · guessed days"
+  },
+  {
+    "list": "camp2",
+    "say": "Relay teams of 5, one from each patrol",
+    "read": "groups “Relay teams” · Team ? of 5 · mix(column:Patrol)"
+  },
+  {
+    "list": "camp2",
+    "say": "Two swimming groups, swimmers and non-swimmers apart",
+    "read": "groups “Swimming groups” · Group 2 of ? · together(by:column:Swimmer)"
+  },
+  {
+    "list": "garage",
+    "say": "Give each repair to a mechanic who is good at it",
+    "read": "share “Who does what” · to a list · match(column:Kind,with:Good at)"
+  },
+  {
+    "list": "garage",
+    "say": "Share the repairs out so everyone has roughly the same hours",
+    "read": "share “Who does what” · to a list · weigh(column:Est. hours)"
+  },
+  {
+    "list": "garage",
+    "say": "Split today's repairs between Jamila and Mateus, brakes to Mateus",
+    "read": "share “Who does what” · to Jamila Said/Mateus Reis · only(who:column:Kind,values:[Brakes],where:cols:[Mateus Reis])"
+  },
+  {
+    "list": "garage",
+    "say": "Mechanics on call at weekends in January and February, one at a time, taking turns",
+    "read": "turns “Turns” · 2027-01-02..2027-02-28 · ×1 · every week on 6 · even · spaced"
+  },
+  {
+    "list": "garage",
+    "say": "Who takes which repair? No one more than 4",
+    "read": "share “Who does what” · to a list · ? of 4"
+  },
+  {
+    "list": "school2",
+    "say": "New seating plan for Year 5: 7 tables of 4, boys and girls mixed, levels mixed",
+    "read": "groups “Seating” · Table 7 of 4 · mix(column:Boy or girl) · mix(column:Maths level) · not used boys"
+  },
+  {
+    "list": "school2",
+    "say": "Put the children in pairs, one high with one low where you can",
+    "read": "groups “Pairs” · Pair ? of 2 · apart(by:column:Maths level) · not used children"
+  },
+  {
+    "list": "school2",
+    "say": "Guided reading, five groups by maths level",
+    "read": "groups “Groups” · Group 5 of ? · together(by:column:Maths level) · not used guided,reading"
+  },
+  {
+    "list": "school2",
+    "say": "Line up the children for the photo, 4 rows of 7",
+    "read": "groups “Rows” · Row 4 of 7 · not used children,photo"
+  },
+  {
+    "list": "school2",
+    "say": "Partner work: everyone with somebody they don't share a table with now",
+    "read": "-"
+  },
+  {
+    "list": "church",
+    "say": "Coffee rota for the Sundays until Easter, two people each time",
+    "read": "shifts “Coffee rota” · 2026-12-29..2027-03-26 days 0 · ×2 · even"
+  },
+  {
+    "list": "church",
+    "say": "Pair new volunteers with experienced ones",
+    "read": "groups “Pairs” · Pair ? of 2 · not used experienced"
+  },
+  {
+    "list": "church",
+    "say": "Ask who can do Sunday 10 January and plan the welcome team, 4 people",
+    "read": "-"
+  },
+  {
+    "list": "church",
+    "say": "Three teams for the summer fair, people with the same likes together",
+    "read": "groups “Teams” · Team 3 of ? · together(by:column:Likes) · even · not used summer"
+  },
+  {
+    "list": "church",
+    "say": "Monthly cleaning: 3 volunteers on the first Saturday of each month until June",
+    "read": "-"
+  },
+  {
+    "list": "none",
+    "say": "Lift sharing to work next week for Bram, Cleo and Dirk, each drives at least once",
+    "read": "-"
+  },
+  {
+    "list": "none",
+    "say": "Who cooks when? Asa, Bo, Cia and Dan, one evening each, Sunday to Wednesday",
+    "read": "shifts “Rota” · for Asa/Bo/Cia/Dan · 2027-01-04..2027-01-10 days 0123 · ×1 · needs 1 Evening · even · guessed when,need · not used cooks"
+  },
+  {
+    "list": "none",
+    "say": "Tournament draw for Ali, Ben, Cat, Dov, Eve, Fay, Gus and Hana, first round pairs, Ali and Hana not in the first round",
+    "read": "-"
+  },
+  {
+    "list": "none",
+    "say": "Presentation slots tomorrow from 10, a quarter of an hour each, for Ravi, Sue, Tom and Uma",
+    "read": "slots “Presentations” · for Ravi/Sue/Tom/Uma · 2026-12-29..2026-12-29 · 15 min 10-11"
+  },
+  {
+    "list": "none",
+    "say": "Split us into kitchen team and garden team: Ida, Jon, Kim, Lea, Max, Nia",
+    "read": "groups “Teams” · for Ida/Jon/Kim/Lea/Max/Nia · to Kitchen team/Garden team"
+  }
+]

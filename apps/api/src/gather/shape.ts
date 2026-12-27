@@ -25,6 +25,7 @@ function readOne(raw: unknown): Ask {
     'kind',
     'choices',
     'other',
+    'many',
     'column',
     'day',
     'on',
@@ -54,6 +55,7 @@ function readOne(raw: unknown): Ask {
       ? { choices: ((choices as unknown[] | undefined) ?? []).map((x) => str(x, 'a choice', GATHER_LIMITS.choice)) }
       : {}),
     ...(kind === 'choice' && yes(o['other'], '"other"') ? { other: true as const } : {}),
+    ...(kind === 'choice' && yes(o['many'], '"many"') ? { many: true as const } : {}),
     ...(o['column'] !== undefined ? { column: str(o['column'], 'the column', 300) } : {}),
     ...(kind === 'date' && day !== undefined ? { day } : {}),
     ...(o['on'] !== undefined ? { on: str(o['on'], 'the file it stands on', 8) } : {}),

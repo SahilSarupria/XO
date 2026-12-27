@@ -7,6 +7,7 @@ import { showDraft, writeDraft, type Draft } from '../drafts/service.js';
 import { modelFor } from './draft-routes.js';
 import { askForWhole } from '../ask/whole.js';
 import { askForGather } from '../ask/gather.js';
+import { askForPlacing } from '../ask/placing.js';
 import { stepsByModel } from '../list-jobs/model.js';
 import { askJob, goOn, makeJob, showJob, type ListJob } from '../list-jobs/service.js';
 import { LIST_FILES } from '../list-jobs/lists.js';
@@ -145,6 +146,8 @@ function cardWords(a: Exclude<AskAnswer, { kind: 'answer' }>): string {
     case 'whole_job':
     case 'gathering':
       return a.name;
+    case 'placing':
+      return `${a.name}${a.said !== undefined && a.said !== '' ? `: ${a.said}` : ''}`.slice(0, 400);
     case 'gather':
       return `${a.plan.name}: ${a.draft === undefined || a.plan.mode === 'open' ? 'a page to answer on' : `${a.draft.count} people to ask`}`.slice(
         0,
@@ -169,16 +172,27 @@ const keptCard = (a: AskAnswer): Readonly<Record<string, unknown>> & { kind: str
           ? { kind: a.kind, jobId: a.jobId, name: a.name }
           : a.kind === 'gathering'
             ? { kind: a.kind, gatherId: a.gatherId, name: a.name }
-            : a.kind === 'gather'
+            : a.kind === 'placing'
               ? {
                   kind: a.kind,
-                  asked: a.asked,
-                  plan: a.plan,
-                  refused: a.refused,
-                  doubts: a.doubts,
-                  ...(a.lists !== undefined ? { lists: a.lists } : {}),
+                  placingId: a.placingId,
+                  name: a.name,
+                  ...(a.said !== undefined ? { said: a.said } : {}),
+                  ...(a.quiet === true ? { quiet: true } : {}),
+                  ...(a.place !== undefined ? { place: a.place } : {}),
+                  ...(a.who !== undefined ? { who: a.who } : {}),
+                  ...(a.open !== undefined ? { open: a.open } : {}),
                 }
-              : (a as Readonly<Record<string, unknown>> & { kind: string });
+              : a.kind === 'gather'
+                ? {
+                    kind: a.kind,
+                    asked: a.asked,
+                    plan: a.plan,
+                    refused: a.refused,
+                    doubts: a.doubts,
+                    ...(a.lists !== undefined ? { lists: a.lists } : {}),
+                  }
+                : (a as Readonly<Record<string, unknown>> & { kind: string });
 
 /** A figure asked of a file is a picture of it; everything else asked of its rows is work on it. */
 const FIGURE =
@@ -190,6 +204,12 @@ const ABOUT =
 const lastJob = (history: readonly { role: string; card?: Readonly<Record<string, unknown>> }[]): string | undefined => {
   const card = [...history].reverse().find((m) => m.role === 'assistant')?.card;
   return card?.['kind'] === 'job' && typeof card['jobId'] === 'string' ? card['jobId'] : undefined;
+};
+
+/** The plan of who goes where the last answer was. */
+const lastPlacing = (history: readonly { role: string; card?: Readonly<Record<string, unknown>> }[]): string | undefined => {
+  const card = [...history].reverse().find((m) => m.role === 'assistant')?.card;
+  return card?.['kind'] === 'placing' && typeof card['placingId'] === 'string' ? card['placingId'] : undefined;
 };
 
 /** The table of papers the last answer was. */
@@ -701,14 +721,27 @@ export function registerAskRoutes(
       context.documentId === undefined &&
       text.length > 0;
     let picture: PictureAsked | undefined;
+    // ADR 0148: who goes where and when, and what is said about such a plan, comes before anything it could be taken for
+    const placing =
+      plainAsk && body['view'] === undefined && body['meaning'] === undefined && mayAct
+        ? await askForPlacing(cx, me, text, {
+            timezone,
+            last: lastPlacing(history),
+            model: () => modelFor(cx, providerFor, conversationId),
+            onModel: () => {
+              usedModel = true;
+              noteStep('deciding', 'Working out the plan');
+            },
+          })
+        : undefined;
     // ADR 0146: something is wanted from people: who lacks it is asked, on a page of their own
     const gather =
-      plainAsk && body['view'] === undefined && body['meaning'] === undefined && mayAct
+      placing === undefined && plainAsk && body['view'] === undefined && body['meaning'] === undefined && mayAct
         ? await askForGather(cx, me, text, { timezone, links: true })
         : undefined;
     // ADR 0142: several steps said in one go are one job, before any one of them is something by itself
     const whole =
-      gather === undefined && plainAsk && body['view'] === undefined && body['meaning'] === undefined && mayAct
+      placing === undefined && gather === undefined && plainAsk && body['view'] === undefined && body['meaning'] === undefined && mayAct
         ? await askForWhole(cx, me, text, {
             timezone,
             model: () => modelFor(cx, providerFor, conversationId),
@@ -720,6 +753,7 @@ export function registerAskRoutes(
         : undefined;
     // ADR 0137: something to be written is a page, before it is a figure or work on a list
     const page =
+      placing === undefined &&
       gather === undefined &&
       whole === undefined &&
       plainAsk &&
@@ -734,6 +768,7 @@ export function registerAskRoutes(
       draft = await writeDraft(cx, me, await toWrite(cx, me, text, conversationId));
     }
     const other =
+      placing === undefined &&
       gather === undefined &&
       whole === undefined &&
       free &&
@@ -785,6 +820,8 @@ export function registerAskRoutes(
     }
     if (papers !== undefined) {
       answer = { kind: 'papers', tableId: papers.tableId, name: papers.name, table: await showTable(cx, papers) };
+    } else if (placing !== undefined) {
+      answer = placing;
     } else if (gather !== undefined) {
       answer = gather;
     } else if (whole !== undefined) {

@@ -355,6 +355,12 @@ export const AUDIT_EVENTS = [
   'gathering.filled',
   'gathering.taken',
   'gathering.ended',
+  // ADR 0148 to 0151: a plan of who goes where was made, changed, used, sent to its people, taken as a file or taken away (ids and counts only)
+  'placing.made',
+  'placing.changed',
+  'placing.sent',
+  'placing.taken',
+  'placing.removed',
   /** ADR 0130: apps plugged in by their connector's address: how, and how many look-ups; never the address, a key or an answer. */
   'app.connected',
   'app.signed_in',

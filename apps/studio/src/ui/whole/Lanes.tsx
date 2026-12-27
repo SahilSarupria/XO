@@ -53,7 +53,7 @@ export function Lane(props: { job: WholeLineWire; onOpen: () => void }) {
 export function Jobs(props: { see: SeeActions }) {
   const jobs = useWholeJobs(props.see.workspaceId);
   const on = jobs
-    .filter((j) => j.gather === undefined)
+    .filter((j) => j.gather === undefined && j.board === undefined)
     .filter((j) => j.state !== 'finished' || j.news.some((x) => !x.seen))
     .slice(0, 4);
   if (on.length === 0) return null;

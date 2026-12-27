@@ -8,6 +8,7 @@ import {
   type GatherNowWire,
   type GatherPlanWire,
 } from './wire-gather';
+import { parsePlacing, type PlacingWire } from './wire-placing';
 import { WireParseError, arr, bool, num, obj, optStr, str, strArr } from './wire';
 import { parseDraft, type DraftWire } from './wire-pages';
 import { parseWhole, parseWholeNow, type WholeNowWire, type WholeWire } from './wire-whole';
@@ -128,6 +129,19 @@ export type AskAnswer =
       readonly draft?: GatherDraftWire;
     }
   /** ADR 0146: people who were asked, and how far they are; one from an earlier conversation is looked up by its id. */
+  | {
+      /** ADR 0148: who goes where and when, or what these words changed in it. */
+      readonly kind: 'placing';
+      readonly placingId: string;
+      readonly name: string;
+      readonly said?: string;
+      /** Nothing was changed by it. */
+      readonly quiet?: true;
+      readonly place?: string;
+      readonly who?: string;
+      readonly open?: 'letters' | 'ask';
+      readonly placing?: PlacingWire;
+    }
   | { readonly kind: 'gathering'; readonly gatherId: string; readonly name: string; readonly gathering?: GatherNowWire }
   /** ADR 0142: several steps said in one go, as a line, before anything starts. */
   | ({ readonly kind: 'whole' } & WholeWire)
@@ -317,6 +331,18 @@ export function parseAskReply(body: unknown): AskAnswer {
         doubts: strArr(a.doubts, 'answer.doubts'),
         lists: a.lists === undefined ? [] : strArr(a.lists, 'answer.lists'),
         ...(a.draft !== undefined ? { draft: parseGatherDraft(a.draft) } : {}),
+      };
+    case 'placing':
+      return {
+        kind,
+        placingId: str(a.placingId, 'answer.placingId'),
+        name: str(a.name, 'answer.name'),
+        ...(optStr(a.said, 'answer.said') !== undefined ? { said: str(a.said, 'answer.said') } : {}),
+        ...(a.quiet === true ? { quiet: true as const } : {}),
+        ...(optStr(a.place, 'answer.place') !== undefined ? { place: str(a.place, 'answer.place') } : {}),
+        ...(optStr(a.who, 'answer.who') !== undefined ? { who: str(a.who, 'answer.who') } : {}),
+        ...(a.open === 'letters' || a.open === 'ask' ? { open: a.open } : {}),
+        ...(a.placing !== undefined ? { placing: parsePlacing(a.placing) } : {}),
       };
     case 'gathering':
       return {

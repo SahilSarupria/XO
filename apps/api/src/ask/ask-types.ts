@@ -15,6 +15,7 @@
  *   papers    papers read into a table, each value with its place on the paper (ADR 0144)
  *   gather    people are to be asked for something: who lacks what, their page and the letter (ADR 0146)
  *   gathering people who were asked, and how far each of them is (ADR 0146)
+ *   placing   who goes where and when: a plan worked out from a list and the rules said, or changed by what was said (ADR 0148)
  *   ways      what the person wants, in parts they can change, and the ways to get there (ADR 0133)
  *   going     everything that is kept going, as pictures (ADR 0135)
  *   did       what XO finished in a month, counted (ADR 0135)
@@ -31,6 +32,7 @@ import type { JobShown } from '../list-jobs/service.js';
 import type { DraftShown } from '../drafts/service.js';
 import type { TableShown } from '../papers/service.js';
 import type { GatherDraft, GatherNow, GatherPlan } from '../gather/service.js';
+import type { PlacingNow } from '../placings/view.js';
 import type { WaysShown } from '../ways/service.js';
 import type { WorkDone } from '../work-done/service.js';
 import type { TellAsked } from './ways.js';
@@ -187,6 +189,23 @@ export type AskAnswer =
       readonly gatherId: string;
       readonly name: string;
       readonly gathering?: GatherNow;
+    }
+  | {
+      /** ADR 0148: a plan of who goes where; a conversation keeps only which one it was, and what was done to it. */
+      readonly kind: 'placing';
+      readonly placingId: string;
+      readonly name: string;
+      /** What was changed by these words. */
+      readonly said?: string;
+      /** Nothing was changed: it was only asked, or could not be done. */
+      readonly quiet?: true;
+      /** The place it is about: opened, with who could take it. */
+      readonly place?: string;
+      /** Whom it is about: all their places are lit. */
+      readonly who?: string;
+      /** Its letters, or asking people when they can, was what was wanted. */
+      readonly open?: 'letters' | 'ask';
+      readonly placing?: PlacingNow;
     }
   | {
       /** ADR 0144: papers as a table; a conversation keeps only which one it was. */

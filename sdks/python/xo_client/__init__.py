@@ -2781,6 +2781,78 @@ class XoClient:
         """GET /workspaces/{workspaceId}/pictures/first-look — A few pictures of what is here, for somebody who has not asked yet"""
         return self.request("GET", "/workspaces/%s/pictures/first-look" % (urllib.parse.quote(workspace_id, safe=""),), query)
 
+    def list_workspaces_placings(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/placings — The plans that are used"""
+        return self.request("GET", "/workspaces/%s/placings" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_placings(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/placings — A plan from its words: a rota, turns, times, seats, groups, or things shared out (ADR 0148, 0149)"""
+        return self.request("POST", "/workspaces/%s/placings" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def get_workspaces_placings(self, workspace_id: str, placing_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/placings/{placingId} — One plan as it stands: the board, everybody on it, the rules, and what stays empty"""
+        return self.request("GET", "/workspaces/%s/placings/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(placing_id, safe="")), query)
+
+    def delete_workspaces_placings(self, workspace_id: str, placing_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /workspaces/{workspaceId}/placings/{placingId} — Take a plan away; letters that were sent stay sent"""
+        return self.request("DELETE", "/workspaces/%s/placings/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(placing_id, safe="")), query)
+
+    def post_workspaces_placings_again(self, workspace_id: str, placing_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/placings/{placingId}/again — The same for the days after it, or for days that are named"""
+        return self.request("POST", "/workspaces/%s/placings/%s/again" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(placing_id, safe="")), query, body)
+
+    def post_workspaces_placings_another(self, workspace_id: str, placing_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/placings/{placingId}/another — Another plan that is as good; whoever was put somewhere by hand stays"""
+        return self.request("POST", "/workspaces/%s/placings/%s/another" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(placing_id, safe="")), query, body)
+
+    def post_workspaces_placings_ask(self, workspace_id: str, placing_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/placings/{placingId}/ask — Ask them when they can, on pages of their own (ADR 0151)"""
+        return self.request("POST", "/workspaces/%s/placings/%s/ask" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(placing_id, safe="")), query, body)
+
+    def post_workspaces_placings_change(self, workspace_id: str, placing_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/placings/{placingId}/change — Another number, day or hour; a rule put in, switched off or taken out"""
+        return self.request("POST", "/workspaces/%s/placings/%s/change" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(placing_id, safe="")), query, body)
+
+    def list_workspaces_placings_could(self, workspace_id: str, placing_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/placings/{placingId}/could — Who could take a place, and what stands in the way of everybody else"""
+        return self.request("GET", "/workspaces/%s/placings/%s/could" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(placing_id, safe="")), query)
+
+    def list_workspaces_placings_file(self, workspace_id: str, placing_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/placings/{placingId}/file — The plan as an Excel file: the board, each one’s own part, and a row for each place somebody has"""
+        return self.request("GET", "/workspaces/%s/placings/%s/file" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(placing_id, safe="")), query)
+
+    def post_workspaces_placings_hear(self, workspace_id: str, placing_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/placings/{placingId}/hear — What they said is taken into the plan"""
+        return self.request("POST", "/workspaces/%s/placings/%s/hear" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(placing_id, safe="")), query, body)
+
+    def list_workspaces_placings_letter(self, workspace_id: str, placing_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/placings/{placingId}/letter — What everybody would be told: the letter with its fields, the first one filled in, and who has no address"""
+        return self.request("GET", "/workspaces/%s/placings/%s/letter" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(placing_id, safe="")), query)
+
+    def post_workspaces_placings_mend(self, workspace_id: str, placing_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/placings/{placingId}/mend — What is empty or breaks a rule put right, with everybody else where they are"""
+        return self.request("POST", "/workspaces/%s/placings/%s/mend" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(placing_id, safe="")), query, body)
+
+    def post_workspaces_placings_move(self, workspace_id: str, placing_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/placings/{placingId}/move — Somebody moved by a person here: nothing else moves, and what it breaks is shown, not forbidden"""
+        return self.request("POST", "/workspaces/%s/placings/%s/move" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(placing_id, safe="")), query, body)
+
+    def post_workspaces_placings_say(self, workspace_id: str, placing_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/placings/{placingId}/say — What somebody says of a plan that stands: “Ben is ill on Thursday”, “one more on Friday”"""
+        return self.request("POST", "/workspaces/%s/placings/%s/say" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(placing_id, safe="")), query, body)
+
+    def post_workspaces_placings_send(self, workspace_id: str, placing_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/placings/{placingId}/send — Letters with each one’s own part, got ready and waiting for a yes (ADR 0150)"""
+        return self.request("POST", "/workspaces/%s/placings/%s/send" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(placing_id, safe="")), query, body)
+
+    def post_workspaces_placings_undo(self, workspace_id: str, placing_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/placings/{placingId}/undo — As it was before the last change"""
+        return self.request("POST", "/workspaces/%s/placings/%s/undo" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(placing_id, safe="")), query, body)
+
+    def post_workspaces_placings_use(self, workspace_id: str, placing_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/placings/{placingId}/use — This is the plan; or it is not, after all"""
+        return self.request("POST", "/workspaces/%s/placings/%s/use" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(placing_id, safe="")), query, body)
+
     def list_workspaces_plugs(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/plugs — The apps plugged in here, what is looked up in each and how current it is (ADR 0130)"""
         return self.request("GET", "/workspaces/%s/plugs" % (urllib.parse.quote(workspace_id, safe=""),), query)

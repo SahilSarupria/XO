@@ -771,3 +771,15 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: the next steps are known] **It is asked once for whoever is on the list then.** Each new one as they come, and again when a paper runs out, are not built.
 - [accepted: a signature needs its own rules] **An answer is no legal signature.**
 - [accepted: the English came first] **Their page and the new cards are in English only.**
+
+## Who goes where and when (ADR 0148 to 0151)
+
+- [accepted: what was not used is on the card, and each part can be changed there] **Of 194 requests nobody had tuned it for, 57 were read fully right the first time**, 47 in part with the rest said back, 20 wrong without a word and 70 left alone. They were written by the one who built it, for made-up lists; no real business has planned with it yet.
+- [accepted: nothing is changed that is not understood, and each change can be taken back] **Of 157 things said about a plan that stands, 49 were read right the first time**, 12 wrong and 96 not at all. After repairs 111 of 137 kept ones are read. A model may say the rest again in words XO knows; that was tried with one made for the test, not with a live one.
+- [accepted: the law differs by country and changes] **XO knows no law about working hours, rest, notice or young people**, and does not say so on every card. A rule holds when somebody puts it there.
+- [accepted: the board claims it only where it is shown by counting] **A large plan is good, not proven best.** "No plan under these rules fills more" stands there only where that was proven.
+- [accepted: the next steps are known] **Not read yet:** never alone, every other week, the third Sunday of a month, a weekend off in turn, different events in one sentence, other hours on one day only, seats at one table only.
+- [accepted: enough for the pilot, and it says when it is over] **Up to 300 people and 400 places in one plan.**
+- [accepted: what was planned elsewhere is not known here] **"Fair over time" counts plans used in XO**, and nothing from before.
+- [accepted: a list of people with addresses is needed for it] **Whoever has no address in the list is named, and hears from a person.** No text messages, and no entries in calendars.
+- [accepted: the English came first] **Plans are read and shown in English only.**

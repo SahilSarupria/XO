@@ -38,7 +38,12 @@ export function checkAnswer(a: Ask, raw: string, c: CheckContext): Checked {
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
     .trim();
   if (a.none === true && /^(?:none|no|nothing|n\/a|-)$/i.test(s)) return { ok: true, value: NONE };
-  if (s === '') return no('There is nothing in the box yet');
+  if (s === '')
+    return no(
+      a.kind === 'choice' && a.many === true
+        ? `Tap one or more${a.none === true ? ', or “None of these”' : ''}`
+        : 'There is nothing in the box yet',
+    );
   const long = a.kind === 'long';
   if (s.length > (long ? GATHER_LIMITS.long : GATHER_LIMITS.text))
     return no(`That is very long: up to ${(long ? GATHER_LIMITS.long : GATHER_LIMITS.text).toLocaleString('en-GB')} characters`);
@@ -99,6 +104,14 @@ export function checkAnswer(a: Ask, raw: string, c: CheckContext): Checked {
           ? { ok: true, value: 'No' }
           : no('Yes or no');
     case 'choice': {
+      if (a.many === true) {
+        // as many as they like, in the order they were asked in
+        const said = one.split(/\s*,\s*/).filter((x) => x !== '');
+        const hits = (a.choices ?? []).filter((x) => said.some((y) => y.toLowerCase() === x.toLowerCase()));
+        return hits.length > 0 && hits.length === new Set(said.map((y) => y.toLowerCase())).size
+          ? { ok: true, value: hits.join(', ') }
+          : no('Please choose at least one of them');
+      }
       const hit = (a.choices ?? []).find((x) => x.toLowerCase() === one.toLowerCase());
       if (hit !== undefined) return { ok: true, value: hit };
       return a.other === true && one.length <= GATHER_LIMITS.choice ? { ok: true, value: one } : no('Please choose one of them');

@@ -135,6 +135,8 @@ export interface WholeLineWire {
   readonly jobId: string;
   /** The gathering its letters are about: shown there, not as a job of its own. */
   readonly gather?: string;
+  /** The plan its letters tell each one's part of: shown there. */
+  readonly board?: string;
   readonly name: string;
   readonly by: string;
   readonly byName: string;
@@ -348,6 +350,7 @@ export function parseWholeLine(v: unknown, p = 'job'): WholeLineWire {
     state,
     rounds: num(o['rounds'], `${p}.rounds`),
     ...opt('gather'),
+    ...opt('board'),
     ...opt('list'),
     ...opt('open'),
     ...opt('done'),

@@ -162,7 +162,7 @@ test('one sentence: who lacks what is seen, each is asked on a page of their own
     await put(crew);
     const before = await rows();
     const a = await ask(
-      `get everyone's shirt size and a photo of their first aid certificate and when it runs out by ${new Date(Date.now() + 8 * DAY).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`,
+      `get everyone's shirt size and a photo of their first aid certificate and when it runs out by ${new Date(Date.now() + 8 * DAY).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })}`,
     );
     assert.equal(a.kind, 'gather');
     const d = a.draft!;

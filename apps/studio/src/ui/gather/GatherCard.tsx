@@ -50,7 +50,8 @@ export function GatherCard(props: { gather: Extract<AskAnswer, { kind: 'gather' 
   return problem !== undefined ? <ProblemNotice problem={problem} /> : <Spinner label="Looking at who lacks what" />;
 }
 
-function Draft(props: { draft: GatherDraftWire; see: SeeActions }) {
+/** Also opened from a plan, to ask people when they can: whoever opened it hears that they were asked. */
+export function Draft(props: { draft: GatherDraftWire; see: SeeActions; onStarted?: (g: GatherNowWire) => void }) {
   const { client } = useSession();
   const cache = useQueryCache();
   const { see } = props;
@@ -124,6 +125,7 @@ function Draft(props: { draft: GatherDraftWire; see: SeeActions }) {
     if (!r.ok) return setProblem(r.problem);
     for (const k of ['gatherings', 'whole-jobs', 'constructed-workflows', 'constructed-runs-recent']) cache?.invalidate(wsKey(ws, k));
     see.onDecided();
+    props.onStarted?.(r.value);
     glide(() => setGoing(r.value));
   }
 

@@ -9,6 +9,18 @@ import {
   type GatherPlanWire,
   type MessageWire,
 } from './wire-gather';
+import {
+  parseChanged,
+  parseCould,
+  parsePartLetter,
+  parsePlacing,
+  parsePlacingLines,
+  type ChangedWire,
+  type CouldWire,
+  type PartLetterWire,
+  type PlacingLineWire,
+  type PlacingWire,
+} from './wire-placing';
 import { parseListJobReply, parseListRecipes, parseTable, type ListJobWire, type ListRecipeWire, type TableWire } from './wire-lists';
 import {
   parseWholeLines,
@@ -2750,6 +2762,43 @@ export class XoClient {
   }
   gatherFile(ws: string, id: string): Promise<Result<{ blob: Blob; filename?: string }>> {
     return this.callFile(`/workspaces/${enc(ws)}/gatherings/${enc(id)}/file`);
+  }
+  // ---- ADR 0148 to 0151: who goes where and when
+  placings(ws: string): Promise<Result<readonly PlacingLineWire[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/placings`, parsePlacingLines);
+  }
+  placing(ws: string, id: string): Promise<Result<PlacingWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/placings/${enc(id)}`, (b) => parsePlacing(obj(b, 'body')['placing']));
+  }
+  /** `say`, `change`, `move`, `mend`, `another`, `undo`, `use`: the plan as it is after it, and what it did in words. */
+  placingDo(ws: string, id: string, what: string, b: Readonly<Record<string, unknown>> = {}): Promise<Result<ChangedWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/placings/${enc(id)}/${enc(what)}`, parseChanged, this.json(b));
+  }
+  placingAgain(ws: string, id: string): Promise<Result<ChangedWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/placings/${enc(id)}/again`, parseChanged, this.json({}));
+  }
+  placingCould(ws: string, id: string, place: string, leaving?: string): Promise<Result<CouldWire>> {
+    return this.call(
+      'GET',
+      `/workspaces/${enc(ws)}/placings/${enc(id)}/could?place=${enc(place)}${leaving !== undefined ? `&leaving=${enc(leaving)}` : ''}`,
+      parseCould,
+    );
+  }
+  placingLetter(ws: string, id: string): Promise<Result<PartLetterWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/placings/${enc(id)}/letter`, parsePartLetter);
+  }
+  sendPlacing(ws: string, id: string, b: { readonly sendFrom?: string; readonly message?: MessageWire }): Promise<Result<ChangedWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/placings/${enc(id)}/send`, parseChanged, this.json(b));
+  }
+  /** What they would be asked, to know when they can; and then that they were. */
+  placingAsk(ws: string, id: string): Promise<Result<GatherDraftWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/placings/${enc(id)}/ask`, (b) => parseGatherDraftReply(b)!, this.json({}));
+  }
+  placingAsked(ws: string, id: string, gatherId: string): Promise<Result<ChangedWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/placings/${enc(id)}/ask`, parseChanged, this.json({ gatherId }));
+  }
+  placingFile(ws: string, id: string): Promise<Result<{ blob: Blob; filename?: string }>> {
+    return this.callFile(`/workspaces/${enc(ws)}/placings/${enc(id)}/file`);
   }
   watches(ws: string): Promise<Result<readonly WatchWire[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/watches`, parseWatches);

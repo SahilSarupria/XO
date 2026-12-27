@@ -1,0 +1,339 @@
+[
+  {
+    "of": "rota",
+    "say": "Hugo can’t make Friday late, find someone else",
+    "read": "rules {\"rules\":[{\"kind\":\"not\",\"who\":{\"ids\":[\"Hugo Park\"]},\"where\":{\"rows\":[\"Late\"],\"dates\":[\"2027-01-08\"]}}],\"away\":[\"Hugo Park\"]}"
+  },
+  {
+    "of": "rota",
+    "say": "Give Ben Thursday off",
+    "read": "rules {\"rules\":[{\"kind\":\"not\",\"who\":{\"ids\":[\"Ben Rao\"]},\"where\":{\"dates\":[\"2027-01-07\"]}}],\"away\":[\"Ben Rao\"]}"
+  },
+  {
+    "of": "rota",
+    "say": "Ines and Hugo shouldn’t be on together",
+    "read": "rules {\"rules\":[{\"kind\":\"apart\",\"by\":{\"ids\":[\"Ines Ward\",\"Hugo Park\"]}}]}"
+  },
+  {
+    "of": "rota",
+    "say": "Can we get by with one person on Monday early?",
+    "read": "rules {\"needs\":[{\"n\":1,\"part\":\"Early\",\"dates\":[\"2027-01-04\"]}]}"
+  },
+  { "of": "rota", "say": "Who is working on Sunday?", "read": "on {\"where\":{\"dates\":[\"2027-01-03\"]}}" },
+  { "of": "rota", "say": "what does Finn have next week", "read": "about {\"unit\":\"Finn Moss\"}" },
+  {
+    "of": "rota",
+    "say": "two early shifts in a row is fine but no late then early",
+    "read": "rules {\"rules\":[{\"kind\":\"next\",\"first\":\"Late\",\"then\":\"Early\"}]} not used early shifts,fine"
+  },
+  { "of": "rota", "say": "tell them", "read": "send {}" },
+  {
+    "of": "seating",
+    "say": "keep Gus away from Hana",
+    "read": "rules {\"rules\":[{\"kind\":\"apart\",\"by\":{\"ids\":[\"Gus Shah\",\"Hana Okoro\"]}}]}"
+  },
+  { "of": "seating", "say": "swap table 2 and table 5", "read": "-" },
+  { "of": "seating", "say": "who is at table 3?", "read": "on {\"where\":{\"cols\":[\"Table 3\"]}}" },
+  { "of": "seating", "say": "split table 4", "read": "-" },
+  { "of": "rota", "say": "Asha has to leave by lunchtime on Monday", "read": "-" },
+  { "of": "rota", "say": "Cleo is back on Friday", "read": "people {\"back\":[\"Cleo Dahl\"],\"from\":\"2027-01-08\"}" },
+  { "of": "rota", "say": "Asha asked for fewer lates", "read": "share {\"unit\":\"Asha Ward\",\"by\":-1,\"rows\":[\"Late\"]}" },
+  {
+    "of": "rota",
+    "say": "Dev is new, put him with Asha",
+    "read": "rules {\"rules\":[{\"kind\":\"together\",\"by\":{\"ids\":[\"Dev Shah\",\"Asha Ward\"]}}]}"
+  },
+  {
+    "of": "rota",
+    "say": "Replace Dev with Gita everywhere",
+    "read": "move {\"move\":{\"out\":\"Dev Shah\",\"in\":\"Gita Lind\",\"all\":true}}"
+  },
+  { "of": "rota", "say": "no late on Saturday", "read": "rules {\"needs\":[{\"n\":0,\"part\":\"Late\",\"dates\":[\"2027-01-09\"]}]}" },
+  { "of": "rota", "say": "only early on Saturday", "read": "rules {\"needs\":[{\"n\":0,\"part\":\"Late\",\"dates\":[\"2027-01-09\"]}]}" },
+  { "of": "rota", "say": "Saturday early only", "read": "rules {\"needs\":[{\"n\":0,\"part\":\"Late\",\"dates\":[\"2027-01-09\"]}]}" },
+  { "of": "rota", "say": "nobody on Saturday late", "read": "rules {\"needs\":[{\"n\":0,\"part\":\"Late\",\"dates\":[\"2027-01-09\"]}]}" },
+  { "of": "rota", "say": "also on Sunday", "read": "span {\"open\":[0]}" },
+  { "of": "rota", "say": "open on Sunday too", "read": "span {\"open\":[0]}" },
+  { "of": "seating", "say": "make the tables smaller, six each", "read": "rules {\"size\":6}" },
+  {
+    "of": "seating",
+    "say": "Asha wants to sit next to Ines",
+    "read": "rules {\"rules\":[{\"kind\":\"together\",\"by\":{\"ids\":[\"Asha Ward\",\"Ines Rao\"]}}]}"
+  },
+  { "of": "seating", "say": "no more than 5 at table 1", "read": "-" },
+  {
+    "of": "seating",
+    "say": "put the Rao family at table 1",
+    "read": "rules {\"rules\":[{\"kind\":\"at\",\"who\":{\"column\":\"Family\",\"values\":[\"Rao\"]},\"where\":{\"cols\":[\"Table 1\"]}}]}"
+  },
+  { "of": "rota", "say": "no more than 2 on Friday", "read": "rules {\"needs\":[{\"n\":2,\"dates\":[\"2027-01-08\"]}]}" },
+  {
+    "of": "rota",
+    "say": "Elin rang in sick for Tuesday",
+    "read": "rules {\"rules\":[{\"kind\":\"not\",\"who\":{\"ids\":[\"Elin Okoro\"]},\"where\":{\"dates\":[\"2027-01-05\"]}}],\"away\":[\"Elin Okoro\"]}"
+  },
+  {
+    "of": "rota",
+    "say": "Make Saturday a short day, only the early shift",
+    "read": "rules {\"needs\":[{\"n\":0,\"part\":\"Late\",\"dates\":[\"2027-01-09\"]}]}"
+  },
+  { "of": "rota", "say": "add Sunday as well", "read": "span {\"open\":[0]}" },
+  { "of": "rota", "say": "lock Friday, it is agreed", "read": "keep {\"where\":{\"dates\":[\"2027-01-08\"]}}" },
+  { "of": "rota", "say": "leave Monday as it is", "read": "keep {\"where\":{\"dates\":[\"2027-01-04\"]}}" },
+  { "of": "rota", "say": "undo that last one", "read": "undo {}" },
+  { "of": "rota", "say": "Is anyone doing more than the others?", "read": "fair {}" },
+  { "of": "rota", "say": "same thing the next week please", "read": "again {}" },
+  { "of": "rota", "say": "Whose turn is it on Wednesday late?", "read": "on {\"where\":{\"rows\":[\"Late\"],\"dates\":[\"2027-01-06\"]}}" },
+  {
+    "of": "rota",
+    "say": "Move Ben from Tuesday to Wednesday",
+    "read": "move {\"move\":{\"in\":\"Ben Rao\",\"from\":{\"dates\":[\"2027-01-05\"]},\"where\":{\"dates\":[\"2027-01-06\"]}}}"
+  },
+  {
+    "of": "rota",
+    "say": "No one should do more than four shifts",
+    "read": "rules {\"rules\":[{\"kind\":\"most\",\"n\":4,\"per\":\"all\"}]}"
+  },
+  { "of": "rota", "say": "at most 5 shifts each", "read": "rules {\"rules\":[{\"kind\":\"most\",\"n\":5,\"per\":\"all\"}]}" },
+  { "of": "rota", "say": "at least 2 shifts each", "read": "rules {\"rules\":[{\"kind\":\"least\",\"n\":2,\"per\":\"all\"}]}" },
+  { "of": "rota", "say": "Give Asha one shift less", "read": "share {\"unit\":\"Asha Ward\",\"by\":-1}" },
+  { "of": "rota", "say": "Cleo is back", "read": "people {\"back\":[\"Cleo Dahl\"]}" },
+  {
+    "of": "rota",
+    "say": "Replace Dev with Gita on Friday",
+    "read": "move {\"move\":{\"out\":\"Dev Shah\",\"in\":\"Gita Lind\",\"where\":{\"dates\":[\"2027-01-08\"]}}}"
+  },
+  {
+    "of": "seating",
+    "say": "put the vegetarians at table 2",
+    "read": "rules {\"rules\":[{\"kind\":\"at\",\"who\":{\"column\":\"Diet\",\"values\":[\"Vegetarian\"]},\"where\":{\"cols\":[\"Table 2\"]}}]}"
+  },
+  {
+    "of": "seating",
+    "say": "the Ward family at table 3",
+    "read": "rules {\"rules\":[{\"kind\":\"at\",\"who\":{\"column\":\"Family\",\"values\":[\"Ward\"]},\"where\":{\"cols\":[\"Table 3\"]}}]}"
+  },
+  { "of": "seating", "say": "put Asha at table 2", "read": "move {\"move\":{\"in\":\"Asha Ward\",\"where\":{\"cols\":[\"Table 2\"]}}}" },
+  {
+    "of": "rota",
+    "say": "Hugo's train is cancelled, he can't come in tomorrow",
+    "read": "rules {\"rules\":[{\"kind\":\"not\",\"who\":{\"ids\":[\"Hugo Park\"]},\"where\":{\"dates\":[\"2026-12-29\"]}}],\"away\":[\"Hugo Park\"]}"
+  },
+  {
+    "of": "rota",
+    "say": "Finn only wants to work mornings",
+    "read": "rules {\"rules\":[{\"kind\":\"only\",\"who\":{\"ids\":[\"Finn Moss\"]},\"where\":{\"rows\":[\"Early\"]}}]}"
+  },
+  {
+    "of": "rota",
+    "say": "we're short on Thursday late, who has room?",
+    "read": "who {\"where\":{\"rows\":[\"Late\"],\"dates\":[\"2027-01-07\"]}}"
+  },
+  {
+    "of": "rota",
+    "say": "Ines swapped with Ben on Tuesday",
+    "read": "move {\"move\":{\"swap\":[\"Ines Ward\",\"Ben Rao\"],\"where\":{\"dates\":[\"2027-01-05\"]}}}"
+  },
+  {
+    "of": "rota",
+    "say": "get Dev in for Cleo on Wednesday",
+    "read": "move {\"move\":{\"in\":\"Dev Shah\",\"out\":\"Cleo Dahl\",\"where\":{\"dates\":[\"2027-01-06\"]}}}"
+  },
+  { "of": "rota", "say": "double up on Friday evening", "read": "-" },
+  { "of": "rota", "say": "Gita can't do two lates in a row", "read": "-" },
+  { "of": "rota", "say": "nobody should have both shifts on the same day", "read": "-" },
+  {
+    "of": "rota",
+    "say": "Elin is on a course Monday and Tuesday",
+    "read": "rules {\"rules\":[{\"kind\":\"not\",\"who\":{\"ids\":[\"Elin Okoro\"]},\"where\":{\"dates\":[\"2027-01-04\",\"2027-01-05\"]}}],\"away\":[\"Elin Okoro\"]}"
+  },
+  {
+    "of": "rota",
+    "say": "Asha prefers Saturday off",
+    "read": "rules {\"rules\":[{\"kind\":\"not\",\"who\":{\"ids\":[\"Asha Ward\"]},\"where\":{\"dates\":[\"2027-01-09\"]}}],\"away\":[\"Asha Ward\"]}"
+  },
+  { "of": "rota", "say": "cut Monday down to one person", "read": "rules {\"needs\":[{\"n\":1,\"dates\":[\"2027-01-04\"]}]}" },
+  { "of": "rota", "say": "we're not opening on Wednesday after all", "read": "rules {\"closed\":[\"2027-01-06\"]}" },
+  { "of": "rota", "say": "run it for a fortnight", "read": "span {\"weeks\":2}" },
+  { "of": "rota", "say": "early shift should start at 6", "read": "hours {\"part\":\"Early\",\"from\":360}" },
+  { "of": "rota", "say": "is Ben working on Thursday?", "read": "about {\"unit\":\"Ben Rao\"}" },
+  {
+    "of": "rota",
+    "say": "how come nobody is on Saturday late?",
+    "read": "on {\"where\":{\"rows\":[\"Late\"],\"dates\":[\"2027-01-09\"]}}"
+  },
+  { "of": "rota", "say": "take Hugo off everything", "read": "people {\"out\":[\"Hugo Park\"]}" },
+  {
+    "of": "rota",
+    "say": "Ben and Finn argue, split them up",
+    "read": "rules {\"rules\":[{\"kind\":\"apart\",\"by\":{\"ids\":[\"Ben Rao\",\"Finn Moss\"]}}]}"
+  },
+  {
+    "of": "rota",
+    "say": "put me two on early and three on late",
+    "read": "rules {\"needs\":[{\"n\":2,\"part\":\"Early\"},{\"n\":3,\"part\":\"Late\"}]}"
+  },
+  { "of": "rota", "say": "start again from scratch", "read": "another {}" },
+  { "of": "rota", "say": "Cleo needs one more day off", "read": "share {\"unit\":\"Cleo Dahl\",\"by\":-1}" },
+  {
+    "of": "rota",
+    "say": "every shift needs someone with first aid",
+    "read": "rules {\"rules\":[{\"kind\":\"has\",\"n\":1,\"who\":{\"column\":\"First aid\",\"values\":[\"Yes\"]}}]}"
+  },
+  { "of": "rota", "say": "go back to the version before", "read": "undo {}" },
+  { "of": "rota", "say": "Dev can do Friday after all", "read": "people {\"back\":[\"Dev Shah\"],\"from\":\"2027-01-08\"}" },
+  { "of": "seating", "say": "the Raos want to be nearer the front", "read": "-" },
+  { "of": "seating", "say": "Mina is vegetarian now", "read": "-" },
+  {
+    "of": "seating",
+    "say": "put Asha and Liam at the same table",
+    "read": "rules {\"rules\":[{\"kind\":\"together\",\"by\":{\"ids\":[\"Asha Ward\",\"Liam Rao\"]}}]}"
+  },
+  { "of": "seating", "say": "fill up table 1 first", "read": "-" },
+  { "of": "seating", "say": "ten at a table instead", "read": "rules {\"size\":10}" },
+  { "of": "seating", "say": "Ben has cancelled", "read": "people {\"out\":[\"Ben Ward\"]}" },
+  {
+    "of": "rota",
+    "say": "Cleo has a hospital appointment on Thursday morning",
+    "read": "rules {\"rules\":[{\"kind\":\"not\",\"who\":{\"ids\":[\"Cleo Dahl\"]},\"where\":{\"rows\":[\"Early\"],\"dates\":[\"2027-01-07\"]}}],\"away\":[\"Cleo Dahl\"]}"
+  },
+  { "of": "rota", "say": "Dev swapped his Monday for Ben's Tuesday", "read": "-" },
+  {
+    "of": "rota",
+    "say": "don't put Gita on lates",
+    "read": "rules {\"rules\":[{\"kind\":\"not\",\"who\":{\"ids\":[\"Gita Lind\"]},\"where\":{\"rows\":[\"Late\"]}}],\"away\":[\"Gita Lind\"]}"
+  },
+  { "of": "rota", "say": "can Hugo and Asha share the late on Friday?", "read": "-" },
+  {
+    "of": "rota",
+    "say": "only one is needed on Tuesday late",
+    "read": "rules {\"needs\":[{\"n\":1,\"part\":\"Late\",\"dates\":[\"2027-01-05\"]}]}"
+  },
+  { "of": "rota", "say": "skip Wednesday, we are doing a stocktake", "read": "rules {\"closed\":[\"2027-01-06\"]}" },
+  {
+    "of": "rota",
+    "say": "Elin will do Saturday if Finn does Friday",
+    "read": "rules {\"rules\":[{\"kind\":\"at\",\"who\":{\"ids\":[\"Elin Okoro\"]},\"where\":{\"dates\":[\"2027-01-09\"]}},{\"kind\":\"at\",\"who\":{\"ids\":[\"Finn Moss\"]},\"where\":{\"dates\":[\"2027-01-08\"]}}]}"
+  },
+  { "of": "rota", "say": "Finn needs to finish by 2 on Friday", "read": "-" },
+  { "of": "rota", "say": "Ben said he can do an extra shift", "read": "share {\"unit\":\"Ben Rao\",\"by\":1}" },
+  { "of": "rota", "say": "more people on Saturday please", "read": "more {\"n\":1,\"where\":{\"dates\":[\"2027-01-09\"]}}" },
+  {
+    "of": "rota",
+    "say": "Ines doesn't want to work with Hugo",
+    "read": "rules {\"rules\":[{\"kind\":\"apart\",\"by\":{\"ids\":[\"Ines Ward\",\"Hugo Park\"]}}]}"
+  },
+  { "of": "rota", "say": "show me what Ben is doing", "read": "about {\"unit\":\"Ben Rao\"}" },
+  { "of": "rota", "say": "how many people are on on Friday?", "read": "on {\"where\":{\"dates\":[\"2027-01-08\"]}}" },
+  { "of": "rota", "say": "is there anyone spare on Monday?", "read": "who {\"where\":{\"dates\":[\"2027-01-04\"]}}" },
+  { "of": "rota", "say": "make the late one hour longer", "read": "-" },
+  { "of": "rota", "say": "Asha is leaving us", "read": "people {\"out\":[\"Asha Ward\"]}" },
+  { "of": "rota", "say": "why is Dev on four times?", "read": "-" },
+  { "of": "rota", "say": "nobody works more than three days in a row", "read": "rules {\"rules\":[{\"kind\":\"row\",\"n\":3}]}" },
+  { "of": "rota", "say": "move everything a day later", "read": "-" },
+  {
+    "of": "rota",
+    "say": "give the Saturday late to Cleo",
+    "read": "move {\"move\":{\"in\":\"Cleo Dahl\",\"where\":{\"rows\":[\"Late\"],\"dates\":[\"2027-01-09\"]}}}"
+  },
+  { "of": "rota", "say": "who hasn't got a shift yet?", "read": "fair {\"none\":true}" },
+  { "of": "rota", "say": "Hugo first thing on Monday, please", "read": "-" },
+  {
+    "of": "rota",
+    "say": "take one person off Tuesday early",
+    "read": "more {\"n\":-1,\"where\":{\"rows\":[\"Early\"],\"dates\":[\"2027-01-05\"]}}"
+  },
+  { "of": "rota", "say": "never leave Elin alone", "read": "-" },
+  { "of": "rota", "say": "text them the plan", "read": "send {}" },
+  { "of": "seating", "say": "make it nine tables", "read": "groups {\"count\":9}" },
+  { "of": "seating", "say": "the Rao family shouldn't be split", "read": "-" },
+  {
+    "of": "seating",
+    "say": "move Hugo to the table with Kira",
+    "read": "rules {\"rules\":[{\"kind\":\"together\",\"by\":{\"ids\":[\"Hugo Ward\",\"Kira Rao\"]}}]}"
+  },
+  { "of": "seating", "say": "who's sitting with Asha?", "read": "about {\"unit\":\"Asha Ward\"}" },
+  { "of": "seating", "say": "mix the families up a bit more", "read": "rules {\"rules\":[{\"kind\":\"mix\",\"column\":\"Family\"}]}" },
+  {
+    "of": "rota",
+    "say": "Gita is poorly, she won't make Monday",
+    "read": "rules {\"rules\":[{\"kind\":\"not\",\"who\":{\"ids\":[\"Gita Lind\"]},\"where\":{\"dates\":[\"2027-01-04\"]}}],\"away\":[\"Gita Lind\"]}"
+  },
+  {
+    "of": "rota",
+    "say": "get someone else for Hugo's Friday late",
+    "read": "rules {\"rules\":[{\"kind\":\"not\",\"who\":{\"ids\":[\"Hugo Park\"]},\"where\":{\"rows\":[\"Late\"],\"dates\":[\"2027-01-08\"]}}],\"away\":[\"Hugo Park\"]}"
+  },
+  {
+    "of": "rota",
+    "say": "Asha and Dev can't do the same shift",
+    "read": "rules {\"rules\":[{\"kind\":\"apart\",\"by\":{\"ids\":[\"Asha Ward\",\"Dev Shah\"]}}]}"
+  },
+  { "of": "rota", "say": "let's have Ben start on Wednesday, not Monday", "read": "-" },
+  {
+    "of": "rota",
+    "say": "I need four on Saturday early",
+    "read": "rules {\"needs\":[{\"n\":4,\"part\":\"Early\",\"dates\":[\"2027-01-09\"]}]}"
+  },
+  {
+    "of": "rota",
+    "say": "take Finn off Thursday and put Ines on",
+    "read": "move {\"move\":{\"in\":\"Ines Ward\",\"out\":\"Finn Moss\",\"where\":{\"dates\":[\"2027-01-07\"]}}}"
+  },
+  { "of": "rota", "say": "Cleo can only do until Wednesday", "read": "-" },
+  { "of": "rota", "say": "is it fair to Elin?", "read": "fair {}" },
+  { "of": "rota", "say": "who's got the weekend?", "read": "on {\"where\":{\"dates\":[\"2027-01-09\"]}}" },
+  { "of": "rota", "say": "close on Friday, public holiday", "read": "rules {\"closed\":[\"2027-01-08\"]}" },
+  {
+    "of": "rota",
+    "say": "nobody should do more than two lates",
+    "read": "rules {\"rules\":[{\"kind\":\"most\",\"n\":2,\"per\":\"all\",\"where\":{\"rows\":[\"Late\"]}}]}"
+  },
+  { "of": "rota", "say": "extend it to the end of January", "read": "span {\"to\":\"2027-01-31\"}" },
+  {
+    "of": "rota",
+    "say": "Hugo and Ines want the same days",
+    "read": "rules {\"rules\":[{\"kind\":\"together\",\"by\":{\"ids\":[\"Hugo Park\",\"Ines Ward\"]}}]}"
+  },
+  { "of": "rota", "say": "what happens on Tuesday if Ben is off?", "read": "-" },
+  { "of": "rota", "say": "Dev is happy to work more", "read": "share {\"unit\":\"Dev Shah\",\"by\":1}" },
+  { "of": "rota", "say": "put it back how it was", "read": "undo {}" },
+  { "of": "rota", "say": "late finishes at 10 on Friday", "read": "-" },
+  {
+    "of": "rota",
+    "say": "put a trained first aider on each late",
+    "read": "rules {\"rules\":[{\"kind\":\"has\",\"n\":1,\"who\":{\"column\":\"First aid\",\"values\":[\"Yes\"]},\"where\":{\"rows\":[\"Late\"]}}]}"
+  },
+  {
+    "of": "rota",
+    "say": "Elin's off until Thursday",
+    "read": "rules {\"rules\":[{\"kind\":\"not\",\"who\":{\"ids\":[\"Elin Okoro\"]},\"where\":{\"dates\":[\"2027-01-04\",\"2027-01-05\",\"2027-01-06\"]}}],\"away\":[\"Elin Okoro\"]}"
+  },
+  {
+    "of": "rota",
+    "say": "the early on Monday is sorted, don't touch it",
+    "read": "keep {\"where\":{\"rows\":[\"Early\"],\"dates\":[\"2027-01-04\"]}}"
+  },
+  { "of": "rota", "say": "try giving Asha fewer shifts", "read": "share {\"unit\":\"Asha Ward\",\"by\":-1}" },
+  { "of": "rota", "say": "Finn no longer works here", "read": "people {\"out\":[\"Finn Moss\"]}" },
+  { "of": "rota", "say": "do we have enough people on Saturday?", "read": "on {\"where\":{\"dates\":[\"2027-01-09\"]}}" },
+  { "of": "rota", "say": "swap the Tuesday and Thursday teams", "read": "-" },
+  {
+    "of": "rota",
+    "say": "Ben asked not to be on with Cleo",
+    "read": "rules {\"rules\":[{\"kind\":\"apart\",\"by\":{\"ids\":[\"Ben Rao\",\"Cleo Dahl\"]}}]}"
+  },
+  {
+    "of": "seating",
+    "say": "Kira can't sit near Mina",
+    "read": "rules {\"rules\":[{\"kind\":\"apart\",\"by\":{\"ids\":[\"Kira Rao\",\"Mina Rao\"]}}]}"
+  },
+  { "of": "seating", "say": "leave table 5 empty", "read": "-" },
+  { "of": "seating", "say": "add two seats to table 1", "read": "-" },
+  { "of": "seating", "say": "where is Hugo sitting?", "read": "about {\"unit\":\"Hugo Ward\"}" },
+  {
+    "of": "seating",
+    "say": "Gita and Hugo are coming as a couple",
+    "read": "rules {\"rules\":[{\"kind\":\"together\",\"by\":{\"ids\":[\"Gita Ward\",\"Hugo Ward\"]}}]}"
+  }
+]

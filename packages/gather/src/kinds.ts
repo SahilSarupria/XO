@@ -12,6 +12,8 @@ export interface Ask {
   readonly question: string;
   readonly kind: AnswerKind;
   readonly choices?: readonly string[];
+  /** As many of the choices as they like: "which days can you". */
+  readonly many?: true;
   /** The choices are the list's own: something else may be written as well. */
   readonly other?: true;
   /** The column of the list that holds it; none where the list has no such column yet. */

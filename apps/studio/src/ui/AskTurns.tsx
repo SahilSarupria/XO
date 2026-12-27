@@ -11,6 +11,7 @@ import { PageById, PageCard } from './drafts/PageCard';
 import { LineById, LineCard } from './whole/LineCard';
 import { GatherCard } from './gather/GatherCard';
 import { PeopleById, PeopleCard } from './gather/PeopleCard';
+import { PlacingById, PlacingCard } from './placing/PlacingCard';
 import { PlanCard } from './whole/PlanCard';
 import { JobById, JobCard } from './lists/JobCard';
 import { PaperCard, PapersById } from './papers/PaperCard';
@@ -129,6 +130,31 @@ export function AnswerCard(props: {
         <PaperCard table={a.table} see={see} />
       ) : (
         <PapersById tableId={a.tableId} name={a.name} see={see} />
+      );
+    case 'placing':
+      return see === undefined ? (
+        <p>{a.name}</p>
+      ) : a.placing !== undefined ? (
+        <PlacingCard
+          placing={a.placing}
+          see={see}
+          {...(a.said !== undefined ? { said: a.said } : {})}
+          {...(a.quiet === true ? { quiet: true as const } : {})}
+          {...(a.place !== undefined ? { place: a.place } : {})}
+          {...(a.who !== undefined ? { who: a.who } : {})}
+          {...(a.open !== undefined ? { open: a.open } : {})}
+        />
+      ) : (
+        <PlacingById
+          placingId={a.placingId}
+          name={a.name}
+          see={see}
+          {...(a.said !== undefined ? { said: a.said } : {})}
+          {...(a.quiet === true ? { quiet: true as const } : {})}
+          {...(a.place !== undefined ? { place: a.place } : {})}
+          {...(a.who !== undefined ? { who: a.who } : {})}
+          {...(a.open !== undefined ? { open: a.open } : {})}
+        />
       );
     case 'gather':
       return see === undefined ? <p>{a.plan.name}</p> : <GatherCard gather={a} see={see} />;

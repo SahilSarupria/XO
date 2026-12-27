@@ -49,7 +49,8 @@ export function tallyOf(people: readonly Person[], asks: readonly Ask[]): Tally[
     const by = new Map<string, { label: string; count: number }>();
     for (const c of a.choices ?? (a.kind === 'yes_no' ? ['Yes', 'No'] : [])) by.set(c.toLowerCase(), { label: c, count: 0 });
     const own = by.size;
-    for (const v of values) {
+    // several answers of one person count for each of these
+    for (const v of a.many === true ? values.flatMap((x) => x.split(/\s*,\s*/)) : values) {
       const k = v.trim().toLowerCase();
       const b = by.get(k) ?? { label: a.kind === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? dayWords(v) : v.trim(), count: 0 };
       by.set(k, { ...b, count: b.count + 1 });
@@ -61,7 +62,7 @@ export function tallyOf(people: readonly Person[], asks: readonly Ask[]): Tally[
     const free = own === 0;
     if (free && (said.length > MOST || said.length > values.length / 2)) continue;
     const shown = said.slice(0, Math.max(own, MOST));
-    const rest = values.length - shown.reduce((k, b) => k + b.count, 0);
+    const rest = a.many === true ? 0 : values.length - shown.reduce((k, b) => k + b.count, 0);
     // "from 1 to 5": what it comes to on average is the first thing anybody asks
     const marks =
       (a.choices ?? []).length >= 3 && a.choices!.every((c) => /^\d{1,2}$/.test(c)) && values.every((v) => /^\d{1,2}$/.test(v.trim()));

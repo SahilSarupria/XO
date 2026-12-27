@@ -342,3 +342,29 @@ test('taken together: sums, how many of each, and nothing that somebody has yet 
   assert.equal(t.length, 4, 'addresses are nobody’s picture');
   assert.equal(twiceIn(ps, asks), 1);
 });
+
+test('several of the choices: in the order they were asked in, none is an answer, and nothing else counts (ADR 0151)', () => {
+  const days = ask({ kind: 'choice', choices: ['Mon', 'Tue', 'Wed', 'Thu'], many: true, none: true });
+  const say = (v: string) => checkAnswer(days, v, { today: '2026-12-28' });
+  assert.deepEqual(say('Wed, mon'), { ok: true, value: 'Mon, Wed' });
+  assert.deepEqual(say('none'), { ok: true, value: 'None' });
+  assert.deepEqual(say(''), { ok: false, problem: 'Tap one or more, or “None of these”' });
+  assert.equal(say('Mon, Someday').ok, false);
+  assert.equal(checkAsks([days]), undefined);
+  const said = (i: number, value: string): Person => ({
+    id: `p${i}`,
+    label: `P${i}`,
+    rows: [],
+    pieces: [{ id: days.id, ask: days.id, rows: [] }],
+    answers: { [days.id]: { at: '', value } },
+  });
+  const t = tallyOf([said(1, 'Mon, Wed'), said(2, 'Wed'), said(3, 'None')], [days]);
+  assert.deepEqual(
+    t[0]!.bars!.filter((b) => b.count > 0),
+    [
+      { label: 'Mon', count: 1 },
+      { label: 'Wed', count: 2 },
+      { label: 'None', count: 1 },
+    ],
+  );
+});

@@ -41,7 +41,7 @@ import { askTables, listWords, tablesHere, todayOf } from '../pictures/service.j
 import { listDocs, readDoc, updateDoc } from '../state/json-doc.js';
 import { worldOf, type Where } from '../ways/service.js';
 import { workspaceStateStore } from '../workspace/workspace-context.js';
-import { sightOf } from '../gather/hook.js';
+import { besideOf } from './beside.js';
 import { answeredIn, cancelLetters, lettersOf, letterWorkflow, startLetters } from './letters.js';
 import { nowIn, print, seen as wasSeen, seeRows, type Seen } from './rows.js';
 
@@ -311,9 +311,9 @@ async function forward(
         );
       r = { ...r, runs: r.runs.map((y) => (y.runId === x.runId ? { ...y, over: true as const } : y)) };
     }
-    const pages = j.plan.gather === undefined ? undefined : await sightOf(c, j.plan.gather);
+    const pages = await besideOf(c, j.plan);
     const settled =
-      pages !== undefined
+      pages?.settled !== undefined
         ? pages.settled
         : j.plan.answer === true && j.key !== undefined
           ? new Set(
@@ -373,6 +373,7 @@ async function forward(
                     byItself: o.byItself,
                     now: at,
                     ...(j.plan.gather !== undefined ? { gather: j.plan.gather } : {}),
+                    ...(j.plan.board !== undefined ? { board: j.plan.board } : {}),
                   });
             if ('held' in run) {
               held = run.held;
@@ -513,7 +514,7 @@ const slotOf = (p: Plan, now: Date): string | undefined =>
 /** A round begins with whoever is on the list now. */
 async function opened(c: Where, j: WholeJob, ws: PlanWorkspace, at: Date): Promise<WholeJob> {
   const now = nowIn(j.timezone, at);
-  const pages = j.plan.gather === undefined ? undefined : await sightOf(c, j.plan.gather);
+  const pages = await besideOf(c, j.plan);
   const s = await seeRows(j.plan, ws, now.day, pages?.settled, pages);
   if (!wasSeen(s)) return refuse(`XO cannot start it: ${s.blind}`, 'blind');
   const rid = `r${j.old.length + j.rounds.length + 1}`;

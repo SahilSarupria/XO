@@ -32,7 +32,7 @@ import { isSandbox } from '../sandbox/sandbox.js';
 import { workOut } from '../list-jobs/service.js';
 import type { Where } from '../ways/service.js';
 import { accountWith, addedBefore, allWhole, figureOf, tidied, type KeptRound, type News, type WholeJob } from './service.js';
-import { sightOf } from '../gather/hook.js';
+import { besideOf } from './beside.js';
 import { nowIn, reachOf, seen, seeRows } from './rows.js';
 
 export interface StopShown {
@@ -288,6 +288,8 @@ export interface WholeLine {
   readonly byName: string;
   /** The gathering these letters are about: seen there, with the people who are asked. */
   readonly gather?: string;
+  /** The plan these letters tell each one's part of: seen there. */
+  readonly board?: string;
   readonly at: string;
   readonly start: string;
   readonly state: StateNow;
@@ -356,6 +358,7 @@ export function lineShown(j: WholeJob, me: string, called: (id: string) => strin
     by: j.by,
     byName: called(j.by),
     ...(j.plan.gather !== undefined ? { gather: j.plan.gather } : {}),
+    ...(j.plan.board !== undefined ? { board: j.plan.board.split('.')[0]! } : {}),
     at: j.at,
     start: startWords(p),
     state,
@@ -389,7 +392,7 @@ export async function showWhole(c: Where, j: WholeJob, me: string, ws: PlanWorks
   const { day } = nowIn(j.timezone, now);
   const d = ws.datasets.find((x) => x.id === j.plan.about);
   const r = j.rounds.at(-1);
-  const pages = j.plan.gather === undefined ? undefined : await sightOf(c, j.plan.gather);
+  const pages = await besideOf(c, j.plan);
   const s = await seeRows(j.plan, ws, day, pages?.settled, pages);
   const has = seen(s) ? s : undefined;
   const phone = d === undefined ? undefined : reachOf(d).phone;

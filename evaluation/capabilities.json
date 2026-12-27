@@ -1256,6 +1256,35 @@
       "limits": "Each batch of letters waits for a yes. Tried in a sandbox and with a made-up mailbox, not with a live one."
     },
     {
+      "id": "operate.plans",
+      "area": "operate",
+      "capability": "A plan of who goes where and when, said once in the chat: a rota, seats, time slots, turns, groups or work handed out, worked out by a program under rules a person can put in and out, checked by a second program, with why a place stays empty and who is one thing away (ADR 0148, 0149)",
+      "level": "tested",
+      "evidence": [
+        "packages/placing/test/placing.test.ts",
+        "packages/placing/test/requests.test.ts",
+        "apps/api/test/placing.test.ts",
+        "apps/studio/test/ui/placing.test.tsx",
+        "docs/adr/0148-who-goes-where-and-when.md",
+        "docs/adr/0149-a-plan-as-it-is-said.md"
+      ],
+      "limits": "Of 194 requests nobody had tuned it for, 57 were read fully right the first time, 47 in part with the rest said back, 20 wrong without a word, 70 left alone. No real business has planned with it. No law on working hours. English only."
+    },
+    {
+      "id": "operate.plans-that-live",
+      "area": "operate",
+      "capability": "A plan that stands is changed by as little as can be and says who moves; everybody gets their own part by email after a yes, and after a change only those it changed for; they are asked when they can on their own pages; the same again is fair over plans that were used (ADR 0150, 0151)",
+      "level": "tested",
+      "evidence": [
+        "packages/placing/test/change.test.ts",
+        "apps/api/test/placing.test.ts",
+        "apps/studio/test/ui/placing.test.tsx",
+        "docs/adr/0150-changed-by-as-little-as-can-be.md",
+        "docs/adr/0151-the-same-again-and-fair-over-time.md"
+      ],
+      "limits": "Of 157 things said about a plan, 49 were read right the first time, 12 wrong, 96 not understood and said so; a model that says them again was tried only with one made for the test. No calendars and no text messages."
+    },
+    {
       "id": "operate.next-paper",
       "area": "operate",
       "capability": "A place on a paper is shown once by pointing, and papers of that make are read there from then on; a table that is kept takes in the next paper by itself, dropped or brought by a connected folder, and its person is told once (ADR 0145)",

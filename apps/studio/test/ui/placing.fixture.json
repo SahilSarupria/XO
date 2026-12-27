@@ -1,0 +1,4905 @@
+{
+  "made": {
+    "answer": {
+      "kind": "placing",
+      "placingId": "pc_8efc65fea1e013fc76ff",
+      "name": "Rota",
+      "placing": {
+        "placingId": "pc_8efc65fea1e013fc76ff",
+        "name": "Rota",
+        "kind": "shifts",
+        "at": "2026-12-27T20:40:37.463Z",
+        "by": "test-identity",
+        "from": "2027-01-04",
+        "to": "2027-01-10",
+        "people": 9,
+        "missing": 0,
+        "used": false,
+        "over": false,
+        "asked": "Make a rota for the team from 4 January to 10 January, Monday to Saturday, early 7 to 3 and late 3 to 11, two on each shift, at least one from the kitchen on every shift",
+        "spec": {
+          "kind": "shifts",
+          "name": "Rota",
+          "who": { "about": "ds_bfb127826d8c", "where": [] },
+          "from": "2027-01-04",
+          "to": "2027-01-10",
+          "days": [1, 2, 3, 4, 5, 6],
+          "parts": [
+            { "name": "Early", "from": 420, "to": 900, "need": 2 },
+            { "name": "Late", "from": 900, "to": 1380, "need": 2 }
+          ],
+          "free": [
+            { "column": "Can work", "how": "can" },
+            { "column": "Max shifts", "how": "most" }
+          ],
+          "rules": [
+            { "kind": "has", "n": 1, "who": { "column": "Role", "values": ["Kitchen"] }, "id": "r1" },
+            { "id": "r2", "kind": "even" }
+          ]
+        },
+        "cols": [
+          { "id": "2027-01-04", "label": "Mon", "sub": "4 Jan" },
+          { "id": "2027-01-05", "label": "Tue", "sub": "5 Jan" },
+          { "id": "2027-01-06", "label": "Wed", "sub": "6 Jan" },
+          { "id": "2027-01-07", "label": "Thu", "sub": "7 Jan" },
+          { "id": "2027-01-08", "label": "Fri", "sub": "8 Jan" },
+          { "id": "2027-01-09", "label": "Sat", "sub": "9 Jan" }
+        ],
+        "rows": [
+          { "name": "Early", "sub": "07:00–15:00" },
+          { "name": "Late", "sub": "15:00–23:00" }
+        ],
+        "folk": [
+          {
+            "id": "9005478e77d9421b",
+            "label": "Asha Ward",
+            "short": "Asha Ward",
+            "mail": true,
+            "n": 4,
+            "sorts": { "Late": 2, "Early": 2 },
+            "most": 4,
+            "can": "Mon–Thu",
+            "paint": 1,
+            "tags": ["Kitchen"]
+          },
+          {
+            "id": "560ed3746e0c0790",
+            "label": "Ben Rao",
+            "short": "Ben Rao",
+            "mail": true,
+            "n": 2,
+            "sorts": { "Late": 1, "Early": 1 },
+            "most": 5,
+            "can": "Thu–Sat",
+            "paint": 0,
+            "tags": ["Counter"]
+          },
+          {
+            "id": "9b728bb742f3b9eb",
+            "label": "Cleo Dahl",
+            "short": "Cleo Dahl",
+            "mail": true,
+            "n": 2,
+            "sorts": { "Early": 1, "Late": 1 },
+            "most": 3,
+            "can": "Mon, Fri and Sat",
+            "paint": 0,
+            "tags": ["Counter"]
+          },
+          {
+            "id": "f58f7f420ee9c4c9",
+            "label": "Dev Shah",
+            "short": "Dev Shah",
+            "mail": true,
+            "n": 4,
+            "sorts": { "Early": 2, "Late": 2, "weekend": 1 },
+            "most": 4,
+            "can": "Wed–Sat",
+            "paint": 1,
+            "tags": ["Kitchen"]
+          },
+          {
+            "id": "a37535c41dfb5ded",
+            "label": "Elin Moss",
+            "short": "Elin Moss",
+            "mail": true,
+            "n": 3,
+            "sorts": { "Early": 2, "Late": 1 },
+            "most": 5,
+            "can": "Mon–Fri",
+            "paint": 0,
+            "tags": ["Counter"]
+          },
+          {
+            "id": "ca81531d7b397b03",
+            "label": "Finn Oke",
+            "short": "Finn Oke",
+            "mail": false,
+            "n": 3,
+            "sorts": { "Late": 2, "Early": 1 },
+            "most": 3,
+            "paint": 0,
+            "tags": ["Counter"]
+          },
+          {
+            "id": "5e45cb10d2c8e45f",
+            "label": "Grace Lund",
+            "short": "Grace Lund",
+            "mail": true,
+            "n": 1,
+            "sorts": { "Early": 1, "weekend": 1 },
+            "most": 2,
+            "can": "Sat and Sun",
+            "paint": 0,
+            "tags": ["Counter"]
+          },
+          {
+            "id": "13c99794b5414f87",
+            "label": "Hugo Bell",
+            "short": "Hugo Bell",
+            "mail": true,
+            "n": 2,
+            "sorts": { "Early": 1, "Late": 1, "weekend": 1 },
+            "most": 4,
+            "can": "Tue–Sun",
+            "paint": 0,
+            "tags": ["Counter"]
+          },
+          {
+            "id": "dbcc03f54c447dfe",
+            "label": "Iris Frost",
+            "short": "Iris Frost",
+            "mail": true,
+            "n": 3,
+            "sorts": { "Late": 2, "Early": 1, "weekend": 1 },
+            "most": 5,
+            "can": "Tue–Sat",
+            "paint": 1,
+            "tags": ["Kitchen"]
+          }
+        ],
+        "places": [
+          {
+            "id": "2027-01-04.1",
+            "col": "2027-01-04",
+            "row": "Early",
+            "day": "2027-01-04",
+            "words": "Mon 4 Jan, early (07:00–15:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["9b728bb742f3b9eb", "a37535c41dfb5ded"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-04.2",
+            "col": "2027-01-04",
+            "row": "Late",
+            "day": "2027-01-04",
+            "words": "Mon 4 Jan, late (15:00–23:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["9005478e77d9421b", "ca81531d7b397b03"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-05.1",
+            "col": "2027-01-05",
+            "row": "Early",
+            "day": "2027-01-05",
+            "words": "Tue 5 Jan, early (07:00–15:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["9005478e77d9421b", "13c99794b5414f87"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-05.2",
+            "col": "2027-01-05",
+            "row": "Late",
+            "day": "2027-01-05",
+            "words": "Tue 5 Jan, late (15:00–23:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["ca81531d7b397b03", "dbcc03f54c447dfe"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-06.1",
+            "col": "2027-01-06",
+            "row": "Early",
+            "day": "2027-01-06",
+            "words": "Wed 6 Jan, early (07:00–15:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["ca81531d7b397b03", "f58f7f420ee9c4c9"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-06.2",
+            "col": "2027-01-06",
+            "row": "Late",
+            "day": "2027-01-06",
+            "words": "Wed 6 Jan, late (15:00–23:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["a37535c41dfb5ded", "9005478e77d9421b"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-07.1",
+            "col": "2027-01-07",
+            "row": "Early",
+            "day": "2027-01-07",
+            "words": "Thu 7 Jan, early (07:00–15:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["9005478e77d9421b", "a37535c41dfb5ded"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-07.2",
+            "col": "2027-01-07",
+            "row": "Late",
+            "day": "2027-01-07",
+            "words": "Thu 7 Jan, late (15:00–23:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["f58f7f420ee9c4c9", "560ed3746e0c0790"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-08.1",
+            "col": "2027-01-08",
+            "row": "Early",
+            "day": "2027-01-08",
+            "words": "Fri 8 Jan, early (07:00–15:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["dbcc03f54c447dfe", "560ed3746e0c0790"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-08.2",
+            "col": "2027-01-08",
+            "row": "Late",
+            "day": "2027-01-08",
+            "words": "Fri 8 Jan, late (15:00–23:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["f58f7f420ee9c4c9", "9b728bb742f3b9eb"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-09.1",
+            "col": "2027-01-09",
+            "row": "Early",
+            "day": "2027-01-09",
+            "words": "Sat 9 Jan, early (07:00–15:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["f58f7f420ee9c4c9", "5e45cb10d2c8e45f"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-09.2",
+            "col": "2027-01-09",
+            "row": "Late",
+            "day": "2027-01-09",
+            "words": "Sat 9 Jan, late (15:00–23:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["13c99794b5414f87", "dbcc03f54c447dfe"],
+            "pinned": [],
+            "missing": 0
+          }
+        ],
+        "tiles": [
+          {
+            "id": "r1",
+            "kind": "has",
+            "short": "1 Kitchen on every shift",
+            "off": false,
+            "must": false,
+            "faults": 1,
+            "at": ["2027-01-04.1"]
+          },
+          {
+            "id": "r2",
+            "kind": "even",
+            "short": "Shared evenly",
+            "off": false,
+            "must": false,
+            "faults": 0,
+            "at": [],
+            "now": "1 to 4",
+            "from": "xo"
+          },
+          {
+            "id": "free:Can work",
+            "kind": "free",
+            "short": "Days from “Can work”",
+            "off": false,
+            "must": true,
+            "faults": 0,
+            "at": [],
+            "from": "list"
+          },
+          {
+            "id": "free:Max shifts",
+            "kind": "free",
+            "short": "At most, from “Max shifts”",
+            "off": false,
+            "must": true,
+            "faults": 0,
+            "at": [],
+            "from": "list"
+          }
+        ],
+        "offers": [
+          { "id": "o1", "short": "No early after a late", "rule": { "kind": "next", "first": "Late", "then": "Early", "id": "o1" } },
+          { "id": "o2", "short": "At most 5 days in a row", "rule": { "kind": "row", "n": 5, "id": "o2" } },
+          {
+            "id": "o3",
+            "short": "1 First aid on every shift",
+            "rule": { "kind": "has", "n": 1, "who": { "column": "First aid", "values": ["Yes"] }, "id": "o3" }
+          }
+        ],
+        "gaps": [],
+        "left": [],
+        "best": true,
+        "even": { "least": 1, "most": 4, "of": "each" },
+        "paint": { "column": "Role", "kinds": ["Counter", "Kitchen"] },
+        "guessed": [],
+        "unknown": [],
+        "twice": [],
+        "doubts": [],
+        "hints": [],
+        "lists": [
+          { "id": "ds_3a5900942028", "name": "Sample open invoices" },
+          { "id": "ds_e7503132ba74", "name": "Sample bank credits" },
+          { "id": "ds_bfb127826d8c", "name": "Team" }
+        ],
+        "list": "Team",
+        "undo": false,
+        "letters": { "people": 9, "mail": 8, "thing": "their shifts" }
+      }
+    }
+  },
+  "used": {
+    "placing": {
+      "placingId": "pc_8efc65fea1e013fc76ff",
+      "name": "Rota",
+      "kind": "shifts",
+      "at": "2026-12-27T20:40:37.463Z",
+      "by": "test-identity",
+      "from": "2027-01-04",
+      "to": "2027-01-10",
+      "people": 9,
+      "missing": 0,
+      "used": true,
+      "over": false,
+      "asked": "Make a rota for the team from 4 January to 10 January, Monday to Saturday, early 7 to 3 and late 3 to 11, two on each shift, at least one from the kitchen on every shift",
+      "spec": {
+        "kind": "shifts",
+        "name": "Rota",
+        "who": { "about": "ds_bfb127826d8c", "where": [] },
+        "from": "2027-01-04",
+        "to": "2027-01-10",
+        "days": [1, 2, 3, 4, 5, 6],
+        "parts": [
+          { "name": "Early", "from": 420, "to": 900, "need": 2 },
+          { "name": "Late", "from": 900, "to": 1380, "need": 2 }
+        ],
+        "free": [
+          { "column": "Can work", "how": "can" },
+          { "column": "Max shifts", "how": "most" }
+        ],
+        "rules": [
+          { "kind": "has", "n": 1, "who": { "column": "Role", "values": ["Kitchen"] }, "id": "r1" },
+          { "id": "r2", "kind": "even" }
+        ]
+      },
+      "cols": [
+        { "id": "2027-01-04", "label": "Mon", "sub": "4 Jan" },
+        { "id": "2027-01-05", "label": "Tue", "sub": "5 Jan" },
+        { "id": "2027-01-06", "label": "Wed", "sub": "6 Jan" },
+        { "id": "2027-01-07", "label": "Thu", "sub": "7 Jan" },
+        { "id": "2027-01-08", "label": "Fri", "sub": "8 Jan" },
+        { "id": "2027-01-09", "label": "Sat", "sub": "9 Jan" }
+      ],
+      "rows": [
+        { "name": "Early", "sub": "07:00–15:00" },
+        { "name": "Late", "sub": "15:00–23:00" }
+      ],
+      "folk": [
+        {
+          "id": "9005478e77d9421b",
+          "label": "Asha Ward",
+          "short": "Asha Ward",
+          "mail": true,
+          "n": 4,
+          "sorts": { "Late": 2, "Early": 2 },
+          "most": 4,
+          "can": "Mon–Thu",
+          "paint": 1,
+          "tags": ["Kitchen"]
+        },
+        {
+          "id": "560ed3746e0c0790",
+          "label": "Ben Rao",
+          "short": "Ben Rao",
+          "mail": true,
+          "n": 2,
+          "sorts": { "Late": 1, "Early": 1 },
+          "most": 5,
+          "can": "Thu–Sat",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "9b728bb742f3b9eb",
+          "label": "Cleo Dahl",
+          "short": "Cleo Dahl",
+          "mail": true,
+          "n": 2,
+          "sorts": { "Early": 1, "Late": 1 },
+          "most": 3,
+          "can": "Mon, Fri and Sat",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "f58f7f420ee9c4c9",
+          "label": "Dev Shah",
+          "short": "Dev Shah",
+          "mail": true,
+          "n": 4,
+          "sorts": { "Early": 2, "Late": 2, "weekend": 1 },
+          "most": 4,
+          "can": "Wed–Sat",
+          "paint": 1,
+          "tags": ["Kitchen"]
+        },
+        {
+          "id": "a37535c41dfb5ded",
+          "label": "Elin Moss",
+          "short": "Elin Moss",
+          "mail": true,
+          "n": 3,
+          "sorts": { "Early": 2, "Late": 1 },
+          "most": 5,
+          "can": "Mon–Fri",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "ca81531d7b397b03",
+          "label": "Finn Oke",
+          "short": "Finn Oke",
+          "mail": false,
+          "n": 3,
+          "sorts": { "Late": 2, "Early": 1 },
+          "most": 3,
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "5e45cb10d2c8e45f",
+          "label": "Grace Lund",
+          "short": "Grace Lund",
+          "mail": true,
+          "n": 1,
+          "sorts": { "Early": 1, "weekend": 1 },
+          "most": 2,
+          "can": "Sat and Sun",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "13c99794b5414f87",
+          "label": "Hugo Bell",
+          "short": "Hugo Bell",
+          "mail": true,
+          "n": 2,
+          "sorts": { "Early": 1, "Late": 1, "weekend": 1 },
+          "most": 4,
+          "can": "Tue–Sun",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "dbcc03f54c447dfe",
+          "label": "Iris Frost",
+          "short": "Iris Frost",
+          "mail": true,
+          "n": 3,
+          "sorts": { "Late": 2, "Early": 1, "weekend": 1 },
+          "most": 5,
+          "can": "Tue–Sat",
+          "paint": 1,
+          "tags": ["Kitchen"]
+        }
+      ],
+      "places": [
+        {
+          "id": "2027-01-04.1",
+          "col": "2027-01-04",
+          "row": "Early",
+          "day": "2027-01-04",
+          "words": "Mon 4 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9b728bb742f3b9eb", "a37535c41dfb5ded"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-04.2",
+          "col": "2027-01-04",
+          "row": "Late",
+          "day": "2027-01-04",
+          "words": "Mon 4 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9005478e77d9421b", "ca81531d7b397b03"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-05.1",
+          "col": "2027-01-05",
+          "row": "Early",
+          "day": "2027-01-05",
+          "words": "Tue 5 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9005478e77d9421b", "13c99794b5414f87"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-05.2",
+          "col": "2027-01-05",
+          "row": "Late",
+          "day": "2027-01-05",
+          "words": "Tue 5 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["ca81531d7b397b03", "dbcc03f54c447dfe"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-06.1",
+          "col": "2027-01-06",
+          "row": "Early",
+          "day": "2027-01-06",
+          "words": "Wed 6 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["ca81531d7b397b03", "f58f7f420ee9c4c9"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-06.2",
+          "col": "2027-01-06",
+          "row": "Late",
+          "day": "2027-01-06",
+          "words": "Wed 6 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["a37535c41dfb5ded", "9005478e77d9421b"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-07.1",
+          "col": "2027-01-07",
+          "row": "Early",
+          "day": "2027-01-07",
+          "words": "Thu 7 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9005478e77d9421b", "a37535c41dfb5ded"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-07.2",
+          "col": "2027-01-07",
+          "row": "Late",
+          "day": "2027-01-07",
+          "words": "Thu 7 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["f58f7f420ee9c4c9", "560ed3746e0c0790"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-08.1",
+          "col": "2027-01-08",
+          "row": "Early",
+          "day": "2027-01-08",
+          "words": "Fri 8 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["dbcc03f54c447dfe", "560ed3746e0c0790"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-08.2",
+          "col": "2027-01-08",
+          "row": "Late",
+          "day": "2027-01-08",
+          "words": "Fri 8 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["f58f7f420ee9c4c9", "9b728bb742f3b9eb"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-09.1",
+          "col": "2027-01-09",
+          "row": "Early",
+          "day": "2027-01-09",
+          "words": "Sat 9 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["f58f7f420ee9c4c9", "5e45cb10d2c8e45f"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-09.2",
+          "col": "2027-01-09",
+          "row": "Late",
+          "day": "2027-01-09",
+          "words": "Sat 9 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["13c99794b5414f87", "dbcc03f54c447dfe"],
+          "pinned": [],
+          "missing": 0
+        }
+      ],
+      "tiles": [
+        {
+          "id": "r1",
+          "kind": "has",
+          "short": "1 Kitchen on every shift",
+          "off": false,
+          "must": false,
+          "faults": 1,
+          "at": ["2027-01-04.1"]
+        },
+        {
+          "id": "r2",
+          "kind": "even",
+          "short": "Shared evenly",
+          "off": false,
+          "must": false,
+          "faults": 0,
+          "at": [],
+          "now": "1 to 4",
+          "from": "xo"
+        },
+        {
+          "id": "free:Can work",
+          "kind": "free",
+          "short": "Days from “Can work”",
+          "off": false,
+          "must": true,
+          "faults": 0,
+          "at": [],
+          "from": "list"
+        },
+        {
+          "id": "free:Max shifts",
+          "kind": "free",
+          "short": "At most, from “Max shifts”",
+          "off": false,
+          "must": true,
+          "faults": 0,
+          "at": [],
+          "from": "list"
+        }
+      ],
+      "offers": [
+        { "id": "o1", "short": "No early after a late", "rule": { "kind": "next", "first": "Late", "then": "Early", "id": "o1" } },
+        { "id": "o2", "short": "At most 5 days in a row", "rule": { "kind": "row", "n": 5, "id": "o2" } },
+        {
+          "id": "o3",
+          "short": "1 First aid on every shift",
+          "rule": { "kind": "has", "n": 1, "who": { "column": "First aid", "values": ["Yes"] }, "id": "o3" }
+        }
+      ],
+      "gaps": [],
+      "left": [],
+      "best": true,
+      "even": { "least": 1, "most": 4, "of": "each" },
+      "paint": { "column": "Role", "kinds": ["Counter", "Kitchen"] },
+      "guessed": [],
+      "unknown": [],
+      "twice": [],
+      "doubts": [],
+      "hints": [],
+      "lists": [
+        { "id": "ds_3a5900942028", "name": "Sample open invoices" },
+        { "id": "ds_e7503132ba74", "name": "Sample bank credits" },
+        { "id": "ds_bfb127826d8c", "name": "Team" }
+      ],
+      "list": "Team",
+      "undo": false,
+      "letters": { "people": 9, "mail": 8, "thing": "their shifts" }
+    },
+    "said": ""
+  },
+  "place": {
+    "id": "2027-01-04.1",
+    "col": "2027-01-04",
+    "row": "Early",
+    "day": "2027-01-04",
+    "words": "Mon 4 Jan, early (07:00–15:00)",
+    "min": 2,
+    "max": 2,
+    "here": ["9b728bb742f3b9eb", "a37535c41dfb5ded"],
+    "pinned": [],
+    "missing": 0
+  },
+  "said": {
+    "answer": {
+      "kind": "placing",
+      "placingId": "pc_8efc65fea1e013fc76ff",
+      "name": "Rota",
+      "said": "Cleo Dahl is off Mon 4 Jan, early (07:00–15:00). Nobody else moves. One place stays empty.",
+      "place": "2027-01-04.1",
+      "placing": {
+        "placingId": "pc_8efc65fea1e013fc76ff",
+        "name": "Rota",
+        "kind": "shifts",
+        "at": "2026-12-27T20:40:37.463Z",
+        "by": "test-identity",
+        "from": "2027-01-04",
+        "to": "2027-01-10",
+        "people": 9,
+        "missing": 1,
+        "used": true,
+        "over": false,
+        "asked": "Make a rota for the team from 4 January to 10 January, Monday to Saturday, early 7 to 3 and late 3 to 11, two on each shift, at least one from the kitchen on every shift",
+        "spec": {
+          "kind": "shifts",
+          "name": "Rota",
+          "who": { "about": "ds_bfb127826d8c", "where": [] },
+          "from": "2027-01-04",
+          "to": "2027-01-10",
+          "days": [1, 2, 3, 4, 5, 6],
+          "parts": [
+            { "name": "Early", "from": 420, "to": 900, "need": 2 },
+            { "name": "Late", "from": 900, "to": 1380, "need": 2 }
+          ],
+          "free": [
+            { "column": "Can work", "how": "can" },
+            { "column": "Max shifts", "how": "most" }
+          ],
+          "rules": [
+            { "kind": "has", "n": 1, "who": { "column": "Role", "values": ["Kitchen"] }, "id": "r1" },
+            { "id": "r2", "kind": "even" },
+            { "kind": "not", "who": { "ids": ["9b728bb742f3b9eb"] }, "where": { "dates": ["2027-01-04"] }, "id": "r3" }
+          ]
+        },
+        "cols": [
+          { "id": "2027-01-04", "label": "Mon", "sub": "4 Jan" },
+          { "id": "2027-01-05", "label": "Tue", "sub": "5 Jan" },
+          { "id": "2027-01-06", "label": "Wed", "sub": "6 Jan" },
+          { "id": "2027-01-07", "label": "Thu", "sub": "7 Jan" },
+          { "id": "2027-01-08", "label": "Fri", "sub": "8 Jan" },
+          { "id": "2027-01-09", "label": "Sat", "sub": "9 Jan" }
+        ],
+        "rows": [
+          { "name": "Early", "sub": "07:00–15:00" },
+          { "name": "Late", "sub": "15:00–23:00" }
+        ],
+        "folk": [
+          {
+            "id": "9005478e77d9421b",
+            "label": "Asha Ward",
+            "short": "Asha Ward",
+            "mail": true,
+            "n": 4,
+            "sorts": { "Late": 2, "Early": 2 },
+            "most": 4,
+            "can": "Mon–Thu",
+            "paint": 1,
+            "tags": ["Kitchen"]
+          },
+          {
+            "id": "560ed3746e0c0790",
+            "label": "Ben Rao",
+            "short": "Ben Rao",
+            "mail": true,
+            "n": 2,
+            "sorts": { "Late": 1, "Early": 1 },
+            "most": 5,
+            "can": "Thu–Sat",
+            "paint": 0,
+            "tags": ["Counter"]
+          },
+          {
+            "id": "9b728bb742f3b9eb",
+            "label": "Cleo Dahl",
+            "short": "Cleo Dahl",
+            "mail": true,
+            "n": 1,
+            "sorts": { "Late": 1 },
+            "most": 3,
+            "can": "Mon, Fri and Sat",
+            "paint": 0,
+            "tags": ["Counter"]
+          },
+          {
+            "id": "f58f7f420ee9c4c9",
+            "label": "Dev Shah",
+            "short": "Dev Shah",
+            "mail": true,
+            "n": 4,
+            "sorts": { "Early": 2, "Late": 2, "weekend": 1 },
+            "most": 4,
+            "can": "Wed–Sat",
+            "paint": 1,
+            "tags": ["Kitchen"]
+          },
+          {
+            "id": "a37535c41dfb5ded",
+            "label": "Elin Moss",
+            "short": "Elin Moss",
+            "mail": true,
+            "n": 3,
+            "sorts": { "Early": 2, "Late": 1 },
+            "most": 5,
+            "can": "Mon–Fri",
+            "paint": 0,
+            "tags": ["Counter"]
+          },
+          {
+            "id": "ca81531d7b397b03",
+            "label": "Finn Oke",
+            "short": "Finn Oke",
+            "mail": false,
+            "n": 3,
+            "sorts": { "Late": 2, "Early": 1 },
+            "most": 3,
+            "paint": 0,
+            "tags": ["Counter"]
+          },
+          {
+            "id": "5e45cb10d2c8e45f",
+            "label": "Grace Lund",
+            "short": "Grace Lund",
+            "mail": true,
+            "n": 1,
+            "sorts": { "Early": 1, "weekend": 1 },
+            "most": 2,
+            "can": "Sat and Sun",
+            "paint": 0,
+            "tags": ["Counter"]
+          },
+          {
+            "id": "13c99794b5414f87",
+            "label": "Hugo Bell",
+            "short": "Hugo Bell",
+            "mail": true,
+            "n": 2,
+            "sorts": { "Early": 1, "Late": 1, "weekend": 1 },
+            "most": 4,
+            "can": "Tue–Sun",
+            "paint": 0,
+            "tags": ["Counter"]
+          },
+          {
+            "id": "dbcc03f54c447dfe",
+            "label": "Iris Frost",
+            "short": "Iris Frost",
+            "mail": true,
+            "n": 3,
+            "sorts": { "Late": 2, "Early": 1, "weekend": 1 },
+            "most": 5,
+            "can": "Tue–Sat",
+            "paint": 1,
+            "tags": ["Kitchen"]
+          }
+        ],
+        "places": [
+          {
+            "id": "2027-01-04.1",
+            "col": "2027-01-04",
+            "row": "Early",
+            "day": "2027-01-04",
+            "words": "Mon 4 Jan, early (07:00–15:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["a37535c41dfb5ded"],
+            "pinned": [],
+            "missing": 1
+          },
+          {
+            "id": "2027-01-04.2",
+            "col": "2027-01-04",
+            "row": "Late",
+            "day": "2027-01-04",
+            "words": "Mon 4 Jan, late (15:00–23:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["9005478e77d9421b", "ca81531d7b397b03"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-05.1",
+            "col": "2027-01-05",
+            "row": "Early",
+            "day": "2027-01-05",
+            "words": "Tue 5 Jan, early (07:00–15:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["9005478e77d9421b", "13c99794b5414f87"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-05.2",
+            "col": "2027-01-05",
+            "row": "Late",
+            "day": "2027-01-05",
+            "words": "Tue 5 Jan, late (15:00–23:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["ca81531d7b397b03", "dbcc03f54c447dfe"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-06.1",
+            "col": "2027-01-06",
+            "row": "Early",
+            "day": "2027-01-06",
+            "words": "Wed 6 Jan, early (07:00–15:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["f58f7f420ee9c4c9", "ca81531d7b397b03"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-06.2",
+            "col": "2027-01-06",
+            "row": "Late",
+            "day": "2027-01-06",
+            "words": "Wed 6 Jan, late (15:00–23:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["9005478e77d9421b", "a37535c41dfb5ded"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-07.1",
+            "col": "2027-01-07",
+            "row": "Early",
+            "day": "2027-01-07",
+            "words": "Thu 7 Jan, early (07:00–15:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["9005478e77d9421b", "a37535c41dfb5ded"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-07.2",
+            "col": "2027-01-07",
+            "row": "Late",
+            "day": "2027-01-07",
+            "words": "Thu 7 Jan, late (15:00–23:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["560ed3746e0c0790", "f58f7f420ee9c4c9"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-08.1",
+            "col": "2027-01-08",
+            "row": "Early",
+            "day": "2027-01-08",
+            "words": "Fri 8 Jan, early (07:00–15:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["560ed3746e0c0790", "dbcc03f54c447dfe"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-08.2",
+            "col": "2027-01-08",
+            "row": "Late",
+            "day": "2027-01-08",
+            "words": "Fri 8 Jan, late (15:00–23:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["9b728bb742f3b9eb", "f58f7f420ee9c4c9"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-09.1",
+            "col": "2027-01-09",
+            "row": "Early",
+            "day": "2027-01-09",
+            "words": "Sat 9 Jan, early (07:00–15:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["f58f7f420ee9c4c9", "5e45cb10d2c8e45f"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-09.2",
+            "col": "2027-01-09",
+            "row": "Late",
+            "day": "2027-01-09",
+            "words": "Sat 9 Jan, late (15:00–23:00)",
+            "min": 2,
+            "max": 2,
+            "here": ["13c99794b5414f87", "dbcc03f54c447dfe"],
+            "pinned": [],
+            "missing": 0
+          }
+        ],
+        "tiles": [
+          {
+            "id": "r1",
+            "kind": "has",
+            "short": "1 Kitchen on every shift",
+            "off": false,
+            "must": false,
+            "faults": 1,
+            "at": ["2027-01-04.1"]
+          },
+          {
+            "id": "r2",
+            "kind": "even",
+            "short": "Shared evenly",
+            "off": false,
+            "must": false,
+            "faults": 0,
+            "at": [],
+            "now": "1 to 4",
+            "from": "xo"
+          },
+          { "id": "r3", "kind": "not", "short": "Cleo Dahl: not Mon 4 Jan", "off": false, "must": true, "faults": 0, "at": [] },
+          {
+            "id": "free:Can work",
+            "kind": "free",
+            "short": "Days from “Can work”",
+            "off": false,
+            "must": true,
+            "faults": 0,
+            "at": [],
+            "from": "list"
+          },
+          {
+            "id": "free:Max shifts",
+            "kind": "free",
+            "short": "At most, from “Max shifts”",
+            "off": false,
+            "must": true,
+            "faults": 0,
+            "at": [],
+            "from": "list"
+          }
+        ],
+        "offers": [
+          { "id": "o1", "short": "No early after a late", "rule": { "kind": "next", "first": "Late", "then": "Early", "id": "o1" } },
+          { "id": "o2", "short": "At most 5 days in a row", "rule": { "kind": "row", "n": 5, "id": "o2" } },
+          {
+            "id": "o3",
+            "short": "1 First aid on every shift",
+            "rule": { "kind": "has", "n": 1, "who": { "column": "First aid", "values": ["Yes"] }, "id": "o3" }
+          }
+        ],
+        "gaps": [
+          {
+            "place": "2027-01-04.1",
+            "words": "Mon 4 Jan, early (07:00–15:00)",
+            "missing": 1,
+            "why": ["5 cannot on Mon", "2 are on already", "1 is off then"],
+            "ways": [
+              { "unit": "5e45cb10d2c8e45f", "words": "cannot on Mon 4 Jan" },
+              { "unit": "560ed3746e0c0790", "words": "cannot on Mon 4 Jan" },
+              { "unit": "13c99794b5414f87", "words": "cannot on Mon 4 Jan" }
+            ]
+          }
+        ],
+        "left": [],
+        "best": true,
+        "even": { "least": 1, "most": 4, "of": "each" },
+        "paint": { "column": "Role", "kinds": ["Counter", "Kitchen"] },
+        "guessed": [],
+        "unknown": [],
+        "twice": [],
+        "doubts": [],
+        "hints": [],
+        "lists": [
+          { "id": "ds_3a5900942028", "name": "Sample open invoices" },
+          { "id": "ds_e7503132ba74", "name": "Sample bank credits" },
+          { "id": "ds_bfb127826d8c", "name": "Team" }
+        ],
+        "list": "Team",
+        "undo": true,
+        "letters": { "people": 9, "mail": 8, "thing": "their shifts" }
+      }
+    }
+  },
+  "undo": {
+    "placing": {
+      "placingId": "pc_8efc65fea1e013fc76ff",
+      "name": "Rota",
+      "kind": "shifts",
+      "at": "2026-12-27T20:40:37.463Z",
+      "by": "test-identity",
+      "from": "2027-01-04",
+      "to": "2027-01-10",
+      "people": 9,
+      "missing": 0,
+      "used": true,
+      "over": false,
+      "asked": "Make a rota for the team from 4 January to 10 January, Monday to Saturday, early 7 to 3 and late 3 to 11, two on each shift, at least one from the kitchen on every shift",
+      "spec": {
+        "kind": "shifts",
+        "name": "Rota",
+        "who": { "about": "ds_bfb127826d8c", "where": [] },
+        "from": "2027-01-04",
+        "to": "2027-01-10",
+        "days": [1, 2, 3, 4, 5, 6],
+        "parts": [
+          { "name": "Early", "from": 420, "to": 900, "need": 2 },
+          { "name": "Late", "from": 900, "to": 1380, "need": 2 }
+        ],
+        "free": [
+          { "column": "Can work", "how": "can" },
+          { "column": "Max shifts", "how": "most" }
+        ],
+        "rules": [
+          { "kind": "has", "n": 1, "who": { "column": "Role", "values": ["Kitchen"] }, "id": "r1" },
+          { "id": "r2", "kind": "even" }
+        ]
+      },
+      "cols": [
+        { "id": "2027-01-04", "label": "Mon", "sub": "4 Jan" },
+        { "id": "2027-01-05", "label": "Tue", "sub": "5 Jan" },
+        { "id": "2027-01-06", "label": "Wed", "sub": "6 Jan" },
+        { "id": "2027-01-07", "label": "Thu", "sub": "7 Jan" },
+        { "id": "2027-01-08", "label": "Fri", "sub": "8 Jan" },
+        { "id": "2027-01-09", "label": "Sat", "sub": "9 Jan" }
+      ],
+      "rows": [
+        { "name": "Early", "sub": "07:00–15:00" },
+        { "name": "Late", "sub": "15:00–23:00" }
+      ],
+      "folk": [
+        {
+          "id": "9005478e77d9421b",
+          "label": "Asha Ward",
+          "short": "Asha Ward",
+          "mail": true,
+          "n": 4,
+          "sorts": { "Late": 2, "Early": 2 },
+          "most": 4,
+          "can": "Mon–Thu",
+          "paint": 1,
+          "tags": ["Kitchen"]
+        },
+        {
+          "id": "560ed3746e0c0790",
+          "label": "Ben Rao",
+          "short": "Ben Rao",
+          "mail": true,
+          "n": 2,
+          "sorts": { "Late": 1, "Early": 1 },
+          "most": 5,
+          "can": "Thu–Sat",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "9b728bb742f3b9eb",
+          "label": "Cleo Dahl",
+          "short": "Cleo Dahl",
+          "mail": true,
+          "n": 2,
+          "sorts": { "Early": 1, "Late": 1 },
+          "most": 3,
+          "can": "Mon, Fri and Sat",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "f58f7f420ee9c4c9",
+          "label": "Dev Shah",
+          "short": "Dev Shah",
+          "mail": true,
+          "n": 4,
+          "sorts": { "Early": 2, "Late": 2, "weekend": 1 },
+          "most": 4,
+          "can": "Wed–Sat",
+          "paint": 1,
+          "tags": ["Kitchen"]
+        },
+        {
+          "id": "a37535c41dfb5ded",
+          "label": "Elin Moss",
+          "short": "Elin Moss",
+          "mail": true,
+          "n": 3,
+          "sorts": { "Early": 2, "Late": 1 },
+          "most": 5,
+          "can": "Mon–Fri",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "ca81531d7b397b03",
+          "label": "Finn Oke",
+          "short": "Finn Oke",
+          "mail": false,
+          "n": 3,
+          "sorts": { "Late": 2, "Early": 1 },
+          "most": 3,
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "5e45cb10d2c8e45f",
+          "label": "Grace Lund",
+          "short": "Grace Lund",
+          "mail": true,
+          "n": 1,
+          "sorts": { "Early": 1, "weekend": 1 },
+          "most": 2,
+          "can": "Sat and Sun",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "13c99794b5414f87",
+          "label": "Hugo Bell",
+          "short": "Hugo Bell",
+          "mail": true,
+          "n": 2,
+          "sorts": { "Early": 1, "Late": 1, "weekend": 1 },
+          "most": 4,
+          "can": "Tue–Sun",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "dbcc03f54c447dfe",
+          "label": "Iris Frost",
+          "short": "Iris Frost",
+          "mail": true,
+          "n": 3,
+          "sorts": { "Late": 2, "Early": 1, "weekend": 1 },
+          "most": 5,
+          "can": "Tue–Sat",
+          "paint": 1,
+          "tags": ["Kitchen"]
+        }
+      ],
+      "places": [
+        {
+          "id": "2027-01-04.1",
+          "col": "2027-01-04",
+          "row": "Early",
+          "day": "2027-01-04",
+          "words": "Mon 4 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9b728bb742f3b9eb", "a37535c41dfb5ded"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-04.2",
+          "col": "2027-01-04",
+          "row": "Late",
+          "day": "2027-01-04",
+          "words": "Mon 4 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9005478e77d9421b", "ca81531d7b397b03"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-05.1",
+          "col": "2027-01-05",
+          "row": "Early",
+          "day": "2027-01-05",
+          "words": "Tue 5 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9005478e77d9421b", "13c99794b5414f87"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-05.2",
+          "col": "2027-01-05",
+          "row": "Late",
+          "day": "2027-01-05",
+          "words": "Tue 5 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["ca81531d7b397b03", "dbcc03f54c447dfe"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-06.1",
+          "col": "2027-01-06",
+          "row": "Early",
+          "day": "2027-01-06",
+          "words": "Wed 6 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["ca81531d7b397b03", "f58f7f420ee9c4c9"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-06.2",
+          "col": "2027-01-06",
+          "row": "Late",
+          "day": "2027-01-06",
+          "words": "Wed 6 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["a37535c41dfb5ded", "9005478e77d9421b"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-07.1",
+          "col": "2027-01-07",
+          "row": "Early",
+          "day": "2027-01-07",
+          "words": "Thu 7 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9005478e77d9421b", "a37535c41dfb5ded"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-07.2",
+          "col": "2027-01-07",
+          "row": "Late",
+          "day": "2027-01-07",
+          "words": "Thu 7 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["f58f7f420ee9c4c9", "560ed3746e0c0790"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-08.1",
+          "col": "2027-01-08",
+          "row": "Early",
+          "day": "2027-01-08",
+          "words": "Fri 8 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["dbcc03f54c447dfe", "560ed3746e0c0790"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-08.2",
+          "col": "2027-01-08",
+          "row": "Late",
+          "day": "2027-01-08",
+          "words": "Fri 8 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["f58f7f420ee9c4c9", "9b728bb742f3b9eb"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-09.1",
+          "col": "2027-01-09",
+          "row": "Early",
+          "day": "2027-01-09",
+          "words": "Sat 9 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["f58f7f420ee9c4c9", "5e45cb10d2c8e45f"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-09.2",
+          "col": "2027-01-09",
+          "row": "Late",
+          "day": "2027-01-09",
+          "words": "Sat 9 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["13c99794b5414f87", "dbcc03f54c447dfe"],
+          "pinned": [],
+          "missing": 0
+        }
+      ],
+      "tiles": [
+        {
+          "id": "r1",
+          "kind": "has",
+          "short": "1 Kitchen on every shift",
+          "off": false,
+          "must": false,
+          "faults": 1,
+          "at": ["2027-01-04.1"]
+        },
+        {
+          "id": "r2",
+          "kind": "even",
+          "short": "Shared evenly",
+          "off": false,
+          "must": false,
+          "faults": 0,
+          "at": [],
+          "now": "1 to 4",
+          "from": "xo"
+        },
+        {
+          "id": "free:Can work",
+          "kind": "free",
+          "short": "Days from “Can work”",
+          "off": false,
+          "must": true,
+          "faults": 0,
+          "at": [],
+          "from": "list"
+        },
+        {
+          "id": "free:Max shifts",
+          "kind": "free",
+          "short": "At most, from “Max shifts”",
+          "off": false,
+          "must": true,
+          "faults": 0,
+          "at": [],
+          "from": "list"
+        }
+      ],
+      "offers": [
+        { "id": "o1", "short": "No early after a late", "rule": { "kind": "next", "first": "Late", "then": "Early", "id": "o1" } },
+        { "id": "o2", "short": "At most 5 days in a row", "rule": { "kind": "row", "n": 5, "id": "o2" } },
+        {
+          "id": "o3",
+          "short": "1 First aid on every shift",
+          "rule": { "kind": "has", "n": 1, "who": { "column": "First aid", "values": ["Yes"] }, "id": "o3" }
+        }
+      ],
+      "gaps": [],
+      "left": [],
+      "best": true,
+      "even": { "least": 1, "most": 4, "of": "each" },
+      "paint": { "column": "Role", "kinds": ["Counter", "Kitchen"] },
+      "guessed": [],
+      "unknown": [],
+      "twice": [],
+      "doubts": [],
+      "hints": [],
+      "lists": [
+        { "id": "ds_3a5900942028", "name": "Sample open invoices" },
+        { "id": "ds_e7503132ba74", "name": "Sample bank credits" },
+        { "id": "ds_bfb127826d8c", "name": "Team" }
+      ],
+      "list": "Team",
+      "undo": false,
+      "letters": { "people": 9, "mail": 8, "thing": "their shifts" }
+    },
+    "said": "As it was before."
+  },
+  "could": {
+    "place": "2027-01-04.1",
+    "can": [],
+    "cannot": [
+      { "unit": "5e45cb10d2c8e45f", "why": "cannot on Mon 4 Jan" },
+      { "unit": "560ed3746e0c0790", "why": "cannot on Mon 4 Jan" },
+      { "unit": "13c99794b5414f87", "why": "cannot on Mon 4 Jan" },
+      { "unit": "dbcc03f54c447dfe", "why": "cannot on Mon 4 Jan" },
+      { "unit": "ca81531d7b397b03", "why": "has as many as they can" },
+      { "unit": "9005478e77d9421b", "why": "has as many as they can" },
+      { "unit": "f58f7f420ee9c4c9", "why": "cannot on Mon 4 Jan" }
+    ],
+    "ways": [
+      { "unit": "5e45cb10d2c8e45f", "words": "cannot on Mon 4 Jan" },
+      { "unit": "560ed3746e0c0790", "words": "cannot on Mon 4 Jan" },
+      { "unit": "13c99794b5414f87", "words": "cannot on Mon 4 Jan" }
+    ]
+  },
+  "rule": {
+    "placing": {
+      "placingId": "pc_8efc65fea1e013fc76ff",
+      "name": "Rota",
+      "kind": "shifts",
+      "at": "2026-12-27T20:40:37.463Z",
+      "by": "test-identity",
+      "from": "2027-01-04",
+      "to": "2027-01-10",
+      "people": 9,
+      "missing": 0,
+      "used": true,
+      "over": false,
+      "asked": "Make a rota for the team from 4 January to 10 January, Monday to Saturday, early 7 to 3 and late 3 to 11, two on each shift, at least one from the kitchen on every shift",
+      "spec": {
+        "kind": "shifts",
+        "name": "Rota",
+        "who": { "about": "ds_bfb127826d8c", "where": [] },
+        "from": "2027-01-04",
+        "to": "2027-01-10",
+        "days": [1, 2, 3, 4, 5, 6],
+        "parts": [
+          { "name": "Early", "from": 420, "to": 900, "need": 2 },
+          { "name": "Late", "from": 900, "to": 1380, "need": 2 }
+        ],
+        "free": [
+          { "column": "Can work", "how": "can" },
+          { "column": "Max shifts", "how": "most" }
+        ],
+        "rules": [
+          { "kind": "has", "n": 1, "who": { "column": "Role", "values": ["Kitchen"] }, "id": "r1" },
+          { "id": "r2", "kind": "even" },
+          { "id": "r3", "kind": "next", "first": "Late", "then": "Early" }
+        ]
+      },
+      "cols": [
+        { "id": "2027-01-04", "label": "Mon", "sub": "4 Jan" },
+        { "id": "2027-01-05", "label": "Tue", "sub": "5 Jan" },
+        { "id": "2027-01-06", "label": "Wed", "sub": "6 Jan" },
+        { "id": "2027-01-07", "label": "Thu", "sub": "7 Jan" },
+        { "id": "2027-01-08", "label": "Fri", "sub": "8 Jan" },
+        { "id": "2027-01-09", "label": "Sat", "sub": "9 Jan" }
+      ],
+      "rows": [
+        { "name": "Early", "sub": "07:00–15:00" },
+        { "name": "Late", "sub": "15:00–23:00" }
+      ],
+      "folk": [
+        {
+          "id": "9005478e77d9421b",
+          "label": "Asha Ward",
+          "short": "Asha Ward",
+          "mail": true,
+          "n": 3,
+          "sorts": { "Late": 2, "Early": 1 },
+          "most": 4,
+          "can": "Mon–Thu",
+          "paint": 1,
+          "tags": ["Kitchen"]
+        },
+        {
+          "id": "560ed3746e0c0790",
+          "label": "Ben Rao",
+          "short": "Ben Rao",
+          "mail": true,
+          "n": 2,
+          "sorts": { "Early": 2 },
+          "most": 5,
+          "can": "Thu–Sat",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "9b728bb742f3b9eb",
+          "label": "Cleo Dahl",
+          "short": "Cleo Dahl",
+          "mail": true,
+          "n": 2,
+          "sorts": { "Early": 1, "Late": 1 },
+          "most": 3,
+          "can": "Mon, Fri and Sat",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "f58f7f420ee9c4c9",
+          "label": "Dev Shah",
+          "short": "Dev Shah",
+          "mail": true,
+          "n": 4,
+          "sorts": { "Early": 1, "Late": 3, "weekend": 1 },
+          "most": 4,
+          "can": "Wed–Sat",
+          "paint": 1,
+          "tags": ["Kitchen"]
+        },
+        {
+          "id": "a37535c41dfb5ded",
+          "label": "Elin Moss",
+          "short": "Elin Moss",
+          "mail": true,
+          "n": 3,
+          "sorts": { "Early": 1, "Late": 2 },
+          "most": 5,
+          "can": "Mon–Fri",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "ca81531d7b397b03",
+          "label": "Finn Oke",
+          "short": "Finn Oke",
+          "mail": false,
+          "n": 2,
+          "sorts": { "Late": 2 },
+          "most": 3,
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "5e45cb10d2c8e45f",
+          "label": "Grace Lund",
+          "short": "Grace Lund",
+          "mail": true,
+          "n": 1,
+          "sorts": { "Early": 1, "weekend": 1 },
+          "most": 2,
+          "can": "Sat and Sun",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "13c99794b5414f87",
+          "label": "Hugo Bell",
+          "short": "Hugo Bell",
+          "mail": true,
+          "n": 3,
+          "sorts": { "Early": 2, "Late": 1, "weekend": 1 },
+          "most": 4,
+          "can": "Tue–Sun",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "dbcc03f54c447dfe",
+          "label": "Iris Frost",
+          "short": "Iris Frost",
+          "mail": true,
+          "n": 4,
+          "sorts": { "Early": 3, "Late": 1, "weekend": 1 },
+          "most": 5,
+          "can": "Tue–Sat",
+          "paint": 1,
+          "tags": ["Kitchen"]
+        }
+      ],
+      "places": [
+        {
+          "id": "2027-01-04.1",
+          "col": "2027-01-04",
+          "row": "Early",
+          "day": "2027-01-04",
+          "words": "Mon 4 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9b728bb742f3b9eb", "a37535c41dfb5ded"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-04.2",
+          "col": "2027-01-04",
+          "row": "Late",
+          "day": "2027-01-04",
+          "words": "Mon 4 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["ca81531d7b397b03", "9005478e77d9421b"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-05.1",
+          "col": "2027-01-05",
+          "row": "Early",
+          "day": "2027-01-05",
+          "words": "Tue 5 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["13c99794b5414f87", "dbcc03f54c447dfe"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-05.2",
+          "col": "2027-01-05",
+          "row": "Late",
+          "day": "2027-01-05",
+          "words": "Tue 5 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["ca81531d7b397b03", "9005478e77d9421b"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-06.1",
+          "col": "2027-01-06",
+          "row": "Early",
+          "day": "2027-01-06",
+          "words": "Wed 6 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["13c99794b5414f87", "f58f7f420ee9c4c9"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-06.2",
+          "col": "2027-01-06",
+          "row": "Late",
+          "day": "2027-01-06",
+          "words": "Wed 6 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["a37535c41dfb5ded", "dbcc03f54c447dfe"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-07.1",
+          "col": "2027-01-07",
+          "row": "Early",
+          "day": "2027-01-07",
+          "words": "Thu 7 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9005478e77d9421b", "560ed3746e0c0790"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-07.2",
+          "col": "2027-01-07",
+          "row": "Late",
+          "day": "2027-01-07",
+          "words": "Thu 7 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["f58f7f420ee9c4c9", "a37535c41dfb5ded"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-08.1",
+          "col": "2027-01-08",
+          "row": "Early",
+          "day": "2027-01-08",
+          "words": "Fri 8 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["dbcc03f54c447dfe", "560ed3746e0c0790"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-08.2",
+          "col": "2027-01-08",
+          "row": "Late",
+          "day": "2027-01-08",
+          "words": "Fri 8 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9b728bb742f3b9eb", "f58f7f420ee9c4c9"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-09.1",
+          "col": "2027-01-09",
+          "row": "Early",
+          "day": "2027-01-09",
+          "words": "Sat 9 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["dbcc03f54c447dfe", "5e45cb10d2c8e45f"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-09.2",
+          "col": "2027-01-09",
+          "row": "Late",
+          "day": "2027-01-09",
+          "words": "Sat 9 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["13c99794b5414f87", "f58f7f420ee9c4c9"],
+          "pinned": [],
+          "missing": 0
+        }
+      ],
+      "tiles": [
+        {
+          "id": "r1",
+          "kind": "has",
+          "short": "1 Kitchen on every shift",
+          "off": false,
+          "must": false,
+          "faults": 1,
+          "at": ["2027-01-04.1"]
+        },
+        {
+          "id": "r2",
+          "kind": "even",
+          "short": "Shared evenly",
+          "off": false,
+          "must": false,
+          "faults": 0,
+          "at": [],
+          "now": "1 to 4",
+          "from": "xo"
+        },
+        { "id": "r3", "kind": "next", "short": "No early after a late", "off": false, "must": true, "faults": 0, "at": [] },
+        {
+          "id": "free:Can work",
+          "kind": "free",
+          "short": "Days from “Can work”",
+          "off": false,
+          "must": true,
+          "faults": 0,
+          "at": [],
+          "from": "list"
+        },
+        {
+          "id": "free:Max shifts",
+          "kind": "free",
+          "short": "At most, from “Max shifts”",
+          "off": false,
+          "must": true,
+          "faults": 0,
+          "at": [],
+          "from": "list"
+        }
+      ],
+      "offers": [
+        { "id": "o1", "short": "At most 5 days in a row", "rule": { "kind": "row", "n": 5, "id": "o1" } },
+        {
+          "id": "o2",
+          "short": "1 First aid on every shift",
+          "rule": { "kind": "has", "n": 1, "who": { "column": "First aid", "values": ["Yes"] }, "id": "o2" }
+        }
+      ],
+      "gaps": [],
+      "left": [],
+      "best": true,
+      "even": { "least": 1, "most": 4, "of": "each" },
+      "paint": { "column": "Role", "kinds": ["Counter", "Kitchen"] },
+      "guessed": [],
+      "unknown": [],
+      "twice": [],
+      "doubts": [],
+      "hints": [],
+      "lists": [
+        { "id": "ds_3a5900942028", "name": "Sample open invoices" },
+        { "id": "ds_e7503132ba74", "name": "Sample bank credits" },
+        { "id": "ds_bfb127826d8c", "name": "Team" }
+      ],
+      "list": "Team",
+      "undo": true,
+      "letters": { "people": 9, "mail": 8, "thing": "their shifts" }
+    },
+    "said": "8 places changed, for 7 people."
+  },
+  "letter": {
+    "letter": {
+      "message": {
+        "subject": "Rota, Mon 4 Jan to Sun 10 Jan",
+        "body": "Hello {Name|there},\n\nHere are your shifts for “Rota”, Mon 4 Jan to Sun 10 Jan:\n\n{Their part}\n\nIf something does not suit you, please answer this email soon.\n\nKind regards,\nSandbox - Sample: Payments desk"
+      },
+      "like": {
+        "name": "Asha Ward",
+        "headers": ["Their part", "What is new", "Name"],
+        "row": [
+          "Mon 4 Jan, late (15:00–23:00), with Finn Oke\nTue 5 Jan, early (07:00–15:00), with Hugo Bell\nWed 6 Jan, late (15:00–23:00), with Elin Moss\nThu 7 Jan, early (07:00–15:00), with Elin Moss",
+          "New: Mon 4 Jan, late (15:00–23:00), Tue 5 Jan, early (07:00–15:00), Wed 6 Jan, late (15:00–23:00) and Thu 7 Jan, early (07:00–15:00).",
+          "Asha Ward"
+        ]
+      },
+      "to": [
+        { "id": "9005478e77d9421b", "label": "Asha Ward" },
+        { "id": "560ed3746e0c0790", "label": "Ben Rao" },
+        { "id": "9b728bb742f3b9eb", "label": "Cleo Dahl" },
+        { "id": "f58f7f420ee9c4c9", "label": "Dev Shah" },
+        { "id": "a37535c41dfb5ded", "label": "Elin Moss" },
+        { "id": "5e45cb10d2c8e45f", "label": "Grace Lund" },
+        { "id": "13c99794b5414f87", "label": "Hugo Bell" },
+        { "id": "dbcc03f54c447dfe", "label": "Iris Frost" }
+      ],
+      "without": ["Finn Oke"],
+      "changed": false
+    }
+  },
+  "sent": {
+    "placing": {
+      "placingId": "pc_8efc65fea1e013fc76ff",
+      "name": "Rota",
+      "kind": "shifts",
+      "at": "2026-12-27T20:40:37.463Z",
+      "by": "test-identity",
+      "from": "2027-01-04",
+      "to": "2027-01-10",
+      "people": 9,
+      "missing": 0,
+      "used": true,
+      "over": false,
+      "asked": "Make a rota for the team from 4 January to 10 January, Monday to Saturday, early 7 to 3 and late 3 to 11, two on each shift, at least one from the kitchen on every shift",
+      "spec": {
+        "kind": "shifts",
+        "name": "Rota",
+        "who": { "about": "ds_bfb127826d8c", "where": [] },
+        "from": "2027-01-04",
+        "to": "2027-01-10",
+        "days": [1, 2, 3, 4, 5, 6],
+        "parts": [
+          { "name": "Early", "from": 420, "to": 900, "need": 2 },
+          { "name": "Late", "from": 900, "to": 1380, "need": 2 }
+        ],
+        "free": [
+          { "column": "Can work", "how": "can" },
+          { "column": "Max shifts", "how": "most" }
+        ],
+        "rules": [
+          { "kind": "has", "n": 1, "who": { "column": "Role", "values": ["Kitchen"] }, "id": "r1" },
+          { "id": "r2", "kind": "even" }
+        ]
+      },
+      "cols": [
+        { "id": "2027-01-04", "label": "Mon", "sub": "4 Jan" },
+        { "id": "2027-01-05", "label": "Tue", "sub": "5 Jan" },
+        { "id": "2027-01-06", "label": "Wed", "sub": "6 Jan" },
+        { "id": "2027-01-07", "label": "Thu", "sub": "7 Jan" },
+        { "id": "2027-01-08", "label": "Fri", "sub": "8 Jan" },
+        { "id": "2027-01-09", "label": "Sat", "sub": "9 Jan" }
+      ],
+      "rows": [
+        { "name": "Early", "sub": "07:00–15:00" },
+        { "name": "Late", "sub": "15:00–23:00" }
+      ],
+      "folk": [
+        {
+          "id": "9005478e77d9421b",
+          "label": "Asha Ward",
+          "short": "Asha Ward",
+          "mail": true,
+          "n": 4,
+          "sorts": { "Late": 2, "Early": 2 },
+          "most": 4,
+          "can": "Mon–Thu",
+          "paint": 1,
+          "tags": ["Kitchen"]
+        },
+        {
+          "id": "560ed3746e0c0790",
+          "label": "Ben Rao",
+          "short": "Ben Rao",
+          "mail": true,
+          "n": 2,
+          "sorts": { "Late": 1, "Early": 1 },
+          "most": 5,
+          "can": "Thu–Sat",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "9b728bb742f3b9eb",
+          "label": "Cleo Dahl",
+          "short": "Cleo Dahl",
+          "mail": true,
+          "n": 2,
+          "sorts": { "Early": 1, "Late": 1 },
+          "most": 3,
+          "can": "Mon, Fri and Sat",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "f58f7f420ee9c4c9",
+          "label": "Dev Shah",
+          "short": "Dev Shah",
+          "mail": true,
+          "n": 4,
+          "sorts": { "Early": 2, "Late": 2, "weekend": 1 },
+          "most": 4,
+          "can": "Wed–Sat",
+          "paint": 1,
+          "tags": ["Kitchen"]
+        },
+        {
+          "id": "a37535c41dfb5ded",
+          "label": "Elin Moss",
+          "short": "Elin Moss",
+          "mail": true,
+          "n": 3,
+          "sorts": { "Early": 2, "Late": 1 },
+          "most": 5,
+          "can": "Mon–Fri",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "ca81531d7b397b03",
+          "label": "Finn Oke",
+          "short": "Finn Oke",
+          "mail": false,
+          "n": 3,
+          "sorts": { "Late": 2, "Early": 1 },
+          "most": 3,
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "5e45cb10d2c8e45f",
+          "label": "Grace Lund",
+          "short": "Grace Lund",
+          "mail": true,
+          "n": 1,
+          "sorts": { "Early": 1, "weekend": 1 },
+          "most": 2,
+          "can": "Sat and Sun",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "13c99794b5414f87",
+          "label": "Hugo Bell",
+          "short": "Hugo Bell",
+          "mail": true,
+          "n": 2,
+          "sorts": { "Early": 1, "Late": 1, "weekend": 1 },
+          "most": 4,
+          "can": "Tue–Sun",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "dbcc03f54c447dfe",
+          "label": "Iris Frost",
+          "short": "Iris Frost",
+          "mail": true,
+          "n": 3,
+          "sorts": { "Late": 2, "Early": 1, "weekend": 1 },
+          "most": 5,
+          "can": "Tue–Sat",
+          "paint": 1,
+          "tags": ["Kitchen"]
+        }
+      ],
+      "places": [
+        {
+          "id": "2027-01-04.1",
+          "col": "2027-01-04",
+          "row": "Early",
+          "day": "2027-01-04",
+          "words": "Mon 4 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9b728bb742f3b9eb", "a37535c41dfb5ded"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-04.2",
+          "col": "2027-01-04",
+          "row": "Late",
+          "day": "2027-01-04",
+          "words": "Mon 4 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9005478e77d9421b", "ca81531d7b397b03"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-05.1",
+          "col": "2027-01-05",
+          "row": "Early",
+          "day": "2027-01-05",
+          "words": "Tue 5 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9005478e77d9421b", "13c99794b5414f87"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-05.2",
+          "col": "2027-01-05",
+          "row": "Late",
+          "day": "2027-01-05",
+          "words": "Tue 5 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["ca81531d7b397b03", "dbcc03f54c447dfe"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-06.1",
+          "col": "2027-01-06",
+          "row": "Early",
+          "day": "2027-01-06",
+          "words": "Wed 6 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["ca81531d7b397b03", "f58f7f420ee9c4c9"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-06.2",
+          "col": "2027-01-06",
+          "row": "Late",
+          "day": "2027-01-06",
+          "words": "Wed 6 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["a37535c41dfb5ded", "9005478e77d9421b"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-07.1",
+          "col": "2027-01-07",
+          "row": "Early",
+          "day": "2027-01-07",
+          "words": "Thu 7 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9005478e77d9421b", "a37535c41dfb5ded"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-07.2",
+          "col": "2027-01-07",
+          "row": "Late",
+          "day": "2027-01-07",
+          "words": "Thu 7 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["f58f7f420ee9c4c9", "560ed3746e0c0790"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-08.1",
+          "col": "2027-01-08",
+          "row": "Early",
+          "day": "2027-01-08",
+          "words": "Fri 8 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["dbcc03f54c447dfe", "560ed3746e0c0790"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-08.2",
+          "col": "2027-01-08",
+          "row": "Late",
+          "day": "2027-01-08",
+          "words": "Fri 8 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["f58f7f420ee9c4c9", "9b728bb742f3b9eb"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-09.1",
+          "col": "2027-01-09",
+          "row": "Early",
+          "day": "2027-01-09",
+          "words": "Sat 9 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["f58f7f420ee9c4c9", "5e45cb10d2c8e45f"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-09.2",
+          "col": "2027-01-09",
+          "row": "Late",
+          "day": "2027-01-09",
+          "words": "Sat 9 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["13c99794b5414f87", "dbcc03f54c447dfe"],
+          "pinned": [],
+          "missing": 0
+        }
+      ],
+      "tiles": [
+        {
+          "id": "r1",
+          "kind": "has",
+          "short": "1 Kitchen on every shift",
+          "off": false,
+          "must": false,
+          "faults": 1,
+          "at": ["2027-01-04.1"]
+        },
+        {
+          "id": "r2",
+          "kind": "even",
+          "short": "Shared evenly",
+          "off": false,
+          "must": false,
+          "faults": 0,
+          "at": [],
+          "now": "1 to 4",
+          "from": "xo"
+        },
+        {
+          "id": "free:Can work",
+          "kind": "free",
+          "short": "Days from “Can work”",
+          "off": false,
+          "must": true,
+          "faults": 0,
+          "at": [],
+          "from": "list"
+        },
+        {
+          "id": "free:Max shifts",
+          "kind": "free",
+          "short": "At most, from “Max shifts”",
+          "off": false,
+          "must": true,
+          "faults": 0,
+          "at": [],
+          "from": "list"
+        }
+      ],
+      "offers": [
+        { "id": "o1", "short": "No early after a late", "rule": { "kind": "next", "first": "Late", "then": "Early", "id": "o1" } },
+        { "id": "o2", "short": "At most 5 days in a row", "rule": { "kind": "row", "n": 5, "id": "o2" } },
+        {
+          "id": "o3",
+          "short": "1 First aid on every shift",
+          "rule": { "kind": "has", "n": 1, "who": { "column": "First aid", "values": ["Yes"] }, "id": "o3" }
+        }
+      ],
+      "gaps": [],
+      "left": [],
+      "best": true,
+      "even": { "least": 1, "most": 4, "of": "each" },
+      "paint": { "column": "Role", "kinds": ["Counter", "Kitchen"] },
+      "guessed": [],
+      "unknown": [],
+      "twice": [],
+      "doubts": [],
+      "hints": [],
+      "lists": [
+        { "id": "ds_3a5900942028", "name": "Sample open invoices" },
+        { "id": "ds_e7503132ba74", "name": "Sample bank credits" },
+        { "id": "ds_bfb127826d8c", "name": "Team" }
+      ],
+      "list": "Team",
+      "undo": false,
+      "letters": { "people": 9, "mail": 8, "thing": "their shifts" },
+      "sent": {
+        "at": "2026-12-27T20:40:38.770Z",
+        "no": 1,
+        "jobId": "wj_44dcc62266bb1ee5a414",
+        "changed": 0,
+        "waits": [{ "workflowId": "cwf_27a5ff3f8ad74bb8efea3835", "runId": "run_b4a208351ad72a7456a21ee36b223efa", "count": 8 }],
+        "over": false
+      }
+    },
+    "said": ""
+  },
+  "told": {
+    "placing": {
+      "placingId": "pc_8efc65fea1e013fc76ff",
+      "name": "Rota",
+      "kind": "shifts",
+      "at": "2026-12-27T20:40:37.463Z",
+      "by": "test-identity",
+      "from": "2027-01-04",
+      "to": "2027-01-10",
+      "people": 9,
+      "missing": 0,
+      "used": true,
+      "over": false,
+      "asked": "Make a rota for the team from 4 January to 10 January, Monday to Saturday, early 7 to 3 and late 3 to 11, two on each shift, at least one from the kitchen on every shift",
+      "spec": {
+        "kind": "shifts",
+        "name": "Rota",
+        "who": { "about": "ds_bfb127826d8c", "where": [] },
+        "from": "2027-01-04",
+        "to": "2027-01-10",
+        "days": [1, 2, 3, 4, 5, 6],
+        "parts": [
+          { "name": "Early", "from": 420, "to": 900, "need": 2 },
+          { "name": "Late", "from": 900, "to": 1380, "need": 2 }
+        ],
+        "free": [
+          { "column": "Can work", "how": "can" },
+          { "column": "Max shifts", "how": "most" }
+        ],
+        "rules": [
+          { "kind": "has", "n": 1, "who": { "column": "Role", "values": ["Kitchen"] }, "id": "r1" },
+          { "id": "r2", "kind": "even" }
+        ]
+      },
+      "cols": [
+        { "id": "2027-01-04", "label": "Mon", "sub": "4 Jan" },
+        { "id": "2027-01-05", "label": "Tue", "sub": "5 Jan" },
+        { "id": "2027-01-06", "label": "Wed", "sub": "6 Jan" },
+        { "id": "2027-01-07", "label": "Thu", "sub": "7 Jan" },
+        { "id": "2027-01-08", "label": "Fri", "sub": "8 Jan" },
+        { "id": "2027-01-09", "label": "Sat", "sub": "9 Jan" }
+      ],
+      "rows": [
+        { "name": "Early", "sub": "07:00–15:00" },
+        { "name": "Late", "sub": "15:00–23:00" }
+      ],
+      "folk": [
+        {
+          "id": "9005478e77d9421b",
+          "label": "Asha Ward",
+          "short": "Asha Ward",
+          "mail": true,
+          "n": 4,
+          "sorts": { "Late": 2, "Early": 2 },
+          "most": 4,
+          "can": "Mon–Thu",
+          "paint": 1,
+          "tags": ["Kitchen"]
+        },
+        {
+          "id": "560ed3746e0c0790",
+          "label": "Ben Rao",
+          "short": "Ben Rao",
+          "mail": true,
+          "n": 2,
+          "sorts": { "Late": 1, "Early": 1 },
+          "most": 5,
+          "can": "Thu–Sat",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "9b728bb742f3b9eb",
+          "label": "Cleo Dahl",
+          "short": "Cleo Dahl",
+          "mail": true,
+          "n": 2,
+          "sorts": { "Early": 1, "Late": 1 },
+          "most": 3,
+          "can": "Mon, Fri and Sat",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "f58f7f420ee9c4c9",
+          "label": "Dev Shah",
+          "short": "Dev Shah",
+          "mail": true,
+          "n": 4,
+          "sorts": { "Early": 2, "Late": 2, "weekend": 1 },
+          "most": 4,
+          "can": "Wed–Sat",
+          "paint": 1,
+          "tags": ["Kitchen"]
+        },
+        {
+          "id": "a37535c41dfb5ded",
+          "label": "Elin Moss",
+          "short": "Elin Moss",
+          "mail": true,
+          "n": 3,
+          "sorts": { "Early": 2, "Late": 1 },
+          "most": 5,
+          "can": "Mon–Fri",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "ca81531d7b397b03",
+          "label": "Finn Oke",
+          "short": "Finn Oke",
+          "mail": false,
+          "n": 3,
+          "sorts": { "Late": 2, "Early": 1 },
+          "most": 3,
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "5e45cb10d2c8e45f",
+          "label": "Grace Lund",
+          "short": "Grace Lund",
+          "mail": true,
+          "n": 1,
+          "sorts": { "Early": 1, "weekend": 1 },
+          "most": 2,
+          "can": "Sat and Sun",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "13c99794b5414f87",
+          "label": "Hugo Bell",
+          "short": "Hugo Bell",
+          "mail": true,
+          "n": 2,
+          "sorts": { "Early": 1, "Late": 1, "weekend": 1 },
+          "most": 4,
+          "can": "Tue–Sun",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "dbcc03f54c447dfe",
+          "label": "Iris Frost",
+          "short": "Iris Frost",
+          "mail": true,
+          "n": 3,
+          "sorts": { "Late": 2, "Early": 1, "weekend": 1 },
+          "most": 5,
+          "can": "Tue–Sat",
+          "paint": 1,
+          "tags": ["Kitchen"]
+        }
+      ],
+      "places": [
+        {
+          "id": "2027-01-04.1",
+          "col": "2027-01-04",
+          "row": "Early",
+          "day": "2027-01-04",
+          "words": "Mon 4 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9b728bb742f3b9eb", "a37535c41dfb5ded"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-04.2",
+          "col": "2027-01-04",
+          "row": "Late",
+          "day": "2027-01-04",
+          "words": "Mon 4 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9005478e77d9421b", "ca81531d7b397b03"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-05.1",
+          "col": "2027-01-05",
+          "row": "Early",
+          "day": "2027-01-05",
+          "words": "Tue 5 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9005478e77d9421b", "13c99794b5414f87"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-05.2",
+          "col": "2027-01-05",
+          "row": "Late",
+          "day": "2027-01-05",
+          "words": "Tue 5 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["ca81531d7b397b03", "dbcc03f54c447dfe"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-06.1",
+          "col": "2027-01-06",
+          "row": "Early",
+          "day": "2027-01-06",
+          "words": "Wed 6 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["ca81531d7b397b03", "f58f7f420ee9c4c9"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-06.2",
+          "col": "2027-01-06",
+          "row": "Late",
+          "day": "2027-01-06",
+          "words": "Wed 6 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["a37535c41dfb5ded", "9005478e77d9421b"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-07.1",
+          "col": "2027-01-07",
+          "row": "Early",
+          "day": "2027-01-07",
+          "words": "Thu 7 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9005478e77d9421b", "a37535c41dfb5ded"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-07.2",
+          "col": "2027-01-07",
+          "row": "Late",
+          "day": "2027-01-07",
+          "words": "Thu 7 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["f58f7f420ee9c4c9", "560ed3746e0c0790"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-08.1",
+          "col": "2027-01-08",
+          "row": "Early",
+          "day": "2027-01-08",
+          "words": "Fri 8 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["dbcc03f54c447dfe", "560ed3746e0c0790"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-08.2",
+          "col": "2027-01-08",
+          "row": "Late",
+          "day": "2027-01-08",
+          "words": "Fri 8 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["f58f7f420ee9c4c9", "9b728bb742f3b9eb"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-09.1",
+          "col": "2027-01-09",
+          "row": "Early",
+          "day": "2027-01-09",
+          "words": "Sat 9 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["f58f7f420ee9c4c9", "5e45cb10d2c8e45f"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-09.2",
+          "col": "2027-01-09",
+          "row": "Late",
+          "day": "2027-01-09",
+          "words": "Sat 9 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["13c99794b5414f87", "dbcc03f54c447dfe"],
+          "pinned": [],
+          "missing": 0
+        }
+      ],
+      "tiles": [
+        {
+          "id": "r1",
+          "kind": "has",
+          "short": "1 Kitchen on every shift",
+          "off": false,
+          "must": false,
+          "faults": 1,
+          "at": ["2027-01-04.1"]
+        },
+        {
+          "id": "r2",
+          "kind": "even",
+          "short": "Shared evenly",
+          "off": false,
+          "must": false,
+          "faults": 0,
+          "at": [],
+          "now": "1 to 4",
+          "from": "xo"
+        },
+        {
+          "id": "free:Can work",
+          "kind": "free",
+          "short": "Days from “Can work”",
+          "off": false,
+          "must": true,
+          "faults": 0,
+          "at": [],
+          "from": "list"
+        },
+        {
+          "id": "free:Max shifts",
+          "kind": "free",
+          "short": "At most, from “Max shifts”",
+          "off": false,
+          "must": true,
+          "faults": 0,
+          "at": [],
+          "from": "list"
+        }
+      ],
+      "offers": [
+        { "id": "o1", "short": "No early after a late", "rule": { "kind": "next", "first": "Late", "then": "Early", "id": "o1" } },
+        { "id": "o2", "short": "At most 5 days in a row", "rule": { "kind": "row", "n": 5, "id": "o2" } },
+        {
+          "id": "o3",
+          "short": "1 First aid on every shift",
+          "rule": { "kind": "has", "n": 1, "who": { "column": "First aid", "values": ["Yes"] }, "id": "o3" }
+        }
+      ],
+      "gaps": [],
+      "left": [],
+      "best": true,
+      "even": { "least": 1, "most": 4, "of": "each" },
+      "paint": { "column": "Role", "kinds": ["Counter", "Kitchen"] },
+      "guessed": [],
+      "unknown": [],
+      "twice": [],
+      "doubts": [],
+      "hints": [],
+      "lists": [
+        { "id": "ds_3a5900942028", "name": "Sample open invoices" },
+        { "id": "ds_e7503132ba74", "name": "Sample bank credits" },
+        { "id": "ds_bfb127826d8c", "name": "Team" }
+      ],
+      "list": "Team",
+      "undo": false,
+      "letters": { "people": 9, "mail": 8, "thing": "their shifts" },
+      "sent": { "at": "2026-12-27T20:40:38.770Z", "no": 1, "jobId": "wj_44dcc62266bb1ee5a414", "changed": 0, "waits": [], "over": true }
+    }
+  },
+  "again": {
+    "placing": {
+      "placingId": "pc_ec23ceb1e514388beee5",
+      "name": "Rota",
+      "kind": "shifts",
+      "at": "2026-12-27T20:40:38.938Z",
+      "by": "test-identity",
+      "from": "2027-01-11",
+      "to": "2027-01-17",
+      "people": 9,
+      "missing": 0,
+      "used": false,
+      "over": false,
+      "asked": "Make a rota for the team from 4 January to 10 January, Monday to Saturday, early 7 to 3 and late 3 to 11, two on each shift, at least one from the kitchen on every shift",
+      "spec": {
+        "kind": "shifts",
+        "name": "Rota",
+        "who": { "about": "ds_bfb127826d8c", "where": [] },
+        "from": "2027-01-11",
+        "to": "2027-01-17",
+        "days": [1, 2, 3, 4, 5, 6],
+        "parts": [
+          { "name": "Early", "from": 420, "to": 900, "need": 2 },
+          { "name": "Late", "from": 900, "to": 1380, "need": 2 }
+        ],
+        "free": [
+          { "column": "Can work", "how": "can" },
+          { "column": "Max shifts", "how": "most" }
+        ],
+        "rules": [
+          { "kind": "has", "n": 1, "who": { "column": "Role", "values": ["Kitchen"] }, "id": "r1" },
+          { "id": "r2", "kind": "even" }
+        ]
+      },
+      "cols": [
+        { "id": "2027-01-11", "label": "Mon", "sub": "11 Jan" },
+        { "id": "2027-01-12", "label": "Tue", "sub": "12 Jan" },
+        { "id": "2027-01-13", "label": "Wed", "sub": "13 Jan" },
+        { "id": "2027-01-14", "label": "Thu", "sub": "14 Jan" },
+        { "id": "2027-01-15", "label": "Fri", "sub": "15 Jan" },
+        { "id": "2027-01-16", "label": "Sat", "sub": "16 Jan" }
+      ],
+      "rows": [
+        { "name": "Early", "sub": "07:00–15:00" },
+        { "name": "Late", "sub": "15:00–23:00" }
+      ],
+      "folk": [
+        {
+          "id": "9005478e77d9421b",
+          "label": "Asha Ward",
+          "short": "Asha Ward",
+          "mail": true,
+          "n": 3,
+          "sorts": { "Early": 2, "Late": 1 },
+          "before": 4,
+          "most": 4,
+          "can": "Mon–Thu",
+          "paint": 1,
+          "tags": ["Kitchen"]
+        },
+        {
+          "id": "560ed3746e0c0790",
+          "label": "Ben Rao",
+          "short": "Ben Rao",
+          "mail": true,
+          "n": 3,
+          "sorts": { "Early": 2, "Late": 1, "weekend": 1 },
+          "before": 2,
+          "most": 5,
+          "can": "Thu–Sat",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "9b728bb742f3b9eb",
+          "label": "Cleo Dahl",
+          "short": "Cleo Dahl",
+          "mail": true,
+          "n": 2,
+          "sorts": { "Late": 1, "Early": 1 },
+          "before": 2,
+          "most": 3,
+          "can": "Mon, Fri and Sat",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "f58f7f420ee9c4c9",
+          "label": "Dev Shah",
+          "short": "Dev Shah",
+          "mail": true,
+          "n": 4,
+          "sorts": { "Early": 2, "Late": 2, "weekend": 1 },
+          "before": 4,
+          "most": 4,
+          "can": "Wed–Sat",
+          "paint": 1,
+          "tags": ["Kitchen"]
+        },
+        {
+          "id": "a37535c41dfb5ded",
+          "label": "Elin Moss",
+          "short": "Elin Moss",
+          "mail": true,
+          "n": 3,
+          "sorts": { "Early": 1, "Late": 2 },
+          "before": 3,
+          "most": 5,
+          "can": "Mon–Fri",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "ca81531d7b397b03",
+          "label": "Finn Oke",
+          "short": "Finn Oke",
+          "mail": false,
+          "n": 2,
+          "sorts": { "Late": 1, "Early": 1 },
+          "before": 3,
+          "most": 3,
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "5e45cb10d2c8e45f",
+          "label": "Grace Lund",
+          "short": "Grace Lund",
+          "mail": true,
+          "n": 1,
+          "sorts": { "Late": 1, "weekend": 1 },
+          "before": 1,
+          "most": 2,
+          "can": "Sat and Sun",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "13c99794b5414f87",
+          "label": "Hugo Bell",
+          "short": "Hugo Bell",
+          "mail": true,
+          "n": 2,
+          "sorts": { "Early": 1, "Late": 1 },
+          "before": 2,
+          "most": 4,
+          "can": "Tue–Sun",
+          "paint": 0,
+          "tags": ["Counter"]
+        },
+        {
+          "id": "dbcc03f54c447dfe",
+          "label": "Iris Frost",
+          "short": "Iris Frost",
+          "mail": true,
+          "n": 4,
+          "sorts": { "Late": 2, "Early": 2, "weekend": 1 },
+          "before": 3,
+          "most": 5,
+          "can": "Tue–Sat",
+          "paint": 1,
+          "tags": ["Kitchen"]
+        }
+      ],
+      "places": [
+        {
+          "id": "2027-01-11.1",
+          "col": "2027-01-11",
+          "row": "Early",
+          "day": "2027-01-11",
+          "words": "Mon 11 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["a37535c41dfb5ded", "9005478e77d9421b"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-11.2",
+          "col": "2027-01-11",
+          "row": "Late",
+          "day": "2027-01-11",
+          "words": "Mon 11 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["ca81531d7b397b03", "9b728bb742f3b9eb"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-12.1",
+          "col": "2027-01-12",
+          "row": "Early",
+          "day": "2027-01-12",
+          "words": "Tue 12 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["13c99794b5414f87", "9005478e77d9421b"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-12.2",
+          "col": "2027-01-12",
+          "row": "Late",
+          "day": "2027-01-12",
+          "words": "Tue 12 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["a37535c41dfb5ded", "dbcc03f54c447dfe"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-13.1",
+          "col": "2027-01-13",
+          "row": "Early",
+          "day": "2027-01-13",
+          "words": "Wed 13 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["ca81531d7b397b03", "f58f7f420ee9c4c9"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-13.2",
+          "col": "2027-01-13",
+          "row": "Late",
+          "day": "2027-01-13",
+          "words": "Wed 13 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["9005478e77d9421b", "13c99794b5414f87"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-14.1",
+          "col": "2027-01-14",
+          "row": "Early",
+          "day": "2027-01-14",
+          "words": "Thu 14 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["f58f7f420ee9c4c9", "560ed3746e0c0790"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-14.2",
+          "col": "2027-01-14",
+          "row": "Late",
+          "day": "2027-01-14",
+          "words": "Thu 14 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["dbcc03f54c447dfe", "a37535c41dfb5ded"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-15.1",
+          "col": "2027-01-15",
+          "row": "Early",
+          "day": "2027-01-15",
+          "words": "Fri 15 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["dbcc03f54c447dfe", "9b728bb742f3b9eb"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-15.2",
+          "col": "2027-01-15",
+          "row": "Late",
+          "day": "2027-01-15",
+          "words": "Fri 15 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["f58f7f420ee9c4c9", "560ed3746e0c0790"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-16.1",
+          "col": "2027-01-16",
+          "row": "Early",
+          "day": "2027-01-16",
+          "words": "Sat 16 Jan, early (07:00–15:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["560ed3746e0c0790", "dbcc03f54c447dfe"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-16.2",
+          "col": "2027-01-16",
+          "row": "Late",
+          "day": "2027-01-16",
+          "words": "Sat 16 Jan, late (15:00–23:00)",
+          "min": 2,
+          "max": 2,
+          "here": ["f58f7f420ee9c4c9", "5e45cb10d2c8e45f"],
+          "pinned": [],
+          "missing": 0
+        }
+      ],
+      "tiles": [
+        {
+          "id": "r1",
+          "kind": "has",
+          "short": "1 Kitchen on every shift",
+          "off": false,
+          "must": false,
+          "faults": 1,
+          "at": ["2027-01-11.2"]
+        },
+        {
+          "id": "r2",
+          "kind": "even",
+          "short": "Shared evenly",
+          "off": false,
+          "must": false,
+          "faults": 0,
+          "at": [],
+          "now": "1 to 4",
+          "from": "xo"
+        },
+        {
+          "id": "free:Can work",
+          "kind": "free",
+          "short": "Days from “Can work”",
+          "off": false,
+          "must": true,
+          "faults": 0,
+          "at": [],
+          "from": "list"
+        },
+        {
+          "id": "free:Max shifts",
+          "kind": "free",
+          "short": "At most, from “Max shifts”",
+          "off": false,
+          "must": true,
+          "faults": 0,
+          "at": [],
+          "from": "list"
+        }
+      ],
+      "offers": [
+        { "id": "o1", "short": "No early after a late", "rule": { "kind": "next", "first": "Late", "then": "Early", "id": "o1" } },
+        { "id": "o2", "short": "At most 5 days in a row", "rule": { "kind": "row", "n": 5, "id": "o2" } },
+        {
+          "id": "o3",
+          "short": "1 First aid on every shift",
+          "rule": { "kind": "has", "n": 1, "who": { "column": "First aid", "values": ["Yes"] }, "id": "o3" }
+        }
+      ],
+      "gaps": [],
+      "left": [],
+      "best": true,
+      "even": { "least": 1, "most": 4, "of": "each" },
+      "paint": { "column": "Role", "kinds": ["Counter", "Kitchen"] },
+      "history": 1,
+      "guessed": [],
+      "unknown": [],
+      "twice": [],
+      "doubts": [],
+      "hints": [],
+      "lists": [
+        { "id": "ds_3a5900942028", "name": "Sample open invoices" },
+        { "id": "ds_e7503132ba74", "name": "Sample bank credits" },
+        { "id": "ds_bfb127826d8c", "name": "Team" }
+      ],
+      "list": "Team",
+      "undo": false,
+      "letters": { "people": 9, "mail": 8, "thing": "their shifts" }
+    },
+    "said": "The same again."
+  },
+  "lines": {
+    "placings": [
+      {
+        "placingId": "pc_8efc65fea1e013fc76ff",
+        "name": "Rota",
+        "kind": "shifts",
+        "at": "2026-12-27T20:40:37.463Z",
+        "by": "test-identity",
+        "from": "2027-01-04",
+        "to": "2027-01-10",
+        "people": 9,
+        "missing": 0,
+        "used": true,
+        "over": false
+      }
+    ]
+  },
+  "jobs": {
+    "jobs": [
+      {
+        "jobId": "wj_44dcc62266bb1ee5a414",
+        "name": "Rota",
+        "by": "test-identity",
+        "byName": "you",
+        "board": "pc_8efc65fea1e013fc76ff",
+        "at": "2026-12-27T20:40:38.770Z",
+        "start": "once",
+        "state": "yes",
+        "rounds": 1,
+        "list": "Team",
+        "stops": [
+          {
+            "id": "s1",
+            "title": "Email them",
+            "when": "Right away",
+            "do": "write",
+            "who": "all",
+            "here": 8,
+            "waits": [{ "workflowId": "cwf_27a5ff3f8ad74bb8efea3835", "runId": "run_b4a208351ad72a7456a21ee36b223efa", "count": 8 }]
+          }
+        ],
+        "account": { "all": 8, "done": 0, "left": 0, "through": 0, "gone": 0, "at": { "s1": 8 }, "waiting": 8, "missed": 0 },
+        "news": []
+      }
+    ]
+  },
+  "gap": {
+    "placing": {
+      "placingId": "pc_ea6974e931c55239b007",
+      "name": "Rota",
+      "kind": "shifts",
+      "at": "2026-12-27T20:40:39.024Z",
+      "by": "test-identity",
+      "from": "2027-01-04",
+      "to": "2027-01-10",
+      "people": 9,
+      "missing": 3,
+      "used": false,
+      "over": false,
+      "asked": "Make a rota for the team from 4 January to 10 January, Monday to Sunday, five on every day",
+      "spec": {
+        "kind": "shifts",
+        "name": "Rota",
+        "who": { "about": "ds_bfb127826d8c", "where": [] },
+        "from": "2027-01-04",
+        "to": "2027-01-10",
+        "days": [1, 2, 3, 4, 5, 6, 0],
+        "parts": [{ "need": 5 }],
+        "free": [
+          { "column": "Can work", "how": "can" },
+          { "column": "Max shifts", "how": "most" }
+        ],
+        "rules": [{ "id": "r1", "kind": "even" }]
+      },
+      "cols": [
+        { "id": "2027-01-04", "label": "Mon", "sub": "4 Jan" },
+        { "id": "2027-01-05", "label": "Tue", "sub": "5 Jan" },
+        { "id": "2027-01-06", "label": "Wed", "sub": "6 Jan" },
+        { "id": "2027-01-07", "label": "Thu", "sub": "7 Jan" },
+        { "id": "2027-01-08", "label": "Fri", "sub": "8 Jan" },
+        { "id": "2027-01-09", "label": "Sat", "sub": "9 Jan" },
+        { "id": "2027-01-10", "label": "Sun", "sub": "10 Jan" }
+      ],
+      "rows": [{ "name": "" }],
+      "folk": [
+        {
+          "id": "9005478e77d9421b",
+          "label": "Asha Ward",
+          "short": "Asha Ward",
+          "mail": true,
+          "n": 4,
+          "sorts": {},
+          "most": 4,
+          "can": "Mon–Thu",
+          "tags": []
+        },
+        {
+          "id": "560ed3746e0c0790",
+          "label": "Ben Rao",
+          "short": "Ben Rao",
+          "mail": true,
+          "n": 3,
+          "sorts": { "weekend": 1 },
+          "most": 5,
+          "can": "Thu–Sat",
+          "tags": []
+        },
+        {
+          "id": "9b728bb742f3b9eb",
+          "label": "Cleo Dahl",
+          "short": "Cleo Dahl",
+          "mail": true,
+          "n": 3,
+          "sorts": { "weekend": 1 },
+          "most": 3,
+          "can": "Mon, Fri and Sat",
+          "tags": []
+        },
+        {
+          "id": "f58f7f420ee9c4c9",
+          "label": "Dev Shah",
+          "short": "Dev Shah",
+          "mail": true,
+          "n": 4,
+          "sorts": { "weekend": 1 },
+          "most": 4,
+          "can": "Wed–Sat",
+          "tags": []
+        },
+        {
+          "id": "a37535c41dfb5ded",
+          "label": "Elin Moss",
+          "short": "Elin Moss",
+          "mail": true,
+          "n": 4,
+          "sorts": {},
+          "most": 5,
+          "can": "Mon–Fri",
+          "tags": []
+        },
+        {
+          "id": "ca81531d7b397b03",
+          "label": "Finn Oke",
+          "short": "Finn Oke",
+          "mail": false,
+          "n": 3,
+          "sorts": { "weekend": 1 },
+          "most": 3,
+          "tags": []
+        },
+        {
+          "id": "5e45cb10d2c8e45f",
+          "label": "Grace Lund",
+          "short": "Grace Lund",
+          "mail": true,
+          "n": 2,
+          "sorts": { "weekend": 2 },
+          "most": 2,
+          "can": "Sat and Sun",
+          "tags": []
+        },
+        {
+          "id": "13c99794b5414f87",
+          "label": "Hugo Bell",
+          "short": "Hugo Bell",
+          "mail": true,
+          "n": 4,
+          "sorts": { "weekend": 1 },
+          "most": 4,
+          "can": "Tue–Sun",
+          "tags": []
+        },
+        {
+          "id": "dbcc03f54c447dfe",
+          "label": "Iris Frost",
+          "short": "Iris Frost",
+          "mail": true,
+          "n": 5,
+          "sorts": { "weekend": 1 },
+          "most": 5,
+          "can": "Tue–Sat",
+          "tags": []
+        }
+      ],
+      "places": [
+        {
+          "id": "2027-01-04.1",
+          "col": "2027-01-04",
+          "day": "2027-01-04",
+          "words": "Mon 4 Jan",
+          "min": 5,
+          "max": 5,
+          "here": ["9b728bb742f3b9eb", "a37535c41dfb5ded", "9005478e77d9421b", "ca81531d7b397b03"],
+          "pinned": [],
+          "missing": 1
+        },
+        {
+          "id": "2027-01-05.1",
+          "col": "2027-01-05",
+          "day": "2027-01-05",
+          "words": "Tue 5 Jan",
+          "min": 5,
+          "max": 5,
+          "here": ["dbcc03f54c447dfe", "13c99794b5414f87", "9005478e77d9421b", "a37535c41dfb5ded", "ca81531d7b397b03"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-06.1",
+          "col": "2027-01-06",
+          "day": "2027-01-06",
+          "words": "Wed 6 Jan",
+          "min": 5,
+          "max": 5,
+          "here": ["f58f7f420ee9c4c9", "dbcc03f54c447dfe", "a37535c41dfb5ded", "13c99794b5414f87", "9005478e77d9421b"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-07.1",
+          "col": "2027-01-07",
+          "day": "2027-01-07",
+          "words": "Thu 7 Jan",
+          "min": 5,
+          "max": 5,
+          "here": ["560ed3746e0c0790", "f58f7f420ee9c4c9", "dbcc03f54c447dfe", "a37535c41dfb5ded", "9005478e77d9421b"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-08.1",
+          "col": "2027-01-08",
+          "day": "2027-01-08",
+          "words": "Fri 8 Jan",
+          "min": 5,
+          "max": 5,
+          "here": ["560ed3746e0c0790", "9b728bb742f3b9eb", "f58f7f420ee9c4c9", "13c99794b5414f87", "dbcc03f54c447dfe"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-09.1",
+          "col": "2027-01-09",
+          "day": "2027-01-09",
+          "words": "Sat 9 Jan",
+          "min": 5,
+          "max": 5,
+          "here": ["5e45cb10d2c8e45f", "9b728bb742f3b9eb", "560ed3746e0c0790", "f58f7f420ee9c4c9", "dbcc03f54c447dfe"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-10.1",
+          "col": "2027-01-10",
+          "day": "2027-01-10",
+          "words": "Sun 10 Jan",
+          "min": 5,
+          "max": 5,
+          "here": ["ca81531d7b397b03", "13c99794b5414f87", "5e45cb10d2c8e45f"],
+          "pinned": [],
+          "missing": 2
+        }
+      ],
+      "tiles": [
+        {
+          "id": "r1",
+          "kind": "even",
+          "short": "Shared evenly",
+          "off": false,
+          "must": false,
+          "faults": 0,
+          "at": [],
+          "now": "2 to 5",
+          "from": "xo"
+        },
+        {
+          "id": "free:Can work",
+          "kind": "free",
+          "short": "Days from “Can work”",
+          "off": false,
+          "must": true,
+          "faults": 0,
+          "at": [],
+          "from": "list"
+        },
+        {
+          "id": "free:Max shifts",
+          "kind": "free",
+          "short": "At most, from “Max shifts”",
+          "off": false,
+          "must": true,
+          "faults": 0,
+          "at": [],
+          "from": "list"
+        }
+      ],
+      "offers": [
+        { "id": "o1", "short": "At most 5 days in a row", "rule": { "kind": "row", "n": 5, "id": "o1" } },
+        {
+          "id": "o2",
+          "short": "1 First aid on every shift",
+          "rule": { "kind": "has", "n": 1, "who": { "column": "First aid", "values": ["Yes"] }, "id": "o2" }
+        }
+      ],
+      "gaps": [
+        {
+          "place": "2027-01-04.1",
+          "words": "Mon 4 Jan",
+          "missing": 1,
+          "why": ["5 cannot on Mon"],
+          "ways": [{ "unit": "560ed3746e0c0790", "words": "cannot on Mon 4 Jan" }]
+        },
+        {
+          "place": "2027-01-10.1",
+          "words": "Sun 10 Jan",
+          "missing": 2,
+          "why": ["6 cannot on Sun"],
+          "ways": [
+            { "unit": "560ed3746e0c0790", "words": "cannot on Sun 10 Jan" },
+            { "unit": "a37535c41dfb5ded", "words": "cannot on Sun 10 Jan" }
+          ]
+        }
+      ],
+      "left": [],
+      "best": true,
+      "even": { "least": 2, "most": 5, "of": "each" },
+      "guessed": [],
+      "unknown": [],
+      "twice": [],
+      "doubts": [],
+      "hints": [],
+      "lists": [
+        { "id": "ds_3a5900942028", "name": "Sample open invoices" },
+        { "id": "ds_e7503132ba74", "name": "Sample bank credits" },
+        { "id": "ds_bfb127826d8c", "name": "Team" }
+      ],
+      "list": "Team",
+      "undo": false,
+      "letters": { "people": 9, "mail": 8, "thing": "their shifts" }
+    }
+  },
+  "gapCould": {
+    "place": "2027-01-04.1",
+    "can": [],
+    "cannot": [
+      { "unit": "560ed3746e0c0790", "why": "cannot on Mon 4 Jan" },
+      { "unit": "5e45cb10d2c8e45f", "why": "cannot on Mon 4 Jan" },
+      { "unit": "f58f7f420ee9c4c9", "why": "cannot on Mon 4 Jan" },
+      { "unit": "13c99794b5414f87", "why": "cannot on Mon 4 Jan" },
+      { "unit": "dbcc03f54c447dfe", "why": "cannot on Mon 4 Jan" }
+    ],
+    "ways": [{ "unit": "560ed3746e0c0790", "words": "cannot on Mon 4 Jan" }]
+  },
+  "bent": {
+    "placing": {
+      "placingId": "pc_ea6974e931c55239b007",
+      "name": "Rota",
+      "kind": "shifts",
+      "at": "2026-12-27T20:40:39.024Z",
+      "by": "test-identity",
+      "from": "2027-01-04",
+      "to": "2027-01-10",
+      "people": 9,
+      "missing": 2,
+      "used": false,
+      "over": false,
+      "asked": "Make a rota for the team from 4 January to 10 January, Monday to Sunday, five on every day",
+      "spec": {
+        "kind": "shifts",
+        "name": "Rota",
+        "who": { "about": "ds_bfb127826d8c", "where": [] },
+        "from": "2027-01-04",
+        "to": "2027-01-10",
+        "days": [1, 2, 3, 4, 5, 6, 0],
+        "parts": [{ "need": 5 }],
+        "free": [
+          { "column": "Can work", "how": "can" },
+          { "column": "Max shifts", "how": "most" }
+        ],
+        "rules": [{ "id": "r1", "kind": "even" }]
+      },
+      "cols": [
+        { "id": "2027-01-04", "label": "Mon", "sub": "4 Jan" },
+        { "id": "2027-01-05", "label": "Tue", "sub": "5 Jan" },
+        { "id": "2027-01-06", "label": "Wed", "sub": "6 Jan" },
+        { "id": "2027-01-07", "label": "Thu", "sub": "7 Jan" },
+        { "id": "2027-01-08", "label": "Fri", "sub": "8 Jan" },
+        { "id": "2027-01-09", "label": "Sat", "sub": "9 Jan" },
+        { "id": "2027-01-10", "label": "Sun", "sub": "10 Jan" }
+      ],
+      "rows": [{ "name": "" }],
+      "folk": [
+        {
+          "id": "9005478e77d9421b",
+          "label": "Asha Ward",
+          "short": "Asha Ward",
+          "mail": true,
+          "n": 4,
+          "sorts": {},
+          "most": 4,
+          "can": "Mon–Thu",
+          "tags": []
+        },
+        {
+          "id": "560ed3746e0c0790",
+          "label": "Ben Rao",
+          "short": "Ben Rao",
+          "mail": true,
+          "n": 4,
+          "sorts": { "weekend": 1 },
+          "most": 5,
+          "can": "Thu–Sat",
+          "tags": []
+        },
+        {
+          "id": "9b728bb742f3b9eb",
+          "label": "Cleo Dahl",
+          "short": "Cleo Dahl",
+          "mail": true,
+          "n": 3,
+          "sorts": { "weekend": 1 },
+          "most": 3,
+          "can": "Mon, Fri and Sat",
+          "tags": []
+        },
+        {
+          "id": "f58f7f420ee9c4c9",
+          "label": "Dev Shah",
+          "short": "Dev Shah",
+          "mail": true,
+          "n": 4,
+          "sorts": { "weekend": 1 },
+          "most": 4,
+          "can": "Wed–Sat",
+          "tags": []
+        },
+        {
+          "id": "a37535c41dfb5ded",
+          "label": "Elin Moss",
+          "short": "Elin Moss",
+          "mail": true,
+          "n": 4,
+          "sorts": {},
+          "most": 5,
+          "can": "Mon–Fri",
+          "tags": []
+        },
+        {
+          "id": "ca81531d7b397b03",
+          "label": "Finn Oke",
+          "short": "Finn Oke",
+          "mail": false,
+          "n": 3,
+          "sorts": { "weekend": 1 },
+          "most": 3,
+          "tags": []
+        },
+        {
+          "id": "5e45cb10d2c8e45f",
+          "label": "Grace Lund",
+          "short": "Grace Lund",
+          "mail": true,
+          "n": 2,
+          "sorts": { "weekend": 2 },
+          "most": 2,
+          "can": "Sat and Sun",
+          "tags": []
+        },
+        {
+          "id": "13c99794b5414f87",
+          "label": "Hugo Bell",
+          "short": "Hugo Bell",
+          "mail": true,
+          "n": 4,
+          "sorts": { "weekend": 1 },
+          "most": 4,
+          "can": "Tue–Sun",
+          "tags": []
+        },
+        {
+          "id": "dbcc03f54c447dfe",
+          "label": "Iris Frost",
+          "short": "Iris Frost",
+          "mail": true,
+          "n": 5,
+          "sorts": { "weekend": 1 },
+          "most": 5,
+          "can": "Tue–Sat",
+          "tags": []
+        }
+      ],
+      "places": [
+        {
+          "id": "2027-01-04.1",
+          "col": "2027-01-04",
+          "day": "2027-01-04",
+          "words": "Mon 4 Jan",
+          "min": 5,
+          "max": 5,
+          "here": ["9b728bb742f3b9eb", "a37535c41dfb5ded", "9005478e77d9421b", "ca81531d7b397b03", "560ed3746e0c0790"],
+          "pinned": ["560ed3746e0c0790"],
+          "missing": 0,
+          "wrong": ["560ed3746e0c0790"]
+        },
+        {
+          "id": "2027-01-05.1",
+          "col": "2027-01-05",
+          "day": "2027-01-05",
+          "words": "Tue 5 Jan",
+          "min": 5,
+          "max": 5,
+          "here": ["dbcc03f54c447dfe", "13c99794b5414f87", "9005478e77d9421b", "a37535c41dfb5ded", "ca81531d7b397b03"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-06.1",
+          "col": "2027-01-06",
+          "day": "2027-01-06",
+          "words": "Wed 6 Jan",
+          "min": 5,
+          "max": 5,
+          "here": ["f58f7f420ee9c4c9", "dbcc03f54c447dfe", "a37535c41dfb5ded", "13c99794b5414f87", "9005478e77d9421b"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-07.1",
+          "col": "2027-01-07",
+          "day": "2027-01-07",
+          "words": "Thu 7 Jan",
+          "min": 5,
+          "max": 5,
+          "here": ["560ed3746e0c0790", "f58f7f420ee9c4c9", "dbcc03f54c447dfe", "a37535c41dfb5ded", "9005478e77d9421b"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-08.1",
+          "col": "2027-01-08",
+          "day": "2027-01-08",
+          "words": "Fri 8 Jan",
+          "min": 5,
+          "max": 5,
+          "here": ["560ed3746e0c0790", "9b728bb742f3b9eb", "f58f7f420ee9c4c9", "13c99794b5414f87", "dbcc03f54c447dfe"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-09.1",
+          "col": "2027-01-09",
+          "day": "2027-01-09",
+          "words": "Sat 9 Jan",
+          "min": 5,
+          "max": 5,
+          "here": ["5e45cb10d2c8e45f", "9b728bb742f3b9eb", "560ed3746e0c0790", "f58f7f420ee9c4c9", "dbcc03f54c447dfe"],
+          "pinned": [],
+          "missing": 0
+        },
+        {
+          "id": "2027-01-10.1",
+          "col": "2027-01-10",
+          "day": "2027-01-10",
+          "words": "Sun 10 Jan",
+          "min": 5,
+          "max": 5,
+          "here": ["ca81531d7b397b03", "13c99794b5414f87", "5e45cb10d2c8e45f"],
+          "pinned": [],
+          "missing": 2
+        }
+      ],
+      "tiles": [
+        {
+          "id": "r1",
+          "kind": "even",
+          "short": "Shared evenly",
+          "off": false,
+          "must": false,
+          "faults": 0,
+          "at": [],
+          "now": "2 to 5",
+          "from": "xo"
+        },
+        {
+          "id": "free:Can work",
+          "kind": "free",
+          "short": "Days from “Can work”",
+          "off": false,
+          "must": true,
+          "faults": 1,
+          "at": ["2027-01-04.1"],
+          "from": "list"
+        },
+        {
+          "id": "free:Max shifts",
+          "kind": "free",
+          "short": "At most, from “Max shifts”",
+          "off": false,
+          "must": true,
+          "faults": 0,
+          "at": [],
+          "from": "list"
+        }
+      ],
+      "offers": [
+        { "id": "o1", "short": "At most 5 days in a row", "rule": { "kind": "row", "n": 5, "id": "o1" } },
+        {
+          "id": "o2",
+          "short": "1 First aid on every shift",
+          "rule": { "kind": "has", "n": 1, "who": { "column": "First aid", "values": ["Yes"] }, "id": "o2" }
+        }
+      ],
+      "gaps": [
+        {
+          "place": "2027-01-10.1",
+          "words": "Sun 10 Jan",
+          "missing": 2,
+          "why": ["6 cannot on Sun"],
+          "ways": [
+            { "unit": "560ed3746e0c0790", "words": "cannot on Sun 10 Jan" },
+            { "unit": "a37535c41dfb5ded", "words": "cannot on Sun 10 Jan" }
+          ]
+        }
+      ],
+      "left": [],
+      "best": true,
+      "even": { "least": 2, "most": 5, "of": "each" },
+      "guessed": [],
+      "unknown": [],
+      "twice": [],
+      "doubts": [],
+      "hints": [],
+      "lists": [
+        { "id": "ds_3a5900942028", "name": "Sample open invoices" },
+        { "id": "ds_e7503132ba74", "name": "Sample bank credits" },
+        { "id": "ds_bfb127826d8c", "name": "Team" }
+      ],
+      "list": "Team",
+      "undo": true,
+      "letters": { "people": 9, "mail": 8, "thing": "their shifts" }
+    },
+    "said": "Ben Rao is on Mon 4 Jan. Nobody else moves.",
+    "place": "2027-01-04.1"
+  },
+  "seats": {
+    "answer": {
+      "kind": "placing",
+      "placingId": "pc_5241fe88e3d62fa5b752",
+      "name": "Seating",
+      "placing": {
+        "placingId": "pc_5241fe88e3d62fa5b752",
+        "name": "Seating",
+        "kind": "groups",
+        "at": "2026-12-27T20:40:39.472Z",
+        "by": "test-identity",
+        "people": 24,
+        "missing": 0,
+        "used": false,
+        "over": false,
+        "asked": "Seat the guests at tables of 8, families together",
+        "spec": {
+          "kind": "groups",
+          "name": "Seating",
+          "who": { "about": "ds_d2b1aca32fa3", "where": [] },
+          "word": "Table",
+          "size": 8,
+          "free": [],
+          "rules": [{ "kind": "together", "by": { "column": "Family" }, "id": "r1" }]
+        },
+        "cols": [
+          { "id": "Table 1", "label": "Table 1" },
+          { "id": "Table 2", "label": "Table 2" },
+          { "id": "Table 3", "label": "Table 3" }
+        ],
+        "rows": [],
+        "folk": [
+          {
+            "id": "d75c74dda02f61c6",
+            "label": "Ada Abel",
+            "short": "Ada Abel",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 0",
+            "tags": ["Family 0"]
+          },
+          {
+            "id": "2c8d6910d85e8f63",
+            "label": "Bo Abel",
+            "short": "Bo Abel",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 0",
+            "tags": ["Family 0"]
+          },
+          {
+            "id": "b94bbf6bfbfe80f6",
+            "label": "Cy Abel",
+            "short": "Cy Abel",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 0",
+            "tags": ["Family 0"]
+          },
+          {
+            "id": "b649412bfae85420",
+            "label": "Dina Abel",
+            "short": "Dina Abel",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 0",
+            "tags": ["Family 0"]
+          },
+          {
+            "id": "d079399379efcd30",
+            "label": "Ed Abel",
+            "short": "Ed Abel",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 1",
+            "tags": ["Family 1"]
+          },
+          {
+            "id": "c281c716807074c2",
+            "label": "Flo Abel",
+            "short": "Flo Abel",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 1",
+            "tags": ["Family 1"]
+          },
+          {
+            "id": "40b410721ef5a3fe",
+            "label": "Gus Abel",
+            "short": "Gus Abel",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 1",
+            "tags": ["Family 1"]
+          },
+          {
+            "id": "24b27597c069cf5b",
+            "label": "Hana Abel",
+            "short": "Hana Abel",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 1",
+            "tags": ["Family 1"]
+          },
+          {
+            "id": "cfe68f090ba8473e",
+            "label": "Ada Brand",
+            "short": "Ada Brand",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 2",
+            "tags": ["Family 2"]
+          },
+          {
+            "id": "46c3421aec67cc59",
+            "label": "Bo Brand",
+            "short": "Bo Brand",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 2",
+            "tags": ["Family 2"]
+          },
+          {
+            "id": "e1acee42a9e6b071",
+            "label": "Cy Brand",
+            "short": "Cy Brand",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 2",
+            "tags": ["Family 2"]
+          },
+          {
+            "id": "1db9bb3717401b37",
+            "label": "Dina Brand",
+            "short": "Dina Brand",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 2",
+            "tags": ["Family 2"]
+          },
+          {
+            "id": "753d48bb2bfdb0b0",
+            "label": "Ed Brand",
+            "short": "Ed Brand",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 3",
+            "tags": ["Family 3"]
+          },
+          {
+            "id": "ddd08fbc02a135d6",
+            "label": "Flo Brand",
+            "short": "Flo Brand",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 3",
+            "tags": ["Family 3"]
+          },
+          {
+            "id": "b82f1c58ccd55def",
+            "label": "Gus Brand",
+            "short": "Gus Brand",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 3",
+            "tags": ["Family 3"]
+          },
+          {
+            "id": "dde31f013c22a588",
+            "label": "Hana Brand",
+            "short": "Hana Brand",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 3",
+            "tags": ["Family 3"]
+          },
+          {
+            "id": "5630fd72d6107ddb",
+            "label": "Ada Cruz",
+            "short": "Ada Cruz",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 4",
+            "tags": ["Family 4"]
+          },
+          {
+            "id": "12ceba2b94a1f078",
+            "label": "Bo Cruz",
+            "short": "Bo Cruz",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 4",
+            "tags": ["Family 4"]
+          },
+          {
+            "id": "94c4cb083ab6e3bc",
+            "label": "Cy Cruz",
+            "short": "Cy Cruz",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 4",
+            "tags": ["Family 4"]
+          },
+          {
+            "id": "80baa85b6e40003e",
+            "label": "Dina Cruz",
+            "short": "Dina Cruz",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 4",
+            "tags": ["Family 4"]
+          },
+          {
+            "id": "4986368d9f151e7a",
+            "label": "Ed Cruz",
+            "short": "Ed Cruz",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 5",
+            "tags": ["Family 5"]
+          },
+          {
+            "id": "82564a42c97a234b",
+            "label": "Flo Cruz",
+            "short": "Flo Cruz",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 5",
+            "tags": ["Family 5"]
+          },
+          {
+            "id": "aef67baeb314b7b2",
+            "label": "Gus Cruz",
+            "short": "Gus Cruz",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 5",
+            "tags": ["Family 5"]
+          },
+          {
+            "id": "ed2da441c7344ae4",
+            "label": "Hana Cruz",
+            "short": "Hana Cruz",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "set": "family 5",
+            "tags": ["Family 5"]
+          }
+        ],
+        "places": [
+          {
+            "id": "g1",
+            "col": "Table 1",
+            "words": "Table 1",
+            "min": 0,
+            "max": 8,
+            "here": [
+              "d75c74dda02f61c6",
+              "2c8d6910d85e8f63",
+              "b94bbf6bfbfe80f6",
+              "b649412bfae85420",
+              "d079399379efcd30",
+              "c281c716807074c2",
+              "40b410721ef5a3fe",
+              "24b27597c069cf5b"
+            ],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "g2",
+            "col": "Table 2",
+            "words": "Table 2",
+            "min": 0,
+            "max": 8,
+            "here": [
+              "cfe68f090ba8473e",
+              "46c3421aec67cc59",
+              "e1acee42a9e6b071",
+              "1db9bb3717401b37",
+              "753d48bb2bfdb0b0",
+              "ddd08fbc02a135d6",
+              "b82f1c58ccd55def",
+              "dde31f013c22a588"
+            ],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "g3",
+            "col": "Table 3",
+            "words": "Table 3",
+            "min": 0,
+            "max": 8,
+            "here": [
+              "5630fd72d6107ddb",
+              "12ceba2b94a1f078",
+              "94c4cb083ab6e3bc",
+              "80baa85b6e40003e",
+              "4986368d9f151e7a",
+              "82564a42c97a234b",
+              "aef67baeb314b7b2",
+              "ed2da441c7344ae4"
+            ],
+            "pinned": [],
+            "missing": 0
+          }
+        ],
+        "tiles": [{ "id": "r1", "kind": "together", "short": "Same family together", "off": false, "must": false, "faults": 0, "at": [] }],
+        "offers": [{ "id": "o1", "short": "Mixed by diet", "rule": { "kind": "mix", "column": "Diet", "id": "o1" } }],
+        "gaps": [],
+        "left": [],
+        "best": true,
+        "even": { "least": 8, "most": 8, "of": "size" },
+        "guessed": [],
+        "unknown": [],
+        "twice": [],
+        "doubts": [],
+        "hints": [],
+        "lists": [
+          { "id": "ds_3a5900942028", "name": "Sample open invoices" },
+          { "id": "ds_e7503132ba74", "name": "Sample bank credits" },
+          { "id": "ds_bfb127826d8c", "name": "Team" },
+          { "id": "ds_d2b1aca32fa3", "name": "Guests" },
+          { "id": "ds_60ffdc9a664c", "name": "Jobs" }
+        ],
+        "list": "Guests",
+        "undo": false,
+        "letters": { "people": 24, "mail": 24, "thing": "their place" }
+      }
+    }
+  },
+  "share": {
+    "answer": {
+      "kind": "placing",
+      "placingId": "pc_203c5793628ac02c571f",
+      "name": "Who does what",
+      "placing": {
+        "placingId": "pc_203c5793628ac02c571f",
+        "name": "Who does what",
+        "kind": "share",
+        "at": "2026-12-27T20:40:40.112Z",
+        "by": "test-identity",
+        "people": 12,
+        "missing": 0,
+        "used": false,
+        "over": false,
+        "asked": "Divide the jobs between Asha, Ben and Cleo, same hours each",
+        "spec": {
+          "kind": "share",
+          "name": "Who does what",
+          "who": { "about": "ds_60ffdc9a664c", "where": [] },
+          "places": { "about": "ds_bfb127826d8c", "where": [], "only": ["9005478e77d9421b", "560ed3746e0c0790", "9b728bb742f3b9eb"] },
+          "free": [],
+          "rules": [{ "kind": "weigh", "column": "Hours", "id": "r1" }]
+        },
+        "cols": [
+          { "id": "Asha Ward", "label": "Asha Ward" },
+          { "id": "Ben Rao", "label": "Ben Rao" },
+          { "id": "Cleo Dahl", "label": "Cleo Dahl" }
+        ],
+        "rows": [],
+        "folk": [
+          { "id": "ab97515b6d4298c1", "label": "J-101", "short": "J-101", "mail": false, "n": 1, "sorts": {}, "tags": ["1 hours"] },
+          { "id": "74abfc10c3f9f55c", "label": "J-102", "short": "J-102", "mail": false, "n": 1, "sorts": {}, "tags": ["2 hours"] },
+          { "id": "2d71f360eeb95d31", "label": "J-103", "short": "J-103", "mail": false, "n": 1, "sorts": {}, "tags": ["3 hours"] },
+          { "id": "da2132cae09576f8", "label": "J-104", "short": "J-104", "mail": false, "n": 1, "sorts": {}, "tags": ["4 hours"] },
+          { "id": "32b4923d40a360bf", "label": "J-105", "short": "J-105", "mail": false, "n": 1, "sorts": {}, "tags": ["5 hours"] },
+          { "id": "ec34c7ba6993a1ec", "label": "J-106", "short": "J-106", "mail": false, "n": 1, "sorts": {}, "tags": ["6 hours"] },
+          { "id": "9b345d065907734e", "label": "J-107", "short": "J-107", "mail": false, "n": 1, "sorts": {}, "tags": ["1 hours"] },
+          { "id": "0330e2179b13c696", "label": "J-108", "short": "J-108", "mail": false, "n": 1, "sorts": {}, "tags": ["2 hours"] },
+          { "id": "6c5d26da0208c919", "label": "J-109", "short": "J-109", "mail": false, "n": 1, "sorts": {}, "tags": ["3 hours"] },
+          { "id": "1af3917839ac0372", "label": "J-110", "short": "J-110", "mail": false, "n": 1, "sorts": {}, "tags": ["4 hours"] },
+          { "id": "1a6ec3b02e6e554f", "label": "J-111", "short": "J-111", "mail": false, "n": 1, "sorts": {}, "tags": ["5 hours"] },
+          { "id": "fc7c6ba747b5fc78", "label": "J-112", "short": "J-112", "mail": false, "n": 1, "sorts": {}, "tags": ["6 hours"] }
+        ],
+        "places": [
+          {
+            "id": "9005478e77d9421b",
+            "col": "Asha Ward",
+            "words": "Asha Ward",
+            "min": 0,
+            "max": 12,
+            "here": ["0330e2179b13c696", "32b4923d40a360bf", "74abfc10c3f9f55c", "1a6ec3b02e6e554f"],
+            "pinned": [],
+            "missing": 0,
+            "sum": 14
+          },
+          {
+            "id": "560ed3746e0c0790",
+            "col": "Ben Rao",
+            "words": "Ben Rao",
+            "min": 0,
+            "max": 12,
+            "here": ["ec34c7ba6993a1ec", "1af3917839ac0372", "6c5d26da0208c919", "9b345d065907734e"],
+            "pinned": [],
+            "missing": 0,
+            "sum": 14
+          },
+          {
+            "id": "9b728bb742f3b9eb",
+            "col": "Cleo Dahl",
+            "words": "Cleo Dahl",
+            "min": 0,
+            "max": 12,
+            "here": ["fc7c6ba747b5fc78", "ab97515b6d4298c1", "2d71f360eeb95d31", "da2132cae09576f8"],
+            "pinned": [],
+            "missing": 0,
+            "sum": 14
+          }
+        ],
+        "tiles": [
+          { "id": "r1", "kind": "weigh", "short": "Even by hours", "off": false, "must": false, "faults": 0, "at": [], "now": "14 each" }
+        ],
+        "offers": [{ "id": "o1", "short": "Same area together", "rule": { "kind": "same", "column": "Area", "id": "o1" } }],
+        "gaps": [],
+        "left": [],
+        "best": true,
+        "even": { "least": 14, "most": 14, "of": "Hours" },
+        "guessed": [],
+        "unknown": [],
+        "twice": [],
+        "doubts": [],
+        "hints": [],
+        "lists": [
+          { "id": "ds_3a5900942028", "name": "Sample open invoices" },
+          { "id": "ds_e7503132ba74", "name": "Sample bank credits" },
+          { "id": "ds_bfb127826d8c", "name": "Team" },
+          { "id": "ds_d2b1aca32fa3", "name": "Guests" },
+          { "id": "ds_60ffdc9a664c", "name": "Jobs" }
+        ],
+        "list": "Jobs",
+        "undo": false,
+        "letters": { "people": 3, "mail": 3, "thing": "what is theirs" }
+      }
+    }
+  },
+  "turns": {
+    "answer": {
+      "kind": "placing",
+      "placingId": "pc_8101d4a3c1f4f24014e5",
+      "name": "Opening up",
+      "placing": {
+        "placingId": "pc_8101d4a3c1f4f24014e5",
+        "name": "Opening up",
+        "kind": "turns",
+        "at": "2026-12-27T20:40:40.591Z",
+        "by": "test-identity",
+        "from": "2026-12-28",
+        "to": "2027-02-01",
+        "people": 3,
+        "missing": 0,
+        "used": false,
+        "over": false,
+        "asked": "Take turns opening up every Monday for 6 weeks: Asha, Elin and Cleo",
+        "spec": {
+          "kind": "turns",
+          "name": "Opening up",
+          "who": { "about": "ds_bfb127826d8c", "where": [], "only": ["9005478e77d9421b", "a37535c41dfb5ded", "9b728bb742f3b9eb"] },
+          "from": "2026-12-28",
+          "to": "2028-02-01",
+          "parts": [{ "need": 1 }],
+          "every": "week",
+          "weekday": 1,
+          "times": 6,
+          "free": [{ "column": "Can work", "how": "can" }],
+          "rules": [
+            { "id": "r1", "kind": "even" },
+            { "id": "r2", "kind": "spaced" }
+          ]
+        },
+        "cols": [
+          { "id": "2026-12-28", "label": "Mon", "sub": "28 Dec" },
+          { "id": "2027-01-04", "label": "Mon", "sub": "4 Jan" },
+          { "id": "2027-01-11", "label": "Mon", "sub": "11 Jan" },
+          { "id": "2027-01-18", "label": "Mon", "sub": "18 Jan" },
+          { "id": "2027-01-25", "label": "Mon", "sub": "25 Jan" },
+          { "id": "2027-02-01", "label": "Mon", "sub": "1 Feb" }
+        ],
+        "rows": [],
+        "folk": [
+          {
+            "id": "9005478e77d9421b",
+            "label": "Asha Ward",
+            "short": "Asha Ward",
+            "mail": true,
+            "n": 2,
+            "sorts": {},
+            "can": "Mon–Thu",
+            "tags": []
+          },
+          {
+            "id": "9b728bb742f3b9eb",
+            "label": "Cleo Dahl",
+            "short": "Cleo Dahl",
+            "mail": true,
+            "n": 2,
+            "sorts": {},
+            "can": "Mon, Fri and Sat",
+            "tags": []
+          },
+          {
+            "id": "a37535c41dfb5ded",
+            "label": "Elin Moss",
+            "short": "Elin Moss",
+            "mail": true,
+            "n": 2,
+            "sorts": {},
+            "can": "Mon–Fri",
+            "tags": []
+          }
+        ],
+        "places": [
+          {
+            "id": "2026-12-28",
+            "col": "2026-12-28",
+            "day": "2026-12-28",
+            "words": "Mon 28 Dec",
+            "min": 1,
+            "max": 1,
+            "here": ["9005478e77d9421b"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-04",
+            "col": "2027-01-04",
+            "day": "2027-01-04",
+            "words": "Mon 4 Jan",
+            "min": 1,
+            "max": 1,
+            "here": ["9b728bb742f3b9eb"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-11",
+            "col": "2027-01-11",
+            "day": "2027-01-11",
+            "words": "Mon 11 Jan",
+            "min": 1,
+            "max": 1,
+            "here": ["a37535c41dfb5ded"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-18",
+            "col": "2027-01-18",
+            "day": "2027-01-18",
+            "words": "Mon 18 Jan",
+            "min": 1,
+            "max": 1,
+            "here": ["9005478e77d9421b"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-25",
+            "col": "2027-01-25",
+            "day": "2027-01-25",
+            "words": "Mon 25 Jan",
+            "min": 1,
+            "max": 1,
+            "here": ["9b728bb742f3b9eb"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-02-01",
+            "col": "2027-02-01",
+            "day": "2027-02-01",
+            "words": "Mon 1 Feb",
+            "min": 1,
+            "max": 1,
+            "here": ["a37535c41dfb5ded"],
+            "pinned": [],
+            "missing": 0
+          }
+        ],
+        "tiles": [
+          {
+            "id": "r1",
+            "kind": "even",
+            "short": "Shared evenly",
+            "off": false,
+            "must": false,
+            "faults": 0,
+            "at": [],
+            "now": "2 each",
+            "from": "xo"
+          },
+          {
+            "id": "free:Can work",
+            "kind": "free",
+            "short": "Days from “Can work”",
+            "off": false,
+            "must": true,
+            "faults": 0,
+            "at": [],
+            "from": "list"
+          }
+        ],
+        "offers": [],
+        "gaps": [],
+        "left": [],
+        "best": true,
+        "even": { "least": 2, "most": 2, "of": "each" },
+        "guessed": [],
+        "unknown": [],
+        "twice": [],
+        "doubts": [],
+        "hints": [],
+        "lists": [
+          { "id": "ds_3a5900942028", "name": "Sample open invoices" },
+          { "id": "ds_e7503132ba74", "name": "Sample bank credits" },
+          { "id": "ds_bfb127826d8c", "name": "Team" },
+          { "id": "ds_d2b1aca32fa3", "name": "Guests" },
+          { "id": "ds_60ffdc9a664c", "name": "Jobs" }
+        ],
+        "list": "Team",
+        "undo": false,
+        "letters": { "people": 3, "mail": 3, "thing": "their turns" }
+      }
+    }
+  },
+  "slots": {
+    "answer": {
+      "kind": "placing",
+      "placingId": "pc_a6307be82a6310f298da",
+      "name": "Calls",
+      "placing": {
+        "placingId": "pc_a6307be82a6310f298da",
+        "name": "Calls",
+        "kind": "slots",
+        "at": "2026-12-27T20:40:40.787Z",
+        "by": "test-identity",
+        "from": "2027-01-07",
+        "to": "2027-01-07",
+        "people": 9,
+        "missing": 2,
+        "used": false,
+        "over": false,
+        "asked": "Give everyone on the team a 15 minute call on 7 January from 10 to 1",
+        "spec": {
+          "kind": "slots",
+          "name": "Calls",
+          "who": { "about": "ds_bfb127826d8c", "where": [] },
+          "from": "2027-01-07",
+          "to": "2027-01-07",
+          "start": 600,
+          "end": 780,
+          "minutes": 15,
+          "free": [{ "column": "Can work", "how": "can" }],
+          "rules": []
+        },
+        "cols": [{ "id": "2027-01-07", "label": "Thu", "sub": "7 Jan" }],
+        "rows": [],
+        "folk": [
+          {
+            "id": "9005478e77d9421b",
+            "label": "Asha Ward",
+            "short": "Asha Ward",
+            "mail": true,
+            "n": 1,
+            "sorts": { "10:00": 1 },
+            "can": "Mon–Thu",
+            "tags": []
+          },
+          {
+            "id": "560ed3746e0c0790",
+            "label": "Ben Rao",
+            "short": "Ben Rao",
+            "mail": true,
+            "n": 1,
+            "sorts": { "10:30": 1 },
+            "can": "Thu–Sat",
+            "tags": []
+          },
+          {
+            "id": "9b728bb742f3b9eb",
+            "label": "Cleo Dahl",
+            "short": "Cleo Dahl",
+            "mail": true,
+            "n": 0,
+            "sorts": {},
+            "can": "Mon, Fri and Sat",
+            "tags": []
+          },
+          {
+            "id": "f58f7f420ee9c4c9",
+            "label": "Dev Shah",
+            "short": "Dev Shah",
+            "mail": true,
+            "n": 1,
+            "sorts": { "10:45": 1 },
+            "can": "Wed–Sat",
+            "tags": []
+          },
+          {
+            "id": "a37535c41dfb5ded",
+            "label": "Elin Moss",
+            "short": "Elin Moss",
+            "mail": true,
+            "n": 1,
+            "sorts": { "11:00": 1 },
+            "can": "Mon–Fri",
+            "tags": []
+          },
+          {
+            "id": "ca81531d7b397b03",
+            "label": "Finn Oke",
+            "short": "Finn Oke",
+            "mail": false,
+            "n": 1,
+            "sorts": { "11:15": 1 },
+            "tags": []
+          },
+          {
+            "id": "5e45cb10d2c8e45f",
+            "label": "Grace Lund",
+            "short": "Grace Lund",
+            "mail": true,
+            "n": 0,
+            "sorts": {},
+            "can": "Sat and Sun",
+            "tags": []
+          },
+          {
+            "id": "13c99794b5414f87",
+            "label": "Hugo Bell",
+            "short": "Hugo Bell",
+            "mail": true,
+            "n": 1,
+            "sorts": { "11:30": 1 },
+            "can": "Tue–Sun",
+            "tags": []
+          },
+          {
+            "id": "dbcc03f54c447dfe",
+            "label": "Iris Frost",
+            "short": "Iris Frost",
+            "mail": true,
+            "n": 1,
+            "sorts": { "12:15": 1 },
+            "can": "Tue–Sat",
+            "tags": []
+          }
+        ],
+        "places": [
+          {
+            "id": "2027-01-07.600",
+            "col": "2027-01-07",
+            "row": "10:00",
+            "day": "2027-01-07",
+            "words": "Thursday 7 Jan, 10:00–10:15",
+            "min": 0,
+            "max": 1,
+            "here": ["9005478e77d9421b"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-07.615",
+            "col": "2027-01-07",
+            "row": "10:15",
+            "day": "2027-01-07",
+            "words": "Thursday 7 Jan, 10:15–10:30",
+            "min": 0,
+            "max": 1,
+            "here": [],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-07.630",
+            "col": "2027-01-07",
+            "row": "10:30",
+            "day": "2027-01-07",
+            "words": "Thursday 7 Jan, 10:30–10:45",
+            "min": 0,
+            "max": 1,
+            "here": ["560ed3746e0c0790"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-07.645",
+            "col": "2027-01-07",
+            "row": "10:45",
+            "day": "2027-01-07",
+            "words": "Thursday 7 Jan, 10:45–11:00",
+            "min": 0,
+            "max": 1,
+            "here": ["f58f7f420ee9c4c9"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-07.660",
+            "col": "2027-01-07",
+            "row": "11:00",
+            "day": "2027-01-07",
+            "words": "Thursday 7 Jan, 11:00–11:15",
+            "min": 0,
+            "max": 1,
+            "here": ["a37535c41dfb5ded"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-07.675",
+            "col": "2027-01-07",
+            "row": "11:15",
+            "day": "2027-01-07",
+            "words": "Thursday 7 Jan, 11:15–11:30",
+            "min": 0,
+            "max": 1,
+            "here": ["ca81531d7b397b03"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-07.690",
+            "col": "2027-01-07",
+            "row": "11:30",
+            "day": "2027-01-07",
+            "words": "Thursday 7 Jan, 11:30–11:45",
+            "min": 0,
+            "max": 1,
+            "here": ["13c99794b5414f87"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-07.705",
+            "col": "2027-01-07",
+            "row": "11:45",
+            "day": "2027-01-07",
+            "words": "Thursday 7 Jan, 11:45–12:00",
+            "min": 0,
+            "max": 1,
+            "here": [],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-07.720",
+            "col": "2027-01-07",
+            "row": "12:00",
+            "day": "2027-01-07",
+            "words": "Thursday 7 Jan, 12:00–12:15",
+            "min": 0,
+            "max": 1,
+            "here": [],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-07.735",
+            "col": "2027-01-07",
+            "row": "12:15",
+            "day": "2027-01-07",
+            "words": "Thursday 7 Jan, 12:15–12:30",
+            "min": 0,
+            "max": 1,
+            "here": ["dbcc03f54c447dfe"],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-07.750",
+            "col": "2027-01-07",
+            "row": "12:30",
+            "day": "2027-01-07",
+            "words": "Thursday 7 Jan, 12:30–12:45",
+            "min": 0,
+            "max": 1,
+            "here": [],
+            "pinned": [],
+            "missing": 0
+          },
+          {
+            "id": "2027-01-07.765",
+            "col": "2027-01-07",
+            "row": "12:45",
+            "day": "2027-01-07",
+            "words": "Thursday 7 Jan, 12:45–13:00",
+            "min": 0,
+            "max": 1,
+            "here": [],
+            "pinned": [],
+            "missing": 0
+          }
+        ],
+        "tiles": [
+          {
+            "id": "free:Can work",
+            "kind": "free",
+            "short": "Days from “Can work”",
+            "off": false,
+            "must": true,
+            "faults": 0,
+            "at": [],
+            "from": "list"
+          }
+        ],
+        "offers": [],
+        "gaps": [],
+        "left": ["9b728bb742f3b9eb", "5e45cb10d2c8e45f"],
+        "best": false,
+        "guessed": [],
+        "unknown": [],
+        "twice": [],
+        "doubts": [],
+        "hints": [
+          {
+            "words": "Cleo Dahl and Grace Lund have none: “Can work” on the list says they cannot on these days.",
+            "tap": "Leave that out",
+            "turn": { "id": "free:Can work", "on": false }
+          }
+        ],
+        "lists": [
+          { "id": "ds_3a5900942028", "name": "Sample open invoices" },
+          { "id": "ds_e7503132ba74", "name": "Sample bank credits" },
+          { "id": "ds_bfb127826d8c", "name": "Team" },
+          { "id": "ds_d2b1aca32fa3", "name": "Guests" },
+          { "id": "ds_60ffdc9a664c", "name": "Jobs" }
+        ],
+        "list": "Team",
+        "undo": false,
+        "letters": { "people": 7, "mail": 6, "thing": "their time" }
+      }
+    }
+  },
+  "none": {
+    "answer": {
+      "kind": "placing",
+      "placingId": "pc_9ecaa7f1cadf96da7c7e",
+      "name": "Rota",
+      "placing": {
+        "placingId": "pc_9ecaa7f1cadf96da7c7e",
+        "name": "Rota",
+        "kind": "shifts",
+        "at": "2026-12-27T20:40:40.986Z",
+        "by": "test-identity",
+        "from": "2026-12-28",
+        "to": "2027-01-03",
+        "people": 9,
+        "missing": 0,
+        "used": false,
+        "over": false,
+        "asked": "Make a rota for next week for the team, seven on each day, someone cheerful on Friday",
+        "spec": {
+          "kind": "shifts",
+          "name": "Rota",
+          "who": { "about": "ds_bfb127826d8c", "where": [] },
+          "from": "2026-12-28",
+          "to": "2027-01-03",
+          "days": [5],
+          "parts": [{ "need": 7 }],
+          "free": [
+            { "column": "Can work", "how": "can" },
+            { "column": "Max shifts", "how": "most" }
+          ],
+          "rules": [{ "id": "r1", "kind": "even" }]
+        },
+        "cols": [{ "id": "2027-01-01", "label": "Fri", "sub": "1 Jan" }],
+        "rows": [{ "name": "" }],
+        "folk": [
+          {
+            "id": "9005478e77d9421b",
+            "label": "Asha Ward",
+            "short": "Asha Ward",
+            "mail": true,
+            "n": 0,
+            "sorts": {},
+            "most": 4,
+            "can": "Mon–Thu",
+            "tags": []
+          },
+          {
+            "id": "560ed3746e0c0790",
+            "label": "Ben Rao",
+            "short": "Ben Rao",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "most": 5,
+            "can": "Thu–Sat",
+            "tags": []
+          },
+          {
+            "id": "9b728bb742f3b9eb",
+            "label": "Cleo Dahl",
+            "short": "Cleo Dahl",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "most": 3,
+            "can": "Mon, Fri and Sat",
+            "tags": []
+          },
+          {
+            "id": "f58f7f420ee9c4c9",
+            "label": "Dev Shah",
+            "short": "Dev Shah",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "most": 4,
+            "can": "Wed–Sat",
+            "tags": []
+          },
+          {
+            "id": "a37535c41dfb5ded",
+            "label": "Elin Moss",
+            "short": "Elin Moss",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "most": 5,
+            "can": "Mon–Fri",
+            "tags": []
+          },
+          { "id": "ca81531d7b397b03", "label": "Finn Oke", "short": "Finn Oke", "mail": false, "n": 1, "sorts": {}, "most": 3, "tags": [] },
+          {
+            "id": "5e45cb10d2c8e45f",
+            "label": "Grace Lund",
+            "short": "Grace Lund",
+            "mail": true,
+            "n": 0,
+            "sorts": {},
+            "most": 2,
+            "can": "Sat and Sun",
+            "tags": []
+          },
+          {
+            "id": "13c99794b5414f87",
+            "label": "Hugo Bell",
+            "short": "Hugo Bell",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "most": 4,
+            "can": "Tue–Sun",
+            "tags": []
+          },
+          {
+            "id": "dbcc03f54c447dfe",
+            "label": "Iris Frost",
+            "short": "Iris Frost",
+            "mail": true,
+            "n": 1,
+            "sorts": {},
+            "most": 5,
+            "can": "Tue–Sat",
+            "tags": []
+          }
+        ],
+        "places": [
+          {
+            "id": "2027-01-01.1",
+            "col": "2027-01-01",
+            "day": "2027-01-01",
+            "words": "Fri 1 Jan",
+            "min": 7,
+            "max": 7,
+            "here": [
+              "560ed3746e0c0790",
+              "13c99794b5414f87",
+              "f58f7f420ee9c4c9",
+              "ca81531d7b397b03",
+              "a37535c41dfb5ded",
+              "9b728bb742f3b9eb",
+              "dbcc03f54c447dfe"
+            ],
+            "pinned": [],
+            "missing": 0
+          }
+        ],
+        "tiles": [
+          {
+            "id": "r1",
+            "kind": "even",
+            "short": "Shared evenly",
+            "off": false,
+            "must": false,
+            "faults": 0,
+            "at": [],
+            "now": "0 to 1",
+            "from": "xo"
+          },
+          {
+            "id": "free:Can work",
+            "kind": "free",
+            "short": "Days from “Can work”",
+            "off": false,
+            "must": true,
+            "faults": 0,
+            "at": [],
+            "from": "list"
+          },
+          {
+            "id": "free:Max shifts",
+            "kind": "free",
+            "short": "At most, from “Max shifts”",
+            "off": false,
+            "must": true,
+            "faults": 0,
+            "at": [],
+            "from": "list"
+          }
+        ],
+        "offers": [
+          {
+            "id": "o1",
+            "short": "1 First aid on every shift",
+            "rule": { "kind": "has", "n": 1, "who": { "column": "First aid", "values": ["Yes"] }, "id": "o1" }
+          }
+        ],
+        "gaps": [],
+        "left": [],
+        "best": true,
+        "even": { "least": 0, "most": 1, "of": "each" },
+        "guessed": [],
+        "unknown": [],
+        "twice": [],
+        "doubts": ["cheerful"],
+        "hints": [
+          {
+            "words": "Asha Ward and Grace Lund have none: “Can work” on the list says they cannot on this day.",
+            "tap": "Leave that out",
+            "turn": { "id": "free:Can work", "on": false }
+          }
+        ],
+        "lists": [
+          { "id": "ds_3a5900942028", "name": "Sample open invoices" },
+          { "id": "ds_e7503132ba74", "name": "Sample bank credits" },
+          { "id": "ds_bfb127826d8c", "name": "Team" },
+          { "id": "ds_d2b1aca32fa3", "name": "Guests" },
+          { "id": "ds_60ffdc9a664c", "name": "Jobs" }
+        ],
+        "list": "Team",
+        "undo": false,
+        "letters": { "people": 7, "mail": 6, "thing": "their shifts" }
+      }
+    }
+  }
+}

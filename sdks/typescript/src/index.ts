@@ -3466,6 +3466,96 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/pictures/first-look`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/placings — The plans that are used */
+  listWorkspacesPlacings<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/placings`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/placings — A plan from its words: a rota, turns, times, seats, groups, or things shared out (ADR 0148, 0149) */
+  postWorkspacesPlacings<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/placings`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/placings/{placingId} — One plan as it stands: the board, everybody on it, the rules, and what stays empty */
+  getWorkspacesPlacings<T = unknown>(workspaceId: string, placingId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/placings/${encodeURIComponent(placingId)}`, query);
+  }
+
+  /** DELETE /workspaces/{workspaceId}/placings/{placingId} — Take a plan away; letters that were sent stay sent */
+  deleteWorkspacesPlacings<T = unknown>(workspaceId: string, placingId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/placings/${encodeURIComponent(placingId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/placings/{placingId}/again — The same for the days after it, or for days that are named */
+  postWorkspacesPlacingsAgain<T = unknown>(workspaceId: string, placingId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/placings/${encodeURIComponent(placingId)}/again`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/placings/{placingId}/another — Another plan that is as good; whoever was put somewhere by hand stays */
+  postWorkspacesPlacingsAnother<T = unknown>(workspaceId: string, placingId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/placings/${encodeURIComponent(placingId)}/another`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/placings/{placingId}/ask — Ask them when they can, on pages of their own (ADR 0151) */
+  postWorkspacesPlacingsAsk<T = unknown>(workspaceId: string, placingId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/placings/${encodeURIComponent(placingId)}/ask`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/placings/{placingId}/change — Another number, day or hour; a rule put in, switched off or taken out */
+  postWorkspacesPlacingsChange<T = unknown>(workspaceId: string, placingId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/placings/${encodeURIComponent(placingId)}/change`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/placings/{placingId}/could — Who could take a place, and what stands in the way of everybody else */
+  listWorkspacesPlacingsCould<T = unknown>(workspaceId: string, placingId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/placings/${encodeURIComponent(placingId)}/could`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/placings/{placingId}/file — The plan as an Excel file: the board, each one’s own part, and a row for each place somebody has */
+  listWorkspacesPlacingsFile<T = unknown>(workspaceId: string, placingId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/placings/${encodeURIComponent(placingId)}/file`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/placings/{placingId}/hear — What they said is taken into the plan */
+  postWorkspacesPlacingsHear<T = unknown>(workspaceId: string, placingId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/placings/${encodeURIComponent(placingId)}/hear`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/placings/{placingId}/letter — What everybody would be told: the letter with its fields, the first one filled in, and who has no address */
+  listWorkspacesPlacingsLetter<T = unknown>(workspaceId: string, placingId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/placings/${encodeURIComponent(placingId)}/letter`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/placings/{placingId}/mend — What is empty or breaks a rule put right, with everybody else where they are */
+  postWorkspacesPlacingsMend<T = unknown>(workspaceId: string, placingId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/placings/${encodeURIComponent(placingId)}/mend`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/placings/{placingId}/move — Somebody moved by a person here: nothing else moves, and what it breaks is shown, not forbidden */
+  postWorkspacesPlacingsMove<T = unknown>(workspaceId: string, placingId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/placings/${encodeURIComponent(placingId)}/move`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/placings/{placingId}/say — What somebody says of a plan that stands: “Ben is ill on Thursday”, “one more on Friday” */
+  postWorkspacesPlacingsSay<T = unknown>(workspaceId: string, placingId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/placings/${encodeURIComponent(placingId)}/say`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/placings/{placingId}/send — Letters with each one’s own part, got ready and waiting for a yes (ADR 0150) */
+  postWorkspacesPlacingsSend<T = unknown>(workspaceId: string, placingId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/placings/${encodeURIComponent(placingId)}/send`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/placings/{placingId}/undo — As it was before the last change */
+  postWorkspacesPlacingsUndo<T = unknown>(workspaceId: string, placingId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/placings/${encodeURIComponent(placingId)}/undo`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/placings/{placingId}/use — This is the plan; or it is not, after all */
+  postWorkspacesPlacingsUse<T = unknown>(workspaceId: string, placingId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/placings/${encodeURIComponent(placingId)}/use`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/plugs — The apps plugged in here, what is looked up in each and how current it is (ADR 0130) */
   listWorkspacesPlugs<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/plugs`, query);

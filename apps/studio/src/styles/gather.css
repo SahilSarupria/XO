@@ -758,6 +758,7 @@
   font-variant-numeric: tabular-nums;
 }
 .ga-list {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 8px;
 }

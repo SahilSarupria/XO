@@ -953,7 +953,7 @@ export const studioPaths = {
       summary:
         'Ask XO from any screen: one typed answer (answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug, ways, going, did or cannot)',
       description:
-        'The request is free text plus where the person is (place, and the workflow, run or document on screen). A model chooses the kind of request; the server checks every id and permission it names and builds the answer. A "start" answer is a prepared start for a person to confirm through the normal gated routes (readiness certificate, approvals, effect authorisation): nothing is started here. "analyse" reads one uploaded document (the same compilation as …/sources/{sourceId}/compile) and needs the author permission. The audit entry records the kind of answer and counts, never the text typed or the reply. A reviewer or viewer is never offered what they could not do. "clarify" (ADR 0087) asks one short question with two to four choices when the request could mean different things. ADR 0131: a question about the rows of the workspace’s files is answered with a picture XO works out itself ("show"), with no model needed; "mean" asks once what a word means here. ADR 0132: "waiting" holds what waits for the caller, "menu" everything XO does. ADR 0130: "plug" names the host of an app whose address was given; the address itself is not kept. ADR 0133: "ways" is what the caller wants, in parts they can change, with the ways to it tried on today’s rows, best first; it is given to a caller who may set work up. ADR 0135: "going" asks Studio to show what is kept going, "did" holds what XO finished in a month. ADR 0139: with a CSV or Excel file in `documents`, "job" is work on its rows, as steps the caller can switch off; without `text` the file is looked at, and what could be put right is shown; what follows in the same conversation goes on from there. ADR 0144: with PDFs, scans or photos alone in `documents`, up to 40 of them, "papers" is a table with a row for each, made on the server without a model; without `text` XO suggests the columns, and what follows in the conversation changes them. ADR 0146: "gather" is something wanted from people: who lacks it, their page and the letter, before anybody is asked; "gathering" is how far the people who were asked are.',
+        'The request is free text plus where the person is (place, and the workflow, run or document on screen). A model chooses the kind of request; the server checks every id and permission it names and builds the answer. A "start" answer is a prepared start for a person to confirm through the normal gated routes (readiness certificate, approvals, effect authorisation): nothing is started here. "analyse" reads one uploaded document (the same compilation as …/sources/{sourceId}/compile) and needs the author permission. The audit entry records the kind of answer and counts, never the text typed or the reply. A reviewer or viewer is never offered what they could not do. "clarify" (ADR 0087) asks one short question with two to four choices when the request could mean different things. ADR 0131: a question about the rows of the workspace’s files is answered with a picture XO works out itself ("show"), with no model needed; "mean" asks once what a word means here. ADR 0132: "waiting" holds what waits for the caller, "menu" everything XO does. ADR 0130: "plug" names the host of an app whose address was given; the address itself is not kept. ADR 0133: "ways" is what the caller wants, in parts they can change, with the ways to it tried on today’s rows, best first; it is given to a caller who may set work up. ADR 0135: "going" asks Studio to show what is kept going, "did" holds what XO finished in a month. ADR 0139: with a CSV or Excel file in `documents`, "job" is work on its rows, as steps the caller can switch off; without `text` the file is looked at, and what could be put right is shown; what follows in the same conversation goes on from there. ADR 0144: with PDFs, scans or photos alone in `documents`, up to 40 of them, "papers" is a table with a row for each, made on the server without a model; without `text` XO suggests the columns, and what follows in the conversation changes them. ADR 0146: "gather" is something wanted from people: who lacks it, their page and the letter, before anybody is asked; "gathering" is how far the people who were asked are. ADR 0148: "placing" is a plan of who goes where and when, worked out by a program, or what a sentence did to the plan the conversation is about.',
       'x-xo-permission': 'read',
       parameters: [WS],
       requestBody: body(
@@ -991,7 +991,7 @@ export const studioPaths = {
       ),
       responses: {
         '200': ok(
-          '{ answer, provenance } where answer.kind is answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug, ways, going, did, draft, job, papers, gather, gathering or cannot; provenance (A3): the models that answered and how each was reached, protected values masked, the knowledge cited (documents, XO packs, rules), installed XO versions and organisation rules in force',
+          '{ answer, provenance } where answer.kind is answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug, ways, going, did, draft, job, papers, gather, gathering, placing or cannot; provenance (A3): the models that answered and how each was reached, protected values masked, the knowledge cited (documents, XO packs, rules), installed XO versions and organisation rules in force',
         ),
         '400': R_400,
         ...standard(['404', ok('No such workspace, or no such document in this workspace')]),
@@ -2896,6 +2896,278 @@ export const passwordAuthPaths = {
       parameters: [WS, pathParam('tableId')],
       requestBody: body(obj({ every: { type: 'boolean' } }, [])),
       responses: { '200': ok('{ table }'), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  // ---- ADR 0148 to 0151: who goes where and when ----
+  '/workspaces/{workspaceId}/placings': {
+    post: {
+      summary: 'A plan from its words: a rota, turns, times, seats, groups, or things shared out (ADR 0148, 0149)',
+      description:
+        'Body: `text`. What is to be planned, for whom and under which rules is read by a program and held against the lists of the workspace; the plan is worked out by a second one that never breaks a rule to fill a place, and looked at by a third. What was taken for granted stands in `guessed`, what was used for nothing in `doubts`, and why a place stays empty in `gaps`, with what each single change would do. It is kept as a proposal: nobody is told, and it counts as nothing until it is used.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(obj({ text: str, about: str, timezone: str }, ['text'])),
+      responses: {
+        '201': ok(
+          '{ placing: { placingId, name, kind, at, by, from?, to?, people, missing, used, over, asked, spec, cols: [{ id, label, sub?, sum? }], rows: [{ name, sub? }], folk: [{ id, label, short, mail, n, sorts, before?, most?, can?, unsaid?, odd?, gone?, tags, paint?, set? }], places: [{ id, col, row?, day?, words, min, max, here, pinned, missing, wrong?, sum? }], tiles: [{ id, kind, short, off, must, faults, now?, at, from?, eased? }], offers: [{ id, short, rule }], gaps: [{ place, words, missing, why, ways: [{ unit, words }] }], left, best, even?, met?, history?, paint?, guessed, unknown, twice, doubts, byModel?, hints: [{ words, tap?, set?, turn? }], lists, unsure?, list?, undo, cannot?, letters, sent?, asking? }, said?, place? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+    get: {
+      summary: 'The plans that are used',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ placings: [{ placingId, name, kind, at, by, from?, to?, people, missing, used, over }] }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/placings/{placingId}': {
+    get: {
+      summary: 'One plan as it stands: the board, everybody on it, the rules, and what stays empty',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('placingId')],
+      responses: {
+        '200': ok(
+          '{ placing: { placingId, name, kind, at, by, from?, to?, people, missing, used, over, asked, spec, cols: [{ id, label, sub?, sum? }], rows: [{ name, sub? }], folk: [{ id, label, short, mail, n, sorts, before?, most?, can?, unsaid?, odd?, gone?, tags, paint?, set? }], places: [{ id, col, row?, day?, words, min, max, here, pinned, missing, wrong?, sum? }], tiles: [{ id, kind, short, off, must, faults, now?, at, from?, eased? }], offers: [{ id, short, rule }], gaps: [{ place, words, missing, why, ways: [{ unit, words }] }], left, best, even?, met?, history?, paint?, guessed, unknown, twice, doubts, byModel?, hints: [{ words, tap?, set?, turn? }], lists, unsure?, list?, undo, cannot?, letters, sent?, asking? } }',
+        ),
+        ...standard(),
+      },
+    },
+    delete: {
+      summary: 'Take a plan away; letters that were sent stay sent',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('placingId')],
+      responses: { '200': ok('{ removed }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/placings/{placingId}/could': {
+    get: {
+      summary: 'Who could take a place, and what stands in the way of everybody else',
+      description: 'Query: `place`, and `leaving` for those who are to go.',
+      'x-xo-permission': 'read',
+      parameters: [
+        WS,
+        pathParam('placingId'),
+        { name: 'place', in: 'query', required: true, schema: str },
+        { name: 'leaving', in: 'query', required: false, schema: str },
+      ],
+      responses: { '200': ok('{ place, can: [{ unit, has, less }], cannot: [{ unit, why }], ways: [{ unit, words }] }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/placings/{placingId}/file': {
+    get: {
+      summary: 'The plan as an Excel file: the board, each one’s own part, and a row for each place somebody has',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('placingId')],
+      responses: { '200': ok('an .xlsx file'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/placings/{placingId}/say': {
+    post: {
+      summary: 'What somebody says of a plan that stands: “Ben is ill on Thursday”, “one more on Friday”',
+      description: 'A plan that is used is mended with as few changes as can be; one that is not is worked out again.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('placingId')],
+      requestBody: body(obj({ text: str }, ['text'])),
+      responses: {
+        '200': ok(
+          '{ placing: { placingId, name, kind, at, by, from?, to?, people, missing, used, over, asked, spec, cols: [{ id, label, sub?, sum? }], rows: [{ name, sub? }], folk: [{ id, label, short, mail, n, sorts, before?, most?, can?, unsaid?, odd?, gone?, tags, paint?, set? }], places: [{ id, col, row?, day?, words, min, max, here, pinned, missing, wrong?, sum? }], tiles: [{ id, kind, short, off, must, faults, now?, at, from?, eased? }], offers: [{ id, short, rule }], gaps: [{ place, words, missing, why, ways: [{ unit, words }] }], left, best, even?, met?, history?, paint?, guessed, unknown, twice, doubts, byModel?, hints: [{ words, tap?, set?, turn? }], lists, unsure?, list?, undo, cannot?, letters, sent?, asking? }, said?, place? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/placings/{placingId}/change': {
+    post: {
+      summary: 'Another number, day or hour; a rule put in, switched off or taken out',
+      description:
+        'One of `set` (fields of the plan), `rule` (with `mend: true` when it is for once), `switch` ({ id, on }) and `remove` (an id).',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('placingId')],
+      requestBody: body(
+        obj(
+          {
+            set: { type: 'object' },
+            rule: { type: 'object' },
+            mend: { type: 'boolean' },
+            switch: obj({ id: str, on: { type: 'boolean' } }, ['id', 'on']),
+            remove: str,
+          },
+          [],
+        ),
+      ),
+      responses: {
+        '200': ok(
+          '{ placing: { placingId, name, kind, at, by, from?, to?, people, missing, used, over, asked, spec, cols: [{ id, label, sub?, sum? }], rows: [{ name, sub? }], folk: [{ id, label, short, mail, n, sorts, before?, most?, can?, unsaid?, odd?, gone?, tags, paint?, set? }], places: [{ id, col, row?, day?, words, min, max, here, pinned, missing, wrong?, sum? }], tiles: [{ id, kind, short, off, must, faults, now?, at, from?, eased? }], offers: [{ id, short, rule }], gaps: [{ place, words, missing, why, ways: [{ unit, words }] }], left, best, even?, met?, history?, paint?, guessed, unknown, twice, doubts, byModel?, hints: [{ words, tap?, set?, turn? }], lists, unsure?, list?, undo, cannot?, letters, sent?, asking? }, said?, place? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/placings/{placingId}/move': {
+    post: {
+      summary: 'Somebody moved by a person here: nothing else moves, and what it breaks is shown, not forbidden',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('placingId')],
+      requestBody: body(obj({ unit: str, to: str, from: str, instead: str }, ['unit'])),
+      responses: {
+        '200': ok(
+          '{ placing: { placingId, name, kind, at, by, from?, to?, people, missing, used, over, asked, spec, cols: [{ id, label, sub?, sum? }], rows: [{ name, sub? }], folk: [{ id, label, short, mail, n, sorts, before?, most?, can?, unsaid?, odd?, gone?, tags, paint?, set? }], places: [{ id, col, row?, day?, words, min, max, here, pinned, missing, wrong?, sum? }], tiles: [{ id, kind, short, off, must, faults, now?, at, from?, eased? }], offers: [{ id, short, rule }], gaps: [{ place, words, missing, why, ways: [{ unit, words }] }], left, best, even?, met?, history?, paint?, guessed, unknown, twice, doubts, byModel?, hints: [{ words, tap?, set?, turn? }], lists, unsure?, list?, undo, cannot?, letters, sent?, asking? }, said?, place? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/placings/{placingId}/mend': {
+    post: {
+      summary: 'What is empty or breaks a rule put right, with everybody else where they are',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('placingId')],
+      requestBody: body(obj({}, [])),
+      responses: {
+        '200': ok(
+          '{ placing: { placingId, name, kind, at, by, from?, to?, people, missing, used, over, asked, spec, cols: [{ id, label, sub?, sum? }], rows: [{ name, sub? }], folk: [{ id, label, short, mail, n, sorts, before?, most?, can?, unsaid?, odd?, gone?, tags, paint?, set? }], places: [{ id, col, row?, day?, words, min, max, here, pinned, missing, wrong?, sum? }], tiles: [{ id, kind, short, off, must, faults, now?, at, from?, eased? }], offers: [{ id, short, rule }], gaps: [{ place, words, missing, why, ways: [{ unit, words }] }], left, best, even?, met?, history?, paint?, guessed, unknown, twice, doubts, byModel?, hints: [{ words, tap?, set?, turn? }], lists, unsure?, list?, undo, cannot?, letters, sent?, asking? }, said?, place? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/placings/{placingId}/another': {
+    post: {
+      summary: 'Another plan that is as good; whoever was put somewhere by hand stays',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('placingId')],
+      requestBody: body(obj({}, [])),
+      responses: {
+        '200': ok(
+          '{ placing: { placingId, name, kind, at, by, from?, to?, people, missing, used, over, asked, spec, cols: [{ id, label, sub?, sum? }], rows: [{ name, sub? }], folk: [{ id, label, short, mail, n, sorts, before?, most?, can?, unsaid?, odd?, gone?, tags, paint?, set? }], places: [{ id, col, row?, day?, words, min, max, here, pinned, missing, wrong?, sum? }], tiles: [{ id, kind, short, off, must, faults, now?, at, from?, eased? }], offers: [{ id, short, rule }], gaps: [{ place, words, missing, why, ways: [{ unit, words }] }], left, best, even?, met?, history?, paint?, guessed, unknown, twice, doubts, byModel?, hints: [{ words, tap?, set?, turn? }], lists, unsure?, list?, undo, cannot?, letters, sent?, asking? }, said?, place? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/placings/{placingId}/undo': {
+    post: {
+      summary: 'As it was before the last change',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('placingId')],
+      requestBody: body(obj({}, [])),
+      responses: {
+        '200': ok(
+          '{ placing: { placingId, name, kind, at, by, from?, to?, people, missing, used, over, asked, spec, cols: [{ id, label, sub?, sum? }], rows: [{ name, sub? }], folk: [{ id, label, short, mail, n, sorts, before?, most?, can?, unsaid?, odd?, gone?, tags, paint?, set? }], places: [{ id, col, row?, day?, words, min, max, here, pinned, missing, wrong?, sum? }], tiles: [{ id, kind, short, off, must, faults, now?, at, from?, eased? }], offers: [{ id, short, rule }], gaps: [{ place, words, missing, why, ways: [{ unit, words }] }], left, best, even?, met?, history?, paint?, guessed, unknown, twice, doubts, byModel?, hints: [{ words, tap?, set?, turn? }], lists, unsure?, list?, undo, cannot?, letters, sent?, asking? }, said?, place? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/placings/{placingId}/use': {
+    post: {
+      summary: 'This is the plan; or it is not, after all',
+      description: 'A plan that is used counts once as a finished piece of work, and from now on it is only mended.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('placingId')],
+      requestBody: body(obj({ on: { type: 'boolean' } }, [])),
+      responses: {
+        '200': ok(
+          '{ placing: { placingId, name, kind, at, by, from?, to?, people, missing, used, over, asked, spec, cols: [{ id, label, sub?, sum? }], rows: [{ name, sub? }], folk: [{ id, label, short, mail, n, sorts, before?, most?, can?, unsaid?, odd?, gone?, tags, paint?, set? }], places: [{ id, col, row?, day?, words, min, max, here, pinned, missing, wrong?, sum? }], tiles: [{ id, kind, short, off, must, faults, now?, at, from?, eased? }], offers: [{ id, short, rule }], gaps: [{ place, words, missing, why, ways: [{ unit, words }] }], left, best, even?, met?, history?, paint?, guessed, unknown, twice, doubts, byModel?, hints: [{ words, tap?, set?, turn? }], lists, unsure?, list?, undo, cannot?, letters, sent?, asking? }, said?, place? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/placings/{placingId}/again': {
+    post: {
+      summary: 'The same for the days after it, or for days that are named',
+      description: 'Rules for one day stay behind; late ones, weekends and turns go to whoever had fewer in the plans before.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('placingId')],
+      requestBody: body(obj({ from: str, to: str }, [])),
+      responses: {
+        '201': ok(
+          '{ placing: { placingId, name, kind, at, by, from?, to?, people, missing, used, over, asked, spec, cols: [{ id, label, sub?, sum? }], rows: [{ name, sub? }], folk: [{ id, label, short, mail, n, sorts, before?, most?, can?, unsaid?, odd?, gone?, tags, paint?, set? }], places: [{ id, col, row?, day?, words, min, max, here, pinned, missing, wrong?, sum? }], tiles: [{ id, kind, short, off, must, faults, now?, at, from?, eased? }], offers: [{ id, short, rule }], gaps: [{ place, words, missing, why, ways: [{ unit, words }] }], left, best, even?, met?, history?, paint?, guessed, unknown, twice, doubts, byModel?, hints: [{ words, tap?, set?, turn? }], lists, unsure?, list?, undo, cannot?, letters, sent?, asking? }, said?, place? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/placings/{placingId}/letter': {
+    get: {
+      summary: 'What everybody would be told: the letter with its fields, the first one filled in, and who has no address',
+      description: 'After a change, only those it changed for.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('placingId')],
+      responses: { '200': ok('{ letter: { message, like?, to: [{ id, label }], without, changed } }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/placings/{placingId}/send': {
+    post: {
+      summary: 'Letters with each one’s own part, got ready and waiting for a yes (ADR 0150)',
+      description:
+        'They go as a whole job of the one engine: nothing leaves before a person’s yes. After a change only those get one for whom something is new. Needs the manage permission, a recent sign-in, and a mailbox (`sendFrom`) outside a sandbox.',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('placingId')],
+      requestBody: body(obj({ sendFrom: str, message: { type: 'object' } }, [])),
+      responses: {
+        '201': ok(
+          '{ placing: { placingId, name, kind, at, by, from?, to?, people, missing, used, over, asked, spec, cols: [{ id, label, sub?, sum? }], rows: [{ name, sub? }], folk: [{ id, label, short, mail, n, sorts, before?, most?, can?, unsaid?, odd?, gone?, tags, paint?, set? }], places: [{ id, col, row?, day?, words, min, max, here, pinned, missing, wrong?, sum? }], tiles: [{ id, kind, short, off, must, faults, now?, at, from?, eased? }], offers: [{ id, short, rule }], gaps: [{ place, words, missing, why, ways: [{ unit, words }] }], left, best, even?, met?, history?, paint?, guessed, unknown, twice, doubts, byModel?, hints: [{ words, tap?, set?, turn? }], lists, unsure?, list?, undo, cannot?, letters, sent?, asking? }, said?, place? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/placings/{placingId}/ask': {
+    post: {
+      summary: 'Ask them when they can, on pages of their own (ADR 0151)',
+      description:
+        'Without a body: the question as it would be asked, to be started with POST …/gatherings. With `gatherId`: they were asked, and the plan goes by what they say, and by the list for whoever has not answered.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('placingId')],
+      requestBody: body(obj({ gatherId: str }, [])),
+      responses: {
+        '200': ok(
+          '{ draft } or { placing: { placingId, name, kind, at, by, from?, to?, people, missing, used, over, asked, spec, cols: [{ id, label, sub?, sum? }], rows: [{ name, sub? }], folk: [{ id, label, short, mail, n, sorts, before?, most?, can?, unsaid?, odd?, gone?, tags, paint?, set? }], places: [{ id, col, row?, day?, words, min, max, here, pinned, missing, wrong?, sum? }], tiles: [{ id, kind, short, off, must, faults, now?, at, from?, eased? }], offers: [{ id, short, rule }], gaps: [{ place, words, missing, why, ways: [{ unit, words }] }], left, best, even?, met?, history?, paint?, guessed, unknown, twice, doubts, byModel?, hints: [{ words, tap?, set?, turn? }], lists, unsure?, list?, undo, cannot?, letters, sent?, asking? }, said?, place? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/placings/{placingId}/hear': {
+    post: {
+      summary: 'What they said is taken into the plan',
+      description: 'Only for this plan: the list is not changed.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('placingId')],
+      requestBody: body(obj({}, [])),
+      responses: {
+        '200': ok(
+          '{ placing: { placingId, name, kind, at, by, from?, to?, people, missing, used, over, asked, spec, cols: [{ id, label, sub?, sum? }], rows: [{ name, sub? }], folk: [{ id, label, short, mail, n, sorts, before?, most?, can?, unsaid?, odd?, gone?, tags, paint?, set? }], places: [{ id, col, row?, day?, words, min, max, here, pinned, missing, wrong?, sum? }], tiles: [{ id, kind, short, off, must, faults, now?, at, from?, eased? }], offers: [{ id, short, rule }], gaps: [{ place, words, missing, why, ways: [{ unit, words }] }], left, best, even?, met?, history?, paint?, guessed, unknown, twice, doubts, byModel?, hints: [{ words, tap?, set?, turn? }], lists, unsure?, list?, undo, cannot?, letters, sent?, asking? }, said?, place? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
     },
   },
   // ---- ADR 0146, 0147: getting what is missing from people ----

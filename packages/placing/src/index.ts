@@ -1,0 +1,16 @@
+export * from './model.js';
+export * from './check.js';
+export * from './solve.js';
+export * from './bound.js';
+export * from './why.js';
+export * from './when.js';
+export * from './free.js';
+export * from './spec.js';
+export * from './rules.js';
+export { Said } from './words.js';
+export * from './read.js';
+export * from './change.js';
+export * from './letters.js';
+export * from './offers.js';
+export { kindIn, mayPlan, PEOPLE } from './kind.js';
+export { typedNames } from './typed.js';

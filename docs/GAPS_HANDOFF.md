@@ -262,6 +262,20 @@ The seventeenth round, the same day, on what only other people can give.
 - A list with gaps keeps its headings (`packages/understanding/src/profile.ts`). In a conversation, what is new stays in sight when a card
   further up grows.
 
+The eighteenth round, the same day, on who does what, when, and with whom.
+
+- ADR 0148: rotas, seats, slots, turns, groups and work handed out come from one engine: places, rules, a search, a second program that checks,
+  and why something stays empty. `packages/placing`, `apps/api/src/placings`; Studio: the chat, a board with everybody on it.
+- ADR 0149: said once; what is missing comes from the lists or is said to be taken for granted; what was used for nothing is said back; a model
+  only says it again. `packages/placing/src/read.ts`, `apps/api/src/ask/placing.ts`.
+- ADR 0150: what is said later changes as little as can be; everybody is told their own part, and after a change only those it changed for.
+  `packages/placing/src/change.ts`, `apps/api/src/placings/letters.ts`, `send.ts`.
+- ADR 0151: asked when they can, the same again, fair over plans that were used. `apps/api/src/placings/service.ts`; Studio: Home.
+- A small list's names are no longer sent to a model with its headings (`apps/api/src/ways/model.ts`).
+
+Left to do for the eighteenth round: ten real plans of the pilot, with what was changed by hand before they were used; a live model on what the
+words leave open, first and later; never alone, every other week, a weekend off in turn; the board in Hindi.
+
 Left to do for the seventeenth round: ten real askings of the pilot, with how many answer and how long it takes; a public address and a real
 mailbox; a live model on what the words leave open; each new one asked as they come, and again when a paper runs out; the page in the language
 of whoever opens it.
