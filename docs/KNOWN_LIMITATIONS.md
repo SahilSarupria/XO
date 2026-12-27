@@ -701,3 +701,19 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: the price is the operator's] **No plan charges by finished work yet.** The count and what it comes to are there; no invoice is made from them.
 - [accepted: no live model was used for the test] **What a model makes of a harder request was tested with answers prepared for it.**
 - [accepted: the English came first] **The new cards are not in Hindi yet.**
+
+## Pages from the records, how a business writes, and tasks brought over (ADR 0136 to 0138)
+
+- [accepted: what is not understood is a blank or is said] **Without a model, a page is plain and in English.** It is made from set forms. On 30 requests nobody had tuned it for, over two new trades, 18 came out right, five were right but mostly blanks, four were wrong and three gave nothing; the causes were put right afterwards.
+- [accepted: a sentence is for a person to judge] **XO checks values, not claims.** Of 486 invented figures, days, years and names planted in 81 pages, all were marked, after an earlier try had shown years and names that begin a sentence to be missed; of 81 invented claims in plain words (“we are the oldest in town”), none was. A value that is in the records can still be put in the wrong sentence: a tap shows its row.
+- [accepted: no live model was used for the test] **What a model makes of a page was tested with answers prepared for it.**
+- [accepted: a choice belongs to the person] **A price that has varied is not chosen by XO.** It shows the ones that were used.
+- [accepted: a draft is unfinished thought] **A page is seen only by the person who asked for it**, until they send or share it.
+- [accepted: words are what XO can answer for] **Artwork is not made.** For a poster or a leaflet XO writes the words.
+- [accepted: only a change that a rule can say is learnt] **Tone is not learnt from changes.** “Be warmer” can be told, and is passed on to a model, but is not checked.
+- [accepted: the makers do not publish the format] **Scheduled tasks were read from files built to what is known of their form**, not from a real download.
+- [accepted: the nearest time is named with its reason] **Several days a week, or several times a day, become one.** Monday to Friday is kept.
+- [accepted: each has a place it is done well] **Tasks that read the web, an inbox or a calendar stay where they are.** XO says which.
+- [accepted: the same words each week are what a set page needs] **A page at a set time is written without a model.**
+- [accepted: the Bring screen reads it in the browser] **A whole download dropped into the chat box is refused.** It belongs on the screen for bringing things over.
+- [accepted: the English came first] **The new cards are not in Hindi yet.**

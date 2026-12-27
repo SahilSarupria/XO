@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-865 operations in 148 areas.
+880 operations in 151 areas.
 
 ## .well-known
 
@@ -427,6 +427,23 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /workspaces/{workspaceId}/document-schemas` | The workspace’s document schemas, latest version of each (Phase 1.2; read role) | `listWorkspacesDocumentSchemas` / `list_workspaces_document_schemas` |
 | `POST /workspaces/{workspaceId}/document-schemas` | Add a document schema, or its next version (Phase 1.2; author role) | `postWorkspacesDocumentSchemas` / `post_workspaces_document_schemas` |
 | `GET /workspaces/{workspaceId}/document-schemas/{schemaId}` | Every version of one document schema (Phase 1.2; read role) | `getWorkspacesDocumentSchemas` / `get_workspaces_document_schemas` |
+
+## drafts
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/drafts` | The caller’s own pages, the newest first (ADR 0137) | `listWorkspacesDrafts` / `list_workspaces_drafts` |
+| `POST /workspaces/{workspaceId}/drafts` | Write a page from words: a message, lines with a total, a summary, steps or a notice | `postWorkspacesDrafts` / `post_workspaces_drafts` |
+| `GET /workspaces/{workspaceId}/drafts/{draftId}` | One page, with what each part of it comes from | `getWorkspacesDrafts` / `get_workspaces_drafts` |
+| `POST /workspaces/{workspaceId}/drafts/{draftId}/again` | Write it again about another row, for somebody by name, or with the rows that were left out | `postWorkspacesDraftsAgain` / `post_workspaces_drafts_again` |
+| `POST /workspaces/{workspaceId}/drafts/{draftId}/done` | It was sent, copied, taken, kept or made for many: what was changed in it is learned from | `postWorkspacesDraftsDone` / `post_workspaces_drafts_done` |
+| `POST /workspaces/{workspaceId}/drafts/{draftId}/end` | Throw it away | `postWorkspacesDraftsEnd` / `post_workspaces_drafts_end` |
+| `GET /workspaces/{workspaceId}/drafts/{draftId}/facts/{factId}` | Where a fact stands, looked up now: its row, how it was worked out with its picture, or its sentence | `getWorkspacesDraftsFacts` / `get_workspaces_drafts_facts` |
+| `POST /workspaces/{workspaceId}/drafts/{draftId}/fill` | Fill what was left open; the sums on the page are added up again | `postWorkspacesDraftsFill` / `post_workspaces_drafts_fill` |
+| `POST /workspaces/{workspaceId}/drafts/{draftId}/keep` | Keep it as a finished document, so that its figures stay right (ADR 0127) | `postWorkspacesDraftsKeep` / `post_workspaces_drafts_keep` |
+| `POST /workspaces/{workspaceId}/drafts/{draftId}/text` | The text as the person made it; the sums on it are added up again | `postWorkspacesDraftsText` / `post_workspaces_drafts_text` |
+| `POST /workspaces/{workspaceId}/drafts/{draftId}/ways` | Send it to the one it is for, or make it for everybody like that one: a way, read and approved like any | `postWorkspacesDraftsWays` / `post_workspaces_drafts_ways` |
+| `GET /workspaces/{workspaceId}/drafts/{draftId}/word` | The page as a Word file | `listWorkspacesDraftsWord` / `list_workspaces_drafts_word` |
 
 ## duties
 
@@ -1252,6 +1269,12 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | --- | --- | --- |
 | `GET /workspaces/{workspaceId}/sandbox` | What a sandbox's fake connectors captured, newest first (D7) | `listWorkspacesSandbox` / `list_workspaces_sandbox` |
 
+## scheduled-tasks
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `POST /workspaces/{workspaceId}/scheduled-tasks` | Scheduled tasks of another assistant, and what each becomes here; nothing is switched on (ADR 0138) | `postWorkspacesScheduledTasks` / `post_workspaces_scheduled_tasks` |
+
 ## scim
 
 | Operation | What it does | TypeScript / Python |
@@ -1447,7 +1470,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /workspaces/{workspaceId}/watches` | What the caller asked to be told about, and what was said (ADR 0134) | `listWorkspacesWatches` / `list_workspaces_watches` |
-| `POST /workspaces/{workspaceId}/watches` | Ask to be told: another row like these, a figure past a number, or a figure at a time of day or week | `postWorkspacesWatches` / `post_workspaces_watches` |
+| `POST /workspaces/{workspaceId}/watches` | Ask to be told: another row like these, a figure past a number, or a figure or a page at a time of day or week | `postWorkspacesWatches` / `post_workspaces_watches` |
 | `POST /workspaces/{workspaceId}/watches/{watchId}/end` | Stop looking | `postWorkspacesWatchesEnd` / `post_workspaces_watches_end` |
 | `POST /workspaces/{workspaceId}/watches/{watchId}/mail` | By email as well, or not | `postWorkspacesWatchesMail` / `post_workspaces_watches_mail` |
 | `POST /workspaces/{workspaceId}/watches/{watchId}/seen` | What was said has been seen | `postWorkspacesWatchesSeen` / `post_workspaces_watches_seen` |
@@ -1569,6 +1592,13 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces` | Create a workspace owned by the authenticated identity | `postWorkspaces` / `post_workspaces` |
 | `GET /workspaces/{workspaceId}` | Get a workspace — only if it belongs to the authenticated identity | `getWorkspaces` / `get_workspaces` |
 | `DELETE /workspaces/{workspaceId}` | Erase a workspace now (its owner, or an owner of its organization; recent sign-in; body { confirm: name or id }) (S9) | `deleteWorkspaces` / `delete_workspaces` |
+
+## writing
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/writing` | The rules this business writes by, and what to ask about (ADR 0136) | `listWorkspacesWriting` / `list_workspaces_writing` |
+| `POST /workspaces/{workspaceId}/writing` | Yes or no to a change people keep making: with a yes it is a line of the team’s memory | `postWorkspacesWriting` / `post_workspaces_writing` |
 
 ## xo-drafts
 

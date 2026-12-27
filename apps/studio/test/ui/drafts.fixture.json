@@ -1,0 +1,1598 @@
+{
+  "quote": {
+    "answer": {
+      "kind": "draft",
+      "draftId": "dr_1bcd9aa8793ea3dfb739",
+      "title": "Quote for Isla Reid",
+      "draft": {
+        "draftId": "dr_1bcd9aa8793ea3dfb739",
+        "asked": "prepare a quote for a full service for Isla Reid",
+        "at": "2026-12-27T03:25:28.384Z",
+        "what": "paper",
+        "called": "quote",
+        "title": "Quote for Isla Reid",
+        "subject": "Quote from Harbour Works",
+        "to": {
+          "name": "Isla Reid",
+          "email": "isla@mail.example"
+        },
+        "text": "# Quote for Isla Reid\n\n27 December 2026\n\n| What | Price |\n| Full service | [Price of full service] |\n| Total | [Total] |\n\nThis price holds until [the last day].\n\nHarbour Works",
+        "spans": [
+          {
+            "from": 12,
+            "to": 21,
+            "is": "fact",
+            "fact": "f4"
+          },
+          {
+            "from": 23,
+            "to": 39,
+            "is": "fact",
+            "fact": "f1"
+          },
+          {
+            "from": 60,
+            "to": 72,
+            "is": "fact",
+            "fact": "f3"
+          },
+          {
+            "from": 75,
+            "to": 98,
+            "is": "blank"
+          },
+          {
+            "from": 111,
+            "to": 118,
+            "is": "blank"
+          },
+          {
+            "from": 145,
+            "to": 159,
+            "is": "blank"
+          },
+          {
+            "from": 162,
+            "to": 175,
+            "is": "fact",
+            "fact": "f2"
+          }
+        ],
+        "facts": [
+          {
+            "id": "f1",
+            "label": "Today",
+            "as": "27 December 2026",
+            "kind": "day"
+          },
+          {
+            "id": "f2",
+            "label": "The business",
+            "as": "Harbour Works",
+            "kind": "name"
+          },
+          {
+            "id": "f3",
+            "label": "Work",
+            "as": "Full service",
+            "kind": "row",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f4",
+            "label": "Customer",
+            "as": "Isla Reid",
+            "kind": "row",
+            "source": "jobs.csv"
+          }
+        ],
+        "blanks": [
+          {
+            "label": "Price of full service",
+            "say": [
+              {
+                "say": "£90",
+                "why": "Isla Reid paid this last time, 19 December 2026",
+                "from": {
+                  "kind": "row",
+                  "table": "f:jobs.csv#",
+                  "source": "jobs.csv",
+                  "row": 36,
+                  "column": "Price (£)"
+                }
+              },
+              {
+                "say": "£100",
+                "why": "the last one, 25 December 2026",
+                "from": {
+                  "kind": "row",
+                  "table": "f:jobs.csv#",
+                  "source": "jobs.csv",
+                  "row": 39,
+                  "column": "Price (£)"
+                }
+              }
+            ]
+          },
+          {
+            "label": "the last day",
+            "say": [
+              {
+                "say": "Monday 28 December 2026",
+                "why": "tomorrow",
+                "from": {
+                  "kind": "day"
+                }
+              },
+              {
+                "say": "Friday 1 January 2027",
+                "why": "this Friday",
+                "from": {
+                  "kind": "day"
+                }
+              },
+              {
+                "say": "Sunday 3 January 2027",
+                "why": "in a week",
+                "from": {
+                  "kind": "day"
+                }
+              },
+              {
+                "say": "10 January 2027",
+                "why": "in two weeks",
+                "from": {
+                  "kind": "day"
+                }
+              },
+              {
+                "say": "26 January 2027",
+                "why": "in 30 days",
+                "from": {
+                  "kind": "day"
+                }
+              }
+            ]
+          },
+          {
+            "label": "Total",
+            "say": []
+          }
+        ],
+        "rules": [],
+        "open": [],
+        "sends": false,
+        "many": false
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "priced": {
+    "draft": {
+      "draftId": "dr_1bcd9aa8793ea3dfb739",
+      "asked": "prepare a quote for a full service for Isla Reid",
+      "at": "2026-12-27T03:25:28.384Z",
+      "what": "paper",
+      "called": "quote",
+      "title": "Quote for Isla Reid",
+      "subject": "Quote from Harbour Works",
+      "to": {
+        "name": "Isla Reid",
+        "email": "isla@mail.example"
+      },
+      "text": "# Quote for Isla Reid\n\n27 December 2026\n\n| What | Price |\n| Full service | £90 |\n| Total | £90 |\n\nThis price holds until [the last day].\n\nHarbour Works",
+      "spans": [
+        {
+          "from": 12,
+          "to": 21,
+          "is": "fact",
+          "fact": "f4"
+        },
+        {
+          "from": 23,
+          "to": 39,
+          "is": "fact",
+          "fact": "f1"
+        },
+        {
+          "from": 60,
+          "to": 72,
+          "is": "fact",
+          "fact": "f3"
+        },
+        {
+          "from": 75,
+          "to": 78,
+          "is": "fact",
+          "fact": "f5"
+        },
+        {
+          "from": 91,
+          "to": 94,
+          "is": "sum"
+        },
+        {
+          "from": 121,
+          "to": 135,
+          "is": "blank"
+        },
+        {
+          "from": 138,
+          "to": 151,
+          "is": "fact",
+          "fact": "f2"
+        }
+      ],
+      "facts": [
+        {
+          "id": "f1",
+          "label": "Today",
+          "as": "27 December 2026",
+          "kind": "day"
+        },
+        {
+          "id": "f2",
+          "label": "The business",
+          "as": "Harbour Works",
+          "kind": "name"
+        },
+        {
+          "id": "f3",
+          "label": "Work",
+          "as": "Full service",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f4",
+          "label": "Customer",
+          "as": "Isla Reid",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f5",
+          "label": "Price of full service",
+          "as": "£90",
+          "kind": "row",
+          "source": "jobs.csv"
+        }
+      ],
+      "blanks": [
+        {
+          "label": "Price of full service",
+          "say": [
+            {
+              "say": "£90",
+              "why": "Isla Reid paid this last time, 19 December 2026",
+              "from": {
+                "kind": "row",
+                "table": "f:jobs.csv#",
+                "source": "jobs.csv",
+                "row": 36,
+                "column": "Price (£)"
+              }
+            },
+            {
+              "say": "£100",
+              "why": "the last one, 25 December 2026",
+              "from": {
+                "kind": "row",
+                "table": "f:jobs.csv#",
+                "source": "jobs.csv",
+                "row": 39,
+                "column": "Price (£)"
+              }
+            }
+          ]
+        },
+        {
+          "label": "the last day",
+          "say": [
+            {
+              "say": "Monday 28 December 2026",
+              "why": "tomorrow",
+              "from": {
+                "kind": "day"
+              }
+            },
+            {
+              "say": "Friday 1 January 2027",
+              "why": "this Friday",
+              "from": {
+                "kind": "day"
+              }
+            },
+            {
+              "say": "Sunday 3 January 2027",
+              "why": "in a week",
+              "from": {
+                "kind": "day"
+              }
+            },
+            {
+              "say": "10 January 2027",
+              "why": "in two weeks",
+              "from": {
+                "kind": "day"
+              }
+            },
+            {
+              "say": "26 January 2027",
+              "why": "in 30 days",
+              "from": {
+                "kind": "day"
+              }
+            }
+          ]
+        },
+        {
+          "label": "Total",
+          "say": []
+        }
+      ],
+      "rules": [],
+      "open": [],
+      "sends": false,
+      "many": false
+    }
+  },
+  "fact": {
+    "fact": {
+      "kind": "row",
+      "source": "jobs.csv",
+      "headers": ["Job no", "Received", "Work", "Customer", "Email", "Price (£)", "Status"],
+      "cells": ["R-2036", "2026-12-19", "Full service", "Isla Reid", "isla@mail.example", "90", "Ready"],
+      "at": 5
+    }
+  },
+  "letter": {
+    "answer": {
+      "kind": "draft",
+      "draftId": "dr_83de21ba89b259dbc50e",
+      "title": "Message to Tom Baird",
+      "draft": {
+        "draftId": "dr_83de21ba89b259dbc50e",
+        "asked": "write to Tom Baird that his job R-2001 is ready",
+        "at": "2026-12-27T03:25:28.492Z",
+        "what": "message",
+        "called": "message",
+        "title": "Message to Tom Baird",
+        "subject": "Your job R-2001 is ready",
+        "to": {
+          "name": "Tom Baird",
+          "email": "tom@mail.example"
+        },
+        "text": "Hello Tom,\n\nYour job R-2001 is ready: Repair, 10 October 2026.\n\nKind regards,\nHarbour Works",
+        "spans": [
+          {
+            "from": 6,
+            "to": 9,
+            "is": "fact",
+            "fact": "f6"
+          },
+          {
+            "from": 21,
+            "to": 27,
+            "is": "fact",
+            "fact": "f3"
+          },
+          {
+            "from": 38,
+            "to": 44,
+            "is": "fact",
+            "fact": "f1"
+          },
+          {
+            "from": 46,
+            "to": 61,
+            "is": "fact",
+            "fact": "f2"
+          },
+          {
+            "from": 78,
+            "to": 91,
+            "is": "fact",
+            "fact": "f7"
+          }
+        ],
+        "facts": [
+          {
+            "id": "f1",
+            "label": "Work",
+            "as": "Repair",
+            "kind": "row",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f2",
+            "label": "Received",
+            "as": "10 October 2026",
+            "kind": "row",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f3",
+            "label": "Job no",
+            "as": "R-2001",
+            "kind": "row",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f4",
+            "label": "Price (£)",
+            "as": "£50",
+            "kind": "row",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f5",
+            "label": "Status",
+            "as": "Done",
+            "kind": "row",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f6",
+            "label": "Customer",
+            "as": "Tom",
+            "kind": "row",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f7",
+            "label": "The business",
+            "as": "Harbour Works",
+            "kind": "name"
+          }
+        ],
+        "blanks": [],
+        "against": {
+          "column": "Status",
+          "says": "Done"
+        },
+        "rules": [],
+        "open": [],
+        "sends": false,
+        "many": true
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "changed": {
+    "draft": {
+      "draftId": "dr_83de21ba89b259dbc50e",
+      "asked": "write to Tom Baird that his job R-2001 is ready",
+      "at": "2026-12-27T03:25:28.492Z",
+      "what": "message",
+      "called": "message",
+      "title": "Message to Tom Baird",
+      "subject": "Your job R-2001 is ready",
+      "to": {
+        "name": "Tom Baird",
+        "email": "tom@mail.example"
+      },
+      "text": "Hi Tom,\n\nYour job R-2001 is ready: Repair, 10 October 2026.\n\nKind regards,\nHarbour Works",
+      "spans": [
+        {
+          "from": 3,
+          "to": 6,
+          "is": "fact",
+          "fact": "f6"
+        },
+        {
+          "from": 18,
+          "to": 24,
+          "is": "fact",
+          "fact": "f3"
+        },
+        {
+          "from": 35,
+          "to": 41,
+          "is": "fact",
+          "fact": "f1"
+        },
+        {
+          "from": 43,
+          "to": 58,
+          "is": "fact",
+          "fact": "f2"
+        },
+        {
+          "from": 75,
+          "to": 88,
+          "is": "fact",
+          "fact": "f7"
+        }
+      ],
+      "facts": [
+        {
+          "id": "f1",
+          "label": "Work",
+          "as": "Repair",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f2",
+          "label": "Received",
+          "as": "10 October 2026",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f3",
+          "label": "Job no",
+          "as": "R-2001",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f4",
+          "label": "Price (£)",
+          "as": "£50",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f5",
+          "label": "Status",
+          "as": "Done",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f6",
+          "label": "Customer",
+          "as": "Tom",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f7",
+          "label": "The business",
+          "as": "Harbour Works",
+          "kind": "name"
+        }
+      ],
+      "blanks": [],
+      "against": {
+        "column": "Status",
+        "says": "Done"
+      },
+      "rules": [],
+      "open": [],
+      "sends": false,
+      "many": true
+    }
+  },
+  "done1": {
+    "draft": {
+      "draftId": "dr_83de21ba89b259dbc50e",
+      "asked": "write to Tom Baird that his job R-2001 is ready",
+      "at": "2026-12-27T03:25:28.492Z",
+      "what": "message",
+      "called": "message",
+      "title": "Message to Tom Baird",
+      "subject": "Your job R-2001 is ready",
+      "to": {
+        "name": "Tom Baird",
+        "email": "tom@mail.example"
+      },
+      "text": "Hi Tom,\n\nYour job R-2001 is ready: Repair, 10 October 2026.\n\nKind regards,\nHarbour Works",
+      "spans": [
+        {
+          "from": 3,
+          "to": 6,
+          "is": "fact",
+          "fact": "f6"
+        },
+        {
+          "from": 18,
+          "to": 24,
+          "is": "fact",
+          "fact": "f3"
+        },
+        {
+          "from": 35,
+          "to": 41,
+          "is": "fact",
+          "fact": "f1"
+        },
+        {
+          "from": 43,
+          "to": 58,
+          "is": "fact",
+          "fact": "f2"
+        },
+        {
+          "from": 75,
+          "to": 88,
+          "is": "fact",
+          "fact": "f7"
+        }
+      ],
+      "facts": [
+        {
+          "id": "f1",
+          "label": "Work",
+          "as": "Repair",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f2",
+          "label": "Received",
+          "as": "10 October 2026",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f3",
+          "label": "Job no",
+          "as": "R-2001",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f4",
+          "label": "Price (£)",
+          "as": "£50",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f5",
+          "label": "Status",
+          "as": "Done",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f6",
+          "label": "Customer",
+          "as": "Tom",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f7",
+          "label": "The business",
+          "as": "Harbour Works",
+          "kind": "name"
+        }
+      ],
+      "blanks": [],
+      "against": {
+        "column": "Status",
+        "says": "Done"
+      },
+      "rules": [],
+      "open": [],
+      "sends": false,
+      "many": true,
+      "done": {
+        "how": "copied",
+        "at": "2026-12-27T03:25:28.530Z"
+      }
+    },
+    "ask": []
+  },
+  "letter2": {
+    "answer": {
+      "kind": "draft",
+      "draftId": "dr_90da36ace3e691eeebbe",
+      "title": "Message to Priya Nair",
+      "draft": {
+        "draftId": "dr_90da36ace3e691eeebbe",
+        "asked": "write to Priya Nair that the job is ready",
+        "at": "2026-12-27T03:25:28.538Z",
+        "what": "message",
+        "called": "message",
+        "title": "Message to Priya Nair",
+        "subject": "The job is ready",
+        "to": {
+          "name": "Priya Nair",
+          "email": "priya@mail.example"
+        },
+        "text": "Hello Priya,\n\nThe job is ready: Cleaning, R-2038, 23 December 2026.\n\nKind regards,\nHarbour Works",
+        "spans": [
+          {
+            "from": 6,
+            "to": 11,
+            "is": "fact",
+            "fact": "f6"
+          },
+          {
+            "from": 32,
+            "to": 40,
+            "is": "fact",
+            "fact": "f1"
+          },
+          {
+            "from": 42,
+            "to": 48,
+            "is": "fact",
+            "fact": "f2"
+          },
+          {
+            "from": 50,
+            "to": 66,
+            "is": "fact",
+            "fact": "f3"
+          },
+          {
+            "from": 83,
+            "to": 96,
+            "is": "fact",
+            "fact": "f7"
+          }
+        ],
+        "facts": [
+          {
+            "id": "f1",
+            "label": "Work",
+            "as": "Cleaning",
+            "kind": "row",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f2",
+            "label": "Job no",
+            "as": "R-2038",
+            "kind": "row",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f3",
+            "label": "Received",
+            "as": "23 December 2026",
+            "kind": "row",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f4",
+            "label": "Price (£)",
+            "as": "£25",
+            "kind": "row",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f5",
+            "label": "Status",
+            "as": "Ready",
+            "kind": "row",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f6",
+            "label": "Customer",
+            "as": "Priya",
+            "kind": "row",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f7",
+            "label": "The business",
+            "as": "Harbour Works",
+            "kind": "name"
+          }
+        ],
+        "blanks": [],
+        "pick": {
+          "label": "Which job?",
+          "on": "38",
+          "say": [
+            {
+              "id": "row:38",
+              "label": "Cleaning, R-2038, 23 December 2026, Ready"
+            },
+            {
+              "id": "row:34",
+              "label": "Repair, R-2034, 15 December 2026, Ready"
+            }
+          ]
+        },
+        "rules": [],
+        "open": [],
+        "sends": false,
+        "many": true
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "done2": {
+    "draft": {
+      "draftId": "dr_90da36ace3e691eeebbe",
+      "asked": "write to Priya Nair that the job is ready",
+      "at": "2026-12-27T03:25:28.538Z",
+      "what": "message",
+      "called": "message",
+      "title": "Message to Priya Nair",
+      "subject": "The job is ready",
+      "to": {
+        "name": "Priya Nair",
+        "email": "priya@mail.example"
+      },
+      "text": "Hi Priya,\n\nThe job is ready: Cleaning, R-2038, 23 December 2026.\n\nKind regards,\nHarbour Works",
+      "spans": [
+        {
+          "from": 3,
+          "to": 8,
+          "is": "fact",
+          "fact": "f6"
+        },
+        {
+          "from": 29,
+          "to": 37,
+          "is": "fact",
+          "fact": "f1"
+        },
+        {
+          "from": 39,
+          "to": 45,
+          "is": "fact",
+          "fact": "f2"
+        },
+        {
+          "from": 47,
+          "to": 63,
+          "is": "fact",
+          "fact": "f3"
+        },
+        {
+          "from": 80,
+          "to": 93,
+          "is": "fact",
+          "fact": "f7"
+        }
+      ],
+      "facts": [
+        {
+          "id": "f1",
+          "label": "Work",
+          "as": "Cleaning",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f2",
+          "label": "Job no",
+          "as": "R-2038",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f3",
+          "label": "Received",
+          "as": "23 December 2026",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f4",
+          "label": "Price (£)",
+          "as": "£25",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f5",
+          "label": "Status",
+          "as": "Ready",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f6",
+          "label": "Customer",
+          "as": "Priya",
+          "kind": "row",
+          "source": "jobs.csv"
+        },
+        {
+          "id": "f7",
+          "label": "The business",
+          "as": "Harbour Works",
+          "kind": "name"
+        }
+      ],
+      "blanks": [],
+      "pick": {
+        "label": "Which job?",
+        "on": "38",
+        "say": [
+          {
+            "id": "row:38",
+            "label": "Cleaning, R-2038, 23 December 2026, Ready"
+          },
+          {
+            "id": "row:34",
+            "label": "Repair, R-2034, 15 December 2026, Ready"
+          }
+        ]
+      },
+      "rules": [],
+      "open": [],
+      "sends": false,
+      "many": true,
+      "done": {
+        "how": "copied",
+        "at": "2026-12-27T03:25:28.552Z"
+      }
+    },
+    "ask": [
+      {
+        "key": "{\"kind\":\"greeting\",\"is\":\"Hi {name},\"}",
+        "say": "Begin a message with “Hi {name},”.",
+        "times": 2
+      }
+    ]
+  },
+  "many": {
+    "ways": {
+      "asked": "write to Priya Nair that the job is ready",
+      "want": {
+        "about": "ds_26b10b786bb4",
+        "where": [
+          {
+            "column": "Status",
+            "test": "equals",
+            "value": "Ready"
+          }
+        ],
+        "act": "reach",
+        "when": {
+          "kind": "now"
+        }
+      },
+      "list": {
+        "id": "ds_26b10b786bb4",
+        "name": "Jobs"
+      },
+      "lists": [
+        {
+          "id": "ds_26b10b786bb4",
+          "name": "Jobs"
+        }
+      ],
+      "columns": [
+        {
+          "header": "Job no",
+          "kind": "words",
+          "values": [
+            "R-2000",
+            "R-2001",
+            "R-2002",
+            "R-2003",
+            "R-2004",
+            "R-2005",
+            "R-2006",
+            "R-2007",
+            "R-2008",
+            "R-2009",
+            "R-2010",
+            "R-2011",
+            "R-2012",
+            "R-2013",
+            "R-2014",
+            "R-2015",
+            "R-2016",
+            "R-2017",
+            "R-2018",
+            "R-2019",
+            "R-2020",
+            "R-2021",
+            "R-2022",
+            "R-2023"
+          ]
+        },
+        {
+          "header": "Received",
+          "kind": "day"
+        },
+        {
+          "header": "Work",
+          "kind": "words",
+          "values": ["Full service", "Repair", "Cleaning"]
+        },
+        {
+          "header": "Customer",
+          "kind": "words",
+          "values": ["Isla Reid", "Tom Baird", "Priya Nair", "Ewan Muir"]
+        },
+        {
+          "header": "Email",
+          "kind": "address"
+        },
+        {
+          "header": "Price (£)",
+          "kind": "number"
+        },
+        {
+          "header": "Status",
+          "kind": "words",
+          "values": ["Done", "Cancelled", "Ready"]
+        }
+      ],
+      "words": {
+        "where": ["status is Ready"],
+        "when": "once"
+      },
+      "rows": {
+        "of": 40,
+        "count": 6,
+        "headers": ["Job no", "Received", "Work", "Customer", "Email", "Price (£)", "Status"],
+        "sample": [
+          ["R-2034", "2026-12-15", "Repair", "Priya Nair", "priya@mail.example", "40", "Ready"],
+          ["R-2035", "2026-12-17", "Cleaning", "Ewan Muir", "ewan@mail.example", "35", "Ready"],
+          ["R-2036", "2026-12-19", "Full service", "Isla Reid", "isla@mail.example", "90", "Ready"],
+          ["R-2037", "2026-12-21", "Repair", "Tom Baird", "tom@mail.example", "50", "Ready"],
+          ["R-2038", "2026-12-23", "Cleaning", "Priya Nair", "priya@mail.example", "25", "Ready"]
+        ]
+      },
+      "ways": [
+        {
+          "id": "reach",
+          "act": "reach",
+          "title": "Email them",
+          "does": "4 emails, each about their own",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Jobs"
+            },
+            {
+              "icon": "filter",
+              "label": "6 fit"
+            },
+            {
+              "icon": "mail",
+              "label": "4 emails"
+            },
+            {
+              "icon": "check",
+              "label": "you approve"
+            }
+          ],
+          "reaches": 4,
+          "first": {
+            "headers": ["Job no", "Received", "Work", "Customer", "Email", "Price (£)", "Status"],
+            "row": ["R-2034", "2026-12-15", "Repair", "Priya Nair", "priya@mail.example", "40", "Ready"]
+          },
+          "left": [],
+          "yours": 2,
+          "byHand": 12,
+          "needs": [
+            {
+              "what": "a mailbox to send from",
+              "where": "mail"
+            }
+          ],
+          "because": ["What you asked for", "Reaches everybody"],
+          "best": true
+        },
+        {
+          "id": "list",
+          "act": "list",
+          "title": "See the list",
+          "does": "6 rows to look at or download",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Jobs"
+            },
+            {
+              "icon": "filter",
+              "label": "6 fit"
+            },
+            {
+              "icon": "table",
+              "label": "a list"
+            }
+          ],
+          "reaches": 6,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"]
+        },
+        {
+          "id": "watch",
+          "act": "watch",
+          "title": "Tell me when there is another",
+          "does": "XO looks each time the list changes, and says so once",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Jobs"
+            },
+            {
+              "icon": "filter",
+              "label": "6 fit"
+            },
+            {
+              "icon": "eye",
+              "label": "XO looks"
+            },
+            {
+              "icon": "bell",
+              "label": "you hear"
+            }
+          ],
+          "reaches": 6,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"]
+        },
+        {
+          "id": "aim",
+          "act": "aim",
+          "title": "Make it a goal",
+          "does": "6 rows now, counted every day until it is where you want it",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Jobs"
+            },
+            {
+              "icon": "filter",
+              "label": "6 fit"
+            },
+            {
+              "icon": "goal",
+              "label": "your number"
+            },
+            {
+              "icon": "clock",
+              "label": "every day"
+            }
+          ],
+          "reaches": 6,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"]
+        }
+      ],
+      "message": {
+        "subject": "The job is ready",
+        "body": "Hi {Customer|there},\n\nThe job is ready: {Work}, {Job no}, {Received:date}.\n\nKind regards,\nHarbour Works"
+      },
+      "unused": []
+    },
+    "same": []
+  },
+  "writing": {
+    "rules": [
+      {
+        "key": "greeting",
+        "say": "Begin a message with “Hi {name},”.",
+        "factId": "tm_b8b5ca6da02e7f5c7cc4"
+      }
+    ],
+    "ask": []
+  },
+  "again": {
+    "answer": {
+      "kind": "draft",
+      "draftId": "dr_4f1a7fd070833a47e31f",
+      "title": "Summary: 28 November to 27 December 2026",
+      "draft": {
+        "draftId": "dr_4f1a7fd070833a47e31f",
+        "asked": "a summary of the past 30 days",
+        "at": "2026-12-27T03:25:28.632Z",
+        "what": "summary",
+        "called": "summary",
+        "title": "Summary: 28 November to 27 December 2026",
+        "text": "# 28 November to 27 December 2026\n\n## Jobs\n- Jobs: 13, 2 fewer than in 29 Oct to 27 Nov 2026 (15)\n- Price in all: £755, down 12% on 29 Oct to 27 Nov 2026 (£855)\n- Highest: Cleaning, 5. Lowest: Repair, 3.\n\nFrom jobs.csv.",
+        "spans": [
+          {
+            "from": 2,
+            "to": 33,
+            "is": "fact",
+            "fact": "f13"
+          },
+          {
+            "from": 51,
+            "to": 53,
+            "is": "fact",
+            "fact": "f1"
+          },
+          {
+            "from": 55,
+            "to": 56,
+            "is": "fact",
+            "fact": "f4"
+          },
+          {
+            "from": 71,
+            "to": 92,
+            "is": "fact",
+            "fact": "f2"
+          },
+          {
+            "from": 94,
+            "to": 96,
+            "is": "fact",
+            "fact": "f3"
+          },
+          {
+            "from": 114,
+            "to": 118,
+            "is": "fact",
+            "fact": "f5"
+          },
+          {
+            "from": 125,
+            "to": 128,
+            "is": "fact",
+            "fact": "f7"
+          },
+          {
+            "from": 132,
+            "to": 153,
+            "is": "fact",
+            "fact": "f2"
+          },
+          {
+            "from": 155,
+            "to": 159,
+            "is": "fact",
+            "fact": "f6"
+          },
+          {
+            "from": 172,
+            "to": 180,
+            "is": "fact",
+            "fact": "f8"
+          },
+          {
+            "from": 182,
+            "to": 183,
+            "is": "fact",
+            "fact": "f9"
+          },
+          {
+            "from": 193,
+            "to": 199,
+            "is": "fact",
+            "fact": "f10"
+          },
+          {
+            "from": 201,
+            "to": 202,
+            "is": "fact",
+            "fact": "f11"
+          }
+        ],
+        "facts": [
+          {
+            "id": "f1",
+            "label": "Jobs",
+            "as": "13",
+            "kind": "figure",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f2",
+            "label": "The time before",
+            "as": "29 Oct to 27 Nov 2026",
+            "kind": "day"
+          },
+          {
+            "id": "f3",
+            "label": "Jobs, 29 Oct to 27 Nov 2026",
+            "as": "15",
+            "kind": "figure",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f4",
+            "label": "Jobs: change",
+            "as": "2",
+            "kind": "figure",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f5",
+            "label": "Price",
+            "as": "£755",
+            "kind": "figure",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f6",
+            "label": "Price, 29 Oct to 27 Nov 2026",
+            "as": "£855",
+            "kind": "figure",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f7",
+            "label": "Price: change",
+            "as": "12%",
+            "kind": "figure",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f8",
+            "label": "Work",
+            "as": "Cleaning",
+            "kind": "figure",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f9",
+            "label": "Jobs, Cleaning",
+            "as": "5",
+            "kind": "figure",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f10",
+            "label": "Work",
+            "as": "Repair",
+            "kind": "figure",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f11",
+            "label": "Jobs, Repair",
+            "as": "3",
+            "kind": "figure",
+            "source": "jobs.csv"
+          },
+          {
+            "id": "f12",
+            "label": "Today",
+            "as": "27 December 2026",
+            "kind": "day"
+          },
+          {
+            "id": "f13",
+            "label": "The time it is about",
+            "as": "28 November to 27 December 2026",
+            "kind": "day"
+          }
+        ],
+        "blanks": [],
+        "leftOut": {
+          "rows": 1,
+          "says": "Cancelled"
+        },
+        "rules": [],
+        "open": [],
+        "sends": false,
+        "many": false
+      },
+      "tell": {
+        "ask": "a summary of the past 30 days",
+        "schedule": {
+          "every": "week",
+          "weekday": 1,
+          "timezone": "Europe/London",
+          "at": "08:00"
+        },
+        "words": "every Monday at 08:00 (Europe/London)"
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "watch": {
+    "watch": {
+      "watchId": "wt_5ce4cabab3337f77bb90",
+      "name": "A summary of the past 30 days",
+      "kind": "page",
+      "ask": "a summary of the past 30 days",
+      "since": "2026-12-27T03:25:28.650Z",
+      "mail": false,
+      "now": "Summary: 28 November to 27 December 2026. Jobs: 13, 2 fewer than in 29 Oct to 27 Nov 2026 (15)",
+      "looked": "2026-12-27T03:25:28.650Z",
+      "blind": null,
+      "told": []
+    }
+  },
+  "figure": {
+    "fact": {
+      "kind": "figure",
+      "source": "jobs.csv",
+      "read": "The rows, counted, where “Status” is not Cancelled, for the past 30 days (28 Nov to 27 Dec 2026) (“Received”).",
+      "picture": {
+        "title": "Jobs: not Cancelled, the past 30 days (28 Nov to 27 Dec 2026)",
+        "unit": {
+          "kind": "number",
+          "grouping": "western",
+          "places": 0
+        },
+        "from": {
+          "table": "f:jobs.csv#",
+          "name": "Jobs",
+          "source": "jobs.csv",
+          "rows": 13,
+          "of": 40,
+          "asOf": "2026-12-27T03:25:28.339Z"
+        },
+        "read": "The rows, counted, where “Status” is not Cancelled, for the past 30 days (28 Nov to 27 Dec 2026) (“Received”).",
+        "leftOut": [],
+        "now": "28 Nov to 27 Dec 2026",
+        "then": "29 Oct to 27 Nov 2026",
+        "as": "number",
+        "value": 13,
+        "was": 15,
+        "says": "Down 13% from 15 in 29 Oct to 27 Nov 2026."
+      }
+    }
+  },
+  "drafts": {
+    "drafts": [
+      {
+        "draftId": "dr_4f1a7fd070833a47e31f",
+        "title": "Summary: 28 November to 27 December 2026",
+        "what": "summary",
+        "called": "summary",
+        "at": "2026-12-27T03:25:28.632Z",
+        "open": 0,
+        "begins": "28 November to 27 December 2026 Jobs - Jobs: 13, 2 fewer than in 29 Oct to 27 Nov 2026 (15) - Price in all: £755, down 1"
+      },
+      {
+        "draftId": "dr_90da36ace3e691eeebbe",
+        "title": "Message to Priya Nair",
+        "what": "message",
+        "called": "message",
+        "at": "2026-12-27T03:25:28.538Z",
+        "open": 0,
+        "begins": "Hi Priya, The job is ready: Cleaning, R-2038, 23 December 2026. Kind regards, Harbour Works",
+        "done": "copied"
+      },
+      {
+        "draftId": "dr_83de21ba89b259dbc50e",
+        "title": "Message to Tom Baird",
+        "what": "message",
+        "called": "message",
+        "at": "2026-12-27T03:25:28.492Z",
+        "open": 0,
+        "begins": "Hi Tom, Your job R-2001 is ready: Repair, 10 October 2026. Kind regards, Harbour Works",
+        "done": "copied"
+      },
+      {
+        "draftId": "dr_1bcd9aa8793ea3dfb739",
+        "title": "Quote for Isla Reid",
+        "what": "paper",
+        "called": "quote",
+        "at": "2026-12-27T03:25:28.384Z",
+        "open": 1,
+        "begins": "Quote for Isla Reid 27 December 2026 What Price Full service £90 Total £90 This price holds until [the last day]. Harbou"
+      }
+    ]
+  },
+  "tasks": {
+    "tasks": [
+      {
+        "name": "Weekly",
+        "schedule": {
+          "every": "week",
+          "weekday": 1,
+          "at": "09:00",
+          "timezone": "Europe/London"
+        },
+        "when": "every Monday at 09:00 (Europe/London)",
+        "is": "page",
+        "line": "Summary: 28 November to 27 December 2026. Jobs: 13, 2 fewer than in 29 Oct to 27 Nov 2026 (15)",
+        "on": {
+          "kind": "page",
+          "ask": "Summarise the past 30 days for the owner",
+          "schedule": {
+            "every": "week",
+            "weekday": 1,
+            "at": "09:00",
+            "timezone": "Europe/London"
+          }
+        }
+      },
+      {
+        "name": "Prices",
+        "schedule": {
+          "every": "day",
+          "working": true,
+          "at": "08:30",
+          "timezone": "Europe/London"
+        },
+        "when": "every weekday at 08:30 (Europe/London)",
+        "is": "figure",
+        "line": "Price (£) by work: this month (December 2026). Full service has the most: £480, 62% of all.",
+        "on": {
+          "kind": "regular",
+          "view": {
+            "table": "f:jobs.csv#",
+            "as": "bars",
+            "of": "sum",
+            "column": "Price (£)",
+            "by": {
+              "column": "Work"
+            },
+            "where": [],
+            "days": {
+              "column": "Received",
+              "period": {
+                "kind": "whole",
+                "unit": "month",
+                "back": 0
+              }
+            }
+          },
+          "schedule": {
+            "every": "day",
+            "working": true,
+            "at": "08:30",
+            "timezone": "Europe/London"
+          }
+        }
+      },
+      {
+        "name": "Ready",
+        "schedule": {
+          "every": "day",
+          "at": "17:00",
+          "timezone": "Europe/London"
+        },
+        "when": "every day at 17:00 (Europe/London)",
+        "is": "work",
+        "line": "Jobs: 6 today. Email them",
+        "ask": "Email every customer whose job is ready that they can collect it, every day at 17:00"
+      },
+      {
+        "name": "News",
+        "schedule": {
+          "every": "day",
+          "at": "07:00",
+          "timezone": "Europe/London"
+        },
+        "when": "every day at 07:00 (Europe/London)",
+        "is": "nothing",
+        "without": "it looks things up on the web"
+      }
+    ]
+  }
+}

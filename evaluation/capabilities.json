@@ -1157,6 +1157,43 @@
       "limits": "The time saved is an estimate at stated minutes. XO ships no price, and no invoice is made from it."
     },
     {
+      "id": "compose.pages-from-records",
+      "area": "compose",
+      "capability": "A message, a quote, a report, steps or a notice is written from the records: every figure shows the row it came from, what only the person knows is a blank, what the records do not hold is marked; then it is sent, taken as a Word file, used for everybody like this, or kept right (ADR 0137)",
+      "level": "tested",
+      "evidence": [
+        "packages/drafts/test/drafts.test.ts",
+        "apps/api/test/drafts.test.ts",
+        "apps/studio/test/ui/drafts.test.tsx",
+        "docs/adr/0137-pages-from-the-records.md"
+      ],
+      "limits": "Plain and in English without a model. The help of a model was tested with prepared answers. An invented claim in plain words, with no figure, date or name, is not marked. No artwork."
+    },
+    {
+      "id": "learn.house-writing",
+      "area": "learn",
+      "capability": "How a business writes is kept as rules, said in the chat or asked about once after the same change in two drafts, and XO applies and checks them on every page whoever writes it (ADR 0136)",
+      "level": "tested",
+      "evidence": [
+        "packages/house-writing/test/house-writing.test.ts",
+        "apps/api/test/drafts.test.ts",
+        "docs/adr/0136-how-this-business-writes.md"
+      ],
+      "limits": "Tone can be told but is neither learnt nor checked."
+    },
+    {
+      "id": "operate.tasks-brought-over",
+      "area": "operate",
+      "capability": "Scheduled tasks of an assistant are read in the browser and shown as what they become here, with what each gives today, and a person turns them on; a page is written at a set time, and a schedule may be Monday to Friday (ADR 0138)",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/drafts.test.ts",
+        "apps/studio/test/arrivals/tasks.test.ts",
+        "docs/adr/0138-scheduled-tasks-brought-over.md"
+      ],
+      "limits": "Read from files built to what is known of their form, not from a real download. Tasks on the web, an inbox or a calendar stay where they are."
+    },
+    {
       "id": "learn.gone-quiet",
       "area": "learn",
       "capability": "Companies whose work usually comes with a rhythm and has stopped, what usually came, and why, in the words of a person here (ADR 0120)",

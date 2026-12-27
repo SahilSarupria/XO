@@ -1,6 +1,10 @@
-import { scheduleWords } from '@xo/understanding';
+import { scheduleWords, type Schedule } from '@xo/understanding';
 import { asksWhatGoes, asksWhatWasDone, asksWhy, plannedInFull, question, tellIn, toPlan, wantsWork } from '../ask/ways.js';
 import { wantByModel } from '../ways/model.js';
+import { readAsk } from '@xo/drafts';
+import { wantsPage, wantsWords } from '../ask/draft.js';
+import { showDraft, writeDraft, type Draft } from '../drafts/service.js';
+import { modelFor } from './draft-routes.js';
 import { askForWays, showWant, worldOf, type Where as WantWhere } from '../ways/service.js';
 import { workDone } from '../work-done/service.js';
 import { PassThrough } from 'node:stream';
@@ -115,12 +119,20 @@ function cardWords(a: Exclude<AskAnswer, { kind: 'answer' }>): string {
       return a.list === undefined
         ? 'What is this about?'
         : `${a.list.name}${a.words.where.length > 0 ? ` where ${a.words.where.join(' and ')}` : ''}: ${a.rows?.count ?? 0} rows. ${a.ways[0]?.title ?? ''}`.trim();
+    case 'draft':
+      return `Written: ${a.title}`;
     case 'going':
       return 'What XO keeps going.';
     case 'did':
       return `XO finished ${a.done.total} pieces of work in ${a.done.month}.`;
   }
 }
+
+/** A page is kept in one place, where it changes: the conversation remembers which one. */
+const keptCard = (a: AskAnswer): Readonly<Record<string, unknown>> & { kind: string } =>
+  a.kind === 'draft'
+    ? { kind: a.kind, draftId: a.draftId, title: a.title, ...(a.tell !== undefined ? { tell: a.tell } : {}) }
+    : (a as Readonly<Record<string, unknown>> & { kind: string });
 
 function readTimezone(v: unknown): string {
   if (typeof v !== 'string' || v.length > 64) return 'UTC';
@@ -576,6 +588,19 @@ export function registerAskRoutes(
       context.documentId === undefined &&
       text.length > 0;
     let picture: PictureAsked | undefined;
+    // ADR 0137: something to be written is a page, before it is a figure or work on a list
+    const page =
+      plainAsk &&
+      body['view'] === undefined &&
+      !asksForMenu(text) &&
+      (byWords === undefined || (byWords.kind === 'compose' && !plannedInFull(text)))
+        ? wantsPage(text, timezone)
+        : undefined;
+    let draft: Draft | undefined;
+    if (page !== undefined) {
+      noteStep('reading', 'Looking for what your records say');
+      draft = await writeDraft(cx, me, await toWrite(cx, me, text, conversationId));
+    }
     const other = free && body['view'] === undefined && !asksForMenu(text) && !asksWhatGoes(text) && asksWhatWasDone(text) === undefined;
     const tell = other ? tellIn(text, timezone) : undefined;
     // work to be done, an aim or something to look out for comes before a picture of the same rows
@@ -585,15 +610,34 @@ export function registerAskRoutes(
       mayAct &&
       (byWords === undefined ? other && wantsWork(text) : byWords.kind === 'compose' && !plannedInFull(text));
     const first = body['before'] ?? lastView(history);
-    if (other) picture = await askForPicture(c, tell?.ask ?? question(text), first, body['meaning']);
+    // "every Monday, a summary of last week": the page as it is today, and one tap keeps it coming
+    let again: { readonly ask: string; readonly schedule: Schedule; readonly words: string } | undefined;
+    if (tell?.kind === 'regular' && draft === undefined) {
+      const ask = readAsk(tell.ask) !== undefined ? tell.ask : `write ${tell.ask}`;
+      const r = readAsk(ask);
+      if (r !== undefined && r.what !== 'message' && r.what !== 'paper' && r.loose !== true) {
+        draft = await writeDraft(cx, me, { asked: ask });
+        if (draft !== undefined) again = { ask, schedule: tell.schedule, words: scheduleWords(tell.schedule) };
+      }
+    }
+    if (other && draft === undefined) picture = await askForPicture(c, tell?.ask ?? question(text), first, body['meaning']);
     const told = tell !== undefined && picture?.asked.drawn !== undefined;
-    let ways = wants && !told ? await askForWays(cx, me, text, { timezone }) : undefined;
+    let ways = wants && !told && draft === undefined ? await askForWays(cx, me, text, { timezone }) : undefined;
     if (body['view'] !== undefined) {
       // a picture that was pointed at: one of the choices, or one on Home
       const tables = await tablesHere(c);
       const r = readView(body['view'], tables);
       const today = todayOf(new Date());
       answer = { kind: 'show', view: r.view, picture: draw(r.view, r.table, today), next: nextViews(r.view, r.table, today) };
+    } else if (draft !== undefined) {
+      usedModel = draft.byModel === true;
+      answer = {
+        kind: 'draft',
+        draftId: draft.draftId,
+        title: draft.title,
+        draft: await showDraft(cx, draft, me),
+        ...(again !== undefined ? { tell: again } : {}),
+      };
     } else if (app !== undefined) {
       answer = { kind: 'plug', host: app.host };
     } else if (free && asksForMenu(text)) {
@@ -651,7 +695,15 @@ export function registerAskRoutes(
         reachable === undefined && plainAsk && mayAct && !asksWhy(text) && !toPlan(text)
           ? await askForWays(cx, me, text, { timezone, loose: true })
           : undefined;
-      if (loose !== undefined && (wants || picture?.asked.unsure === undefined)) {
+      // a page of a kind XO has no form for: a model writes it, from what the documents say
+      if (reachable !== undefined && plainAsk && wantsWords(text)) {
+        noteStep('deciding', 'Writing it');
+        draft = await writeDraft(cx, me, { ...(await toWrite(cx, me, text, conversationId)), loose: true });
+      }
+      if (draft !== undefined) {
+        usedModel = draft.byModel === true;
+        answer = { kind: 'draft', draftId: draft.draftId, title: draft.title, draft: await showDraft(cx, draft, me) };
+      } else if (loose !== undefined && (wants || picture?.asked.unsure === undefined)) {
         // no model to ask: what the words alone give, with what was not understood said on the card
         answer = { kind: 'ways', ...loose };
       } else if (reachable === undefined && plainAsk && mayAct && toPlan(text)) {
@@ -710,7 +762,7 @@ export function registerAskRoutes(
         conversationId,
         [
           { role: 'user', content: said, ...(documents.length > 0 ? { documents: documents.map((d) => d.ref) } : {}) },
-          { role: 'assistant', content: cardWords(answer), card: answer as Readonly<Record<string, unknown>> & { kind: string } },
+          { role: 'assistant', content: cardWords(answer), card: keptCard(answer) },
         ],
         new Date(),
         firstMessage ? titleFrom(said) : undefined,
@@ -738,6 +790,17 @@ export function registerAskRoutes(
       organisationRules: (await listPolicies(workspace, dataConfig).catch(() => [])).length,
     });
     return json(200, { answer, provenance });
+  }
+
+  /** What a page is written with: the words, a model where one is chosen, and for an agenda what is open. */
+  async function toWrite(c: WantWhere, me: string, text: string, conversationId: string | undefined) {
+    const model = await modelFor(c, providerFor, conversationId);
+    let open: string[] | undefined;
+    if (readAsk(text)?.called === 'agenda') {
+      const a = await attention(c.workspace, me);
+      if (a.kind === 'waiting') open = [...a.atRisk, ...a.items.map((i) => i.title)].slice(0, 8);
+    }
+    return { asked: text, ...(model !== undefined ? { model } : {}), ...(open !== undefined ? { open } : {}) };
   }
 
   /** ADR 0131: a figure is asked for in words XO does not read by itself; the model says which columns, and XO works it out. */

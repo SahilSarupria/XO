@@ -111,6 +111,7 @@ import { registerSideBySideRoutes } from './side-by-side-routes.js';
 import { registerFinishedRoutes } from './finished-routes.js';
 import { registerPictureRoutes } from './picture-routes.js';
 import { registerWaysRoutes } from './ways-routes.js';
+import { registerDraftRoutes } from './draft-routes.js';
 import { registerPlugRoutes } from './plug-routes.js';
 import { registerMovingRoutes } from './moving-routes.js';
 import { registerByMailRoutes } from './by-mail-routes.js';
@@ -286,6 +287,14 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerSourceConnectionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerPictureRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerWaysRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
+  const residency = resolveResidency(process.env);
+  registerDraftRoutes(
+    router,
+    deps.workspaceStore,
+    deps.workspaceDataConfig,
+    deps.env ?? process.env,
+    guardedFactory(deps.chatProviderFactory ?? envProviderFactory(process.env, residency), residency),
+  );
   registerPlugRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerDocumentFieldRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerLedgerRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);

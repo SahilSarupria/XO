@@ -8,6 +8,7 @@
  *   POST /workspaces/:ws/watches/:id/seen    I have seen what was said (its keeper)
  *   POST /workspaces/:ws/watches/:id/mail    by email as well, or not (its keeper)
  *   POST /workspaces/:ws/watches/:id/end     stop looking (its keeper)
+ *   POST /workspaces/:ws/scheduled-tasks     scheduled tasks of another assistant, and what each becomes here (read)
  *   GET  /workspaces/:ws/work-done?month=    finished pieces of work in a month (read)
  *
  * A way that does something is set up as every workflow is: POST /workflow-designs with `way`, approved by a person. Nothing here sends or
@@ -21,6 +22,7 @@ import { json, type ApiRequest } from '../http/types.js';
 import { readView, tablesHere } from '../pictures/service.js';
 import { endWatch, getWatch, keepWatch, mailWatch, seenWatch, watchesOf, type Watch, type WatchOn } from '../watches/service.js';
 import { askForWays, layoutOfWant, noteChosen, readWantBody, readWhen, rowsOf, showWant, worldOf, type Where } from '../ways/service.js';
+import { becomes, TASKS, type TaskIn } from '../watches/tasks.js';
 import { workDone } from '../work-done/service.js';
 import type { WorkspacePermission } from '../workspace/permissions.js';
 import { callerIdentityId, requireOwnedWorkspace, requirePermission, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
@@ -83,7 +85,7 @@ export function registerWaysRoutes(
     name: w.name,
     kind: w.on.kind,
     // what it looks at, so that the ways to it are one tap from the news
-    ...(w.on.kind === 'rows' ? { want: w.on.want } : { view: w.on.view }),
+    ...(w.on.kind === 'rows' ? { want: w.on.want } : w.on.kind === 'page' ? { ask: w.on.ask } : { view: w.on.view }),
     since: w.at,
     mail: w.mail,
     now: w.now ?? null,
@@ -92,7 +94,14 @@ export function registerWaysRoutes(
     told: [...w.told]
       .reverse()
       .slice(0, 10)
-      .map((t) => ({ at: t.at, line: t.line, count: t.count, blind: t.blind === true, seen: t.seen !== undefined })),
+      .map((t) => ({
+        at: t.at,
+        line: t.line,
+        count: t.count,
+        blind: t.blind === true,
+        seen: t.seen !== undefined,
+        ...(t.draftId !== undefined ? { draftId: t.draftId } : {}),
+      })),
   });
   router.get(`${base}/watches`, async (req) => {
     const c = await may(req, 'read');
@@ -137,7 +146,14 @@ export function registerWaysRoutes(
         const when = readWhen({ kind: 'every', schedule: o['schedule'] });
         on = { kind: 'regular', view, schedule: (when as { schedule: Schedule }).schedule };
       }
-    } else return bad('"on" is rows, a figure or regular');
+    } else if (o['kind'] === 'page') {
+      const ask =
+        typeof o['ask'] === 'string' && o['ask'].trim().length >= 4 && o['ask'].length <= 1000
+          ? o['ask'].trim()
+          : bad('"ask" says what to write');
+      const when = readWhen({ kind: 'every', schedule: o['schedule'] });
+      on = { kind: 'page', ask, schedule: (when as { schedule: Schedule }).schedule };
+    } else return bad('"on" is rows, a figure, regular or a page');
     const w = await keepWatch(c, { on, ...(name !== undefined ? { name } : {}), mail: b['mail'] === true }, by);
     if (layout !== undefined) await noteChosen(c, { act: 'watch', layout }, by);
     await recordAudit(req, c.workspace, dataConfig, {
@@ -174,6 +190,35 @@ export function registerWaysRoutes(
     return json(200, { ended: true });
   });
 
+  router.post(`${base}/scheduled-tasks`, async (req) => {
+    const c = await may(req, 'read');
+    const b = await readBody(req);
+    only(b, ['tasks', 'timezone']);
+    const raw = b['tasks'];
+    if (!Array.isArray(raw) || raw.length === 0 || raw.length > TASKS) return bad(`"tasks" is 1 to ${TASKS} tasks`);
+    const tasks = raw.map((x): TaskIn => {
+      const o = (typeof x === 'object' && x !== null ? x : {}) as Record<string, unknown>;
+      only(o, ['name', 'prompt', 'cron', 'when']);
+      const s = (k: string, max: number, must = false): string | undefined =>
+        o[k] === undefined && !must
+          ? undefined
+          : typeof o[k] === 'string' && (o[k] as string).trim() !== ''
+            ? (o[k] as string).trim().slice(0, max)
+            : bad(`a task's "${k}" is text`);
+      const [cron, when] = [s('cron', 100), s('when', 200)];
+      return {
+        name: s('name', 200, true)!,
+        prompt: s('prompt', 20_000, true)!,
+        ...(cron !== undefined ? { cron } : {}),
+        ...(when !== undefined ? { when } : {}),
+      };
+    });
+    return json(
+      200,
+      { tasks: await becomes(c, callerIdentityId(req), tasks, typeof b['timezone'] === 'string' ? b['timezone'].slice(0, 64) : 'UTC') },
+      { 'cache-control': 'no-store' },
+    );
+  });
   router.get(`${base}/work-done`, async (req) => {
     const c = await may(req, 'read');
     const month = req.query.get('month') ?? new Date().toISOString().slice(0, 7);

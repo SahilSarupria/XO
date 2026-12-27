@@ -2593,6 +2593,185 @@ export const passwordAuthPaths = {
       responses: { '200': ok('{ headers, count, rows }'), '400': R_400, '412': R_412, ...standard() },
     },
   },
+  '/workspaces/{workspaceId}/drafts': {
+    get: {
+      summary: 'The caller’s own pages, the newest first (ADR 0137)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ drafts: [{ draftId, title, what, called, at, open, begins, done? }] }'), ...standard() },
+    },
+    post: {
+      summary: 'Write a page from words: a message, lines with a total, a summary, steps or a notice',
+      description:
+        'Body `{ text }`. Every figure, day and name comes from the records and is a fact with where it stands; what only a person knows is a blank with sentences to choose from. A model, where one is chosen, writes words with numbered facts and never their values. Nothing is sent. 412 where nothing here says anything for it.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      requestBody: body(obj({ text: { type: 'string' } }, ['text'])),
+      responses: {
+        '201': ok(
+          '{ draft: { draftId, asked, at, what, called, title, subject?, to?, text, spans, facts, blanks, pick?, leftOut?, against?, every?, byModel?, rules, open, sends, many, done? } }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/drafts/{draftId}': {
+    get: {
+      summary: 'One page, with what each part of it comes from',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('draftId')],
+      responses: {
+        '200': ok(
+          '{ draft: { draftId, asked, at, what, called, title, subject?, to?, text, spans, facts, blanks, pick?, leftOut?, against?, every?, byModel?, rules, open, sends, many, done? } }',
+        ),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/drafts/{draftId}/again': {
+    post: {
+      summary: 'Write it again about another row, for somebody by name, or with the rows that were left out',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('draftId')],
+      requestBody: body(obj({ row: { type: 'integer', minimum: 0 }, who: { type: 'string' }, all: { type: 'boolean' } }, [])),
+      responses: {
+        '200': ok(
+          '{ draft: { draftId, asked, at, what, called, title, subject?, to?, text, spans, facts, blanks, pick?, leftOut?, against?, every?, byModel?, rules, open, sends, many, done? } }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/drafts/{draftId}/facts/{factId}': {
+    get: {
+      summary: 'Where a fact stands, looked up now: its row, how it was worked out with its picture, or its sentence',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('draftId'), pathParam('factId')],
+      responses: { '200': ok('{ fact: { kind: row | figure | text | day | name, … } }'), '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/drafts/{draftId}/fill': {
+    post: {
+      summary: 'Fill what was left open; the sums on the page are added up again',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('draftId')],
+      requestBody: body(obj({ label: { type: 'string' }, say: { type: 'string' } }, ['label', 'say'])),
+      responses: {
+        '200': ok(
+          '{ draft: { draftId, asked, at, what, called, title, subject?, to?, text, spans, facts, blanks, pick?, leftOut?, against?, every?, byModel?, rules, open, sends, many, done? } }',
+        ),
+        '400': R_400,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/drafts/{draftId}/text': {
+    post: {
+      summary: 'The text as the person made it; the sums on it are added up again',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('draftId')],
+      requestBody: body(obj({ text: { type: 'string' }, subject: { type: 'string' } }, ['text'])),
+      responses: {
+        '200': ok(
+          '{ draft: { draftId, asked, at, what, called, title, subject?, to?, text, spans, facts, blanks, pick?, leftOut?, against?, every?, byModel?, rules, open, sends, many, done? } }',
+        ),
+        '400': R_400,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/drafts/{draftId}/word': {
+    get: {
+      summary: 'The page as a Word file',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('draftId')],
+      responses: {
+        '200': {
+          description: 'A .docx',
+          content: {
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document': { schema: { type: 'string', format: 'binary' } },
+          },
+        },
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/drafts/{draftId}/done': {
+    post: {
+      summary: 'It was sent, copied, taken, kept or made for many: what was changed in it is learned from',
+      description:
+        'What the person changed is held against what XO wrote (ADR 0136). The same change in two pages comes back in `ask`, once: only a person makes it a rule.',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('draftId')],
+      requestBody: body(obj({ how: { type: 'string', enum: ['sent', 'opened', 'copied', 'word', 'kept', 'many'] } }, ['how'])),
+      responses: { '200': ok('{ draft, ask: [{ key, say, times }] }'), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/drafts/{draftId}/ways': {
+    post: {
+      summary: 'Send it to the one it is for, or make it for everybody like that one: a way, read and approved like any',
+      description:
+        'With `every` the facts of that row are fields again; a page that says something about one person alone is refused with 412. `same` names what everybody would get alike. Nothing is sent by this.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('draftId')],
+      requestBody: body(obj({ every: { type: 'boolean' } }, [])),
+      responses: { '200': ok('{ ways, same: [string] }'), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/drafts/{draftId}/keep': {
+    post: {
+      summary: 'Keep it as a finished document, so that its figures stay right (ADR 0127)',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('draftId')],
+      requestBody: body(obj({}, [])),
+      responses: { '201': ok('{ docId, figures }'), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/drafts/{draftId}/end': {
+    post: {
+      summary: 'Throw it away',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('draftId')],
+      requestBody: body(obj({}, [])),
+      responses: { '200': ok('{ ended: true }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/writing': {
+    get: {
+      summary: 'The rules this business writes by, and what to ask about (ADR 0136)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ rules: [{ key, say, factId }], ask: [{ key, say, times }] }'), ...standard() },
+    },
+    post: {
+      summary: 'Yes or no to a change people keep making: with a yes it is a line of the team’s memory',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(obj({ key: { type: 'string' }, yes: { type: 'boolean' } }, ['key', 'yes'])),
+      responses: { '200': ok('{ rules, ask }'), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/scheduled-tasks': {
+    post: {
+      summary: 'Scheduled tasks of another assistant, and what each becomes here; nothing is switched on (ADR 0138)',
+      description:
+        'Body `{ tasks: [{ name, prompt, cron? | when? }], timezone }`, up to 40. Each is tried on what the workspace holds. `on` is what `POST /watches` takes to keep it; `ask` is work on a list, for the chat, whose approval belongs to a person.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      requestBody: body(
+        obj({ tasks: { type: 'array', items: { type: 'object', additionalProperties: true } }, timezone: { type: 'string' } }, ['tasks']),
+      ),
+      responses: {
+        '200': ok('{ tasks: [{ name, schedule?, when?, whenWhy?, is: page | figure | work | nothing, line?, on?, ask?, without? }] }'),
+        '400': R_400,
+        ...standard(),
+      },
+    },
+  },
   '/workspaces/{workspaceId}/watches': {
     get: {
       summary: 'What the caller asked to be told about, and what was said (ADR 0134)',
@@ -2600,15 +2779,15 @@ export const passwordAuthPaths = {
       parameters: [WS],
       responses: {
         '200': ok(
-          '{ watches: [{ watchId, name, kind, want | view, since, mail, now, looked, blind, told: [{ at, line, count, blind, seen }] }] }',
+          '{ watches: [{ watchId, name, kind, want | view | ask, since, mail, now, looked, blind, told: [{ at, line, count, blind, seen, draftId? }] }] }',
         ),
         ...standard(),
       },
     },
     post: {
-      summary: 'Ask to be told: another row like these, a figure past a number, or a figure at a time of day or week',
+      summary: 'Ask to be told: another row like these, a figure past a number, or a figure or a page at a time of day or week',
       description:
-        'Body `{ on, name?, mail? }` with `on` `{ kind: "rows", want }`, `{ kind: "figure", view, than: over | under, n }` or `{ kind: "regular", view, schedule }`. What is there already is no news. The same again is the same watch. Said once, in XO and, with `mail`, by email without a row or a name in it.',
+        'Body `{ on, name?, mail? }` with `on` `{ kind: "rows", want }`, `{ kind: "figure", view, than: over | under, n }` `{ kind: "regular", view, schedule }` or `{ kind: "page", ask, schedule }`, a page written afresh at that time. What is there already is no news. The same again is the same watch. Said once, in XO and, with `mail`, by email without a row or a name in it.',
       'x-xo-permission': 'read',
       parameters: [WS],
       requestBody: body(obj({ on: { type: 'object', additionalProperties: true }, name: str, mail: { type: 'boolean' } }, ['on'])),

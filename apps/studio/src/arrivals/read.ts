@@ -7,6 +7,7 @@
  */
 import { MadeThings, type MadeDoc } from './made';
 import { repeatsIn, type Asked, type Repeat } from './repeats';
+import { tasksIn, tasksInText, type TaskFound } from './tasks';
 import { bytesIn, bytesOf, looksLikeZip, readZip, ZipProblem, type Bytes, type Entry } from './zip';
 
 export type Origin = 'claude' | 'chatgpt' | 'file';
@@ -39,6 +40,8 @@ export interface Arrival {
   /** ADR 0127: documents it made, with their text or only a link to them. */
   readonly made: readonly MadeDoc[];
   readonly repeats: readonly Repeat[];
+  /** ADR 0138: work it does at a set time. */
+  readonly tasks: readonly TaskFound[];
   /** What was in it and stays on the person's computer. */
   readonly stays: {
     readonly chats: number;
@@ -254,7 +257,17 @@ class Reading {
   /** The person's first name, as their account says it: a memory about them says “she” and “he”. */
   private name = '';
 
+  readonly tasks: Omit<TaskFound, 'id'>[] = [];
+  /** The words of a task that a desktop app keeps in a folder of its own, by the folder's name. */
+  readonly taskWords = new Map<string, string>();
+
   json(v: unknown, name: string): void {
+    const tasks = /schedul|routine|tasks?\b/i.test(name) ? tasksIn(v) : [];
+    if (tasks.length > 0) {
+      this.origins.add('claude');
+      this.tasks.push(...tasks);
+      return;
+    }
     const list = Array.isArray(v) ? recs(v) : isRec(v) ? [v] : [];
     let known = list.length === 0;
     for (const x of list) {
@@ -306,6 +319,10 @@ class Reading {
 
   text(name: string, t: string): void {
     const file = fileOf(name);
+    if (/^SKILL\.md$/i.test(file) && /(?:^|\/)scheduled-tasks\//i.test(name)) {
+      this.taskWords.set(folderOf(name).toLowerCase(), t.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n?/, '').trim());
+      return;
+    }
     if (/^SKILL\.md$/i.test(file)) {
       const s = skillOf(t, folderOf(name));
       // the lines XO gave out come back as lines, so that one changed there is seen beside the one here
@@ -359,6 +376,10 @@ class Reading {
       docs: once(this.docs, (d) => `${d.project ?? ''}/${d.name}/${d.text.length}`).map((d, i) => ({ id: `d${i}`, ...d })),
       made: this.made.all(),
       repeats: repeatsIn(this.asked),
+      tasks: once(
+        this.tasks.map((x) => ({ ...x, prompt: x.prompt || this.taskWords.get(x.name.toLowerCase()) || x.name })),
+        (x) => `${x.name}/${x.prompt}`,
+      ).map((x, i) => ({ id: `t${i}`, ...x })),
       stays: {
         chats: this.chats,
         namedFiles: this.namedFiles,
@@ -422,6 +443,12 @@ export async function readArrival(files: readonly File[]): Promise<Arrival> {
 /** What an assistant wrote when it was asked for everything it remembers, pasted in. */
 export function readPasted(text: string, origin: Origin): Arrival {
   const r = new Reading();
+  // a list of what runs when is not a memory
+  const tasks = tasksInText(text);
+  if (tasks.length > 0 && /\|/.test(text)) {
+    r.tasks.push(...tasks);
+    return r.finish(origin);
+  }
   r.text('pasted.txt', text.replace(/^```\w*\n([\s\S]*?)\n```\s*$/m, '$1'));
   return r.finish(origin);
 }

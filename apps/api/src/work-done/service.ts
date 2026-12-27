@@ -1,6 +1,6 @@
 /**
  * ADR 0135 — what XO did, counted in finished pieces of work: an email that went and did not come back, a change made in another system, a
- * row that reached the place it was for, a list made, a reminder sent, something somebody asked to be told. Counted afterwards, from the
+ * row that reached the place it was for, a list made, a reminder sent, something somebody asked to be told, a page somebody used. Counted afterwards, from the
  * records each of these leaves; a run, a question, a model call or anything that failed, was undone or is in doubt is no piece of work.
  *
  * It is what a customer sees for their money, and the unit a plan may charge by (`work` in the plans file). XO ships no price.
@@ -14,10 +14,11 @@ import { goalOutcome } from '../goals/outcome.js';
 import type { WorkTerms } from '../plans/plans.js';
 import { constructedWorkflowsStore } from '../routes/constructed-workflow-routes.js';
 import { ledgerStore } from '../routes/ledger-routes.js';
+import { usedDrafts } from '../drafts/service.js';
 import { allWatches } from '../watches/service.js';
 import type { Where } from '../ways/service.js';
 
-export const PIECES = ['email', 'change', 'row', 'list', 'reminder', 'told'] as const;
+export const PIECES = ['email', 'change', 'row', 'list', 'reminder', 'told', 'page'] as const;
 export type Piece = (typeof PIECES)[number];
 export interface WorkDone {
   readonly month: string;
@@ -26,7 +27,7 @@ export interface WorkDone {
   readonly days: readonly { readonly day: string; readonly count: number }[];
   /** What did it, the most first: a workflow, a ledger, or what was watched for. */
   readonly from: readonly { readonly name: string; readonly count: number; readonly workflowId?: string }[];
-  /** An estimate, at the minutes every design states: 3 for an email, 2 for a change, 1 for a row, 3 for a reminder. */
+  /** An estimate, at the minutes every design states: 3 for an email, 2 for a change, 1 for a row, 3 for a reminder, 10 for a page. */
   readonly minutes: number;
 }
 const MINUTES_OF: Readonly<Record<Piece, number>> = {
@@ -36,6 +37,8 @@ const MINUTES_OF: Readonly<Record<Piece, number>> = {
   list: 5,
   reminder: MINUTES.email,
   told: 1,
+  // a page written with the figures looked up
+  page: 10,
 };
 
 export async function workDone(c: Where, month: string): Promise<WorkDone> {
@@ -84,6 +87,10 @@ export async function workDone(c: Where, month: string): Promise<WorkDone> {
   let told = 0;
   for (const w of await allWatches(c)) for (const t of w.told) if (t.blind !== true) told += add('told', t.at);
   if (told > 0) from.push({ name: 'What you asked to be told', count: told });
+  // ADR 0137: a page somebody used; one that XO sent is an email already
+  let pages = 0;
+  for (const d of await usedDrafts(c)) if (d.how !== 'sent' && d.how !== 'many') pages += add('page', d.at);
+  if (pages > 0) from.push({ name: 'Pages written for you', count: pages });
   return {
     month,
     total: [...by.values()].reduce((a, x) => a + x, 0),

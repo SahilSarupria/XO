@@ -213,6 +213,19 @@ The twelfth round, the same day, on finding the means to what somebody wants.
 - Put right on the way: a number followed by a word beginning with k or m ("over 80 members") was read as thousands or millions; a connected
   mailbox was not seen as a way to send when a goal's means were looked for.
 
+The thirteenth round, 27 December 2026, on what people still go back to an assistant for: writing.
+
+- ADR 0136: how this business writes, as rules of the team's memory that XO applies and checks; asked about once when the same change is made in
+  two drafts. `packages/house-writing`, `apps/api/src/drafts/writing.ts`.
+- ADR 0137: a message, a quote, a report, steps or a notice, with every figure from a record and what is missing left as a blank; then sent,
+  taken as a Word file, used for everybody like this, or kept right. `packages/drafts`, `apps/api/src/drafts`; Studio: the chat and Home.
+- ADR 0138: scheduled tasks of an assistant, read in the browser, shown as what they become here; a page at a set time; Monday to Friday as a
+  schedule. `apps/api/src/watches/tasks.ts`; Studio: the screen for bringing things over.
+- A page somebody used counts as a finished piece of work (ADR 0135).
+
+Left to do for the thirteenth round: thirty things the pilot's people wrote last month, asked for in their words on their lists; a live model's
+pages, counted by how many figures were marked; one real download that holds scheduled tasks; the new cards in Hindi.
+
 Left to do for the twelfth round: fifty requests the pilot's people would make, on their real lists; a live model on the ones the words leave
 open; one real customer's view of the monthly count before a price is put to it; the new screens in Hindi.
 

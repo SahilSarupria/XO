@@ -9,6 +9,7 @@ import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { checkView, draw, titleOf, written, type Table, type View } from '@xo/pictures';
 import { slotsSince, type PlanWorkspace, type Schedule } from '@xo/understanding';
 import { checkWant, condWords, rowsOfWant, type Want } from '@xo/ways';
+import { beginning, tryPage, writeDraft } from '../drafts/service.js';
 import { currentSources } from '../finished/service.js';
 import { tablesHere, todayOf } from '../pictures/service.js';
 import { listDocs, readDoc, updateDoc } from '../state/json-doc.js';
@@ -21,7 +22,9 @@ export type WatchOn =
   /** A figure past a number: the total, any of its bars, or the latest day, week or month that is over. */
   | { readonly kind: 'figure'; readonly view: View; readonly than: 'over' | 'under'; readonly n: number }
   /** A figure at a time of day or week, whatever it is. */
-  | { readonly kind: 'regular'; readonly view: View; readonly schedule: Schedule };
+  | { readonly kind: 'regular'; readonly view: View; readonly schedule: Schedule }
+  /** ADR 0138: a page written afresh at a time of day or week, for the person to look at. */
+  | { readonly kind: 'page'; readonly ask: string; readonly schedule: Schedule };
 export interface Told {
   readonly at: string;
   readonly line: string;
@@ -29,6 +32,8 @@ export interface Told {
   /** XO cannot look any more, and says why. */
   readonly blind?: true;
   readonly seen?: string;
+  /** The page that was written then. */
+  readonly draftId?: string;
 }
 export interface Watch {
   readonly schema: 'xo.watch.v1';
@@ -81,7 +86,13 @@ interface Look {
 }
 class Blind extends Error {}
 /** What a watch sees now. Throws `Blind`, with the reason in words, when it cannot be looked at. */
-async function look(on: WatchOn, ws: () => Promise<PlanWorkspace>, tables: () => Promise<readonly Table[]>, now: Date): Promise<Look> {
+async function look(
+  c: Where,
+  on: WatchOn,
+  ws: () => Promise<PlanWorkspace>,
+  tables: () => Promise<readonly Table[]>,
+  now: Date,
+): Promise<Look> {
   if (on.kind === 'rows') {
     const world = await ws();
     const wrong = checkWant(on.want, world);
@@ -90,6 +101,11 @@ async function look(on: WatchOn, ws: () => Promise<PlanWorkspace>, tables: () =>
     if (b === undefined) throw new Blind('the rows cannot be read any more');
     const d = world.datasets.find((x) => x.id === on.want.about)!;
     return { there: rowKeys(d, b.items).map((x) => ({ key: print(x.key), label: x.label })), now: n(b.items.length, 'row') };
+  }
+  if (on.kind === 'page') {
+    const p = await tryPage(c, on.ask, now);
+    if (p === undefined) throw new Blind('there is nothing here to write it from');
+    return { there: [], now: `${p.title}. ${beginning(p)}`.slice(0, 300) };
   }
   const all = await tables();
   const t = all.find((x) => x.id === on.view.table);
@@ -148,7 +164,7 @@ export async function keepWatch(
   if (mine.length >= WATCH_LIMITS.watches) throw new XoError(ErrorCode.INVALID_ARGUMENT, `up to ${WATCH_LIMITS.watches} watches`);
   const world = memo(() => worldOf(c, by));
   const tables = memo(() => tablesHere(c, now));
-  const seen = await look(i.on, world, tables, now).catch((e: unknown) => {
+  const seen = await look(c, i.on, world, tables, now).catch((e: unknown) => {
     if (e instanceof Blind) throw new XoError(ErrorCode.PRECONDITION_FAILED, `XO cannot look at that: ${e.message}.`);
     throw e;
   });
@@ -180,6 +196,7 @@ async function nameOf(on: WatchOn, ws: () => Promise<PlanWorkspace>, tables: () 
     const d = (await ws()).datasets.find((x) => x.id === on.want.about)!;
     return `${d.label}${on.want.where.length > 0 ? `: ${on.want.where.map(condWords).join(', ')}` : ''}`;
   }
+  if (on.kind === 'page') return `${on.ask.charAt(0).toUpperCase()}${on.ask.slice(1)}`;
   const t = (await tables()).find((x) => x.id === on.view.table)!;
   const title = titleOf(on.view, t, todayOf(now));
   if (on.kind === 'regular') return title;
@@ -213,7 +230,7 @@ export async function lookAgain(c: Where, now = new Date()): Promise<{ readonly 
     let seen: Look | undefined;
     let blind: string | undefined;
     try {
-      seen = await look(w.on, world, tables, now);
+      seen = await look(c, w.on, world, tables, now);
     } catch (e) {
       if (!(e instanceof Blind)) throw e;
       blind = e.message;
@@ -238,6 +255,10 @@ export async function lookAgain(c: Where, now = new Date()): Promise<{ readonly 
           line: some(labels),
           count: fresh.length,
         };
+    }
+    if (told !== undefined && told.blind !== true && w.on.kind === 'page') {
+      const d = await writeDraft(c, w.by, { asked: w.on.ask, now });
+      if (d !== undefined) told = { ...told, draftId: d.draftId };
     }
     const next = await change(c, w.watchId, (x) => {
       const { blind: _b, ...rest } = x;

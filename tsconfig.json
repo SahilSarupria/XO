@@ -40,6 +40,8 @@
     { "path": "packages/look-ups" },
     { "path": "packages/pictures" },
     { "path": "packages/ways" },
+    { "path": "packages/drafts" },
+    { "path": "packages/house-writing" },
     { "path": "packages/made-from" },
     { "path": "packages/own-word" },
     { "path": "packages/desk" },

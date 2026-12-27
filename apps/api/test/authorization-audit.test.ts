@@ -43,6 +43,16 @@ const OPEN_TO_ANY_MEMBER: Readonly<Record<string, string>> = {
   'POST /workspaces/{workspaceId}/watches/{watchId}/seen': 'the caller’s own watch; somebody else’s is not found (ways.test.ts)',
   'POST /workspaces/{workspaceId}/watches/{watchId}/mail': 'the caller’s own watch, by email to themselves; somebody else’s is not found',
   'POST /workspaces/{workspaceId}/watches/{watchId}/end': 'ends the caller’s own watch; somebody else’s is not found (ways.test.ts)',
+  'POST /workspaces/{workspaceId}/drafts':
+    'ADR 0137: a page of the caller’s own from what any member may read; what leaves or runs from it needs an author (drafts.test.ts)',
+  'POST /workspaces/{workspaceId}/drafts/{draftId}/again': 'the caller’s own page; somebody else’s is not found (drafts.test.ts)',
+  'POST /workspaces/{workspaceId}/drafts/{draftId}/fill': 'the caller’s own page; somebody else’s is not found',
+  'POST /workspaces/{workspaceId}/drafts/{draftId}/text': 'the caller’s own page; somebody else’s is not found',
+  'POST /workspaces/{workspaceId}/drafts/{draftId}/done':
+    'the caller’s own page; a rule for everybody needs an author’s yes (drafts.test.ts)',
+  'POST /workspaces/{workspaceId}/drafts/{draftId}/end': 'throws the caller’s own page away; somebody else’s is not found',
+  'POST /workspaces/{workspaceId}/scheduled-tasks':
+    'ADR 0138: tries another assistant’s tasks on what any member may read; switches nothing on (drafts.test.ts)',
   'POST /workspaces/{workspaceId}/chats': 'creates the caller’s own private chat; touches no workspace state',
   'DELETE /workspaces/{workspaceId}/chats/{threadId}': 'deletes the caller’s own private chat',
   'POST /workspaces/{workspaceId}/chats/{threadId}/messages':

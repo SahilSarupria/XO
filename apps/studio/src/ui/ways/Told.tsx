@@ -9,6 +9,7 @@ import { figure } from '../pictures/Picture';
 import type { SeeActions } from '../pictures/AskCards';
 import { formatAgo, loadedValue, ProblemNotice } from '../primitives';
 import { useSession } from '../session';
+import { PageById } from '../drafts/PageCard';
 import { WaysCard } from './WaysCard';
 import '../../styles/ways.css';
 
@@ -126,6 +127,7 @@ export function NewsCard(props: { watch: WatchWire; see: SeeActions; onChanged: 
   const { watch: w, see } = props;
   const [ways, setWays] = useState<WaysWire | undefined>();
   const [problem, setProblem] = useState<ApiProblem | undefined>();
+  const [reading, setReading] = useState(false);
   const news = w.told.filter((t) => !t.seen);
   const last = news[0] ?? w.told[0];
   const change = async (what: 'seen' | 'end' | { mail: boolean }) => {
@@ -164,6 +166,11 @@ export function NewsCard(props: { watch: WatchWire; see: SeeActions; onChanged: 
             Do something about it
           </button>
         ) : null}
+        {last?.draftId !== undefined ? (
+          <button type="button" className="chat-link" aria-expanded={reading} onClick={() => setReading((x) => !x)}>
+            {reading ? 'Close it' : 'Read it'}
+          </button>
+        ) : null}
         {w.view !== undefined ? (
           <button type="button" className="chat-link" onClick={() => see.ask(w.name, { view: w.view! })}>
             Look at it
@@ -175,6 +182,7 @@ export function NewsCard(props: { watch: WatchWire; see: SeeActions; onChanged: 
       </div>
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
       {ways !== undefined ? <WaysCard ways={ways} see={see} /> : null}
+      {reading && last?.draftId !== undefined ? <PageById draftId={last.draftId} title={w.name} see={see} /> : null}
     </article>
   );
 }

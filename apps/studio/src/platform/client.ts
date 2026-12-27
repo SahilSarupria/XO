@@ -1,3 +1,19 @@
+import {
+  parseDraftDone,
+  parseDraftReply,
+  parseDrafts,
+  parseDraftWays,
+  parseFactAt,
+  parseTasks,
+  parseWriting,
+  type DraftListed,
+  type DraftWire,
+  type FactAtWire,
+  type RuleAsk,
+  type TaskIn,
+  type TaskWire,
+  type WritingWire,
+} from './wire-pages';
 import { parsePlug, parsePlugs, parseTried, type PlugDetail, type PlugWire, type TriedWire } from './wire-plugs';
 import {
   parseBehind,
@@ -2467,6 +2483,73 @@ export class XoClient {
   designWorkflow(ws: string, goal: string): Promise<Result<WorkflowDesignView[]>> {
     // the person's time zone, for schedules they state ("every Monday at 9")
     return this.call('POST', `/workspaces/${enc(ws)}/workflow-designs`, parseDesigns, this.json({ goal, timezone: myTimezone() }));
+  }
+  // ---- ADR 0136 to 0138: pages written from the records, how this business writes, and scheduled tasks brought over
+  drafts(ws: string): Promise<Result<readonly DraftListed[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/drafts`, parseDrafts);
+  }
+  writeDraft(ws: string, text: string): Promise<Result<DraftWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/drafts`, parseDraftReply, this.json({ text }));
+  }
+  /** Written again: about another row, for somebody by name, or with the rows that were left out. */
+  writeDraftAgain(
+    ws: string,
+    id: string,
+    more: { readonly row?: number; readonly who?: string; readonly all?: true },
+  ): Promise<Result<DraftWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/drafts/${enc(id)}/again`, parseDraftReply, this.json(more));
+  }
+  draft(ws: string, id: string): Promise<Result<DraftWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/drafts/${enc(id)}`, parseDraftReply);
+  }
+  factAt(ws: string, id: string, factId: string): Promise<Result<FactAtWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/drafts/${enc(id)}/facts/${enc(factId)}`, parseFactAt);
+  }
+  fillDraft(ws: string, id: string, label: string, say: string): Promise<Result<DraftWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/drafts/${enc(id)}/fill`, parseDraftReply, this.json({ label, say }));
+  }
+  changeDraft(ws: string, id: string, text: string, subject?: string): Promise<Result<DraftWire>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/drafts/${enc(id)}/text`,
+      parseDraftReply,
+      this.json({ text, ...(subject !== undefined ? { subject } : {}) }),
+    );
+  }
+  wordOfDraft(ws: string, id: string): Promise<Result<{ blob: Blob; filename?: string }>> {
+    return this.callFile(`/workspaces/${enc(ws)}/drafts/${enc(id)}/word`);
+  }
+  /** It was sent, copied, taken, kept or made for many: what was changed in it may be a way this business writes. */
+  draftDone(
+    ws: string,
+    id: string,
+    how: 'sent' | 'opened' | 'copied' | 'word' | 'kept' | 'many',
+  ): Promise<Result<{ draft: DraftWire; ask: readonly RuleAsk[] }>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/drafts/${enc(id)}/done`, parseDraftDone, this.json({ how }));
+  }
+  draftWays(ws: string, id: string, every: boolean): Promise<Result<{ ways: WaysWire; same: readonly string[] }>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/drafts/${enc(id)}/ways`, parseDraftWays, this.json({ every }));
+  }
+  keepDraft(ws: string, id: string): Promise<Result<number>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/drafts/${enc(id)}/keep`,
+      (b) => num(obj(b, 'body')['figures'], 'figures'),
+      this.json({}),
+    );
+  }
+  endDraft(ws: string, id: string): Promise<Result<null>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/drafts/${enc(id)}/end`, () => null, this.json({}));
+  }
+  writing(ws: string): Promise<Result<WritingWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/writing`, parseWriting);
+  }
+  answerWriting(ws: string, key: string, yes: boolean): Promise<Result<WritingWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/writing`, parseWriting, this.json({ key, yes }));
+  }
+  /** What another assistant's scheduled tasks become here. Nothing is switched on by asking. */
+  tasksHere(ws: string, tasks: readonly TaskIn[]): Promise<Result<readonly TaskWire[]>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/scheduled-tasks`, parseTasks, this.json({ tasks, timezone: myTimezone() }));
   }
   // ---- ADR 0133 to 0135: ways to a want, tell me when, and what XO finished
   /** A way that does something becomes a design like any other: a person reads it before it is used. */

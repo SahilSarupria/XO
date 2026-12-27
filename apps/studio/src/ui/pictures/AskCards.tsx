@@ -11,6 +11,7 @@ import type { WorkspaceRole } from '../../platform/wire';
 import type { Tab as SettingsTab } from '../SettingsScreen';
 import { useSession } from '../session';
 import { PlanApproval } from '../TasksSection';
+import { PageById } from '../drafts/PageCard';
 import { ART, type ArtName } from './art';
 import '../../styles/pictures.css';
 
@@ -150,6 +151,15 @@ export function WaitingCards(props: { answer: Extract<AskAnswer, { kind: 'waitin
                 >
                   {open === key ? 'Close' : 'Decide'}
                 </button>
+              ) : i.draftId !== undefined ? (
+                <button
+                  type="button"
+                  className="ask-wait-go"
+                  aria-expanded={open === key}
+                  onClick={() => setOpen((o) => (o === key ? undefined : key))}
+                >
+                  {open === key ? 'Close' : 'Read'}
+                </button>
               ) : i.watchId !== undefined ? (
                 <button type="button" className="ask-wait-go" onClick={() => void seen(i)}>
                   Got it
@@ -159,6 +169,14 @@ export function WaitingCards(props: { answer: Extract<AskAnswer, { kind: 'waitin
                   Open
                 </button>
               )}
+              {i.draftId !== undefined && open === key ? (
+                <div className="ask-wait-in">
+                  <PageById draftId={i.draftId} title={i.title} see={see} />
+                  <button type="button" className="chat-link" onClick={() => void seen(i)}>
+                    Got it
+                  </button>
+                </div>
+              ) : null}
               {plan !== undefined && open === key ? (
                 <div className="ask-wait-in">
                   <PlanApproval
@@ -233,6 +251,7 @@ export const EVERYTHING: readonly { readonly want: string; readonly does: readon
     want: 'Hand work over',
     does: [
       { art: 'work', name: 'Say what you want', line: 'See the ways, pick one', fill: 'I want ' },
+      { art: 'page', name: 'Write it', line: 'With your own facts in it', fill: 'Write ' },
       { art: 'numbers', name: 'Tell me when', line: 'Said once, when it happens', fill: 'Tell me when ' },
       { art: 'waiting', name: 'What is going on', line: 'All XO keeps going', ask: 'What is running?' },
       { art: 'beside', name: 'Try it side by side', line: 'Until you trust it', to: 'sidebyside' },
@@ -264,6 +283,7 @@ export const EVERYTHING: readonly { readonly want: string; readonly does: readon
     want: 'Move in, or out',
     does: [
       { art: 'bring', name: 'Bring it with you', line: 'From Claude or ChatGPT', to: 'bringover' },
+      { art: 'dates', name: 'Bring scheduled tasks', line: 'One tap turns each on', to: 'bringover' },
       { art: 'beside', name: 'Moving over', line: 'What is still done there', to: 'moving' },
       { art: 'leave', name: 'Take it all with you', line: 'One file, no lock-in', to: 'settings', tab: 'Privacy and data' },
     ],

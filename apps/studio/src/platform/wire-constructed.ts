@@ -102,6 +102,7 @@ export interface DesignEditorView {
     readonly at?: string;
     readonly weekday?: number;
     readonly day?: number;
+    readonly working?: true;
     readonly timezone?: string;
   } | null;
   readonly wait: { readonly days?: number; readonly workingDays?: number } | null;
@@ -425,6 +426,7 @@ export function parseDesignEditor(v: unknown): DesignEditorView {
             ...(typeof schedule['at'] === 'string' ? { at: schedule['at'] } : {}),
             ...(typeof schedule['weekday'] === 'number' ? { weekday: schedule['weekday'] } : {}),
             ...(typeof schedule['day'] === 'number' ? { day: schedule['day'] } : {}),
+            ...(schedule['working'] === true ? { working: true as const } : {}),
             ...(typeof schedule['timezone'] === 'string' ? { timezone: schedule['timezone'] } : {}),
           },
     wait: period(b['wait'], 'wait'),

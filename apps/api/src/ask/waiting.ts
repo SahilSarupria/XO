@@ -15,6 +15,7 @@ export interface WaitingCard {
   readonly runId?: string;
   readonly approvalId?: string;
   readonly watchId?: string;
+  readonly draftId?: string;
 }
 export const WAITING_SHOWN = 12;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -53,7 +54,14 @@ export function waitingCards(b: BriefInput): WaitingCard[] {
   for (const x of b.news ?? []) {
     if (watched.has(x.watchId)) continue;
     watched.add(x.watchId);
-    out.push({ kind: 'news', title: x.name, line: x.line, watchId: x.watchId, ...(x.blind ? { late: true as const } : {}) });
+    out.push({
+      kind: 'news',
+      title: x.name,
+      line: x.line,
+      watchId: x.watchId,
+      ...(x.draftId !== undefined ? { draftId: x.draftId } : {}),
+      ...(x.blind ? { late: true as const } : {}),
+    });
   }
   const late = b.due?.late ?? [];
   if (late.length > 0)

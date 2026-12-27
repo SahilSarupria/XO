@@ -7,6 +7,7 @@ import '../styles/attachments.css';
 import { Everything, MeanCard, PlugCard, WaitingCards, type SeeActions } from './pictures/AskCards';
 import { FirstLook } from './pictures/Board';
 import { ShowCard } from './pictures/ShowCard';
+import { PageById, PageCard } from './drafts/PageCard';
 import { DidCard, GoingCard } from './ways/Going';
 import { WaysCard } from './ways/WaysCard';
 
@@ -99,6 +100,14 @@ export function AnswerCard(props: {
       );
     case 'ways':
       return see === undefined ? <p>{a.asked}</p> : <WaysCard ways={a} see={see} />;
+    case 'draft':
+      return see === undefined ? (
+        <p>{a.title}</p>
+      ) : a.draft !== undefined ? (
+        <PageCard draft={a.draft} see={see} {...(a.tell !== undefined ? { tell: a.tell } : {})} />
+      ) : (
+        <PageById draftId={a.draftId} title={a.title} see={see} tell={a.tell} />
+      );
     case 'going':
       return see === undefined ? <p>Open Workflows to see what is going on.</p> : <GoingCard see={see} />;
     case 'did':

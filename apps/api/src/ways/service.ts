@@ -257,6 +257,7 @@ export function readWhen(raw: unknown): When {
     ...(s['at'] !== undefined ? { at: s['at'] } : {}),
     ...(s['weekday'] !== undefined ? { weekday: s['weekday'] } : {}),
     ...(s['day'] !== undefined ? { day: s['day'] } : {}),
+    ...(s['working'] === true && s['every'] === 'day' ? { working: true } : {}),
     timezone: typeof s['timezone'] === 'string' ? s['timezone'] : 'UTC',
   } as Schedule;
   const wrong = scheduleProblem(schedule);

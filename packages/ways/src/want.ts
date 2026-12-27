@@ -65,7 +65,7 @@ export interface ReadWant {
 
 /** What is to be said to them: "that …", "to say …", "asking for …", "about …". */
 const SAY =
-  /\b(?:to\s+say(?:\s+that)?|saying(?:\s+that)?|telling\s+them(?:\s+that)?|to\s+tell\s+them(?:\s+that)?|asking(?:\s+them)?(?:\s+for|\s+to)?|to\s+ask(?:\s+them)?(?:\s+for|\s+to)?|(?<!\bso\s)that\s+(?=(?:they|it|their|we|our|the|you)\b)|about\s+)(.{3,})$/i;
+  /\b(?:to\s+say(?:\s+that)?|saying(?:\s+that)?|telling\s+them(?:\s+that)?|to\s+tell\s+them(?:\s+that)?|asking(?:\s+them)?(?:\s+for|\s+to)?|to\s+ask(?:\s+them)?(?:\s+for|\s+to)?|(?<!\bso\s)that\s+(?=(?:they|it|their|we|our|the|you|his|her|he|she|i|there|this|your)\b)|about\s+)(.{3,})$/i;
 /** "invite … to a lunch", "ask … to call", "ask … what went wrong", "remind … that class starts at 7": told by the verb it begins with. */
 const INVITE = /^invite\b.+?\s(to\s+)((?:the|an?|our|my|their)\s+.+)$/i;
 const PLEASE =

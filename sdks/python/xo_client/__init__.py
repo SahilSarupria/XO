@@ -1421,6 +1421,54 @@ class XoClient:
         """GET /workspaces/{workspaceId}/document-schemas/{schemaId} — Every version of one document schema (Phase 1.2; read role)"""
         return self.request("GET", "/workspaces/%s/document-schemas/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(schema_id, safe="")), query)
 
+    def list_workspaces_drafts(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/drafts — The caller’s own pages, the newest first (ADR 0137)"""
+        return self.request("GET", "/workspaces/%s/drafts" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_drafts(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/drafts — Write a page from words: a message, lines with a total, a summary, steps or a notice"""
+        return self.request("POST", "/workspaces/%s/drafts" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def get_workspaces_drafts(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/drafts/{draftId} — One page, with what each part of it comes from"""
+        return self.request("GET", "/workspaces/%s/drafts/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query)
+
+    def post_workspaces_drafts_again(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/drafts/{draftId}/again — Write it again about another row, for somebody by name, or with the rows that were left out"""
+        return self.request("POST", "/workspaces/%s/drafts/%s/again" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query, body)
+
+    def post_workspaces_drafts_done(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/drafts/{draftId}/done — It was sent, copied, taken, kept or made for many: what was changed in it is learned from"""
+        return self.request("POST", "/workspaces/%s/drafts/%s/done" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query, body)
+
+    def post_workspaces_drafts_end(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/drafts/{draftId}/end — Throw it away"""
+        return self.request("POST", "/workspaces/%s/drafts/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query, body)
+
+    def get_workspaces_drafts_facts(self, workspace_id: str, draft_id: str, fact_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/drafts/{draftId}/facts/{factId} — Where a fact stands, looked up now: its row, how it was worked out with its picture, or its sentence"""
+        return self.request("GET", "/workspaces/%s/drafts/%s/facts/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe=""), urllib.parse.quote(fact_id, safe="")), query)
+
+    def post_workspaces_drafts_fill(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/drafts/{draftId}/fill — Fill what was left open; the sums on the page are added up again"""
+        return self.request("POST", "/workspaces/%s/drafts/%s/fill" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query, body)
+
+    def post_workspaces_drafts_keep(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/drafts/{draftId}/keep — Keep it as a finished document, so that its figures stay right (ADR 0127)"""
+        return self.request("POST", "/workspaces/%s/drafts/%s/keep" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query, body)
+
+    def post_workspaces_drafts_text(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/drafts/{draftId}/text — The text as the person made it; the sums on it are added up again"""
+        return self.request("POST", "/workspaces/%s/drafts/%s/text" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query, body)
+
+    def post_workspaces_drafts_ways(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/drafts/{draftId}/ways — Send it to the one it is for, or make it for everybody like that one: a way, read and approved like any"""
+        return self.request("POST", "/workspaces/%s/drafts/%s/ways" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query, body)
+
+    def list_workspaces_drafts_word(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/drafts/{draftId}/word — The page as a Word file"""
+        return self.request("GET", "/workspaces/%s/drafts/%s/word" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query)
+
     def list_workspaces_duties(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/duties — Due dates: each with its last three years, what is due next, and how it was kept over a year (ADR 0112)"""
         return self.request("GET", "/workspaces/%s/duties" % (urllib.parse.quote(workspace_id, safe=""),), query)
@@ -2877,6 +2925,10 @@ class XoClient:
         """GET /workspaces/{workspaceId}/sandbox — What a sandbox's fake connectors captured, newest first (D7)"""
         return self.request("GET", "/workspaces/%s/sandbox" % (urllib.parse.quote(workspace_id, safe=""),), query)
 
+    def post_workspaces_scheduled_tasks(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/scheduled-tasks — Scheduled tasks of another assistant, and what each becomes here; nothing is switched on (ADR 0138)"""
+        return self.request("POST", "/workspaces/%s/scheduled-tasks" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
     def list_workspaces_settings(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/settings — Workspace settings, plus what the server enforces vs merely records"""
         return self.request("GET", "/workspaces/%s/settings" % (urllib.parse.quote(workspace_id, safe=""),), query)
@@ -3170,7 +3222,7 @@ class XoClient:
         return self.request("GET", "/workspaces/%s/watches" % (urllib.parse.quote(workspace_id, safe=""),), query)
 
     def post_workspaces_watches(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
-        """POST /workspaces/{workspaceId}/watches — Ask to be told: another row like these, a figure past a number, or a figure at a time of day or week"""
+        """POST /workspaces/{workspaceId}/watches — Ask to be told: another row like these, a figure past a number, or a figure or a page at a time of day or week"""
         return self.request("POST", "/workspaces/%s/watches" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
 
     def post_workspaces_watches_end(self, workspace_id: str, watch_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
@@ -3420,6 +3472,14 @@ class XoClient:
     def post_workspaces_workflows_webhook(self, workspace_id: str, workflow_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/workflows/{workflowId}/webhook — Start a workflow from outside (webhook)"""
         return self.request("POST", "/workspaces/%s/workflows/%s/webhook" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(workflow_id, safe="")), query, body)
+
+    def list_workspaces_writing(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/writing — The rules this business writes by, and what to ask about (ADR 0136)"""
+        return self.request("GET", "/workspaces/%s/writing" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_writing(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/writing — Yes or no to a change people keep making: with a yes it is a line of the team’s memory"""
+        return self.request("POST", "/workspaces/%s/writing" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
 
     def list_workspaces_xo_drafts(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/xo-drafts — XOs being written in Studio, with whether each is ready, how its examples fare and who has signed (X1)"""

@@ -147,15 +147,23 @@ function nameOf(w: Want, ws: PlanWorkspace): string {
   );
 }
 
-/** "They can collect their bike" said to the person it is about. */
-const toThem = (s: string): string => {
-  const t = s
+/** "They can collect their bike", "her repair", "his bike is ready", said to the person it is about. */
+export const toYou = (s: string): string =>
+  s
+    .replace(/\b(?:he|she)(?:'s|\s+is)\b/gi, 'you are')
+    .replace(/\b(?:he|she)\s+has\b/gi, 'you have')
+    .replace(/\b(?:he|she)\b/gi, 'you')
+    .replace(/\bhis\b/gi, 'your')
+    .replace(/\bher\s+(?!(?:that|to|when|if|about|and|or|for|by|with|on|in|at|as|but|because|again|now|so)\b)(?=\p{L})/giu, 'your ')
+    .replace(/\b(?:him|her)\b/gi, 'you')
     .replace(/\bthey're\b/gi, "you're")
     .replace(/\bthey\b/gi, 'you')
     .replace(/\btheirs\b/gi, 'yours')
     .replace(/\btheir\b/gi, 'your')
     .replace(/\bthem\b/gi, 'you')
     .trim();
+export const toThem = (s: string): string => {
+  const t = toYou(s);
   return `${t.charAt(0).toUpperCase()}${t.slice(1)}${/[.?!]$/.test(t) ? '' : /^(?:could|can|would|will)\b/i.test(t) ? '?' : '.'}`;
 };
 /** A first wording, from what the person said and the row's own columns; nothing is made up. A person reads and changes it. */
@@ -188,8 +196,9 @@ export function messageOf(w: Want, ws: PlanWorkspace, sender?: string): Message 
   ];
   return { subject: `About your ${one}`, body: lines.join('\n') };
 }
-const PERSON = new Set(
-  'name customer client member donor patient guest tenant student parent employee staff contact volunteer buyer attendee participant applicant owner person subscriber user supplier vendor'
+/** What the one a row is about may be called. */
+export const PERSON = new Set(
+  'name customer client member donor patient guest tenant student parent employee staff contact volunteer buyer attendee participant applicant owner person subscriber user supplier vendor contractor landlord driver teacher tutor instructor coach engineer technician candidate buyer seller visitor resident pupil'
     .split(' ')
     .map(stem),
 );

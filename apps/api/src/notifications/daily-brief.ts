@@ -67,7 +67,13 @@ export interface BriefInput {
   /** ADR 0128: yearly subscriptions to decide about soon, and how much on the moving list is still done there. */
   readonly renewing?: readonly { readonly name: string; readonly decideBy: string; readonly still: number }[];
   /** ADR 0134: what this person asked to be told about and has not looked at yet. */
-  readonly news?: readonly { readonly watchId: string; readonly name: string; readonly line: string; readonly blind: boolean }[];
+  readonly news?: readonly {
+    readonly watchId: string;
+    readonly name: string;
+    readonly line: string;
+    readonly blind: boolean;
+    readonly draftId?: string;
+  }[];
   /** The plan's limits near or at their end, in words (U7). */
   readonly limits: readonly string[];
 }

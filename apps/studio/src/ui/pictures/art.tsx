@@ -114,6 +114,18 @@ export const ART = {
       <circle className="art-2" cx="60" cy="34" r="6" />
     </S>
   ),
+  page: (
+    <S>
+      {card(30, 5, 60, 58)}
+      <rect className="art-quiet" x="38" y="14" width="26" height="4" rx="2" />
+      <rect className="art-1q" x="38" y="24" width="18" height="7" rx="2" />
+      <rect className="art-quiet" x="60" y="26" width="22" height="3" rx="1.5" />
+      <rect className="art-quiet" x="38" y="37" width="16" height="3" rx="1.5" />
+      <rect className="art-2q" x="58" y="35" width="24" height="7" rx="3.5" />
+      {lines(38, 48, [44, 26])}
+      <path className="art-line-2" d="M100 20L90 44l-1 7 5-5 10-24z" />
+    </S>
+  ),
   document: (
     <S>
       {card(34, 6, 48, 56)}

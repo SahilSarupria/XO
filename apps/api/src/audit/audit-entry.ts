@@ -326,6 +326,9 @@ export const AUDIT_EVENTS = [
   'watch.kept',
   'watch.ended',
   'watch.told',
+  /** ADR 0136, 0137: a page was sent, copied, taken or kept (its kind and counts; never a word of it), and a rule for writing was answered. */
+  'draft.done',
+  'writing.answered',
   /** ADR 0130: apps plugged in by their connector's address: how, and how many look-ups; never the address, a key or an answer. */
   'app.connected',
   'app.signed_in',

@@ -233,7 +233,7 @@ function Fields(props: { editor: DesignEditorView; busy: boolean; onChange: (c: 
     limit: sortStep?.sort?.limit !== undefined ? String(sortStep.sort.limit) : '',
   });
   const s0 = e.schedule;
-  const [every, setEvery] = useState(s0?.every ?? 'none');
+  const [every, setEvery] = useState(s0?.working === true ? 'weekday' : (s0?.every ?? 'none'));
   const [at, setAt] = useState(s0?.at ?? '09:00');
   const [weekday, setWeekday] = useState(String(s0?.weekday ?? 1));
   const [day, setDay] = useState(String(s0?.day ?? 1));
@@ -274,7 +274,8 @@ function Fields(props: { editor: DesignEditorView; busy: boolean; onChange: (c: 
       every === 'none'
         ? null
         : {
-            every,
+            every: every === 'weekday' ? 'day' : every,
+            ...(every === 'weekday' ? { working: true as const } : {}),
             ...(every !== 'hour' ? { at } : {}),
             ...(every === 'week' ? { weekday: Number(weekday) } : {}),
             ...(every === 'month' ? { day: Number(day) } : {}),
@@ -285,6 +286,7 @@ function Fields(props: { editor: DesignEditorView; busy: boolean; onChange: (c: 
       (schedule !== null &&
         s0 !== null &&
         schedule.every === s0.every &&
+        (every === 'weekday') === (s0.working === true) &&
         (schedule.every === 'hour' || (schedule.at ?? '09:00') === (s0.at ?? '09:00')) &&
         (schedule.every !== 'week' || schedule.weekday === s0.weekday) &&
         (schedule.every !== 'month' || schedule.day === s0.day));
@@ -472,6 +474,7 @@ function Fields(props: { editor: DesignEditorView; busy: boolean; onChange: (c: 
             <option value="none">Only when someone runs it</option>
             <option value="hour">Every hour</option>
             <option value="day">Every day</option>
+            <option value="weekday">Monday to Friday</option>
             <option value="week">Every week</option>
             <option value="month">Every month</option>
           </select>

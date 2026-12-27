@@ -133,6 +133,8 @@ export interface Schedule {
   readonly weekday?: number;
   /** 1–28, for every month. */
   readonly day?: number;
+  /** ADR 0138: every day from Monday to Friday only. */
+  readonly working?: true;
   readonly timezone: string;
 }
 
@@ -1151,7 +1153,7 @@ export function dueSlot(s: Schedule, now: Date): string | undefined {
     case 'hour':
       return t.mi >= (s.at !== undefined ? mi : 0) ? `${date}T${String(t.h).padStart(2, '0')}` : undefined;
     case 'day':
-      return afterTime ? `${date}T${s.at ?? '09:00'}` : undefined;
+      return afterTime && !(s.working === true && (t.wd === 0 || t.wd === 6)) ? `${date}T${s.at ?? '09:00'}` : undefined;
     case 'week':
       return t.wd === (s.weekday ?? 1) && afterTime ? `${date}T${s.at ?? '09:00'}` : undefined;
     case 'month':
@@ -1202,7 +1204,7 @@ export function slotsSince(s: Schedule, now: Date, afterKey: string | undefined,
     const u = new Date(Date.UTC(today.y, today.mo - 1, today.d) - i * 86_400_000);
     if (i === 0 && !afterTime) continue;
     const matches =
-      s.every === 'day' ||
+      (s.every === 'day' && !(s.working === true && (u.getUTCDay() === 0 || u.getUTCDay() === 6))) ||
       (s.every === 'week' && u.getUTCDay() === (s.weekday ?? 1)) ||
       (s.every === 'month' && u.getUTCDate() === (s.day ?? 1));
     if (!matches) continue;
@@ -1270,7 +1272,7 @@ export function scheduleWords(s: Schedule): string {
     case 'hour':
       return 'every hour';
     case 'day':
-      return `every day at ${at} (${zone})`;
+      return `every ${s.working === true ? 'weekday' : 'day'} at ${at} (${zone})`;
     case 'week':
       return `every ${WEEKDAYS[s.weekday ?? 1]} at ${at} (${zone})`;
     case 'month':
@@ -1342,6 +1344,12 @@ export function scheduleIn(goal: string, timezone: string): Schedule | undefined
   })();
   const day = WEEKDAYS.findIndex((d) => new RegExp(`\\b(?:every|each|on)\\s+${d}s?\\b`, 'i').test(goal));
   if (day >= 0) return { every: 'week', weekday: day, timezone, ...(at !== undefined ? { at } : {}) };
+  if (
+    /\b(?:every|each)\s+(?:week|working|work|business)\s?-?days?\b|\b(?:on\s+)?weekdays\b|\bmon(?:day)?\s*(?:to|-|–|through)\s*fri(?:day)?\b/i.test(
+      goal,
+    )
+  )
+    return { every: 'day', working: true, timezone, ...(at !== undefined ? { at } : {}) };
   if (/\b(?:weekly|every\s+week|each\s+week)\b/i.test(goal))
     return { every: 'week', weekday: 1, timezone, ...(at !== undefined ? { at } : {}) };
   if (/\b(?:daily|every\s+(?:day|morning|evening)|each\s+(?:day|morning))\b/i.test(goal))
@@ -2866,6 +2874,7 @@ export function proposalFromModel(answer: string): { proposal?: PlanProposal; pr
                   ...(str(sch['at'], 5) !== undefined ? { at: str(sch['at'], 5)! } : {}),
                   ...(num(sch['weekday']) !== undefined ? { weekday: num(sch['weekday'])! } : {}),
                   ...(num(sch['day']) !== undefined ? { day: num(sch['day'])! } : {}),
+                  ...(sch['working'] === true && every === 'day' ? { working: true as const } : {}),
                 },
               }
             : {}),

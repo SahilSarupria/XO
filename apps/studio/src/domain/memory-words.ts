@@ -49,5 +49,8 @@ export function goalFrom(r: Repeat): string {
   return `${said}${/[.!?]$/.test(said) ? '' : '.'}${every !== undefined ? ` Do this ${every}.` : ''}`;
 }
 /** Asked of any assistant, it writes out what it remembers in a form that can be pasted here. */
+/** ADR 0138: what to ask an assistant for its scheduled tasks, where they cannot be downloaded. */
+export const ASK_FOR_TASKS =
+  'List every scheduled or recurring task I have set up with you, one on each line, as: name | when it runs | the full instructions. Leave nothing out, and put it all in one code block.';
 export const ASK_FOR_ALL =
   'Write out everything you remember about me, my work and how I like things done. One plain sentence on each line, starting with "- ", grouped under short headings. Leave nothing out, add nothing, and put it all in one code block.';

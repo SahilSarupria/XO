@@ -1766,6 +1766,66 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/document-schemas/${encodeURIComponent(schemaId)}`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/drafts — The caller’s own pages, the newest first (ADR 0137) */
+  listWorkspacesDrafts<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/drafts`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/drafts — Write a page from words: a message, lines with a total, a summary, steps or a notice */
+  postWorkspacesDrafts<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/drafts`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/drafts/{draftId} — One page, with what each part of it comes from */
+  getWorkspacesDrafts<T = unknown>(workspaceId: string, draftId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/drafts/${encodeURIComponent(draftId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/drafts/{draftId}/again — Write it again about another row, for somebody by name, or with the rows that were left out */
+  postWorkspacesDraftsAgain<T = unknown>(workspaceId: string, draftId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/drafts/${encodeURIComponent(draftId)}/again`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/drafts/{draftId}/done — It was sent, copied, taken, kept or made for many: what was changed in it is learned from */
+  postWorkspacesDraftsDone<T = unknown>(workspaceId: string, draftId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/drafts/${encodeURIComponent(draftId)}/done`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/drafts/{draftId}/end — Throw it away */
+  postWorkspacesDraftsEnd<T = unknown>(workspaceId: string, draftId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/drafts/${encodeURIComponent(draftId)}/end`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/drafts/{draftId}/facts/{factId} — Where a fact stands, looked up now: its row, how it was worked out with its picture, or its sentence */
+  getWorkspacesDraftsFacts<T = unknown>(workspaceId: string, draftId: string, factId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/drafts/${encodeURIComponent(draftId)}/facts/${encodeURIComponent(factId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/drafts/{draftId}/fill — Fill what was left open; the sums on the page are added up again */
+  postWorkspacesDraftsFill<T = unknown>(workspaceId: string, draftId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/drafts/${encodeURIComponent(draftId)}/fill`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/drafts/{draftId}/keep — Keep it as a finished document, so that its figures stay right (ADR 0127) */
+  postWorkspacesDraftsKeep<T = unknown>(workspaceId: string, draftId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/drafts/${encodeURIComponent(draftId)}/keep`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/drafts/{draftId}/text — The text as the person made it; the sums on it are added up again */
+  postWorkspacesDraftsText<T = unknown>(workspaceId: string, draftId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/drafts/${encodeURIComponent(draftId)}/text`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/drafts/{draftId}/ways — Send it to the one it is for, or make it for everybody like that one: a way, read and approved like any */
+  postWorkspacesDraftsWays<T = unknown>(workspaceId: string, draftId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/drafts/${encodeURIComponent(draftId)}/ways`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/drafts/{draftId}/word — The page as a Word file */
+  listWorkspacesDraftsWord<T = unknown>(workspaceId: string, draftId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/drafts/${encodeURIComponent(draftId)}/word`, query);
+  }
+
   /** GET /workspaces/{workspaceId}/duties — Due dates: each with its last three years, what is due next, and how it was kept over a year (ADR 0112) */
   listWorkspacesDuties<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/duties`, query);
@@ -3586,6 +3646,11 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/sandbox`, query);
   }
 
+  /** POST /workspaces/{workspaceId}/scheduled-tasks — Scheduled tasks of another assistant, and what each becomes here; nothing is switched on (ADR 0138) */
+  postWorkspacesScheduledTasks<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/scheduled-tasks`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/settings — Workspace settings, plus what the server enforces vs merely records */
   listWorkspacesSettings<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/settings`, query);
@@ -3951,7 +4016,7 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/watches`, query);
   }
 
-  /** POST /workspaces/{workspaceId}/watches — Ask to be told: another row like these, a figure past a number, or a figure at a time of day or week */
+  /** POST /workspaces/{workspaceId}/watches — Ask to be told: another row like these, a figure past a number, or a figure or a page at a time of day or week */
   postWorkspacesWatches<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/watches`, query, body);
   }
@@ -4264,6 +4329,16 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/workflows/{workflowId}/webhook — Start a workflow from outside (webhook) */
   postWorkspacesWorkflowsWebhook<T = unknown>(workspaceId: string, workflowId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/workflows/${encodeURIComponent(workflowId)}/webhook`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/writing — The rules this business writes by, and what to ask about (ADR 0136) */
+  listWorkspacesWriting<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/writing`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/writing — Yes or no to a change people keep making: with a yes it is a line of the team’s memory */
+  postWorkspacesWriting<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/writing`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/xo-drafts — XOs being written in Studio, with whether each is ready, how its examples fare and who has signed (X1) */

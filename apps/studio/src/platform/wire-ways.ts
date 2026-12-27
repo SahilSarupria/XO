@@ -18,6 +18,8 @@ export interface ScheduleWire {
   readonly at?: string;
   readonly weekday?: number;
   readonly day?: number;
+  /** Monday to Friday. */
+  readonly working?: true;
   readonly timezone: string;
 }
 export type WhenWire = { readonly kind: 'now' | 'new' } | { readonly kind: 'every'; readonly schedule: ScheduleWire };
@@ -110,6 +112,7 @@ export function parseSchedule(v: unknown, p = 'schedule'): ScheduleWire {
     ...(o['at'] !== undefined ? { at: str(o['at'], `${p}.at`) } : {}),
     ...(o['weekday'] !== undefined ? { weekday: num(o['weekday'], `${p}.weekday`) } : {}),
     ...(o['day'] !== undefined ? { day: num(o['day'], `${p}.day`) } : {}),
+    ...(o['working'] === true ? { working: true as const } : {}),
   };
 }
 export function parseWant(v: unknown, p = 'want'): WantWire {
@@ -245,18 +248,22 @@ export function parseTell(v: unknown, p = 'tell'): TellWire {
 export type WatchOnWire =
   | { readonly kind: 'rows'; readonly want: WantWire }
   | { readonly kind: 'figure'; readonly view: ViewWire; readonly than: 'over' | 'under'; readonly n: number }
-  | { readonly kind: 'regular'; readonly view: ViewWire; readonly schedule: ScheduleWire };
+  | { readonly kind: 'regular'; readonly view: ViewWire; readonly schedule: ScheduleWire }
+  | { readonly kind: 'page'; readonly ask: string; readonly schedule: ScheduleWire };
 export interface ToldWire {
   readonly at: string;
   readonly line: string;
   readonly count: number;
   readonly blind: boolean;
   readonly seen: boolean;
+  /** The page that was written then. */
+  readonly draftId?: string;
 }
 export interface WatchWire {
   readonly watchId: string;
   readonly name: string;
-  readonly kind: 'rows' | 'figure' | 'regular';
+  readonly kind: 'rows' | 'figure' | 'regular' | 'page';
+  readonly ask?: string;
   readonly want?: WantWire;
   readonly view?: ViewWire;
   readonly since: string;
@@ -270,11 +277,13 @@ const orNull = (v: unknown, p: string): string | null => (v === null || v === un
 export function parseWatch(v: unknown, p = 'watch'): WatchWire {
   const o = obj(v, p);
   const kind = str(o['kind'], `${p}.kind`);
-  if (kind !== 'rows' && kind !== 'figure' && kind !== 'regular') throw new WireParseError(`${p}.kind`, 'rows, figure or regular');
+  if (kind !== 'rows' && kind !== 'figure' && kind !== 'regular' && kind !== 'page')
+    throw new WireParseError(`${p}.kind`, 'rows, figure, regular or page');
   return {
     watchId: str(o['watchId'], `${p}.watchId`),
     name: str(o['name'], `${p}.name`),
     kind,
+    ...(o['ask'] !== undefined ? { ask: str(o['ask'], `${p}.ask`) } : {}),
     ...(o['want'] !== undefined ? { want: parseWant(o['want'], `${p}.want`) } : {}),
     ...(o['view'] !== undefined ? { view: parseView(o['view'], `${p}.view`) } : {}),
     since: str(o['since'], `${p}.since`),
@@ -290,6 +299,7 @@ export function parseWatch(v: unknown, p = 'watch'): WatchWire {
         count: num(x['count'], 'count'),
         blind: x['blind'] === true,
         seen: x['seen'] === true,
+        ...(x['draftId'] !== undefined ? { draftId: str(x['draftId'], 'draftId') } : {}),
       };
     }),
   };

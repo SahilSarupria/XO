@@ -192,6 +192,8 @@ const EVENT_WORDS: Readonly<Record<string, string>> = {
   'watch.kept': 'Asked to be told about something',
   'watch.ended': 'Asked not to be told any more',
   'watch.told': 'XO told somebody what they asked for',
+  'draft.done': 'Used a page written from the records',
+  'writing.answered': 'Said how this business writes',
   'moving.list_changed': 'Changed the list of work to move over',
   'moving.plan_changed': 'Changed a subscription on the moving list',
   'by_mail.switched': 'Changed who may write to XO by email',

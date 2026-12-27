@@ -143,6 +143,7 @@ const PIECE: Readonly<Record<string, { readonly icon: IconName; readonly one: st
   list: { icon: 'table', one: 'list made', many: 'lists made' },
   reminder: { icon: 'clock', one: 'reminder sent', many: 'reminders sent' },
   told: { icon: 'bell', one: 'thing noticed', many: 'things noticed' },
+  page: { icon: 'pen', one: 'page written', many: 'pages written' },
 };
 const monthName = (m: string) =>
   new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });

@@ -69,7 +69,8 @@ export type FindingArea =
   | 'our_word'
   | 'picture'
   | 'app'
-  | 'watch';
+  | 'watch'
+  | 'draft';
 
 export interface Finding {
   readonly area: FindingArea;
@@ -292,6 +293,8 @@ async function searchAll(w: WorkspaceRecord, c: WorkspaceDataConfig, subject: Su
     ['plugs/', 'app'],
     // ADR 0134: what somebody asked to be told about, and the rows that were news
     ['watches/', 'watch'],
+    // ADR 0137: pages people had written and did not throw away, and what they changed in them
+    ['drafts/', 'draft'],
   ] as const) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;

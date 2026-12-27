@@ -1,5 +1,15 @@
 import { WireParseError, arr, bool, num, obj, optStr, str, strArr } from './wire';
-import { parseDone, parseTell, parseWays, type DoneWire, type TellWire, type WaysWire } from './wire-ways';
+import { parseDraft, type DraftWire } from './wire-pages';
+import {
+  parseDone,
+  parseSchedule,
+  parseTell,
+  parseWays,
+  type DoneWire,
+  type ScheduleWire,
+  type TellWire,
+  type WaysWire,
+} from './wire-ways';
 import { parseDrawn, parseMeans, parseView, type DrawnWire, type MeansWire, type ViewWire } from './wire-pictures';
 
 /**
@@ -84,6 +94,14 @@ export type AskAnswer =
     } & DrawnWire)
   /** ADR 0133: what they want, in parts they can change, and the ways to it. */
   | ({ readonly kind: 'ways' } & WaysWire)
+  | {
+      /** ADR 0137: a page written from the records; one from an earlier conversation is looked up by its id. */
+      readonly kind: 'draft';
+      readonly draftId: string;
+      readonly title: string;
+      readonly draft?: DraftWire;
+      readonly tell?: { readonly ask: string; readonly schedule: ScheduleWire; readonly words: string };
+    }
   /** ADR 0135: everything that is kept going; Studio puts it together from what it reads anyway. */
   | { readonly kind: 'going' }
   /** ADR 0135: what XO finished in a month. */
@@ -122,6 +140,7 @@ export interface WaitingWire {
   readonly approvalId?: string;
   /** ADR 0134: something they asked to be told. */
   readonly watchId?: string;
+  readonly draftId?: string;
 }
 
 function place(v: unknown, path: string): AskPlace {
@@ -227,6 +246,18 @@ export function parseAskReply(body: unknown): AskAnswer {
       };
     case 'ways':
       return { kind, ...parseWays(a, 'answer') };
+    case 'draft': {
+      const tell = a.tell === undefined ? undefined : obj(a.tell, 'answer.tell');
+      return {
+        kind,
+        draftId: str(a.draftId, 'answer.draftId'),
+        title: str(a.title, 'answer.title'),
+        ...(a.draft !== undefined ? { draft: parseDraft(a.draft) } : {}),
+        ...(tell !== undefined
+          ? { tell: { ask: str(tell.ask, 'ask'), schedule: parseSchedule(tell.schedule), words: str(tell.words, 'words') } }
+          : {}),
+      };
+    }
     case 'going':
       return { kind };
     case 'did':
@@ -263,6 +294,7 @@ export function parseAskReply(body: unknown): AskAnswer {
             ...(optStr(o.runId, 'runId') !== undefined ? { runId: str(o.runId, 'runId') } : {}),
             ...(optStr(o.approvalId, 'approvalId') !== undefined ? { approvalId: str(o.approvalId, 'approvalId') } : {}),
             ...(optStr(o.watchId, 'watchId') !== undefined ? { watchId: str(o.watchId, 'watchId') } : {}),
+            ...(optStr(o.draftId, 'draftId') !== undefined ? { draftId: str(o.draftId, 'draftId') } : {}),
           };
         }),
         more: num(a.more, 'answer.more'),

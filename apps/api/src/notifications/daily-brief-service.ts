@@ -180,7 +180,13 @@ async function outside(
   const words = await wordsFor(c, person, now);
   const say = (x: (typeof words.late)[number]) => `${x.what} (${x.company}, ${x.by})`;
   return {
-    news: (await newsFor(c, person)).map((x) => ({ watchId: x.watchId, name: x.name, line: x.told.line, blind: x.told.blind === true })),
+    news: (await newsFor(c, person)).map((x) => ({
+      watchId: x.watchId,
+      name: x.name,
+      line: x.told.line,
+      blind: x.told.blind === true,
+      ...(x.told.draftId !== undefined ? { draftId: x.told.draftId } : {}),
+    })),
     asked: (await waitingQuestions(c)).map((q) => q.company),
     ownWord: { late: words.late.map(say), soon: words.soon.map(say) },
     ...(roleAllows(roleOf(w, person) ?? 'viewer', 'author')

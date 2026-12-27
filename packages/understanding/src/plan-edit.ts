@@ -54,6 +54,7 @@ export type PlanEdit =
         readonly at?: string;
         readonly weekday?: number;
         readonly day?: number;
+        readonly working?: true;
         readonly timezone?: string;
       } | null;
     }
@@ -179,6 +180,7 @@ export function parsePlanEdits(raw: unknown): { readonly edits: PlanEdit[] } | {
           ...(typeof s['at'] === 'string' ? { at: s['at'] } : {}),
           ...(typeof s['weekday'] === 'number' ? { weekday: s['weekday'] } : {}),
           ...(typeof s['day'] === 'number' ? { day: s['day'] } : {}),
+          ...(s['working'] === true && s['every'] === 'day' ? { working: true as const } : {}),
           ...(typeof s['timezone'] === 'string' ? { timezone: s['timezone'] } : {}),
         };
         const problem = scheduleProblem(sch);
@@ -364,6 +366,7 @@ export async function applyPlanEdits(plan: BoundPlan, edits: readonly PlanEdit[]
           ...(e.schedule.at !== undefined ? { at: e.schedule.at } : {}),
           ...(e.schedule.every === 'week' ? { weekday: e.schedule.weekday ?? 1 } : {}),
           ...(e.schedule.every === 'month' ? { day: e.schedule.day ?? 1 } : {}),
+          ...(e.schedule.every === 'day' && e.schedule.working === true ? { working: true as const } : {}),
           timezone: e.schedule.timezone ?? was.schedule?.timezone ?? c.timezone,
         };
         const problem = scheduleProblem(sch);

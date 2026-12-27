@@ -8,7 +8,8 @@ import type { Repeat } from '../arrivals/repeats';
 import { base64Of, base64OfBytes } from '../domain/download';
 import { count as counted } from '../domain/finished-words';
 import { formatDate, formatNumber } from '../domain/locale';
-import { ASK_FOR_ALL, askedInWords, goalFrom } from '../domain/memory-words';
+import { ASK_FOR_ALL, ASK_FOR_TASKS, askedInWords, goalFrom } from '../domain/memory-words';
+import { Tasks } from './drafts/Tasks';
 import type { ApiProblem } from '../platform/client';
 import type { BroughtView } from '../platform/wire-memory';
 import type { ConstructedWorkflowView } from '../platform/wire-constructed';
@@ -145,10 +146,45 @@ function flowsOf(all: readonly ConstructedWorkflowView[]): Known['flows'] {
 }
 type Last = { readonly at: string; readonly from: string } | undefined;
 
-function Choose(props: { last: Last; onFiles: (f: File[]) => void; onText: (t: string) => void }) {
+/** A question for the other assistant, and room for its answer. */
+function Paste(props: { ask: string; label?: string; button?: string; onText: (t: string) => void }) {
   const [text, setText] = useState('');
   const { run } = useGuardedAction();
   const [copied, setCopied] = useState(false);
+  return (
+    <div className="tm-way">
+      <p className="goal-words">Ask it this, then paste its answer here:</p>
+      <p className="tm-ask">{props.ask}</p>
+      <div className="goal-acts">
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() =>
+            void run(async () => {
+              await navigator.clipboard.writeText(props.ask).then(
+                () => setCopied(true),
+                () => undefined,
+              );
+            })
+          }
+        >
+          {copied ? 'Copied' : 'Copy the question'}
+        </Button>
+      </div>
+      <Field label={props.label ?? 'Its answer'}>
+        <TextArea rows={5} value={text} onChange={(e) => setText(e.target.value)} />
+      </Field>
+      <Button
+        variant="secondary"
+        disabledReason={text.trim() === '' ? 'Paste the answer first.' : undefined}
+        onClick={() => props.onText(text)}
+      >
+        {props.button ?? 'Read it'}
+      </Button>
+    </div>
+  );
+}
+function Choose(props: { last: Last; onFiles: (f: File[]) => void; onText: (t: string) => void }) {
   return (
     <div className="goals">
       <p className="goals-lede">
@@ -181,37 +217,11 @@ function Choose(props: { last: Last; onFiles: (f: File[]) => void; onText: (t: s
           </ol>
           <p className="sides-meta">ChatGPT Business and Enterprise do not offer this. Use the way below.</p>
         </Disclosure>
+        <Disclosure summary="Only your scheduled tasks">
+          <Paste ask={ASK_FOR_TASKS} label="Its list of tasks" button="Show what they become" onText={props.onText} />
+        </Disclosure>
         <Disclosure summary="From any assistant, without a download">
-          <div className="tm-way">
-            <p className="goal-words">Ask it this, then paste its answer here:</p>
-            <p className="tm-ask">{ASK_FOR_ALL}</p>
-            <div className="goal-acts">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() =>
-                  void run(async () => {
-                    await navigator.clipboard.writeText(ASK_FOR_ALL).then(
-                      () => setCopied(true),
-                      () => undefined,
-                    );
-                  })
-                }
-              >
-                {copied ? 'Copied' : 'Copy the question'}
-              </Button>
-            </div>
-            <Field label="Its answer">
-              <TextArea rows={5} value={text} onChange={(e) => setText(e.target.value)} />
-            </Field>
-            <Button
-              variant="secondary"
-              disabledReason={text.trim() === '' ? 'Paste the answer first.' : undefined}
-              onClick={() => props.onText(text)}
-            >
-              Read it
-            </Button>
-          </div>
+          <Paste ask={ASK_FOR_ALL} onText={props.onText} />
         </Disclosure>
       </section>
     </div>
@@ -262,7 +272,15 @@ function Found(props: {
   const [written, linked] = [a.made.filter((d) => d.text !== ''), a.made.filter((d) => d.text === '')];
   const total = lines.length + howTos.length + docs.length + made.length;
   const nothing =
-    a.lines.length + a.howTos.length + a.docs.length + a.made.length + a.repeats.length + changedThere.length + still.length === 0;
+    a.lines.length +
+      a.howTos.length +
+      a.docs.length +
+      a.made.length +
+      a.repeats.length +
+      a.tasks.length +
+      changedThere.length +
+      still.length ===
+    0;
   const wentThrough = async () => {
     const r = await client.wentThroughDownload(props.workspaceId, {
       salt: props.salt,
@@ -364,6 +382,14 @@ function Found(props: {
             </Button>
           ) : null}
         </p>
+      ) : null}
+      {a.tasks.length > 0 ? (
+        <Tasks
+          workspaceId={props.workspaceId}
+          tasks={a.tasks}
+          from={a.origin === 'file' ? 'the other assistant' : NAMES[a.origin]}
+          onGoal={props.onGoal}
+        />
       ) : null}
       {still.length > 0 ? <Still of={still} from={NAMES[a.origin]} onCompare={props.onCompare} /> : null}
       {changedThere.length > 0 || old.length > 0 ? (

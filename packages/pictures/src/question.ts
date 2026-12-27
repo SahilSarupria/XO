@@ -168,6 +168,12 @@ function periodIn(x: Text, today: number): Found<Period> | undefined {
   m = x.take(/\b((?:19|20)\d\d)\b/);
   return m === null ? undefined : at(m, { kind: 'span', from: iso(+m[1]!, 0, 1), to: iso(+m[1]!, 11, 31) });
 }
+/** The time a sentence names, and what is left of the sentence without it. */
+export function timeIn(text: string, today: number): { readonly period: Period; readonly rest: string } | undefined {
+  const x = new Text(text);
+  const p = periodIn(x, today);
+  return p === undefined ? undefined : { period: p.value, rest: x.left.replace(/\s+/g, ' ').trim() };
+}
 interface Parts {
   readonly days?: Period;
   readonly against?: View['against'];

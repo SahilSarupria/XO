@@ -115,7 +115,8 @@ function When(props: { when: WhenWire; onPick: (w: WhenWire) => void }) {
           [
             ['Once', 'check', { kind: 'now' }, now.kind === 'now'],
             ['When the list changes', 'bolt', { kind: 'new' }, now.kind === 'new'],
-            ['Every day', 'clock', every({ every: 'day' }), on('day')],
+            ['Every day', 'clock', every({ every: 'day' }), on('day') && !(now.kind === 'every' && now.schedule.working === true)],
+            ['Monday to Friday', 'clock', every({ every: 'day', working: true }), now.kind === 'every' && now.schedule.working === true],
             ['Every month', 'clock', every({ every: 'month', day: 1 }), on('month')],
           ] as const
         ).map(([words, icon, when, pressed]) => (
