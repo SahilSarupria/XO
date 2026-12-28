@@ -38,6 +38,7 @@ import { News } from '../ways/Told';
 import { Asked } from '../gather/PeopleCard';
 import { Standing } from '../placing/PlacingCard';
 import { OnTheWay } from '../roads/RoadCard';
+import { ToDecide } from '../choices/ChoiceCard';
 import { Jobs } from '../whole/Lanes';
 import { LateFiles } from '../lists/EveryTime';
 import { LatePapers } from '../papers/Growing';
@@ -425,6 +426,7 @@ export function Home(props: HomeProps) {
                 {dock.actions.see !== undefined ? <News see={dock.actions.see} /> : null}
                 {dock.actions.see !== undefined ? <Jobs see={dock.actions.see} /> : null}
                 {dock.actions.see !== undefined ? <OnTheWay see={dock.actions.see} /> : null}
+                {dock.actions.see !== undefined ? <ToDecide see={dock.actions.see} /> : null}
                 {dock.actions.see !== undefined ? <Standing see={dock.actions.see} /> : null}
                 {dock.actions.see !== undefined ? <Asked see={dock.actions.see} /> : null}
                 {dock.actions.see !== undefined ? <LateFiles see={dock.actions.see} /> : null}

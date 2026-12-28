@@ -162,6 +162,21 @@ export async function writeDraft(c: Where, by: string, i: Write): Promise<Draft 
   await makeRoom(c, by);
   return d;
 }
+/** A page another part of XO wrote from what it holds, kept like every other: it is read, changed and sent by a person. */
+export async function keepWritten(c: Where, by: string, page: Page, asked: string, now = new Date()): Promise<Draft> {
+  const rules = (await houseRules(c)).map((r) => r.rule);
+  const d: Draft = {
+    schema: 'xo.draft.v1',
+    draftId: `dr_${randomBytes(10).toString('hex')}`,
+    by,
+    at: now.toISOString(),
+    asked: asked.slice(0, 2000),
+    ...kept(page, rules),
+  };
+  await updateDoc<Draft>(store(c), c.workspace.workspaceId, keyOf(d.draftId), () => d);
+  await makeRoom(c, by);
+  return d;
+}
 /** The same page about another row, for somebody else, or with every row: what was filled in or changed by hand is not carried over. */
 export async function writeAgain(c: Where, d: Draft, more: Chosen, model?: GovernedDeps, now = new Date()): Promise<Draft> {
   // another person's rows are other rows

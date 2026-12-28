@@ -1,0 +1,181 @@
+[
+  {
+    "text": "Which venue should we take for the summer party?\n\n| Venue | Hire (£) | Seats | Walk from station (min) | Parking | Kitchen |\n|---|---|---|---|---|---|\n| Harbour Hall | 1200 | 120 | 5 | yes | yes |\n| The Old Mill | 950 | 110 | 18 | yes | no |\n| School gym | 400 | 90 | 12 | no | no |\n| Town Hall | 1500 | 200 | 3 | no | yes |",
+    "said": [
+      ["it has to have a kitchen", "must Kitchen is true"],
+      ["we need at least 100 seats", "must Seats least 100"],
+      ["our budget is £1,250", "must What it costs most 1250"],
+      ["not further than 15 minutes from the station", "must Distance most 15"],
+      ["parking would be nice", "counts Parking 1"],
+      ["price is the most important thing for us", "counts What it costs 3"],
+      ["we don't care about the kitchen", "counts Kitchen 0"],
+      ["kitchen and parking are both really important", "counts Kitchen 3; counts Parking 3"],
+      ["only the price matters", "only What it costs"],
+      ["the gym can have 110 seats after all", "value School gym Seats 110"],
+      ["Town Hall now costs £1,300", "price Town Hall 1300"],
+      ["the Old Mill does have a kitchen", "value The Old Mill Kitchen true"],
+      ["Harbour Hall is no longer available", "aside Harbour Hall"],
+      ["add the Boathouse: £1,100, 80 seats, 9 min walk", "add Boathouse"],
+      ["what does the Town Hall cost?", "cost Town Hall"],
+      ["Harbour Hall or the Town Hall?", "between Harbour Hall Town Hall"],
+      ["why is Harbour Hall first?", "why Harbour Hall"],
+      ["which one would you take?", "first"],
+      ["let's go with the Old Mill", "take The Old Mill"],
+      ["we decided on Town Hall since the others are too small", "take Town Hall"],
+      ["ask the others what they think", "tell"],
+      ["ask the Old Mill about the kitchen", "write The Old Mill"],
+      ["price matters less than the distance", "order Distance What it costs"],
+      ["it should be close to the station and cheap", "counts Distance 2; counts What it costs 2"]
+    ]
+  },
+  {
+    "text": "Which of these cleaning quotes should we take?\nBrightClean: £640 a month plus VAT, £180 once for the deep clean, 12 month contract, notice 3 months\nSparkle & Co: £175 a week VAT included, no minimum, 4 weeks notice\nTideway: £812 a month including VAT, £95 set-up, 6 month contract, 1 month notice",
+    "said": [
+      ["we claim the VAT back", "need tax without"],
+      ["VAT is 20%", "need rate 20"],
+      ["for two years", "need month 24"],
+      ["we do not want to be tied in for more than 6 months", "must Minimum term most 6"],
+      ["Sparkle's price is without VAT", "tax Sparkle & Co out"],
+      ["BrightClean would drop the deep clean fee", "part BrightClean true"],
+      ["Tideway came down to £760 a month", "price Tideway 760"],
+      ["leave out BrightClean", "aside BrightClean"],
+      ["I'd prefer Tideway over Sparkle", "rather Tideway Sparkle & Co"],
+      ["reliability counts too", "aspect Reliability"],
+      ["how much is Sparkle in a year?", "cost Sparkle & Co"],
+      ["what would have to change for BrightClean to win?", "turns"],
+      ["what do we not know yet?", "gaps"],
+      ["the notice period does not matter so much", "counts Notice 1"],
+      ["we signed with Tideway", "take Tideway"],
+      ["look at it again in 6 months", "look 2027-06-28"],
+      ["why not BrightClean?", "between BrightClean"],
+      ["bring BrightClean back", "back BrightClean"]
+    ]
+  },
+  {
+    "text": "Help us pick a tool\n\n### Trello\n- $5 per user per month\n- Very easy to use\n- Limited reporting\n\n### Asana\n- $10.99 per user per month\n- Good reporting\n- Timeline view\n\n### Monday\n- $9 per user per month\n- Excellent reporting\n- Timeline view",
+    "said": [
+      ["we are 14 people", "need head 14"],
+      ["reporting is key", "counts Reporting 3"],
+      ["a timeline view is a must", "must Timeline view is true"],
+      ["Trello has a timeline view too", "value Trello Timeline view true"],
+      ["we have 14 users and stay for 3 years", "need head 14; need month 36"],
+      ["no more than $150 a month", "must What it costs most 150"],
+      ["not Asana", "aside Asana"],
+      ["we will go for Monday because of the reporting", "take Monday"]
+    ]
+  },
+  {
+    "text": "Who should we book?\nMax Volt: £450, 5 hours, lights included\nLena Spin: £380, 4 hours, no lights\nThe Turntables: £600, 5 hours, lights included, smoke machine included",
+    "said": [
+      ["lights are essential", "must Lights is true|counts Lights 3"],
+      ["we only have £500", "must What it costs most 500"],
+      ["the turntables would do it for 520", "price The Turntables 520"],
+      ["max can only stay 4 hours", "value Max Volt Hours 4"],
+      ["forget about the smoke machine", "counts Smoke machine 0"],
+      ["Lena got lights now", "value Lena Spin Lights true"],
+      ["put Lena back in", "back Lena Spin"],
+      ["price is secondary", "counts What it costs 1"],
+      ["I like Max better than the Turntables", "rather Max Volt The Turntables"],
+      ["let's book Max, he was great at Tom's wedding", "take Max Volt"],
+      ["how far apart are Max and Lena?", "between Max Volt Lena Spin"],
+      ["remind me of this in a year", "look 2027-12-28"],
+      ["who's ahead?", "first"],
+      ["could Lena still win?", "turns|between Lena Spin"],
+      ["we also have DJ Kofi, £420, 5 hours, no lights", "add DJ Kofi"]
+    ]
+  },
+  {
+    "text": "Which broadband should the shop take?\n\n| Provider | Speed | Monthly | Setup | Contract | Static IP |\n|:--|--:|--:|--:|:--|:-:|\n| FibreFirst | 500 Mbps | £42 | £0 | 24 months | ✔ |\n| Netwave | 150 Mbps | £29 | £59 | 12 months | ✘ |\n| CityLink | 1 Gbps | £65 | £0 | 24 months | ✔ |",
+    "said": [
+      ["speed matters more than price", "order Speed What it costs"],
+      ["we don't need a static IP", "counts Static IP 0"],
+      ["we need a static IP", "must Static IP is true"],
+      ["200 Mbps would be enough", "must Speed least 200"],
+      ["we'll stay at least three years", "need month 36"],
+      ["Netwave raised the price to £34", "price Netwave 34"],
+      ["CityLink is too expensive, drop it", "aside CityLink"],
+      ["a long contract is no problem", "counts Minimum term 0"],
+      ["not more than £50 a month", "must What it costs most 50"],
+      ["what's missing?", "gaps"],
+      ["write to Netwave and ask whether they have a static IP", "write Netwave"],
+      ["ok FibreFirst it is", "take FibreFirst"],
+      ["is FibreFirst cheaper than CityLink over three years?", "between FibreFirst CityLink|cost"],
+      ["what does Netwave cost in total?", "cost Netwave"],
+      ["everything counts the same", "counts What it costs 2; counts Speed 2; counts Minimum term 2; counts Static IP 2"]
+    ]
+  },
+  {
+    "text": "Should I get the Kestrel desk (€420, 160 cm wide, electric, 5 year warranty) or the Finch (€290, 140 cm wide, manual, 2 year warranty)?",
+    "said": [
+      ["the wall is only 150 cm", "must Wide most 150"],
+      ["warranty is really important to me", "counts Guarantee 3"],
+      ["Kestrel is on sale for €350", "price Kestrel desk 350"],
+      ["I'd rather have the Finch", "rather Finch Kestrel desk"],
+      ["go with the Kestrel", "take Kestrel desk"],
+      ["we need 6 of them", "need unit 6|need head 6"],
+      ["comfort counts as well", "aspect Comfort"],
+      ["undo", "undo"],
+      ["why the Kestrel?", "why Kestrel desk"],
+      ["ask my colleagues", "tell"]
+    ]
+  },
+  {
+    "text": "Choosing a tent for the scouts (8 people): the Ridge 8 costs £529, weighs 18 kg, sleeps 8, 5 year warranty. The Dome XL costs £389, weighs 24 kg, sleeps 8, 2 year warranty. The Lodge 10 costs £710, weighs 31 kg, sleeps 10, 5 year warranty.",
+    "said": [
+      ["light is good but not a must", "counts Weight 1|counts Weight 2"],
+      ["nobody can carry more than 25 kg", "must Weight most 25"],
+      ["the warranty is what matters most", "counts Guarantee 3"],
+      ["take out the Lodge", "aside Lodge 10"],
+      ["we found the Dome for £345", "price Dome XL 345"],
+      ["the Ridge or the Dome?", "between Ridge 8 Dome XL"],
+      ["price isn't everything", "counts What it costs 1|counts What it costs 2"],
+      ["how did you get to that?", "why"],
+      ["we'll have the Ridge, light enough to carry", "take Ridge 8"],
+      ["the Ridge is actually 19.5 kg", "value Ridge 8 Weight 19.5"],
+      ["colour matters to the kids", "aspect Colour|aspect Colour to the kids"],
+      ["what if weight didn't matter?", "counts Weight 0|turns"],
+      ["ask the Dome people if they deliver", "write Dome XL"],
+      ["go back", "undo"]
+    ]
+  },
+  {
+    "text": "| Criteria | Nimbus | Stratus |\n|---|---|---|\n| License cost per year | $12,000 | $9,500 |\n| Implementation | $4,000 one-time | $11,000 one-time |\n| Support | 24/7 | Weekdays |\n| Contract length | 1 year | 3 years |\n| References | 6 | 2 |\n\nWhich one should we go with?",
+    "said": [
+      ["we plan for 5 years", "need month 60"],
+      ["the more references the better", "better|counts References 2"],
+      ["we can't sign for longer than 2 years", "must Minimum term most 24|must Minimum term most 2"],
+      ["Stratus would waive the implementation fee", "part Stratus true"],
+      ["what does it come to over 3 years?", "need month 36|cost"],
+      ["Nimbus offers 10% off", "price Nimbus 10800"],
+      ["our limit is $30,000", "must What it costs most 30000"],
+      ["we'll sign with Nimbus next week", "take Nimbus"],
+      ["support is more important than the licence cost", "order Support What it costs"],
+      ["leave Stratus out of it", "aside Stratus"]
+    ]
+  },
+  {
+    "text": "Which coffee machine should we buy?\n| Machine | Price | Guarantee | Cups a day | Noise |\n|---|---|---|---|---|\n| Bellini Duo | £1,240 | 2 years | 60 | quiet |\n| Kafmatic S | £890 | 1 year | 40 | loud |\n| Orso Pro | £1,650 | 5 years | 120 | medium |",
+    "said": [
+      ["we drink at least 70 cups a day", "must Cups a day least 70"],
+      ["it has to be quiet", "must Noise most 2"],
+      ["money's tight, so price matters most", "counts What it costs 3"],
+      ["we can't go over £1,500", "must What it costs most 1500"],
+      ["Bellini would do it for 1,100", "price Bellini Duo 1100"],
+      ["the guarantee isn't that important", "counts Guarantee 1"],
+      ["forget about the noise", "counts Noise 0"],
+      ["what about the Orso?", "why Orso Pro|between Orso Pro"],
+      ["Kafmatic is out", "aside Kafmatic S"],
+      ["let's buy the Bellini because it is quiet enough and the price is fair", "take Bellini Duo"],
+      ["Bellini or Orso?", "between Bellini Duo Orso Pro"],
+      ["which one has the longest guarantee?", "best Guarantee more"],
+      ["the Orso guarantee is only 3 years", "value Orso Pro Guarantee 3"],
+      ["put the Kafmatic back in", "back Kafmatic S"],
+      ["a longer guarantee is more important to me than the price", "order Guarantee What it costs"],
+      ["also look at how easy they are to clean", "aspect Easy to clean|aspect How easy they are to clean|aspect Easy they are to clean"],
+      ["let's not take the Kafmatic", "aside Kafmatic S"],
+      ["why is Orso behind?", "why Orso Pro"],
+      ["don't rule out Kafmatic yet", ""],
+      ["is there anything that would make Kafmatic win?", "turns|why Kafmatic S"]
+    ]
+  }
+]

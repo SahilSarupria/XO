@@ -31,6 +31,15 @@ export const ART = {
       )}
     </S>
   ),
+  towers: (
+    <S>
+      <path className="art-line-1" d="M14 62h92" />
+      <path className="art-quiet" d="M20 62V38h20v24zM80 62V44h20v18z" />
+      <path className="art-1" d="M50 62V42h20v20z" />
+      <path className="art-2" d="M50 40V22h20v18z" />
+      <path className="art-line-1" d="M50 17l5 -7l5 5l5 -5l5 7z" />
+    </S>
+  ),
   rope: (
     <S>
       <path className="art-line-1" d="M18 24Q58 62 98 24" />

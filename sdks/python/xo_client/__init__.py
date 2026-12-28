@@ -745,6 +745,14 @@ class XoClient:
         """GET /version — The API's version and which optional parts this instance offers (S1-3)"""
         return self.request("GET", "/version", query)
 
+    def get_weigh(self, token: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /weigh/{token} — Somebody’s own page, where they say what counts for them before they see what the others said (ADR 0159)"""
+        return self.request("GET", "/weigh/%s" % (urllib.parse.quote(token, safe=""),), query)
+
+    def post_weigh(self, token: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /weigh/{token} — Say what counts, which one they would take, and why (ADR 0159)"""
+        return self.request("POST", "/weigh/%s" % (urllib.parse.quote(token, safe=""),), query, body)
+
     def list_workspaces(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces — List workspaces owned by the authenticated identity"""
         return self.request("GET", "/workspaces", query)
@@ -992,6 +1000,74 @@ class XoClient:
     def post_workspaces_chats_messages(self, workspace_id: str, thread_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/chats/{threadId}/messages — Send a message and receive the model reply"""
         return self.request("POST", "/workspaces/%s/chats/%s/messages" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(thread_id, safe="")), query, body)
+
+    def list_workspaces_choices(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/choices — Choices somebody works on, those to be looked at again, and what was decided last"""
+        return self.request("GET", "/workspaces/%s/choices" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_choices(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/choices — Options from their words: a table, a list or a sentence, and what is said to count (ADR 0156, 0157)"""
+        return self.request("POST", "/workspaces/%s/choices" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def get_workspaces_choices(self, workspace_id: str, choice_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/choices/{choiceId} — One choice as it stands: each option with what it costs in all, what comes first by what counts, and what would change that"""
+        return self.request("GET", "/workspaces/%s/choices/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(choice_id, safe="")), query)
+
+    def delete_workspaces_choices(self, workspace_id: str, choice_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /workspaces/{workspaceId}/choices/{choiceId} — Take a choice away; the links of its people open nothing any more"""
+        return self.request("DELETE", "/workspaces/%s/choices/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(choice_id, safe="")), query)
+
+    def post_workspaces_choices_again(self, workspace_id: str, choice_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/choices/{choiceId}/again — The same question again, from what counted then"""
+        return self.request("POST", "/workspaces/%s/choices/%s/again" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(choice_id, safe="")), query, body)
+
+    def post_workspaces_choices_decide(self, workspace_id: str, choice_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/choices/{choiceId}/decide — This one, and why: kept with what counted and what the others were (ADR 0158)"""
+        return self.request("POST", "/workspaces/%s/choices/%s/decide" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(choice_id, safe="")), query, body)
+
+    def post_workspaces_choices_do(self, workspace_id: str, choice_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/choices/{choiceId}/do — One change to a choice"""
+        return self.request("POST", "/workspaces/%s/choices/%s/do" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(choice_id, safe="")), query, body)
+
+    def list_workspaces_choices_file(self, workspace_id: str, choice_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/choices/{choiceId}/file — The choice as an Excel file: side by side, how each price came about, and what was decided"""
+        return self.request("GET", "/workspaces/%s/choices/%s/file" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(choice_id, safe="")), query)
+
+    def list_workspaces_choices_letter(self, workspace_id: str, choice_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/choices/{choiceId}/letter — What each would be told, who could be asked, and what their page looks like"""
+        return self.request("GET", "/workspaces/%s/choices/%s/letter" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(choice_id, safe="")), query)
+
+    def post_workspaces_choices_look(self, workspace_id: str, choice_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/choices/{choiceId}/look — Bring it up again on a day, or not any more"""
+        return self.request("POST", "/workspaces/%s/choices/%s/look" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(choice_id, safe="")), query, body)
+
+    def post_workspaces_choices_open(self, workspace_id: str, choice_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/choices/{choiceId}/open — It is not decided after all"""
+        return self.request("POST", "/workspaces/%s/choices/%s/open" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(choice_id, safe="")), query, body)
+
+    def get_workspaces_choices_page(self, workspace_id: str, choice_id: str, source_id: str, page: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/choices/{choiceId}/page/{sourceId}/{page} — A page an offer stands on, as a picture"""
+        return self.request("GET", "/workspaces/%s/choices/%s/page/%s/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(choice_id, safe=""), urllib.parse.quote(source_id, safe=""), urllib.parse.quote(page, safe="")), query)
+
+    def post_workspaces_choices_people(self, workspace_id: str, choice_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/choices/{choiceId}/people — Who is asked what counts for them (ADR 0159)"""
+        return self.request("POST", "/workspaces/%s/choices/%s/people" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(choice_id, safe="")), query, body)
+
+    def post_workspaces_choices_say(self, workspace_id: str, choice_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/choices/{choiceId}/say — What somebody says of a choice: “parking is a must”, “we are 60”, “the Old Mill came down to £900”"""
+        return self.request("POST", "/workspaces/%s/choices/%s/say" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(choice_id, safe="")), query, body)
+
+    def post_workspaces_choices_send(self, workspace_id: str, choice_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/choices/{choiceId}/send — Write to people and ask what counts for them; the letters wait for a yes (ADR 0159)"""
+        return self.request("POST", "/workspaces/%s/choices/%s/send" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(choice_id, safe="")), query, body)
+
+    def post_workspaces_choices_went(self, workspace_id: str, choice_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/choices/{choiceId}/went — How it went, as somebody here says"""
+        return self.request("POST", "/workspaces/%s/choices/%s/went" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(choice_id, safe="")), query, body)
+
+    def post_workspaces_choices_write(self, workspace_id: str, choice_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/choices/{choiceId}/write — A letter to who made an offer: what is not said, or the price that would do; to read, change and send by a person (ADR 0157)"""
+        return self.request("POST", "/workspaces/%s/choices/%s/write" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(choice_id, safe="")), query, body)
 
     def list_workspaces_companies(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/companies — Everyone this workspace deals with: what is overdue, and whether an account changed (ADR 0117)"""

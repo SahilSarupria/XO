@@ -301,6 +301,12 @@ export const EVERYTHING: readonly { readonly want: string; readonly does: readon
         fill: 'Email everyone who , remind them after a week, then tell me who is left',
       },
       {
+        art: 'towers',
+        name: 'Which one to take',
+        line: 'Drop the quotes. See what tips it',
+        fill: 'Help me decide between ',
+      },
+      {
         art: 'rope',
         name: 'On the way to a day',
         line: 'Paste a plan. See what holds it',

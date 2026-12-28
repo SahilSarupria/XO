@@ -14,6 +14,7 @@ import { PeopleById, PeopleCard } from './gather/PeopleCard';
 import { Typed } from './Typed';
 import { PlacingById, PlacingCard } from './placing/PlacingCard';
 import { RoadById, RoadCard } from './roads/RoadCard';
+import { ChoiceById, ChoiceCard } from './choices/ChoiceCard';
 import { PlanCard } from './whole/PlanCard';
 import { JobById, JobCard } from './lists/JobCard';
 import { PaperCard, PapersById } from './papers/PaperCard';
@@ -141,6 +142,16 @@ export function AnswerCard(props: {
         <RoadCard road={road} see={see} {...said} />
       ) : (
         <RoadById roadId={roadId} name={name} see={see} {...said} />
+      );
+    }
+    case 'choice': {
+      const { kind: _k, choiceId, name, choice, ...said } = a;
+      return see === undefined ? (
+        <p>{name}</p>
+      ) : choice !== undefined ? (
+        <ChoiceCard choice={choice} see={see} {...said} />
+      ) : (
+        <ChoiceById choiceId={choiceId} name={name} see={see} {...said} />
       );
     }
     case 'placing':

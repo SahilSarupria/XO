@@ -10,6 +10,7 @@ import {
 } from './wire-gather';
 import { parsePlacing, type PlacingWire } from './wire-placing';
 import { parseRoad, showOf, type RoadShowWire, type RoadWire } from './wire-roads';
+import { choiceOpenOf, parseChoice, type ChoiceOpenWire, type ChoiceWire } from './wire-choices';
 import { WireParseError, arr, bool, num, obj, optStr, str, strArr } from './wire';
 import { parseDraft, type DraftWire } from './wire-pages';
 import { parseWhole, parseWholeNow, type WholeNowWire, type WholeWire } from './wire-whole';
@@ -143,6 +144,18 @@ export type AskAnswer =
       /** Only these are to be written to. */
       readonly ask?: readonly string[];
       readonly road?: RoadWire;
+    }
+  | {
+      /** ADR 0156: options to choose between, or what these words did to them. */
+      readonly kind: 'choice';
+      readonly choiceId: string;
+      readonly name: string;
+      readonly said?: string;
+      readonly quiet?: true;
+      readonly option?: string;
+      readonly aspect?: string;
+      readonly open?: ChoiceOpenWire;
+      readonly choice?: ChoiceWire;
     }
   | {
       /** ADR 0148: who goes where and when, or what these words changed in it. */
@@ -360,6 +373,20 @@ export function parseAskReply(body: unknown): AskAnswer {
         ...(open !== undefined ? { open } : {}),
         ...(a.ask !== undefined ? { ask: strArr(a.ask, 'answer.ask') } : {}),
         ...(a.road !== undefined ? { road: parseRoad(a.road) } : {}),
+      };
+    }
+    case 'choice': {
+      const open = choiceOpenOf(a.open);
+      return {
+        kind,
+        choiceId: str(a.choiceId, 'answer.choiceId'),
+        name: str(a.name, 'answer.name'),
+        ...(optStr(a.said, 'answer.said') !== undefined ? { said: str(a.said, 'answer.said') } : {}),
+        ...(a.quiet === true ? { quiet: true as const } : {}),
+        ...(optStr(a.option, 'answer.option') !== undefined ? { option: str(a.option, 'answer.option') } : {}),
+        ...(optStr(a.aspect, 'answer.aspect') !== undefined ? { aspect: str(a.aspect, 'answer.aspect') } : {}),
+        ...(open !== undefined ? { open } : {}),
+        ...(a.choice !== undefined ? { choice: parseChoice(a.choice) } : {}),
       };
     }
     case 'placing':

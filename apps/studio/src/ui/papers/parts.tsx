@@ -13,7 +13,10 @@ export function pageUrl(client: XoClient, ws: string, tableId: string, sourceId:
   const key = `${ws}/${sourceId}/${page}`;
   const have = pages.get(key);
   if (have !== undefined) return have;
-  const p = client.paperPage(ws, tableId, sourceId, page).then((r) => {
+  // a page of an offer is asked for where the choice is (ADR 0157)
+  const p = (
+    tableId.startsWith('ch_') ? client.choicePage(ws, tableId, sourceId, page) : client.paperPage(ws, tableId, sourceId, page)
+  ).then((r) => {
     if (!r.ok) {
       pages.delete(key);
       return undefined;

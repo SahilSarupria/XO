@@ -796,3 +796,17 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: people are asked when somebody asks them] **Nobody is asked by itself every week.** Letters wait for a yes each time, and go only where a list has the address.
 - [accepted: each plan has its own Excel file] **The one file for leaving XO (ADR 0108) does not hold plans, papers, rotas or lists**; they are taken along one by one.
 - [accepted: the English came first] **Read and shown in English only**, and no entries in anybody's calendar.
+
+## Choosing between options (ADR 0156 to 0159)
+
+- [accepted: what was not read is an open spot on the card, and a tap or a sentence puts it in] **Of 68 texts nobody had tuned it for, 24 were read right in everything the first time**, and 252 of the 421 things they said; 153 were left open and 16 read wrong. They were written by the one who built the reader, in the ways assistants and people write them.
+- [accepted: what is not understood is given back in its own words, and a change is taken back with one tap] **Of 134 things said about a choice before the reader had seen them, 93 were done right the first time**, 11 wrong.
+- [accepted: each piece of a price is on the card with what it was multiplied by] **A price in steps is taken at its first step** ("up to 50, then £3"), and prices that depend on what is used in a way no line says are not summed.
+- [accepted: the card says that a year is taken for granted, and one tap changes it] **Where nobody says for how long, monthly prices are summed for a year.**
+- [accepted: only what is measured can be weighed, and the rest is still shown] **Words nobody can rank are not counted**, like "sunny side" or "wooden".
+- [accepted: whoever chooses sets what counts, and one tap changes it] **Everything that can be measured counts the same at first.** What counts for a business is asked with one question at a time, or said.
+- [accepted: a model is asked only where the program found nothing] **Options in long sentences are read in part without a model.** With one, that was tried only with one made for the test.
+- [accepted: people are chosen by people] **Applicants, tenants or pupils are never put in an order**; a text about people that does not say so can be taken for one about things.
+- [accepted: letters wait for a yes each time] **Nobody is asked by itself what counts for them**, and letters go only where a list has the address.
+- [accepted: each choice has its own Excel file] **The one file for leaving XO (ADR 0108) does not hold choices yet.**
+- [accepted: the English came first] **Read and shown in English only.** Money of several countries stands side by side only after somebody says what one is worth in the other.

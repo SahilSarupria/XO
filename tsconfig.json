@@ -45,6 +45,7 @@
     { "path": "packages/gather" },
     { "path": "packages/placing" },
     { "path": "packages/roads" },
+    { "path": "packages/choosing" },
     { "path": "packages/papers" },
     { "path": "packages/whole-job" },
     { "path": "packages/house-writing" },

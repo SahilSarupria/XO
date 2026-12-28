@@ -26,6 +26,12 @@ import { finishedAbout, textOf } from '../finished/for-others.js';
 import { keepFinished, listFinished } from '../finished/service.js';
 import { dayWords, readRoad, spareWords, standsWords, stretchIn } from '@xo/roads';
 import { recordRoad } from '../roads/audit.js';
+import { aligned, choiceFrom, optionsIn, type ReadRules } from '@xo/choosing';
+import { recordChoice } from '../choices/audit.js';
+import { startChoice, whyWords } from '../choices/service.js';
+import { allChoices } from '../choices/store.js';
+import { shape as choiceShape } from '../choices/view.js';
+import { monthFirst } from '../ask/roads.js';
 import { peopleHere } from '../roads/people.js';
 import { dayOf, startRoad } from '../roads/service.js';
 import { allRoads, type KeptRoad } from '../roads/store.js';
@@ -47,6 +53,8 @@ export type ToolName =
   | 'keep_finished_document'
   | 'keep_plan'
   | 'plan_to_a_day'
+  | 'weigh_options'
+  | 'why_we_chose'
   | 'our_numbers'
   | 'remember_for_the_team';
 interface Named extends Tool {
@@ -167,6 +175,27 @@ const TOOLS: readonly Named[] = [
       name: { description: 'What it is for, in a few words', maxLength: 80 },
       day: { description: 'The day it leads to, like 2027-03-14', maxLength: 40, optional: true },
       steps: { description: 'The steps as a Markdown table', maxLength: 30_000 },
+    },
+    readOnly: false,
+    needs: 'author',
+  },
+  {
+    name: 'why_we_chose',
+    title: 'What was decided, and why',
+    description:
+      'What the team decided between options (a supplier, a venue, a tool), when and why, what counted and what the others were. Use it before you suggest a choice that may have been made already. Without a subject, lists the decisions.',
+    input: { about: { description: 'What was chosen, or what it was for', maxLength: 200, optional: true } },
+    readOnly: true,
+    needs: 'read',
+  },
+  {
+    name: 'weigh_options',
+    title: 'Hand options over to choose between',
+    description:
+      'Hands options you put side by side over to XO, which sums what each costs for the team, asks what counts, and shows what would change the answer. Only when the person asks for it. The person decides in XO. Give a table with one line for each option: Option | Price | and one column for each thing that is said of them. Copy prices with their unit and what is said about tax ("£140 a month plus tax"). Leave a cell empty where nothing was said: never guess.',
+    input: {
+      name: { description: 'What is being chosen, in a few words', maxLength: 80 },
+      options: { description: 'The options as a Markdown table', maxLength: 30_000 },
     },
     readOnly: false,
     needs: 'author',
@@ -648,6 +677,60 @@ export function hostFor(o: Asking, d: ToolDeps, now = () => new Date()): Host {
         return say(
           `Handed over: ${s.steps.length} steps${s.day !== undefined ? `, ${spareWords(s.spare)} before ${dayWords(s.day)}` : ''}.${s.unknown.length > 0 ? ` Not in the plan, but waited for: ${s.unknown.join(', ')}.` : ''} A person takes it up in XO: ${page('home')}`,
           { steps: s.steps.length, ...(s.day !== undefined ? { day: s.day, spare: s.spare } : {}) },
+        );
+      }
+      case 'why_we_chose': {
+        const all = (await allChoices(here)).filter((r) => r.decided !== undefined);
+        if (all.length === 0) return say('No decision is kept in XO yet.', { decisions: [] });
+        const line = (r: (typeof all)[number]) => `- ${passage(r.name)}: ${passage(whyWords(r))}`;
+        const near = args['about'] === undefined ? [] : terms(args['about']);
+        const found =
+          near.length === 0
+            ? all
+            : all.filter((r) => {
+                const own = terms(`${r.name} ${r.options.map((o) => o.name).join(' ')}`);
+                return near.some((t) => own.includes(t));
+              });
+        if (found.length === 0)
+          return cannot(
+            `Nothing about “${args['about']}” was decided in XO. There is:\n${all
+              .slice(0, 20)
+              .map((r) => `- ${passage(r.name)}`)
+              .join('\n')}`,
+          );
+        return say(found.slice(0, 20).map(line).join('\n'), {
+          decisions: found.slice(0, 20).map((r) => ({
+            name: passage(r.name),
+            chosen: passage(r.options.find((o) => o.id === r.decided!.option)?.name ?? ''),
+            at: r.decided!.at.slice(0, 10),
+          })),
+        });
+      }
+      case 'weigh_options': {
+        const own = await readBriefPreference(c.workspace, c.dataConfig, me);
+        const timezone = own.on ? own.timeZone : ((await allChoices(here))[0]?.timezone ?? own.timeZone);
+        const rules: ReadRules = { today: nowIn(timezone, now()).day, monthFirst: monthFirst(timezone) };
+        const name = args['name']!.replace(/\s+/g, ' ').trim();
+        const found = optionsIn(args['options']!, rules);
+        const known = found?.offers.filter((o) => o.offer.facts.length + o.offer.parts.length > 0) ?? [];
+        if (found === undefined || known.length < 2)
+          return cannot(
+            'XO found no options in it. Give a table with one line for each option: Option | Price | and what else is said of them.',
+          );
+        const r = await startChoice(
+          here,
+          me,
+          { ...choiceFrom(aligned(found.offers), name, rules), name },
+          { asked: args['options']!, timezone, how: 'handed', now: now(), handed: link.app },
+        );
+        await recordChoice(here, me, 'choice.made', r.choiceId, { how: 'handed', options: r.options.length });
+        const s = choiceShape(r, rules.today);
+        const gaps = s.gaps.filter((g) => g.matters).map((g) => g.words);
+        return say(
+          passage(
+            `Handed over: ${s.options.length} options, compared by ${s.aspects.map((a) => a.name.toLowerCase()).join(', ')}. ${s.says}${gaps.length > 0 ? ` Not said, and it could change the answer: ${gaps.slice(0, 5).join('; ')}.` : ''} The person decides in XO: ${page('home')}`,
+          ),
+          { options: s.options.length, open: gaps.length },
         );
       }
       case 'remember_for_the_team': {

@@ -392,7 +392,7 @@ test("isolation: another workspace's document cannot be reached; a stranger gets
       assert.equal((await ask(e, 'hello', { place: 'nowhere' })).status, 400);
       assert.equal((await ask(e, 'hello', { place: 'home', workflowId: '../etc' })).status, 400);
       assert.equal((await e.server.request('POST', `${e.base}/ask`, { text: 'hi', context: { place: 'home' }, extra: 1 })).status, 400);
-      assert.equal((await e.server.request('POST', `${e.base}/ask`, { text: 'x'.repeat(2001), context: { place: 'home' } })).status, 400);
+      assert.equal((await e.server.request('POST', `${e.base}/ask`, { text: 'x'.repeat(20_001), context: { place: 'home' } })).status, 400);
       assert.equal((await e.server.request('POST', `${e.base}/ask`, { text: '', context: { place: 'home' } })).status, 400);
     },
     false,

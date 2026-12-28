@@ -119,6 +119,36 @@
   margin: 0;
   white-space: pre-wrap;
 }
+.chat-pieces {
+  display: grid;
+  gap: var(--s-2);
+  min-width: 0;
+}
+.chat-table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.chat-table table {
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  line-height: 1.35;
+}
+.chat-table :is(th, td) {
+  padding: 0.3rem 0.75rem 0.3rem 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  overflow-wrap: normal;
+}
+.chat-table tr:last-child td {
+  border-bottom: 0;
+}
+.chat-table th {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.chat-table small {
+  color: var(--text-muted);
+}
 .chat-long[data-all='false'] > p {
   display: -webkit-box;
   overflow: hidden;

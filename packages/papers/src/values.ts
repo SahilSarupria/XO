@@ -46,6 +46,8 @@ const CODE = /(?<![\p{L}\d])(?=[\p{L}\d/.#-]*\d)[\p{Lu}\d][\p{Lu}\d]*(?:[-/.#][\
 /** `1.234,56` or `1,234.56`, `1,23,456` or `1 234`: the number, or nothing where the parts do not fit. */
 export function amountOf(s: string): number | undefined {
   const t = s.replace(/[' ]/g, '');
+  // "0.015" for a page: no number of thousands begins with nothing
+  if (/^0[.,]\d+$/.test(t)) return Number(t.replace(',', '.'));
   const last = Math.max(t.lastIndexOf('.'), t.lastIndexOf(','));
   const tail = last < 0 ? '' : t.slice(last + 1);
   const one = t.includes('.') && t.includes(',');

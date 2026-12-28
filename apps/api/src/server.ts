@@ -5,6 +5,7 @@ import { PROOF_PUBLIC_PREFIX } from './routes/proof-routes.js';
 import { DESK_PUBLIC_PREFIX } from './routes/desk-routes.js';
 import { GATHER_PUBLIC_PREFIX } from './gather/store.js';
 import { STEPS_PUBLIC_PREFIX } from './roads/store.js';
+import { WEIGH_PUBLIC_PREFIX } from './choices/store.js';
 import { INSIDE_PUBLIC_PATHS, INSIDE_PUBLIC_PREFIXES } from './routes/inside-routes.js';
 import { PLUG_PUBLIC_PATHS } from './routes/plug-routes.js';
 import { accountsOn } from './inside/accounts.js';
@@ -543,6 +544,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
         GATHER_PUBLIC_PREFIX,
         // ADR 0154: somebody's own steps of a plan, where they say how far they are; the link opens that page and nothing else
         STEPS_PUBLIC_PREFIX,
+        // ADR 0159: somebody's own page, where they say what counts for them; the link opens that page and nothing else
+        WEIGH_PUBLIC_PREFIX,
         // ADR 0123: signing in from an assistant, and where an assistant looks for how
         ...INSIDE_PUBLIC_PREFIXES,
         ...(signinBundle !== undefined ? [SAML_PUBLIC_PREFIX] : []),

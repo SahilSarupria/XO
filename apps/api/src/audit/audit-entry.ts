@@ -370,6 +370,17 @@ export const AUDIT_EVENTS = [
   'road.taken',
   'road.ended',
   'road.removed',
+  // ADR 0156 to 0159: options were brought to choose between, changed, decided or opened again, a colleague was asked or said what counts for them,
+  // how it went was said, it was taken as a file or taken away (ids and counts only, never a name, a price or a reason)
+  'choice.made',
+  'choice.changed',
+  'choice.decided',
+  'choice.opened',
+  'choice.sent',
+  'choice.heard',
+  'choice.went',
+  'choice.taken',
+  'choice.removed',
   /** ADR 0130: apps plugged in by their connector's address: how, and how many look-ups; never the address, a key or an answer. */
   'app.connected',
   'app.signed_in',

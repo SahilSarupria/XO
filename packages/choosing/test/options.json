@@ -1,0 +1,1633 @@
+[
+  {
+    "text": "We need broadband for the clinic and I have these three offers:\n\n- FibreNorth: £38 a month, 24 month contract, 900 Mbps, £0 setup\n- CityLink: £45/month, 12 months, 500 Mbps, £60 installation\n- Beam: £29.99 per month, 18 months, 150 Mbps, free router",
+    "options": [
+      {
+        "name": "FibreNorth",
+        "costs": ["38/month"],
+        "says": {
+          "Minimum term": "24",
+          "Speed": "900"
+        }
+      },
+      {
+        "name": "CityLink",
+        "costs": ["45/month", "60/once"],
+        "says": {
+          "Minimum term": "12",
+          "Speed": "500"
+        }
+      },
+      {
+        "name": "Beam",
+        "costs": ["29.99/month"],
+        "says": {
+          "Minimum term": "18",
+          "Speed": "150",
+          "Router": "yes"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Which photographer should we book for the wedding?\n\n| Photographer | Package price | Hours | Second photographer | Album included | Travel |\n|---|---|---|---|---|---|\n| Lena Hart | €1,900 | 8 | No | Yes | free |\n| Studio Blau | €2,400 | 10 | Yes | Yes | €80 |\n| Max Orth | €1,450 | 6 | No | No | free |",
+    "options": [
+      {
+        "name": "Lena Hart",
+        "costs": ["1900/once"],
+        "says": {
+          "Hours": "8",
+          "Second photographer": "no",
+          "Album": "yes"
+        }
+      },
+      {
+        "name": "Studio Blau",
+        "costs": ["2400/once", "80/once"],
+        "says": {
+          "Hours": "10",
+          "Second photographer": "yes",
+          "Album": "yes"
+        }
+      },
+      {
+        "name": "Max Orth",
+        "costs": ["1450/once"],
+        "says": {
+          "Hours": "6",
+          "Second photographer": "no",
+          "Album": "no"
+        }
+      }
+    ]
+  },
+  {
+    "text": "### Trello\n- Free plan available\n- $5 per user per month\n- Very easy to use\n- Limited reporting\n\n### Asana\n- $10.99 per user per month\n- Good reporting\n- Timeline view\n\n### Monday\n- $9 per user per month, minimum 3 users\n- Excellent reporting\n- Timeline view\n\nWe are a team of 14.",
+    "options": [
+      {
+        "name": "Trello",
+        "costs": ["5/head/month"],
+        "says": {
+          "Reporting": "2"
+        }
+      },
+      {
+        "name": "Asana",
+        "costs": ["10.99/head/month"],
+        "says": {
+          "Reporting": "4",
+          "Timeline view": "yes"
+        }
+      },
+      {
+        "name": "Monday",
+        "costs": ["9/head/month"],
+        "says": {
+          "Reporting": "5",
+          "Timeline view": "yes"
+        }
+      }
+    ]
+  },
+  {
+    "text": "I'm torn between two offices. The one on Quay Street is 1,800 a month, 110 sqm and a 12 minute walk from the station. The one in Park Lane is 2,150 a month, 140 sqm and 4 minutes from the station but has no parking.",
+    "options": [
+      {
+        "name": "Quay Street",
+        "costs": ["1800/month"],
+        "says": {
+          "Size": "110",
+          "Distance": "12"
+        }
+      },
+      {
+        "name": "Park Lane",
+        "costs": ["2150/month"],
+        "says": {
+          "Size": "140",
+          "Distance": "4",
+          "Parking": "no"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Criteria,Hotel Astra,Hotel Mira,Seepark\nRoom rate per night,€96,€118,€84\nConference room per day,€250,included,€180\nRooms,60,45,80\nDistance to airport,25 km,8 km,40 km\nBreakfast included,yes,yes,no",
+    "options": [
+      {
+        "name": "Hotel Astra",
+        "costs": ["96/day", "250/day"],
+        "says": {
+          "Rooms": "60",
+          "Distance": "25",
+          "Breakfast": "yes"
+        }
+      },
+      {
+        "name": "Hotel Mira",
+        "costs": ["118/day"],
+        "says": {
+          "Rooms": "45",
+          "Distance": "8",
+          "Breakfast": "yes"
+        }
+      },
+      {
+        "name": "Seepark",
+        "costs": ["84/day", "180/day"],
+        "says": {
+          "Rooms": "80",
+          "Distance": "40",
+          "Breakfast": "no"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Compare: Van A: £17,995, 3 years old, 41,000 miles, 1 year warranty. Van B: £15,250, 5 years old, 63,000 miles, no warranty. Van C: £21,400, new, 5 year warranty.",
+    "options": [
+      {
+        "name": "Van A",
+        "costs": ["17995/once"],
+        "says": {
+          "Age": "3",
+          "Guarantee": "1"
+        }
+      },
+      {
+        "name": "Van B",
+        "costs": ["15250/once"],
+        "says": {
+          "Age": "5",
+          "Guarantee": "0"
+        }
+      },
+      {
+        "name": "Van C",
+        "costs": ["21400/once"],
+        "says": {
+          "Guarantee": "5"
+        }
+      }
+    ]
+  },
+  {
+    "text": "**Option A – Repair the roof**\nCost: £6,800\nTime: 2 weeks\nGuarantee: 5 years\n\n**Option B – Replace the roof**\nCost: £19,500\nTime: 5 weeks\nGuarantee: 25 years\n\n**Option C – Leave it another year**\nCost: £0\nRisk: high",
+    "options": [
+      {
+        "name": "Repair the roof",
+        "costs": ["6800/once"],
+        "says": {
+          "Time": "2",
+          "Guarantee": "5"
+        }
+      },
+      {
+        "name": "Replace the roof",
+        "costs": ["19500/once"],
+        "says": {
+          "Time": "5",
+          "Guarantee": "25"
+        }
+      },
+      {
+        "name": "Leave it another year",
+        "costs": ["0/once"],
+        "says": {
+          "Risk": "4"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Should I rent a stand at the spring fair for £850 or put the money into leaflets for £600?",
+    "options": [
+      {
+        "name": "Rent a stand at the spring fair",
+        "costs": ["850/once"],
+        "says": {}
+      },
+      {
+        "name": "Put the money into leaflets",
+        "costs": ["600/once"],
+        "says": {}
+      }
+    ]
+  },
+  {
+    "text": "| | Printly | InkHouse | Local press |\n|:--|:-:|:-:|:-:|\n| 5,000 flyers | £210 | £185 | £260 |\n| Delivery | £15 | free | collect |\n| Turnaround | 5 working days | 9 working days | 2 working days |\n| Paper weight | 170 gsm | 130 gsm | 170 gsm |\n| Proof included | ✓ | ✗ | ✓ |",
+    "options": [
+      {
+        "name": "Printly",
+        "costs": ["210/once", "15/once"],
+        "says": {
+          "Time needed": "5",
+          "Proof": "yes"
+        }
+      },
+      {
+        "name": "InkHouse",
+        "costs": ["185/once"],
+        "says": {
+          "Time needed": "9",
+          "Proof": "no"
+        }
+      },
+      {
+        "name": "Local press",
+        "costs": ["260/once"],
+        "says": {
+          "Time needed": "2",
+          "Proof": "yes"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Two job offers. Marsh & Co: 34k salary, 25 days holiday, 3 days from home, 45 min commute. Tern Labs: 31k, 30 days holiday, fully remote.",
+    "options": [
+      {
+        "name": "Marsh & Co",
+        "costs": [],
+        "says": {
+          "Holidays": "25",
+          "Distance": "45"
+        }
+      },
+      {
+        "name": "Tern Labs",
+        "costs": [],
+        "says": {
+          "Holidays": "30"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Quotes for the new kitchen floor\n\nDalby Floors\n£2,340 + VAT\ncan start 11 January\ntakes 4 days\n\nEvenfloor\n£2,650 inc VAT\ncan start 1 February\ntakes 2 days\n\nR. Quill\n£1,980 (not VAT registered)\ncan start 25 January\ntakes 6 days",
+    "options": [
+      {
+        "name": "Dalby Floors",
+        "costs": ["2340/once"],
+        "tax": "out",
+        "says": {
+          "Start": "2027-01-11",
+          "Time needed": "4"
+        }
+      },
+      {
+        "name": "Evenfloor",
+        "costs": ["2650/once"],
+        "tax": "in",
+        "says": {
+          "Start": "2027-02-01",
+          "Time needed": "2"
+        }
+      },
+      {
+        "name": "R. Quill",
+        "costs": ["1980/once"],
+        "tax": "in",
+        "says": {
+          "Start": "2027-01-25",
+          "Time needed": "6"
+        }
+      }
+    ]
+  },
+  {
+    "text": "help us choose between the 12th of June and the 26th of June for the summer party",
+    "options": [
+      {
+        "name": "12th of June",
+        "costs": [],
+        "says": {}
+      },
+      {
+        "name": "26th of June",
+        "costs": [],
+        "says": {}
+      }
+    ]
+  },
+  {
+    "text": "Which nursery would you pick?\nLittle Oaks – £62 a day, open 7.30 to 18.00, 5 min drive, rated outstanding\nBusy Bees – £55 a day, open 8.00 to 17.30, 11 min drive, rated good\nForest School – £70 a day, open 9.00 to 15.00, 20 min drive, rated outstanding",
+    "options": [
+      {
+        "name": "Little Oaks",
+        "costs": ["62/day"],
+        "says": {
+          "Distance": "5"
+        }
+      },
+      {
+        "name": "Busy Bees",
+        "costs": ["55/day"],
+        "says": {
+          "Distance": "11"
+        }
+      },
+      {
+        "name": "Forest School",
+        "costs": ["70/day"],
+        "says": {
+          "Distance": "20"
+        }
+      }
+    ]
+  },
+  {
+    "text": "| Tool | Monthly fee | Users included | Extra user | Free trial | Support |\n|------|------------|----------------|-----------|-----------|---------|\n| Deskly | $49 | 5 | $9 | 14 days | Email |\n| HelpHub | $79 | 10 | $6 | 30 days | Phone and email |\n| Tickit | $29 | 2 | $12 | none | Email |",
+    "options": [
+      {
+        "name": "Deskly",
+        "costs": ["49/month"],
+        "says": {
+          "Users": "5",
+          "Free trial": "14"
+        }
+      },
+      {
+        "name": "HelpHub",
+        "costs": ["79/month"],
+        "says": {
+          "Users": "10",
+          "Free trial": "30"
+        }
+      },
+      {
+        "name": "Tickit",
+        "costs": ["29/month"],
+        "says": {
+          "Users": "2",
+          "Free trial": "0"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Coach or train for the club trip? The coach costs £640 for everyone and takes 2 hours 30. The train is £23 each and takes 1 hour 20. We are 31.",
+    "options": [
+      {
+        "name": "Coach",
+        "costs": ["640/once"],
+        "says": {
+          "Time needed": "150"
+        }
+      },
+      {
+        "name": "Train",
+        "costs": ["23/unit"],
+        "says": {
+          "Time needed": "80"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Comparison of the three accounting tools you asked about:\n\n| | Ledgerly | CountUp | Books24 |\n|---|---|---|---|\n| **Price** | £28/mo | £19/mo | £35/mo |\n| **Users** | 3 | 1 | Unlimited |\n| **Bank feeds** | Yes | Yes | Yes |\n| **Payroll** | Add-on (£6/mo) | No | Included |\n| **Support** | Phone & chat | Chat only | Phone, chat, on-site |\n| **Learning curve** | Medium | Low | High |\n\nMy take: **CountUp** if you work alone.",
+    "options": [
+      {
+        "name": "Ledgerly",
+        "costs": ["28/month"],
+        "says": {
+          "Users": "3",
+          "Bank feeds": "yes",
+          "Learning curve": "3"
+        }
+      },
+      {
+        "name": "CountUp",
+        "costs": ["19/month"],
+        "says": {
+          "Users": "1",
+          "Bank feeds": "yes",
+          "Learning curve": "2"
+        }
+      },
+      {
+        "name": "Books24",
+        "costs": ["35/month"],
+        "says": {
+          "Bank feeds": "yes",
+          "Learning curve": "4"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Which of these marquee companies should we go with for 150 guests on 3 July?\n1. Canvas & Co - £2,100 incl. flooring, set up the day before, deposit £300\n2. Big Top Hire - £1,750, flooring £400 extra, set up on the morning\n3. Meadow Tents - £2,450 all in, flooring and lighting included, deposit £500",
+    "options": [
+      {
+        "name": "Canvas & Co",
+        "costs": ["2100/once"],
+        "says": {
+          "Flooring": "yes",
+          "Deposit": "300"
+        }
+      },
+      {
+        "name": "Big Top Hire",
+        "costs": ["1750/once"],
+        "says": {}
+      },
+      {
+        "name": "Meadow Tents",
+        "costs": ["2450/once"],
+        "says": {
+          "Flooring": "yes",
+          "Deposit": "500"
+        }
+      }
+    ]
+  },
+  {
+    "text": "We could print the magazine ourselves, which costs about £0.42 a copy and £1,900 for the machine, or have it printed for £0.95 a copy.",
+    "options": [
+      {
+        "name": "Print the magazine ourselves",
+        "costs": ["0.42/unit", "1900/once"],
+        "says": {}
+      },
+      {
+        "name": "Have it printed",
+        "costs": ["0.95/unit"],
+        "says": {}
+      }
+    ]
+  },
+  {
+    "text": "Boiler quotes:\nWarmhaus: £2,890 including VAT and fitting, 10 year warranty, can fit it on 14 January\nKettle & Sons: £2,480 plus VAT, 7 year warranty, 20 January\nHeatDirect: £2,310 inc. VAT, 5 year warranty, 2 February",
+    "options": [
+      {
+        "name": "Warmhaus",
+        "costs": ["2890/once"],
+        "tax": "in",
+        "says": {
+          "Guarantee": "10"
+        }
+      },
+      {
+        "name": "Kettle & Sons",
+        "costs": ["2480/once"],
+        "tax": "out",
+        "says": {
+          "Guarantee": "7"
+        }
+      },
+      {
+        "name": "HeatDirect",
+        "costs": ["2310/once"],
+        "tax": "in",
+        "says": {
+          "Guarantee": "5"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Name;Rent;Rooms;Floor;Balcony;Free from\nLindenweg;980 €;3;2;ja;1.2.2027\nAm Hang;1.120 €;4;1;nein;1.3.2027\nHafenstr.;1.050 €;3;4;ja;15.1.2027",
+    "options": [
+      {
+        "name": "Lindenweg",
+        "costs": ["980/once"],
+        "says": {
+          "Rooms": "3"
+        }
+      },
+      {
+        "name": "Am Hang",
+        "costs": ["1120/once"],
+        "says": {
+          "Rooms": "4"
+        }
+      },
+      {
+        "name": "Hafenstr.",
+        "costs": ["1050/once"],
+        "says": {
+          "Rooms": "3"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Can you compare electric and diesel for the delivery van? Electric: £31,000, 160 mile range, 4p per mile, free parking in town. Diesel: £24,500, 480 mile range, 15p per mile, £12.50 a day to enter town.",
+    "options": [
+      {
+        "name": "Electric",
+        "costs": ["31000/once", "0.04/unit"],
+        "says": {
+          "Range": "160",
+          "Parking": "yes"
+        }
+      },
+      {
+        "name": "Diesel",
+        "costs": ["24500/once", "12.5/day", "0.15/unit"],
+        "says": {
+          "Range": "480"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Training providers for the first aid course (12 people):\n\n**SafeHands**\n- £65 per person\n- 1 day\n- At our place\n- Certificate valid 3 years\n\n**Red Lamp Training**\n- £720 flat for up to 12 people\n- 1 day\n- At their centre, 8 miles away\n- Certificate valid 3 years\n\n**MedAid Online**\n- £22 per person\n- 4 hours, online\n- No practical part\n- Certificate valid 1 year",
+    "options": [
+      {
+        "name": "SafeHands",
+        "costs": ["65/head"],
+        "says": {}
+      },
+      {
+        "name": "Red Lamp Training",
+        "costs": ["720/once"],
+        "says": {
+          "Distance": "8"
+        }
+      },
+      {
+        "name": "MedAid Online",
+        "costs": ["22/head"],
+        "says": {
+          "Practical part": "no"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Which phone is the better deal? The Nova 8 is £15 a month for 36 months plus £50 up front, the Orbit is £430 outright.",
+    "options": [
+      {
+        "name": "Nova 8",
+        "costs": ["15/month", "50/once"],
+        "says": {
+          "Minimum term": "36"
+        }
+      },
+      {
+        "name": "Orbit",
+        "costs": ["430/once"],
+        "says": {}
+      }
+    ]
+  },
+  {
+    "text": "| Factor | Stay in current office | Move to Dock House |\n|---|---|---|\n| Rent | €3,200/month | €2,650/month |\n| Moving costs | none | €9,000 one-off |\n| Space | 210 m² | 180 m² |\n| Lease | rolling | 5 years |\n| Commute for the team | short | longer |\n| Meeting rooms | 1 | 3 |",
+    "options": [
+      {
+        "name": "Stay in current office",
+        "costs": ["3200/month"],
+        "says": {
+          "Size": "210",
+          "Meeting rooms": "1"
+        }
+      },
+      {
+        "name": "Move to Dock House",
+        "costs": ["2650/month", "9000/once"],
+        "says": {
+          "Size": "180",
+          "Minimum term": "5",
+          "Meeting rooms": "3"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Three designers replied. Mira wants 1,400 for the logo and can deliver in 2 weeks. Jon asks 950, 4 weeks, and only two rounds of changes. Studio Kern: 2,200, 3 weeks, unlimited changes.",
+    "options": [
+      {
+        "name": "Mira",
+        "costs": ["1400/once"],
+        "says": {
+          "Time needed": "2"
+        }
+      },
+      {
+        "name": "Jon",
+        "costs": ["950/once"],
+        "says": {
+          "Time needed": "4"
+        }
+      },
+      {
+        "name": "Studio Kern",
+        "costs": ["2200/once"],
+        "says": {
+          "Time needed": "3"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Cleaner A - £14/hour, 4 hours a week, brings own products\nCleaner B - £12.50/hour, 5 hours a week, needs our products\nCleaner C - £68 per week flat\nwhich is cheapest over a year?",
+    "options": [
+      {
+        "name": "Cleaner A",
+        "costs": ["56/week"],
+        "says": {
+          "Products": "yes"
+        }
+      },
+      {
+        "name": "Cleaner B",
+        "costs": ["62.5/week"],
+        "says": {}
+      },
+      {
+        "name": "Cleaner C",
+        "costs": ["68/week"],
+        "says": {}
+      }
+    ]
+  },
+  {
+    "text": "Grant options\n\nCommunity Fund: up to £10,000, decision in 12 weeks, 30% match funding needed, deadline 31 January\nLocal Trust: up to £4,000, decision in 4 weeks, no match funding, deadline 15 February\nLottery Small Grants: up to £15,000, decision in 16 weeks, no match funding, rolling deadline\n\nwhich one should we apply for first?",
+    "options": [
+      {
+        "name": "Community Fund",
+        "costs": [],
+        "says": {
+          "Match funding": "30"
+        }
+      },
+      {
+        "name": "Local Trust",
+        "costs": [],
+        "says": {
+          "Match funding": "0"
+        }
+      },
+      {
+        "name": "Lottery Small Grants",
+        "costs": [],
+        "says": {
+          "Match funding": "0"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Do we go with the wooden benches (£180 each, last about 8 years) or the steel ones (£260 each, last about 20 years)? We need 6.",
+    "options": [
+      {
+        "name": "Wooden benches",
+        "costs": ["180/unit"],
+        "says": {}
+      },
+      {
+        "name": "Steel ones",
+        "costs": ["260/unit"],
+        "says": {}
+      }
+    ]
+  },
+  {
+    "text": "compare Lisbon, Valencia and Split for the team trip in May",
+    "options": [
+      {
+        "name": "Lisbon",
+        "costs": [],
+        "says": {}
+      },
+      {
+        "name": "Valencia",
+        "costs": [],
+        "says": {}
+      },
+      {
+        "name": "Split",
+        "costs": [],
+        "says": {}
+      }
+    ]
+  },
+  {
+    "text": "| Supplier | Unit price | MOQ | Lead time | Payment | Shipping |\n|---|---|---|---|---|---|\n| Hanoi Wood | $4.10 | 1000 | 45 days | 30% deposit | $620 |\n| Porto Craft | €5.60 | 200 | 21 days | net 30 | €180 |\n| Leeds Timber | £6.20 | 50 | 7 days | net 30 | £45 |",
+    "options": [
+      {
+        "name": "Hanoi Wood",
+        "costs": ["4.1/unit", "620/once"],
+        "says": {
+          "Time needed": "45"
+        }
+      },
+      {
+        "name": "Porto Craft",
+        "costs": ["5.6/unit", "180/once"],
+        "says": {
+          "Time needed": "21"
+        }
+      },
+      {
+        "name": "Leeds Timber",
+        "costs": ["6.2/unit", "45/once"],
+        "says": {
+          "Time needed": "7"
+        }
+      }
+    ]
+  },
+  {
+    "text": "I need a DJ for our anniversary on 21 March. Three replied:\nMax Volt wants £450 for five hours, brings his own lights.\nLena Spin is £380 for four hours, £60 for each extra hour, no lights.\nThe Turntables: £600, five hours, lights and a smoke machine included.\nWho should we book?",
+    "options": [
+      {
+        "name": "Max Volt",
+        "costs": ["450/once"],
+        "says": {
+          "Lights": "yes"
+        }
+      },
+      {
+        "name": "Lena Spin",
+        "costs": ["380/once"],
+        "says": {
+          "Lights": "no"
+        }
+      },
+      {
+        "name": "The Turntables",
+        "costs": ["600/once"],
+        "says": {
+          "Lights": "yes"
+        }
+      }
+    ]
+  },
+  {
+    "text": "### 1. HostNest\n**Price:** $12/month (billed annually)\n**Storage:** 50 GB\n**Uptime:** 99.9%\n**Support:** 24/7 chat\n\n### 2. CloudBarn\n**Price:** $18/month\n**Storage:** 100 GB\n**Uptime:** 99.99%\n**Support:** 24/7 phone and chat\n\n### 3. TinyServe\n**Price:** $6/month\n**Storage:** 10 GB\n**Uptime:** 99.5%\n**Support:** Email only\n\n**Bottom line:** For a small shop, HostNest is the sweet spot.",
+    "options": [
+      {
+        "name": "HostNest",
+        "costs": ["12/month"],
+        "says": {
+          "Storage": "50",
+          "Uptime": "99.9"
+        }
+      },
+      {
+        "name": "CloudBarn",
+        "costs": ["18/month"],
+        "says": {
+          "Storage": "100",
+          "Uptime": "99.99"
+        }
+      },
+      {
+        "name": "TinyServe",
+        "costs": ["6/month"],
+        "says": {
+          "Storage": "10",
+          "Uptime": "99.5"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Hi, the gym near the office is 39 euros a month with a 12 month contract, the one at the station is 49 euros a month but you can cancel monthly and it has a pool. Which one makes more sense?",
+    "options": [
+      {
+        "name": "Gym near the office",
+        "costs": ["39/month"],
+        "says": {
+          "Minimum term": "12"
+        }
+      },
+      {
+        "name": "One at the station",
+        "costs": ["49/month"],
+        "says": {
+          "Pool": "yes"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Contractor\tTotal price\tWeeks\tGuarantee\tStart\nHollis Build\t£18,400\t6\t10 years\t1 Feb 2027\nPeak & Daughters\t£16,900\t9\t5 years\t15 Feb 2027\nStonebridge\t£21,250\t5\t10 years\t18 Jan 2027",
+    "options": [
+      {
+        "name": "Hollis Build",
+        "costs": ["18400/once"],
+        "says": {
+          "Weeks": "6",
+          "Guarantee": "10",
+          "Start": "2027-02-01"
+        }
+      },
+      {
+        "name": "Peak & Daughters",
+        "costs": ["16900/once"],
+        "says": {
+          "Weeks": "9",
+          "Guarantee": "5",
+          "Start": "2027-02-15"
+        }
+      },
+      {
+        "name": "Stonebridge",
+        "costs": ["21250/once"],
+        "says": {
+          "Weeks": "5",
+          "Guarantee": "10",
+          "Start": "2027-01-18"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Which electricity tariff is better for us? We use 9,000 kWh a year.\nFixed Saver: 24.5p per kWh, 48p a day standing charge, fixed for 2 years, £50 exit fee\nGreen Flex: 26.1p per kWh, 39p a day standing charge, no exit fee, 100% renewable",
+    "options": [
+      {
+        "name": "Fixed Saver",
+        "costs": ["0.245/unit", "0.48/day"],
+        "says": {}
+      },
+      {
+        "name": "Green Flex",
+        "costs": ["0.261/unit", "0.39/day"],
+        "says": {
+          "Renewable": "100"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Should I get the Kestrel desk (€420, 160 cm wide, electric, 5 year warranty) or the Finch (€290, 140 cm wide, manual, 2 year warranty)?",
+    "options": [
+      {
+        "name": "Kestrel desk",
+        "costs": ["420/once"],
+        "says": {
+          "Warranty": "5",
+          "Wide": "160"
+        }
+      },
+      {
+        "name": "Finch",
+        "costs": ["290/once"],
+        "says": {
+          "Warranty": "2",
+          "Wide": "140"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Couriers for our parcels, about 200 a month:\n\n- **SwiftBox** – €4.20 per parcel, next day, collects daily, tracking included\n- **Postway** – €3.10 per parcel, 2–3 days, you drop them off, tracking €0.40 extra\n- **RoadRunner** – €3.80 per parcel, next day, collects daily, no Saturday delivery",
+    "options": [
+      {
+        "name": "SwiftBox",
+        "costs": ["4.2/unit"],
+        "says": {
+          "Tracking": "yes"
+        }
+      },
+      {
+        "name": "Postway",
+        "costs": ["3.1/unit"],
+        "says": {}
+      },
+      {
+        "name": "RoadRunner",
+        "costs": ["3.8/unit"],
+        "says": {
+          "Saturday delivery": "no"
+        }
+      }
+    ]
+  },
+  {
+    "text": "We have two designs quotes. Riya: ₹45,000 for logo and website, 3 weeks, 2 rounds of changes. Studio Neem: ₹80,000 for logo, website and social media kit, 5 weeks, unlimited changes. GST 18% extra on both.",
+    "options": [
+      {
+        "name": "Riya",
+        "costs": ["45000/once"],
+        "says": {
+          "Weeks": "3"
+        }
+      },
+      {
+        "name": "Studio Neem",
+        "costs": ["80000/once"],
+        "says": {
+          "Weeks": "5"
+        }
+      }
+    ]
+  },
+  {
+    "text": "| | Option A: Refurbish | Option B: New build | Option C: Do nothing |\n|---|---|---|---|\n| Cost | £85,000 | £240,000 | £0 |\n| Time | 4 months | 14 months | – |\n| Disruption | High | Low | None |\n| Lifespan | 10 years | 40 years | 3 years |",
+    "options": [
+      {
+        "name": "Refurbish",
+        "costs": ["85000/once"],
+        "says": {
+          "Time": "4",
+          "Lifespan": "10"
+        }
+      },
+      {
+        "name": "New build",
+        "costs": ["240000/once"],
+        "says": {
+          "Time": "14",
+          "Lifespan": "40"
+        }
+      },
+      {
+        "name": "Do nothing",
+        "costs": ["0/once"],
+        "says": {
+          "Lifespan": "3"
+        }
+      }
+    ]
+  },
+  {
+    "text": "cakes!!\nsugar & spice - 3 tiers, feeds 90, £340, delivery £25\nthe cake lab - 3 tiers, feeds 80, £295 delivered\nnana's - 2 tiers feeds 60 £180, we pick it up\nhelp me pick, we are 75",
+    "options": [
+      {
+        "name": "Sugar & spice",
+        "costs": ["340/once", "25/once"],
+        "says": {
+          "Tiers": "3"
+        }
+      },
+      {
+        "name": "Cake lab",
+        "costs": ["295/once"],
+        "says": {
+          "Tiers": "3"
+        }
+      },
+      {
+        "name": "Nana's",
+        "costs": ["180/once"],
+        "says": {
+          "Tiers": "2"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Comparing coworking spaces for 4 people:\n\n**The Loft**\n£220 per desk per month\n24/7 access\n2 meeting rooms, 4 hours free a month\n1 month notice\n\n**Dockside**\n£180 per desk per month\nMon–Fri 8am–7pm\nMeeting rooms £15 per hour\n3 months notice\n\n**Hub One**\n£250 per desk per month\n24/7 access\nUnlimited meeting rooms\n1 month notice",
+    "options": [
+      {
+        "name": "The Loft",
+        "costs": ["220/head/month"],
+        "says": {
+          "Notice": "1"
+        }
+      },
+      {
+        "name": "Dockside",
+        "costs": ["180/head/month"],
+        "says": {
+          "Notice": "3"
+        }
+      },
+      {
+        "name": "Hub One",
+        "costs": ["250/head/month"],
+        "says": {
+          "Notice": "1"
+        }
+      }
+    ]
+  },
+  {
+    "text": "We are choosing a school trip coach. Bluebird asks £680 for the day including driver and parking, 49 seats, seat belts. Harlow Coaches would do it for £590 plus £35 parking, 53 seats, seat belts too. Zed Minibus is £320 each and we'd need two, 16 seats each.",
+    "options": [
+      {
+        "name": "Bluebird",
+        "costs": ["680/once"],
+        "says": {
+          "Seats": "49",
+          "Seat belts": "yes"
+        }
+      },
+      {
+        "name": "Harlow Coaches",
+        "costs": ["590/once", "35/once"],
+        "says": {
+          "Seats": "53",
+          "Seat belts": "yes"
+        }
+      },
+      {
+        "name": "Zed Minibus",
+        "costs": ["320/unit"],
+        "says": {
+          "Seats": "16"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Printer comparison\n\nModel: Inkra 300\nPrice: 189 EUR\nCost per page: 0.03 EUR\nSpeed: 18 pages/min\nDuplex: yes\n\nModel: Lasera M5\nPrice: 329 EUR\nCost per page: 0.015 EUR\nSpeed: 34 pages/min\nDuplex: yes",
+    "options": [
+      {
+        "name": "Inkra 300",
+        "costs": ["189/once", "0.03/unit"],
+        "says": {
+          "Speed": "18",
+          "Duplex": "yes"
+        }
+      },
+      {
+        "name": "Lasera M5",
+        "costs": ["329/once", "0.015/unit"],
+        "says": {
+          "Speed": "34",
+          "Duplex": "yes"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Is it cheaper to rent a floor sander for £45 a day or pay someone £380 to do it?",
+    "options": [
+      {
+        "name": "Rent a floor sander",
+        "costs": ["45/day"],
+        "says": {}
+      },
+      {
+        "name": "Pay someone",
+        "costs": ["380/once"],
+        "says": {}
+      }
+    ]
+  },
+  {
+    "text": "Translation of the manual (24,000 words), which offer should we accept?\nLinguaPlus: £0.09 per word, 8 working days, native reviewer included\nVerbatim Ltd: £1,850 fixed, 10 working days, review +£250\nMotsMots: £0.07 per word, 15 working days, no reviewer",
+    "options": [
+      {
+        "name": "LinguaPlus",
+        "costs": ["0.09/unit"],
+        "says": {
+          "Time needed": "8",
+          "Reviewer": "yes"
+        }
+      },
+      {
+        "name": "Verbatim Ltd",
+        "costs": ["1850/once"],
+        "says": {
+          "Time needed": "10"
+        }
+      },
+      {
+        "name": "MotsMots",
+        "costs": ["0.07/unit"],
+        "says": {
+          "Time needed": "15",
+          "Reviewer": "no"
+        }
+      }
+    ]
+  },
+  {
+    "text": "My daughter can do piano with Mrs Holt, 30 pounds for 45 minutes at our house, or at the music school, 22 pounds for 30 minutes, 15 minutes drive. Which is better value?",
+    "options": [
+      {
+        "name": "Piano with Mrs Holt",
+        "costs": ["30/once"],
+        "says": {}
+      },
+      {
+        "name": "At the music school",
+        "costs": ["22/once"],
+        "says": {
+          "Distance": "15"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Broadband options for the shop:\n\n| Provider | Speed | Monthly | Setup | Contract | Static IP |\n|:--|--:|--:|--:|:--|:-:|\n| FibreFirst | 500 Mbps | £42 | £0 | 24 months | ✔ |\n| Netwave | 150 Mbps | £29 | £59 | 12 months | ✘ |\n| CityLink | 1 Gbps | £65 | £0 | 24 months | ✔ |",
+    "options": [
+      {
+        "name": "FibreFirst",
+        "costs": ["42/month"],
+        "says": {
+          "Speed": "500",
+          "Minimum term": "24",
+          "Static IP": "yes"
+        }
+      },
+      {
+        "name": "Netwave",
+        "costs": ["29/month", "59/once"],
+        "says": {
+          "Speed": "150",
+          "Minimum term": "12",
+          "Static IP": "no"
+        }
+      },
+      {
+        "name": "CityLink",
+        "costs": ["65/month"],
+        "says": {
+          "Speed": "1000",
+          "Minimum term": "24",
+          "Static IP": "yes"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Two storage units. Unit A is 75 sq ft at £120 a month, ground floor, 10 minutes from us. Unit B is 100 sq ft at £135 a month, first floor with lift, 25 minutes from us. Which would you go for?",
+    "options": [
+      {
+        "name": "Unit A",
+        "costs": ["120/month"],
+        "says": {
+          "Size": "75",
+          "Distance": "10"
+        }
+      },
+      {
+        "name": "Unit B",
+        "costs": ["135/month"],
+        "says": {
+          "Size": "100",
+          "Distance": "25"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Which childminder works out better? Beth: £6.20 an hour, 5 minutes from work, meals included, term time only. Carla: £5.80 an hour, 15 minutes from work, meals £3 a day, open all year.",
+    "options": [
+      {
+        "name": "Beth",
+        "costs": ["6.2/hour"],
+        "says": {
+          "Distance": "5",
+          "Meals": "yes"
+        }
+      },
+      {
+        "name": "Carla",
+        "costs": ["5.8/hour", "3/day"],
+        "says": {
+          "Distance": "15"
+        }
+      }
+    ]
+  },
+  {
+    "text": "**Option 1 – Keep the old website**\n- Cost: £0 now, £30/month hosting\n- Risk: high (no updates)\n\n**Option 2 – New template site**\n- Cost: £1,200 once, £25/month\n- Ready in 4 weeks\n- Risk: low\n\n**Option 3 – Custom build**\n- Cost: £9,500 once, £80/month\n- Ready in 4 months\n- Risk: medium",
+    "options": [
+      {
+        "name": "Keep the old website",
+        "costs": ["30/month"],
+        "says": {
+          "Risk": "4"
+        }
+      },
+      {
+        "name": "New template site",
+        "costs": ["1200/once", "25/month"],
+        "says": {
+          "Time needed": "4",
+          "Risk": "2"
+        }
+      },
+      {
+        "name": "Custom build",
+        "costs": ["9500/once", "80/month"],
+        "says": {
+          "Risk": "3"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Quote comparison for the office move\n\nCompany,Price,Insurance,Boxes,Date\nQuick Shift,\"£1,450\",\"£20,000\",yes,16 January 2027\nHall Brothers,\"£1,690\",\"£50,000\",yes,23 January 2027\nVan Now,£980,\"£5,000\",no,16 January 2027",
+    "options": [
+      {
+        "name": "Quick Shift",
+        "costs": ["1450/once"],
+        "says": {
+          "Insurance": "20000",
+          "Boxes": "yes"
+        }
+      },
+      {
+        "name": "Hall Brothers",
+        "costs": ["1690/once"],
+        "says": {
+          "Insurance": "50000",
+          "Boxes": "yes"
+        }
+      },
+      {
+        "name": "Van Now",
+        "costs": ["980/once"],
+        "says": {
+          "Insurance": "5000",
+          "Boxes": "no"
+        }
+      }
+    ]
+  },
+  {
+    "text": "hi! so the vet school open day: we could take the train, 14.50 each and 50 min, or the minibus, 160 all in, 1h 10min. 12 students. which?",
+    "options": [
+      {
+        "name": "Take the train",
+        "costs": ["14.5/unit"],
+        "says": {}
+      },
+      {
+        "name": "The minibus",
+        "costs": ["160/once"],
+        "says": {}
+      }
+    ]
+  },
+  {
+    "text": "Which insurance for the van?\n\n| Insurer | Yearly cost | Excess | Breakdown cover | Rating |\n|---|---|---|---|---|\n| Alba | £640 | £250 | Included | 4.2/5 |\n| Borealis | £590 | £500 | £45 extra | 4.6/5 |\n| Civis | £710 | £100 | Included | 3.9/5 |",
+    "options": [
+      {
+        "name": "Alba",
+        "costs": ["640/year"],
+        "says": {
+          "Excess": "250",
+          "Breakdown cover": "yes",
+          "Rating": "4.2"
+        }
+      },
+      {
+        "name": "Borealis",
+        "costs": ["590/year"],
+        "says": {
+          "Excess": "500",
+          "Rating": "4.6"
+        }
+      },
+      {
+        "name": "Civis",
+        "costs": ["710/year"],
+        "says": {
+          "Excess": "100",
+          "Breakdown cover": "yes",
+          "Rating": "3.9"
+        }
+      }
+    ]
+  },
+  {
+    "text": "I got three offers for my bike. Webshop pays £380 straight away. Tom gives £420 but only in February. The bike shop would take it for £350 against a new one.",
+    "options": [
+      {
+        "name": "Webshop",
+        "costs": [],
+        "says": {
+          "What you get": "380"
+        }
+      },
+      {
+        "name": "Tom",
+        "costs": [],
+        "says": {
+          "What you get": "420"
+        }
+      },
+      {
+        "name": "Bike shop",
+        "costs": [],
+        "says": {
+          "What you get": "350"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Choosing a tent for the scouts (8 people): the Ridge 8 costs £529, weighs 18 kg, goes up in 15 minutes. The Dome XL costs £389, weighs 24 kg, goes up in 30 minutes. The Lodge 10 costs £710, weighs 31 kg, 25 minutes.",
+    "options": [
+      {
+        "name": "Ridge 8",
+        "costs": ["529/once"],
+        "says": {
+          "Weight": "18"
+        }
+      },
+      {
+        "name": "Dome XL",
+        "costs": ["389/once"],
+        "says": {
+          "Weight": "24"
+        }
+      },
+      {
+        "name": "Lodge 10",
+        "costs": ["710/once"],
+        "says": {
+          "Weight": "31"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Payment providers: Payly 1.4% + 20p per payment, no monthly fee, paid out next day. Cashwise 1.1% + 10p per payment, £15 a month, paid out after 3 days. Which is cheaper for us?",
+    "options": [
+      {
+        "name": "Payly",
+        "costs": ["0.2/unit", "1.4/share"],
+        "says": {}
+      },
+      {
+        "name": "Cashwise",
+        "costs": ["0.1/unit", "15/month", "1.1/share"],
+        "says": {}
+      }
+    ]
+  },
+  {
+    "text": "Summer camp flyers, 5,000 copies\n\nPrintwell — £210, 5 working days, 130 gsm paper, delivery free\nInkspot — £185 + £15 delivery, 8 working days, 115 gsm paper\nRapido — £265, 2 working days, 130 gsm paper, delivery free\nWhich printer?",
+    "options": [
+      {
+        "name": "Printwell",
+        "costs": ["210/once"],
+        "says": {
+          "Time needed": "5"
+        }
+      },
+      {
+        "name": "Inkspot",
+        "costs": ["185/once", "15/once"],
+        "says": {
+          "Time needed": "8"
+        }
+      },
+      {
+        "name": "Rapido",
+        "costs": ["265/once"],
+        "says": {
+          "Time needed": "2"
+        }
+      }
+    ]
+  },
+  {
+    "text": "| Criteria | Weight | Vendor A (Nimbus) | Vendor B (Stratus) |\n|---|---|---|---|\n| License cost per year | 30% | $12,000 | $9,500 |\n| Implementation | 20% | $4,000 one-time | $11,000 one-time |\n| Support hours | 15% | 24/7 | Weekdays |\n| Contract length | 10% | 1 year | 3 years |\n| References | 25% | 6 | 2 |",
+    "options": [
+      {
+        "name": "Nimbus",
+        "costs": ["12000/year", "4000/once"],
+        "says": {
+          "Minimum term": "1",
+          "References": "6"
+        }
+      },
+      {
+        "name": "Stratus",
+        "costs": ["9500/year", "11000/once"],
+        "says": {
+          "Minimum term": "3",
+          "References": "2"
+        }
+      }
+    ]
+  },
+  {
+    "text": "We need a new coffee machine for the office. Which one makes the most sense? \n\n1. Bellini Duo - £1,240, 2 year guarantee, 60 cups a day\n2. Kafmatic S - £890, 1 year guarantee, 40 cups a day\n3. Orso Pro - £1,650, 5 year guarantee, 120 cups a day",
+    "options": [
+      {
+        "name": "Bellini Duo",
+        "costs": ["1240/once"],
+        "says": {
+          "Guarantee": "2",
+          "Cups a day": "60"
+        }
+      },
+      {
+        "name": "Kafmatic S",
+        "costs": ["890/once"],
+        "says": {
+          "Guarantee": "1",
+          "Cups a day": "40"
+        }
+      },
+      {
+        "name": "Orso Pro",
+        "costs": ["1650/once"],
+        "says": {
+          "Guarantee": "5",
+          "Cups a day": "120"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Hi, three removal firms got back to me:\n\nSwift Moves want £780 + VAT, can do 14 March, insured up to £20,000\nHargreaves: £910 inc VAT, 16 March, packing included\nVan & Co said £650 cash, any day, no insurance\n\nwho should we go with?",
+    "options": [
+      {
+        "name": "Swift Moves",
+        "costs": ["780/once"],
+        "tax": "out",
+        "says": {}
+      },
+      {
+        "name": "Hargreaves",
+        "costs": ["910/once"],
+        "tax": "in",
+        "says": {
+          "Packing": "yes"
+        }
+      },
+      {
+        "name": "Van & Co",
+        "costs": ["650/once"],
+        "says": {
+          "Insurance": "no"
+        }
+      }
+    ]
+  },
+  {
+    "text": "| Room | Hire per day | Seats | Projector | Distance from station |\n|---|---|---|---|---|\n| Library hall | $320 | 90 | included | 0.5 miles |\n| Elm Street Studio | $250 | 45 | $40 extra | 1.2 miles |\n| Riverside | $410 | 140 | yes | 3 miles |\n\nWhich room should we book for the workshop? 60 people, 2 days.",
+    "options": [
+      {
+        "name": "Library hall",
+        "costs": ["320/day"],
+        "says": {
+          "Seats": "90",
+          "Projector": "yes",
+          "Distance": "0.5"
+        }
+      },
+      {
+        "name": "Elm Street Studio",
+        "costs": ["250/day"],
+        "says": {
+          "Seats": "45",
+          "Distance": "1.2"
+        }
+      },
+      {
+        "name": "Riverside",
+        "costs": ["410/day"],
+        "says": {
+          "Seats": "140",
+          "Projector": "yes",
+          "Distance": "3"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Should we lease the van for £289 a month over 36 months or buy it outright for £14,500?",
+    "options": [
+      {
+        "name": "Lease the van",
+        "costs": ["289/month"],
+        "says": {}
+      },
+      {
+        "name": "Buy it outright",
+        "costs": ["14500/once"],
+        "says": {}
+      }
+    ]
+  },
+  {
+    "text": "Comparison of our three software options:\n\n**Planly**\n- Price: €12 per user per month\n- Free trial: 30 days\n- Works offline: no\n- Support: email only\n\n**Taskhive**\n- Price: €9 per user per month\n- Free trial: 14 days\n- Works offline: yes\n- Support: phone and email\n\n**Orderly**\n- Price: €15 per user per month\n- Free trial: none\n- Works offline: yes\n- Support: 24/7 phone\n\nWhat do you recommend for 18 people?",
+    "options": [
+      {
+        "name": "Planly",
+        "costs": ["12/head/month"],
+        "says": {
+          "Free trial": "30",
+          "Works offline": "no"
+        }
+      },
+      {
+        "name": "Taskhive",
+        "costs": ["9/head/month"],
+        "says": {
+          "Free trial": "14",
+          "Works offline": "yes"
+        }
+      },
+      {
+        "name": "Orderly",
+        "costs": ["15/head/month"],
+        "says": {
+          "Works offline": "yes"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Two printers for the brochure (2,000 copies). Inkwell quoted 940 pounds with delivery in 6 days. Pressroom quoted 0.52 per copy, delivery 45 pounds, 9 days. Which is cheaper?",
+    "options": [
+      {
+        "name": "Inkwell",
+        "costs": ["940/once"],
+        "says": {
+          "Time needed": "6"
+        }
+      },
+      {
+        "name": "Pressroom",
+        "costs": ["0.52/unit", "45/once"],
+        "says": {
+          "Time needed": "9"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Which school trip should we do: the castle (£11 per child, 40 minutes by bus), the science museum (free, 1 hour 15 by train, train £6 per child) or the farm (£8.50 per child, 25 minutes by bus)?",
+    "options": [
+      {
+        "name": "Castle",
+        "costs": ["11/head"],
+        "says": {}
+      },
+      {
+        "name": "Science museum",
+        "costs": ["6/head"],
+        "says": {}
+      },
+      {
+        "name": "Farm",
+        "costs": ["8.5/head"],
+        "says": {}
+      }
+    ]
+  },
+  {
+    "text": "Office chairs:\nSit4 Basic, £119, no armrests, 3 yr warranty\nSit4 Plus, £169, armrests, 5 yr warranty\nErgoMax, £245, armrests, 10 yr warranty\nWe need 24 of them. Which would you pick?",
+    "options": [
+      {
+        "name": "Sit4 Basic",
+        "costs": ["119/once"],
+        "says": {
+          "Armrests": "no",
+          "Guarantee": "3"
+        }
+      },
+      {
+        "name": "Sit4 Plus",
+        "costs": ["169/once"],
+        "says": {
+          "Armrests": "yes",
+          "Guarantee": "5"
+        }
+      },
+      {
+        "name": "ErgoMax",
+        "costs": ["245/once"],
+        "says": {
+          "Armrests": "yes",
+          "Guarantee": "10"
+        }
+      }
+    ]
+  },
+  {
+    "text": "Help me decide on a dentist chair supplier. MedEquip: ₹3,45,000, installation included, delivery 4 weeks. DentaPro: ₹3,10,000, installation ₹12,000, delivery 7 weeks.",
+    "options": [
+      {
+        "name": "MedEquip",
+        "costs": ["345000/once"],
+        "says": {
+          "Installation": "yes",
+          "Time needed": "4"
+        }
+      },
+      {
+        "name": "DentaPro",
+        "costs": ["310000/once", "12000/once"],
+        "says": {
+          "Time needed": "7"
+        }
+      }
+    ]
+  },
+  {
+    "text": "our internet contract ends in march. telco one: 38 euro a month, 24 months, 250 mbit. cityfiber: 45 euro a month, 12 months, 1000 mbit, 60 euro setup. which one?",
+    "options": [
+      {
+        "name": "Telco one",
+        "costs": ["38/month"],
+        "says": {
+          "Minimum term": "24"
+        }
+      },
+      {
+        "name": "Cityfiber",
+        "costs": ["45/month", "60/once"],
+        "says": {
+          "Minimum term": "12"
+        }
+      }
+    ]
+  }
+]

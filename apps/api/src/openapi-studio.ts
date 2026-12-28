@@ -1382,6 +1382,9 @@ const sessionResponse = obj({ accessCredential: str, accessExpiresAt: ts, refres
 ]);
 const R_429_AUTH = ok('Too many attempts. The response is identical whether or not the login name exists.');
 
+/** A choice, as every one of its routes gives it. */
+const C_CHOICE =
+  '{ choice: { choiceId, name, at, by, how, today, currency?, people?, need, for, taxed, rate?, aspects: [{ id, name, kind, unit?, better, counts, must?, same? }], options: [{ id, name, has, low, high, blocks: [{ aspect, has, most, open }], cost?: { words, low, high }, parts: [{ id, label, words, per, sum?, tax, rate?, off?, said?, at?, by? }], cells, from?, mail?, out?, aside?, unsure?, beaten? }], first?, says, level, room?, turns: [{ words, kind, option?, change? }], gaps: [{ option, aspect, words, matters }], duel?: { first, other, gains, gives, no }, asks, answered, other?, decided?: { at, by, option, name, why?, first?, cost? }, look?, due?, went?, handed?, undo, views: [{ who, at, counts, pick?, why?, first? }], waits, links?, sent? }, said, option?, aspect?, open?, quiet? }';
 export const passwordAuthPaths = {
   '/auth/password/login': {
     post: {
@@ -3136,6 +3139,176 @@ export const passwordAuthPaths = {
       },
     },
   },
+  // ---- ADR 0156 to 0159: choosing between options ----
+  '/workspaces/{workspaceId}/choices': {
+    post: {
+      summary: 'Options from their words: a table, a list or a sentence, and what is said to count (ADR 0156, 0157)',
+      description:
+        'Body: `text`. Options, prices with how often they are paid and whether tax is in them, and what else is said are read by a program. The answer is `{ choice: null }` where the words name no two options. Which one comes first follows from what counts and is worked out each time; what an option does not say is open and never filled in.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(obj({ text: str, timezone: str }, ['text'])),
+      responses: { '201': ok(C_CHOICE), '400': R_400, ...standard() },
+    },
+    get: {
+      summary: 'Choices somebody works on, those to be looked at again, and what was decided last',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ choices: [{ choiceId, name, at, today, options, says, decided?: { name, at }, look?, due?, handed?, views, asked }] }',
+        ),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/choices/{choiceId}': {
+    get: {
+      summary:
+        'One choice as it stands: each option with what it costs in all, what comes first by what counts, and what would change that',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('choiceId')],
+      responses: { '200': ok(C_CHOICE), ...standard() },
+    },
+    delete: {
+      summary: 'Take a choice away; the links of its people open nothing any more',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('choiceId')],
+      responses: { '200': ok('{ removed }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/choices/{choiceId}/file': {
+    get: {
+      summary: 'The choice as an Excel file: side by side, how each price came about, and what was decided',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('choiceId')],
+      responses: { '200': ok('an .xlsx file'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/choices/{choiceId}/page/{sourceId}/{page}': {
+    get: {
+      summary: 'A page an offer stands on, as a picture',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('choiceId'), pathParam('sourceId'), pathParam('page')],
+      responses: { '200': ok('a picture'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/choices/{choiceId}/say': {
+    post: {
+      summary: 'What somebody says of a choice: “parking is a must”, “we are 60”, “the Old Mill came down to £900”',
+      description: 'What follows is worked out and said in `said`. A question changes nothing and comes with `quiet`.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('choiceId')],
+      requestBody: body(obj({ text: str }, ['text'])),
+      responses: { '200': ok(C_CHOICE), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/choices/{choiceId}/do': {
+    post: {
+      summary: 'One change to a choice',
+      description:
+        'Body: `change`, one of `counts`, `must`, `may`, `drop`, `better`, `need`, `value`, `price`, `tax`, `part`, `aside`, `back`, `aspect`, `rather`, `rename`, `undo`.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('choiceId')],
+      requestBody: body(obj({ change: { type: 'object' } }, ['change'])),
+      responses: { '200': ok(C_CHOICE), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/choices/{choiceId}/decide': {
+    post: {
+      summary: 'This one, and why: kept with what counted and what the others were (ADR 0158)',
+      description: 'Body: `option`, and `why` in a few words. Only a person decides.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('choiceId')],
+      requestBody: body(obj({ option: str, why: str }, ['option'])),
+      responses: { '200': ok(C_CHOICE), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/choices/{choiceId}/open': {
+    post: {
+      summary: 'It is not decided after all',
+
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('choiceId')],
+
+      responses: { '200': ok(C_CHOICE), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/choices/{choiceId}/look': {
+    post: {
+      summary: 'Bring it up again on a day, or not any more',
+      description: 'Body: `on`, a day that is still to come; without one it is not brought up.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('choiceId')],
+      requestBody: body(obj({ on: str }, [])),
+      responses: { '200': ok(C_CHOICE), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/choices/{choiceId}/went': {
+    post: {
+      summary: 'How it went, as somebody here says',
+      description: 'Body: `how` is well, so or badly; `note` in a few words.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('choiceId')],
+      requestBody: body(obj({ how: str, note: str }, ['how'])),
+      responses: { '200': ok(C_CHOICE), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/choices/{choiceId}/again': {
+    post: {
+      summary: 'The same question again, from what counted then',
+
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('choiceId')],
+
+      responses: { '201': ok(C_CHOICE), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/choices/{choiceId}/write': {
+    post: {
+      summary:
+        'A letter to who made an offer: what is not said, or the price that would do; to read, change and send by a person (ADR 0157)',
+      description: 'Body: `option`; `about` names what to ask for first, and `price` asks whether they can come down.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('choiceId')],
+      requestBody: body(obj({ option: str, about: str, price: { type: 'boolean' } }, ['option'])),
+      responses: { '201': ok('{ draft }'), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/choices/{choiceId}/people': {
+    post: {
+      summary: 'Who is asked what counts for them (ADR 0159)',
+      description: 'Body: `names`. Each has a page of their own, whose link stands in `links`.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('choiceId')],
+      requestBody: body(obj({ names: { type: 'array', items: str } }, ['names'])),
+      responses: { '200': ok(C_CHOICE), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/choices/{choiceId}/letter': {
+    get: {
+      summary: 'What each would be told, who could be asked, and what their page looks like',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('choiceId')],
+      responses: {
+        '200': ok(
+          '{ letter: { message, like?, to: [{ id, label, name }], without, noAddress? }, here: [{ name, mail }], page: { who, html } }',
+        ),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/choices/{choiceId}/send': {
+    post: {
+      summary: 'Write to people and ask what counts for them; the letters wait for a yes (ADR 0159)',
+      description:
+        'Body: `names`, `sendFrom` the email connection, `message` replaces the text. A caller with an API key confirms with a recent sign-in.',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('choiceId')],
+      requestBody: body(obj({ names: { type: 'array', items: str }, sendFrom: str, message: { type: 'object' } }, [])),
+      responses: { '201': ok(C_CHOICE), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
   // ---- ADR 0148 to 0151: who goes where and when ----
   '/workspaces/{workspaceId}/placings': {
     post: {
@@ -3645,6 +3818,31 @@ export const passwordAuthPaths = {
       responses: {
         '200': ok('an HTML page that asks for the day or the reason'),
         '303': ok('Kept; the page again'),
+        '404': ok('The link opens nothing'),
+        '422': ok('The page with what was wrong'),
+        '429': ok('Too many at once'),
+      },
+    },
+  },
+  '/weigh/{token}': {
+    get: {
+      summary: 'Somebody’s own page, where they say what counts for them before they see what the others said (ADR 0159)',
+      description: 'A web page. The link is the key; one that opens nothing answers 404 without saying why.',
+      security: [],
+      parameters: [pathParam('token')],
+      responses: { '200': ok('an HTML page'), '404': ok('The link opens nothing') },
+    },
+    post: {
+      summary: 'Say what counts, which one they would take, and why (ADR 0159)',
+      security: [],
+      parameters: [pathParam('token')],
+      requestBody: {
+        required: true,
+        content: { 'application/x-www-form-urlencoded': { schema: { type: 'object', additionalProperties: str } } },
+      },
+      responses: {
+        '200': ok('an HTML page that says what was decided'),
+        '303': ok('Kept; where that leads'),
         '404': ok('The link opens nothing'),
         '422': ok('The page with what was wrong'),
         '429': ok('Too many at once'),

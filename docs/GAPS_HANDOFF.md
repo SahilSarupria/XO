@@ -284,6 +284,20 @@ The nineteenth round, the same day, on plans that lead to a day.
 - ADR 0155: how long steps took here, and the same again. `packages/roads/src/past.ts`.
 - The audit log now says in words what was done with lists, papers, whole jobs, askings and plans (`apps/studio/src/domain/auditWords.ts`).
 
+The twentieth round, the same day, on choosing between options.
+
+- ADR 0156: what each option costs for the numbers at hand and which comes first by what counts, both worked out by programs; what would change it;
+  people in no order. `packages/choosing/src/{cost,look,duel}.ts`.
+- ADR 0157: options from tables, lists, mails, papers and sentences; gaps stay open, and only what could change the answer is asked.
+  `packages/choosing/src/{read,facts,align,asks,change}.ts`, `apps/api/src/ask/choices.ts`. Studio: the chat (towers, tiles, one question at a time),
+  Home, What is running.
+- ADR 0158: decided by a person, kept with the reason, answered months later, looked at again on its day. `apps/api/src/choices`.
+- ADR 0159: colleagues say what counts for them on a page of their own. Public: `/weigh/<token>`.
+- A table that is pasted into the chat is shown as a table (`apps/studio/src/ui/Typed.tsx`).
+
+Left to do for the twentieth round: three real choices of the pilot, from the quotes to the day they are looked at again; a live model on quotes in long
+sentences; prices in steps.
+
 Left to do for the nineteenth round: three real plans of the pilot from the first day to the last, with how often somebody says how far they are;
 plans their people have from an assistant today, read as they are; a live model on plans in long sentences; days between two steps; the file for
 leaving with plans, papers and rotas in it; the page in the language of whoever opens it.

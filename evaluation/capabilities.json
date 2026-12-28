@@ -1314,6 +1314,34 @@
       "limits": "Of 110 messages the reader had not seen, 73 were read right the first time, 7 wrong. Letters wait for a yes and need addresses in a list. Tried with made-up plans and a made-up mailbox."
     },
     {
+      "id": "operate.choosing",
+      "area": "operate",
+      "capability": "Choosing between options brought in any way: what each really costs for the numbers at hand, which comes first by what counts for whoever chooses, what would change that and which gaps matter, worked out by programs; people are put in no order (ADR 0156, 0157)",
+      "level": "tested",
+      "evidence": [
+        "packages/choosing/test/look.test.ts",
+        "packages/choosing/test/reading.test.ts",
+        "apps/api/test/choices.test.ts",
+        "apps/studio/test/ui/choice.test.tsx",
+        "docs/adr/0156-like-for-like-and-first-by-what-counts.md",
+        "docs/adr/0157-options-from-anywhere-and-what-matters-is-asked.md"
+      ],
+      "limits": "Of 68 texts nobody had tuned it for, 24 were read right in everything the first time, and 252 of the 421 things they said; 153 were left open, 16 read wrong. No real business has chosen with it. Options in long sentences need a model. English only."
+    },
+    {
+      "id": "operate.decisions-kept",
+      "area": "operate",
+      "capability": "A decision made by a person is kept with its reason, answered in any chat and to any assistant, and looked at again on a named day; colleagues say what counts for them on a page of their own that never shows what anybody else said (ADR 0158, 0159)",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/choices.test.ts",
+        "apps/studio/test/ui/choice.test.tsx",
+        "docs/adr/0158-kept-with-the-reason.md",
+        "docs/adr/0159-each-says-first-what-counts.md"
+      ],
+      "limits": "Nobody has looked at one of their decisions again yet. Letters wait for a yes and need addresses in a list. Tried with made-up offers and a made-up mailbox."
+    },
+    {
       "id": "operate.next-paper",
       "area": "operate",
       "capability": "A place on a paper is shown once by pointing, and papers of that make are read there from then on; a table that is kept takes in the next paper by itself, dropped or brought by a connected folder, and its person is told once (ADR 0145)",

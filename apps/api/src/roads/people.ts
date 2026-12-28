@@ -46,4 +46,28 @@ export async function listedFor(names: readonly string[], ws: PlanWorkspace, day
   }
   return best;
 }
+/** Those one works with: whoever stands on a list of the team, and where there is none, on the shortest list of people; each with whether they have an address. */
+export async function colleagues(
+  ws: PlanWorkspace,
+  day: string,
+  most = 60,
+): Promise<readonly { readonly name: string; readonly mail: boolean }[]> {
+  const lists: { readonly team: boolean; readonly all: { name: string; mail: boolean }[] }[] = [];
+  for (const d of ws.datasets) {
+    const facts = columnFacts(d);
+    if (personColumn(facts) === undefined) continue;
+    const names = peopleHere({ ...ws, datasets: [d] }, day);
+    if (names.length === 0 || names.length > 200) continue;
+    const listed = emailColumn(facts) === undefined ? undefined : await listedFor(names, { ...ws, datasets: [d] }, day);
+    lists.push({
+      team: /\b(?:team|staff|crew|colleagues?|employees?|board|committee|partners?|us)\b/i.test(d.label),
+      all: names.map((name) => ({ name, mail: listed?.rows.get(name)?.mail !== undefined })),
+    });
+  }
+  const team = lists.filter((l) => l.team);
+  const from = team.length > 0 ? team : lists.sort((a, b) => a.all.length - b.all.length).slice(0, 1);
+  const out = new Map<string, boolean>();
+  for (const l of from) for (const p of l.all) out.set(p.name, (out.get(p.name) ?? false) || p.mail);
+  return [...out].slice(0, most).map(([name, mail]) => ({ name, mail }));
+}
 export { print };

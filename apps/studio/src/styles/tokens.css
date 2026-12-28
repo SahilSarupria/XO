@@ -146,6 +146,15 @@
   --chart-3-ink: #e8b04a;
   --chart-was: #8a867b;
   --on-chart: #0f1f1d;
+  /* what counts when somebody chooses: eight hues in an order whose neighbours stay apart for every eye */
+  --weigh-1: #338ced;
+  --weigh-2: #e76624;
+  --weigh-3: #00a888;
+  --weigh-4: #d28e05;
+  --weigh-5: #e24d8b;
+  --weigh-6: #0aac23;
+  --weigh-7: #9887ef;
+  --weigh-8: #eb6263;
   --hm-lilac: #b8a9f0;
   --hm-lilac-wash: rgb(184 169 240 / 0.14);
   --hm-spark-bg: #3a2a20;
@@ -203,6 +212,14 @@
   --chart-3-ink: #85520a;
   --chart-was: #8b877e;
   --on-chart: #ffffff;
+  --weigh-1: #257de0;
+  --weigh-2: #f47230;
+  --weigh-3: #00b894;
+  --weigh-4: #f2a600;
+  --weigh-5: #ee7fac;
+  --weigh-6: #008a17;
+  --weigh-7: #6a4ce2;
+  --weigh-8: #ec4647;
   --hm-lilac: #5b45b8;
   --hm-lilac-wash: rgb(91 69 184 / 0.1);
   --hm-spark-bg: #fbe6d6;

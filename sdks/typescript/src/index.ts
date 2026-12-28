@@ -921,6 +921,16 @@ export class XoClient {
     return this.request<T>('GET', `/version`, query);
   }
 
+  /** GET /weigh/{token} — Somebody’s own page, where they say what counts for them before they see what the others said (ADR 0159) */
+  getWeigh<T = unknown>(token: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/weigh/${encodeURIComponent(token)}`, query);
+  }
+
+  /** POST /weigh/{token} — Say what counts, which one they would take, and why (ADR 0159) */
+  postWeigh<T = unknown>(token: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/weigh/${encodeURIComponent(token)}`, query, body);
+  }
+
   /** GET /workspaces — List workspaces owned by the authenticated identity */
   listWorkspaces<T = unknown>(query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces`, query);
@@ -1229,6 +1239,91 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/chats/{threadId}/messages — Send a message and receive the model reply */
   postWorkspacesChatsMessages<T = unknown>(workspaceId: string, threadId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/chats/${encodeURIComponent(threadId)}/messages`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/choices — Choices somebody works on, those to be looked at again, and what was decided last */
+  listWorkspacesChoices<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/choices`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/choices — Options from their words: a table, a list or a sentence, and what is said to count (ADR 0156, 0157) */
+  postWorkspacesChoices<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/choices`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/choices/{choiceId} — One choice as it stands: each option with what it costs in all, what comes first by what counts, and what would change that */
+  getWorkspacesChoices<T = unknown>(workspaceId: string, choiceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/choices/${encodeURIComponent(choiceId)}`, query);
+  }
+
+  /** DELETE /workspaces/{workspaceId}/choices/{choiceId} — Take a choice away; the links of its people open nothing any more */
+  deleteWorkspacesChoices<T = unknown>(workspaceId: string, choiceId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/choices/${encodeURIComponent(choiceId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/choices/{choiceId}/again — The same question again, from what counted then */
+  postWorkspacesChoicesAgain<T = unknown>(workspaceId: string, choiceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/choices/${encodeURIComponent(choiceId)}/again`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/choices/{choiceId}/decide — This one, and why: kept with what counted and what the others were (ADR 0158) */
+  postWorkspacesChoicesDecide<T = unknown>(workspaceId: string, choiceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/choices/${encodeURIComponent(choiceId)}/decide`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/choices/{choiceId}/do — One change to a choice */
+  postWorkspacesChoicesDo<T = unknown>(workspaceId: string, choiceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/choices/${encodeURIComponent(choiceId)}/do`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/choices/{choiceId}/file — The choice as an Excel file: side by side, how each price came about, and what was decided */
+  listWorkspacesChoicesFile<T = unknown>(workspaceId: string, choiceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/choices/${encodeURIComponent(choiceId)}/file`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/choices/{choiceId}/letter — What each would be told, who could be asked, and what their page looks like */
+  listWorkspacesChoicesLetter<T = unknown>(workspaceId: string, choiceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/choices/${encodeURIComponent(choiceId)}/letter`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/choices/{choiceId}/look — Bring it up again on a day, or not any more */
+  postWorkspacesChoicesLook<T = unknown>(workspaceId: string, choiceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/choices/${encodeURIComponent(choiceId)}/look`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/choices/{choiceId}/open — It is not decided after all */
+  postWorkspacesChoicesOpen<T = unknown>(workspaceId: string, choiceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/choices/${encodeURIComponent(choiceId)}/open`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/choices/{choiceId}/page/{sourceId}/{page} — A page an offer stands on, as a picture */
+  getWorkspacesChoicesPage<T = unknown>(workspaceId: string, choiceId: string, sourceId: string, page: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/choices/${encodeURIComponent(choiceId)}/page/${encodeURIComponent(sourceId)}/${encodeURIComponent(page)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/choices/{choiceId}/people — Who is asked what counts for them (ADR 0159) */
+  postWorkspacesChoicesPeople<T = unknown>(workspaceId: string, choiceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/choices/${encodeURIComponent(choiceId)}/people`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/choices/{choiceId}/say — What somebody says of a choice: “parking is a must”, “we are 60”, “the Old Mill came down to £900” */
+  postWorkspacesChoicesSay<T = unknown>(workspaceId: string, choiceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/choices/${encodeURIComponent(choiceId)}/say`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/choices/{choiceId}/send — Write to people and ask what counts for them; the letters wait for a yes (ADR 0159) */
+  postWorkspacesChoicesSend<T = unknown>(workspaceId: string, choiceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/choices/${encodeURIComponent(choiceId)}/send`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/choices/{choiceId}/went — How it went, as somebody here says */
+  postWorkspacesChoicesWent<T = unknown>(workspaceId: string, choiceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/choices/${encodeURIComponent(choiceId)}/went`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/choices/{choiceId}/write — A letter to who made an offer: what is not said, or the price that would do; to read, change and send by a person (ADR 0157) */
+  postWorkspacesChoicesWrite<T = unknown>(workspaceId: string, choiceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/choices/${encodeURIComponent(choiceId)}/write`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/companies — Everyone this workspace deals with: what is overdue, and whether an account changed (ADR 0117) */

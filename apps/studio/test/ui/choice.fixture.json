@@ -1,0 +1,3562 @@
+{
+  "made": {
+    "answer": {
+      "kind": "choice",
+      "choiceId": "ch_8dff773516250c8d2218",
+      "name": "Summer party",
+      "choice": {
+        "choiceId": "ch_8dff773516250c8d2218",
+        "name": "Summer party",
+        "at": "2026-12-28T08:58:59.579Z",
+        "by": "test-identity",
+        "how": "said",
+        "today": "2026-12-28",
+        "currency": "£",
+        "need": {
+          "tax": "with"
+        },
+        "for": "",
+        "taxed": false,
+        "aspects": [
+          {
+            "id": "cost",
+            "name": "What it costs",
+            "kind": "money",
+            "better": "less",
+            "counts": 2
+          },
+          {
+            "id": "a1",
+            "name": "Seats",
+            "kind": "number",
+            "better": "more",
+            "counts": 2
+          },
+          {
+            "id": "a2",
+            "name": "Distance",
+            "kind": "number",
+            "unit": "min",
+            "better": "less",
+            "counts": 2
+          },
+          {
+            "id": "a3",
+            "name": "Parking",
+            "kind": "yes",
+            "better": "more",
+            "counts": 2
+          },
+          {
+            "id": "a4",
+            "name": "Kitchen",
+            "kind": "yes",
+            "better": "more",
+            "counts": 2
+          }
+        ],
+        "options": [
+          {
+            "id": "o1",
+            "name": "Harbour Hall",
+            "has": 0.7,
+            "low": 0.7,
+            "high": 0.7,
+            "blocks": [
+              {
+                "aspect": "cost",
+                "has": 0,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a1",
+                "has": 0.1,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a2",
+                "has": 0.2,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a3",
+                "has": 0.2,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a4",
+                "has": 0.2,
+                "most": 0.2,
+                "open": false
+              }
+            ],
+            "cost": {
+              "words": "£1,200",
+              "low": 1200,
+              "high": 1200
+            },
+            "parts": [
+              {
+                "id": "p1",
+                "label": "Hire",
+                "words": "£1,200",
+                "per": "once",
+                "sum": "£1,200",
+                "tax": "open",
+                "said": "Hire: £1,200"
+              }
+            ],
+            "cells": {
+              "a1": {
+                "words": "120",
+                "said": "120",
+                "v": 120
+              },
+              "a2": {
+                "words": "5 min",
+                "said": "5 min",
+                "v": 5
+              },
+              "a3": {
+                "words": "yes",
+                "said": "Yes",
+                "v": true
+              },
+              "a4": {
+                "words": "yes",
+                "said": "Yes",
+                "v": true
+              }
+            }
+          },
+          {
+            "id": "o3",
+            "name": "School gym",
+            "has": 0.49230769230769234,
+            "low": 0.49230769230769234,
+            "high": 0.49230769230769234,
+            "blocks": [
+              {
+                "aspect": "cost",
+                "has": 0.2,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a1",
+                "has": 0.2,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a2",
+                "has": 0.09230769230769231,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a3",
+                "has": 0,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a4",
+                "has": 0,
+                "most": 0.2,
+                "open": false
+              }
+            ],
+            "cost": {
+              "words": "£400",
+              "low": 400,
+              "high": 400
+            },
+            "parts": [
+              {
+                "id": "p1",
+                "label": "Hire",
+                "words": "£400",
+                "per": "once",
+                "sum": "£400",
+                "tax": "open",
+                "said": "Hire: £400"
+              }
+            ],
+            "cells": {
+              "a1": {
+                "words": "150",
+                "said": "150",
+                "v": 150
+              },
+              "a2": {
+                "words": "12 min",
+                "said": "12 min",
+                "v": 12
+              },
+              "a3": {
+                "words": "no",
+                "said": "No",
+                "v": false
+              },
+              "a4": {
+                "words": "no",
+                "said": "No",
+                "v": false
+              }
+            }
+          },
+          {
+            "id": "o2",
+            "name": "The Old Mill",
+            "has": 0.3625,
+            "low": 0.2625,
+            "high": 0.4625,
+            "blocks": [
+              {
+                "aspect": "cost",
+                "has": 0.0625,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a1",
+                "has": 0,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a2",
+                "has": 0,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a3",
+                "has": 0.2,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a4",
+                "has": 0.1,
+                "most": 0.2,
+                "open": true
+              }
+            ],
+            "cost": {
+              "words": "£950",
+              "low": 950,
+              "high": 950
+            },
+            "parts": [
+              {
+                "id": "p1",
+                "label": "Hire",
+                "words": "£950",
+                "per": "once",
+                "sum": "£950",
+                "tax": "open",
+                "said": "Hire: £950"
+              }
+            ],
+            "cells": {
+              "a1": {
+                "words": "90",
+                "said": "90",
+                "v": 90
+              },
+              "a2": {
+                "words": "18 min",
+                "said": "18 min",
+                "v": 18
+              },
+              "a3": {
+                "words": "yes",
+                "said": "Yes",
+                "v": true
+              }
+            }
+          }
+        ],
+        "first": "o1",
+        "says": "Harbour Hall comes first.",
+        "level": [],
+        "turns": [],
+        "gaps": [
+          {
+            "option": "o2",
+            "aspect": "a4",
+            "matters": false,
+            "words": "Kitchen: The Old Mill does not say"
+          }
+        ],
+        "duel": {
+          "first": "o1",
+          "other": "o3",
+          "gains": [
+            {
+              "aspect": "a3",
+              "words": "Parking"
+            },
+            {
+              "aspect": "a4",
+              "words": "Kitchen"
+            },
+            {
+              "aspect": "a2",
+              "words": "Distance: 5 min, not 12 min"
+            }
+          ],
+          "gives": [
+            {
+              "aspect": "cost",
+              "words": "£800 less"
+            },
+            {
+              "aspect": "a1",
+              "words": "Seats: 150, not 120"
+            }
+          ],
+          "no": 1
+        },
+        "asks": [],
+        "answered": 0,
+        "undo": false,
+        "views": [],
+        "waits": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "price": {
+    "choice": {
+      "choiceId": "ch_8dff773516250c8d2218",
+      "name": "Summer party",
+      "at": "2026-12-28T08:58:59.579Z",
+      "by": "test-identity",
+      "how": "said",
+      "today": "2026-12-28",
+      "currency": "£",
+      "need": {
+        "tax": "with"
+      },
+      "for": "",
+      "taxed": false,
+      "aspects": [
+        {
+          "id": "cost",
+          "name": "What it costs",
+          "kind": "money",
+          "better": "less",
+          "counts": 3
+        },
+        {
+          "id": "a1",
+          "name": "Seats",
+          "kind": "number",
+          "better": "more",
+          "counts": 2
+        },
+        {
+          "id": "a2",
+          "name": "Distance",
+          "kind": "number",
+          "unit": "min",
+          "better": "less",
+          "counts": 2
+        },
+        {
+          "id": "a3",
+          "name": "Parking",
+          "kind": "yes",
+          "better": "more",
+          "counts": 2
+        },
+        {
+          "id": "a4",
+          "name": "Kitchen",
+          "kind": "yes",
+          "better": "more",
+          "counts": 2
+        }
+      ],
+      "options": [
+        {
+          "id": "o1",
+          "name": "Harbour Hall",
+          "has": 0.5833333333333334,
+          "low": 0.5833333333333334,
+          "high": 0.5833333333333334,
+          "blocks": [
+            {
+              "aspect": "cost",
+              "has": 0,
+              "most": 0.3333333333333333,
+              "open": false
+            },
+            {
+              "aspect": "a1",
+              "has": 0.08333333333333333,
+              "most": 0.16666666666666666,
+              "open": false
+            },
+            {
+              "aspect": "a2",
+              "has": 0.16666666666666666,
+              "most": 0.16666666666666666,
+              "open": false
+            },
+            {
+              "aspect": "a3",
+              "has": 0.16666666666666666,
+              "most": 0.16666666666666666,
+              "open": false
+            },
+            {
+              "aspect": "a4",
+              "has": 0.16666666666666666,
+              "most": 0.16666666666666666,
+              "open": false
+            }
+          ],
+          "cost": {
+            "words": "£1,200",
+            "low": 1200,
+            "high": 1200
+          },
+          "parts": [
+            {
+              "id": "p1",
+              "label": "Hire",
+              "words": "£1,200",
+              "per": "once",
+              "sum": "£1,200",
+              "tax": "open",
+              "said": "Hire: £1,200"
+            }
+          ],
+          "cells": {
+            "a1": {
+              "words": "120",
+              "said": "120",
+              "v": 120
+            },
+            "a2": {
+              "words": "5 min",
+              "said": "5 min",
+              "v": 5
+            },
+            "a3": {
+              "words": "yes",
+              "said": "Yes",
+              "v": true
+            },
+            "a4": {
+              "words": "yes",
+              "said": "Yes",
+              "v": true
+            }
+          }
+        },
+        {
+          "id": "o3",
+          "name": "School gym",
+          "has": 0.576923076923077,
+          "low": 0.576923076923077,
+          "high": 0.576923076923077,
+          "blocks": [
+            {
+              "aspect": "cost",
+              "has": 0.3333333333333333,
+              "most": 0.3333333333333333,
+              "open": false
+            },
+            {
+              "aspect": "a1",
+              "has": 0.16666666666666666,
+              "most": 0.16666666666666666,
+              "open": false
+            },
+            {
+              "aspect": "a2",
+              "has": 0.07692307692307693,
+              "most": 0.16666666666666666,
+              "open": false
+            },
+            {
+              "aspect": "a3",
+              "has": 0,
+              "most": 0.16666666666666666,
+              "open": false
+            },
+            {
+              "aspect": "a4",
+              "has": 0,
+              "most": 0.16666666666666666,
+              "open": false
+            }
+          ],
+          "cost": {
+            "words": "£400",
+            "low": 400,
+            "high": 400
+          },
+          "parts": [
+            {
+              "id": "p1",
+              "label": "Hire",
+              "words": "£400",
+              "per": "once",
+              "sum": "£400",
+              "tax": "open",
+              "said": "Hire: £400"
+            }
+          ],
+          "cells": {
+            "a1": {
+              "words": "150",
+              "said": "150",
+              "v": 150
+            },
+            "a2": {
+              "words": "12 min",
+              "said": "12 min",
+              "v": 12
+            },
+            "a3": {
+              "words": "no",
+              "said": "No",
+              "v": false
+            },
+            "a4": {
+              "words": "no",
+              "said": "No",
+              "v": false
+            }
+          }
+        },
+        {
+          "id": "o2",
+          "name": "The Old Mill",
+          "has": 0.3541666666666667,
+          "low": 0.2708333333333333,
+          "high": 0.4375,
+          "blocks": [
+            {
+              "aspect": "cost",
+              "has": 0.10416666666666667,
+              "most": 0.3333333333333333,
+              "open": false
+            },
+            {
+              "aspect": "a1",
+              "has": 0,
+              "most": 0.16666666666666666,
+              "open": false
+            },
+            {
+              "aspect": "a2",
+              "has": 0,
+              "most": 0.16666666666666666,
+              "open": false
+            },
+            {
+              "aspect": "a3",
+              "has": 0.16666666666666666,
+              "most": 0.16666666666666666,
+              "open": false
+            },
+            {
+              "aspect": "a4",
+              "has": 0.08333333333333333,
+              "most": 0.16666666666666666,
+              "open": true
+            }
+          ],
+          "cost": {
+            "words": "£950",
+            "low": 950,
+            "high": 950
+          },
+          "parts": [
+            {
+              "id": "p1",
+              "label": "Hire",
+              "words": "£950",
+              "per": "once",
+              "sum": "£950",
+              "tax": "open",
+              "said": "Hire: £950"
+            }
+          ],
+          "cells": {
+            "a1": {
+              "words": "90",
+              "said": "90",
+              "v": 90
+            },
+            "a2": {
+              "words": "18 min",
+              "said": "18 min",
+              "v": 18
+            },
+            "a3": {
+              "words": "yes",
+              "said": "Yes",
+              "v": true
+            }
+          }
+        }
+      ],
+      "first": "o1",
+      "says": "Harbour Hall and School gym are as good as level.",
+      "level": ["o3"],
+      "turns": [
+        {
+          "words": "School gym, if “Distance” counted little",
+          "kind": "counts",
+          "change": {
+            "kind": "counts",
+            "aspect": "a2",
+            "level": 1
+          }
+        },
+        {
+          "words": "School gym, if “Kitchen” counted little",
+          "kind": "counts",
+          "change": {
+            "kind": "counts",
+            "aspect": "a4",
+            "level": 1
+          }
+        },
+        {
+          "words": "School gym, if “Parking” counted little",
+          "kind": "counts",
+          "change": {
+            "kind": "counts",
+            "aspect": "a3",
+            "level": 1
+          }
+        },
+        {
+          "words": "School gym, if “Seats” counted a lot",
+          "kind": "counts",
+          "change": {
+            "kind": "counts",
+            "aspect": "a1",
+            "level": 3
+          }
+        }
+      ],
+      "gaps": [
+        {
+          "option": "o2",
+          "aspect": "a4",
+          "matters": false,
+          "words": "Kitchen: The Old Mill does not say"
+        }
+      ],
+      "duel": {
+        "first": "o1",
+        "other": "o3",
+        "gains": [
+          {
+            "aspect": "a3",
+            "words": "Parking"
+          },
+          {
+            "aspect": "a4",
+            "words": "Kitchen"
+          },
+          {
+            "aspect": "a2",
+            "words": "Distance: 5 min, not 12 min"
+          }
+        ],
+        "gives": [
+          {
+            "aspect": "cost",
+            "words": "£800 less"
+          },
+          {
+            "aspect": "a1",
+            "words": "Seats: 150, not 120"
+          }
+        ],
+        "no": 1
+      },
+      "asks": [],
+      "answered": 0,
+      "undo": true,
+      "views": [],
+      "waits": []
+    },
+    "said": "The price counts a lot. Harbour Hall and School gym are as good as level.",
+    "aspect": "cost"
+  },
+  "duel": {
+    "choice": {
+      "choiceId": "ch_8dff773516250c8d2218",
+      "name": "Summer party",
+      "at": "2026-12-28T08:58:59.579Z",
+      "by": "test-identity",
+      "how": "said",
+      "today": "2026-12-28",
+      "currency": "£",
+      "need": {
+        "tax": "with"
+      },
+      "for": "",
+      "taxed": false,
+      "aspects": [
+        {
+          "id": "cost",
+          "name": "What it costs",
+          "kind": "money",
+          "better": "less",
+          "counts": 3
+        },
+        {
+          "id": "a1",
+          "name": "Seats",
+          "kind": "number",
+          "better": "more",
+          "counts": 3
+        },
+        {
+          "id": "a2",
+          "name": "Distance",
+          "kind": "number",
+          "unit": "min",
+          "better": "less",
+          "counts": 2
+        },
+        {
+          "id": "a3",
+          "name": "Parking",
+          "kind": "yes",
+          "better": "more",
+          "counts": 2
+        },
+        {
+          "id": "a4",
+          "name": "Kitchen",
+          "kind": "yes",
+          "better": "more",
+          "counts": 2
+        }
+      ],
+      "options": [
+        {
+          "id": "o3",
+          "name": "School gym",
+          "has": 0.6373626373626374,
+          "low": 0.6373626373626374,
+          "high": 0.6373626373626374,
+          "blocks": [
+            {
+              "aspect": "cost",
+              "has": 0.2857142857142857,
+              "most": 0.2857142857142857,
+              "open": false
+            },
+            {
+              "aspect": "a1",
+              "has": 0.2857142857142857,
+              "most": 0.2857142857142857,
+              "open": false
+            },
+            {
+              "aspect": "a2",
+              "has": 0.06593406593406594,
+              "most": 0.14285714285714285,
+              "open": false
+            },
+            {
+              "aspect": "a3",
+              "has": 0,
+              "most": 0.14285714285714285,
+              "open": false
+            },
+            {
+              "aspect": "a4",
+              "has": 0,
+              "most": 0.14285714285714285,
+              "open": false
+            }
+          ],
+          "cost": {
+            "words": "£400",
+            "low": 400,
+            "high": 400
+          },
+          "parts": [
+            {
+              "id": "p1",
+              "label": "Hire",
+              "words": "£400",
+              "per": "once",
+              "sum": "£400",
+              "tax": "open",
+              "said": "Hire: £400"
+            }
+          ],
+          "cells": {
+            "a1": {
+              "words": "150",
+              "said": "150",
+              "v": 150
+            },
+            "a2": {
+              "words": "12 min",
+              "said": "12 min",
+              "v": 12
+            },
+            "a3": {
+              "words": "no",
+              "said": "No",
+              "v": false
+            },
+            "a4": {
+              "words": "no",
+              "said": "No",
+              "v": false
+            }
+          }
+        },
+        {
+          "id": "o1",
+          "name": "Harbour Hall",
+          "has": 0.5714285714285714,
+          "low": 0.5714285714285714,
+          "high": 0.5714285714285714,
+          "blocks": [
+            {
+              "aspect": "cost",
+              "has": 0,
+              "most": 0.2857142857142857,
+              "open": false
+            },
+            {
+              "aspect": "a1",
+              "has": 0.14285714285714285,
+              "most": 0.2857142857142857,
+              "open": false
+            },
+            {
+              "aspect": "a2",
+              "has": 0.14285714285714285,
+              "most": 0.14285714285714285,
+              "open": false
+            },
+            {
+              "aspect": "a3",
+              "has": 0.14285714285714285,
+              "most": 0.14285714285714285,
+              "open": false
+            },
+            {
+              "aspect": "a4",
+              "has": 0.14285714285714285,
+              "most": 0.14285714285714285,
+              "open": false
+            }
+          ],
+          "cost": {
+            "words": "£1,200",
+            "low": 1200,
+            "high": 1200
+          },
+          "parts": [
+            {
+              "id": "p1",
+              "label": "Hire",
+              "words": "£1,200",
+              "per": "once",
+              "sum": "£1,200",
+              "tax": "open",
+              "said": "Hire: £1,200"
+            }
+          ],
+          "cells": {
+            "a1": {
+              "words": "120",
+              "said": "120",
+              "v": 120
+            },
+            "a2": {
+              "words": "5 min",
+              "said": "5 min",
+              "v": 5
+            },
+            "a3": {
+              "words": "yes",
+              "said": "Yes",
+              "v": true
+            },
+            "a4": {
+              "words": "yes",
+              "said": "Yes",
+              "v": true
+            }
+          }
+        },
+        {
+          "id": "o2",
+          "name": "The Old Mill",
+          "has": 0.30357142857142855,
+          "low": 0.23214285714285715,
+          "high": 0.375,
+          "blocks": [
+            {
+              "aspect": "cost",
+              "has": 0.08928571428571429,
+              "most": 0.2857142857142857,
+              "open": false
+            },
+            {
+              "aspect": "a1",
+              "has": 0,
+              "most": 0.2857142857142857,
+              "open": false
+            },
+            {
+              "aspect": "a2",
+              "has": 0,
+              "most": 0.14285714285714285,
+              "open": false
+            },
+            {
+              "aspect": "a3",
+              "has": 0.14285714285714285,
+              "most": 0.14285714285714285,
+              "open": false
+            },
+            {
+              "aspect": "a4",
+              "has": 0.07142857142857142,
+              "most": 0.14285714285714285,
+              "open": true
+            }
+          ],
+          "cost": {
+            "words": "£950",
+            "low": 950,
+            "high": 950
+          },
+          "parts": [
+            {
+              "id": "p1",
+              "label": "Hire",
+              "words": "£950",
+              "per": "once",
+              "sum": "£950",
+              "tax": "open",
+              "said": "Hire: £950"
+            }
+          ],
+          "cells": {
+            "a1": {
+              "words": "90",
+              "said": "90",
+              "v": 90
+            },
+            "a2": {
+              "words": "18 min",
+              "said": "18 min",
+              "v": 18
+            },
+            "a3": {
+              "words": "yes",
+              "said": "Yes",
+              "v": true
+            }
+          }
+        }
+      ],
+      "first": "o3",
+      "says": "School gym comes first.",
+      "level": [],
+      "room": "£550",
+      "turns": [
+        {
+          "words": "Harbour Hall, if “Kitchen” counted a lot",
+          "kind": "counts",
+          "change": {
+            "kind": "counts",
+            "aspect": "a4",
+            "level": 3
+          }
+        },
+        {
+          "words": "Harbour Hall, if “Parking” counted a lot",
+          "kind": "counts",
+          "change": {
+            "kind": "counts",
+            "aspect": "a3",
+            "level": 3
+          }
+        },
+        {
+          "words": "Harbour Hall, if the price counted",
+          "kind": "counts",
+          "change": {
+            "kind": "counts",
+            "aspect": "cost",
+            "level": 2
+          }
+        },
+        {
+          "words": "Harbour Hall, if “Seats” counted little",
+          "kind": "counts",
+          "change": {
+            "kind": "counts",
+            "aspect": "a1",
+            "level": 1
+          }
+        },
+        {
+          "words": "Harbour Hall, at £800 instead of £1,200",
+          "kind": "price",
+          "option": "o1"
+        }
+      ],
+      "gaps": [
+        {
+          "option": "o2",
+          "aspect": "a4",
+          "matters": false,
+          "words": "Kitchen: The Old Mill does not say"
+        }
+      ],
+      "duel": {
+        "first": "o3",
+        "other": "o2",
+        "gains": [
+          {
+            "aspect": "a1",
+            "words": "Seats: 150, not 90"
+          },
+          {
+            "aspect": "cost",
+            "words": "£550 less"
+          },
+          {
+            "aspect": "a2",
+            "words": "Distance: 12 min, not 18 min"
+          }
+        ],
+        "gives": [
+          {
+            "aspect": "a3",
+            "words": "Parking"
+          }
+        ],
+        "no": 2
+      },
+      "asks": [],
+      "answered": 1,
+      "undo": true,
+      "views": [],
+      "waits": []
+    },
+    "said": "Then the price counts a lot and seats counts a lot. Now School gym comes first.",
+    "open": "duel"
+  },
+  "letter": {
+    "letter": {
+      "message": {
+        "subject": "Summer party: what counts for you?",
+        "body": "Hello,\n\nwe are choosing: Harbour Hall, The Old Mill, School gym.\n\nWhat counts for you, and which one would you take? Please say it here before you talk to the others about it. It takes a minute and needs no account:\n{Their page}\n\nThank you,\nHarbour Café"
+      },
+      "to": [],
+      "without": []
+    },
+    "here": [
+      {
+        "name": "Asha Ward",
+        "mail": true
+      },
+      {
+        "name": "Ben Rao",
+        "mail": true
+      },
+      {
+        "name": "Cleo Dahl",
+        "mail": true
+      },
+      {
+        "name": "Dev Shah",
+        "mail": true
+      },
+      {
+        "name": "Elin Moss",
+        "mail": true
+      },
+      {
+        "name": "Finn Oke",
+        "mail": false
+      },
+      {
+        "name": "Grace Lund",
+        "mail": true
+      },
+      {
+        "name": "Hugo Bell",
+        "mail": true
+      },
+      {
+        "name": "Iris Frost",
+        "mail": true
+      }
+    ],
+    "page": {
+      "who": "Asha Ward",
+      "html": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><meta name=\"format-detection\" conten"
+    }
+  },
+  "written": {
+    "draft": {
+      "draftId": "dr_34382e6ec29c4e4ecec7",
+      "asked": "write to The Old Mill about their offer",
+      "at": "2026-12-28T08:58:59.704Z",
+      "what": "message",
+      "called": "message",
+      "title": "To The Old Mill",
+      "subject": "Your offer: one question",
+      "to": {
+        "name": "The Old Mill"
+      },
+      "text": "Hello,\n\nthank you for your offer (Summer party). Before we decide, we have one question.\n\n- Is kitchen included?\n\nThank you,\nHarbour Café",
+      "spans": [],
+      "facts": [],
+      "blanks": [],
+      "rules": [],
+      "open": [],
+      "sends": true,
+      "many": false
+    }
+  },
+  "people": {
+    "choice": {
+      "choiceId": "ch_8dff773516250c8d2218",
+      "name": "Summer party",
+      "at": "2026-12-28T08:58:59.579Z",
+      "by": "test-identity",
+      "how": "said",
+      "today": "2026-12-28",
+      "currency": "£",
+      "need": {
+        "tax": "with"
+      },
+      "for": "",
+      "taxed": false,
+      "aspects": [
+        {
+          "id": "cost",
+          "name": "What it costs",
+          "kind": "money",
+          "better": "less",
+          "counts": 2
+        },
+        {
+          "id": "a1",
+          "name": "Seats",
+          "kind": "number",
+          "better": "more",
+          "counts": 2
+        },
+        {
+          "id": "a2",
+          "name": "Distance",
+          "kind": "number",
+          "unit": "min",
+          "better": "less",
+          "counts": 2
+        },
+        {
+          "id": "a3",
+          "name": "Parking",
+          "kind": "yes",
+          "better": "more",
+          "counts": 2
+        },
+        {
+          "id": "a4",
+          "name": "Kitchen",
+          "kind": "yes",
+          "better": "more",
+          "counts": 2
+        }
+      ],
+      "options": [
+        {
+          "id": "o1",
+          "name": "Harbour Hall",
+          "has": 0.7,
+          "low": 0.7,
+          "high": 0.7,
+          "blocks": [
+            {
+              "aspect": "cost",
+              "has": 0,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a1",
+              "has": 0.1,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a2",
+              "has": 0.2,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a3",
+              "has": 0.2,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a4",
+              "has": 0.2,
+              "most": 0.2,
+              "open": false
+            }
+          ],
+          "cost": {
+            "words": "£1,200",
+            "low": 1200,
+            "high": 1200
+          },
+          "parts": [
+            {
+              "id": "p1",
+              "label": "Hire",
+              "words": "£1,200",
+              "per": "once",
+              "sum": "£1,200",
+              "tax": "open",
+              "said": "Hire: £1,200"
+            }
+          ],
+          "cells": {
+            "a1": {
+              "words": "120",
+              "said": "120",
+              "v": 120
+            },
+            "a2": {
+              "words": "5 min",
+              "said": "5 min",
+              "v": 5
+            },
+            "a3": {
+              "words": "yes",
+              "said": "Yes",
+              "v": true
+            },
+            "a4": {
+              "words": "yes",
+              "said": "Yes",
+              "v": true
+            }
+          }
+        },
+        {
+          "id": "o3",
+          "name": "School gym",
+          "has": 0.49230769230769234,
+          "low": 0.49230769230769234,
+          "high": 0.49230769230769234,
+          "blocks": [
+            {
+              "aspect": "cost",
+              "has": 0.2,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a1",
+              "has": 0.2,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a2",
+              "has": 0.09230769230769231,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a3",
+              "has": 0,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a4",
+              "has": 0,
+              "most": 0.2,
+              "open": false
+            }
+          ],
+          "cost": {
+            "words": "£400",
+            "low": 400,
+            "high": 400
+          },
+          "parts": [
+            {
+              "id": "p1",
+              "label": "Hire",
+              "words": "£400",
+              "per": "once",
+              "sum": "£400",
+              "tax": "open",
+              "said": "Hire: £400"
+            }
+          ],
+          "cells": {
+            "a1": {
+              "words": "150",
+              "said": "150",
+              "v": 150
+            },
+            "a2": {
+              "words": "12 min",
+              "said": "12 min",
+              "v": 12
+            },
+            "a3": {
+              "words": "no",
+              "said": "No",
+              "v": false
+            },
+            "a4": {
+              "words": "no",
+              "said": "No",
+              "v": false
+            }
+          }
+        },
+        {
+          "id": "o2",
+          "name": "The Old Mill",
+          "has": 0.3625,
+          "low": 0.2625,
+          "high": 0.4625,
+          "blocks": [
+            {
+              "aspect": "cost",
+              "has": 0.0625,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a1",
+              "has": 0,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a2",
+              "has": 0,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a3",
+              "has": 0.2,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a4",
+              "has": 0.1,
+              "most": 0.2,
+              "open": true
+            }
+          ],
+          "cost": {
+            "words": "£950",
+            "low": 950,
+            "high": 950
+          },
+          "parts": [
+            {
+              "id": "p1",
+              "label": "Hire",
+              "words": "£950",
+              "per": "once",
+              "sum": "£950",
+              "tax": "open",
+              "said": "Hire: £950"
+            }
+          ],
+          "cells": {
+            "a1": {
+              "words": "90",
+              "said": "90",
+              "v": 90
+            },
+            "a2": {
+              "words": "18 min",
+              "said": "18 min",
+              "v": 18
+            },
+            "a3": {
+              "words": "yes",
+              "said": "Yes",
+              "v": true
+            }
+          }
+        }
+      ],
+      "first": "o1",
+      "says": "Harbour Hall comes first.",
+      "level": [],
+      "turns": [],
+      "gaps": [
+        {
+          "option": "o2",
+          "aspect": "a4",
+          "matters": false,
+          "words": "Kitchen: The Old Mill does not say"
+        }
+      ],
+      "duel": {
+        "first": "o1",
+        "other": "o3",
+        "gains": [
+          {
+            "aspect": "a3",
+            "words": "Parking"
+          },
+          {
+            "aspect": "a4",
+            "words": "Kitchen"
+          },
+          {
+            "aspect": "a2",
+            "words": "Distance: 5 min, not 12 min"
+          }
+        ],
+        "gives": [
+          {
+            "aspect": "cost",
+            "words": "£800 less"
+          },
+          {
+            "aspect": "a1",
+            "words": "Seats: 150, not 120"
+          }
+        ],
+        "no": 1
+      },
+      "asks": [],
+      "answered": 0,
+      "undo": false,
+      "views": [],
+      "waits": ["Gran Ode"],
+      "links": [
+        {
+          "name": "Gran Ode",
+          "url": "https://xo.example/weigh/gran"
+        }
+      ]
+    },
+    "said": ""
+  },
+  "decided": {
+    "choice": {
+      "choiceId": "ch_8dff773516250c8d2218",
+      "name": "Summer party",
+      "at": "2026-12-28T08:58:59.579Z",
+      "by": "test-identity",
+      "how": "said",
+      "today": "2026-12-28",
+      "currency": "£",
+      "need": {
+        "tax": "with"
+      },
+      "for": "",
+      "taxed": false,
+      "aspects": [
+        {
+          "id": "cost",
+          "name": "What it costs",
+          "kind": "money",
+          "better": "less",
+          "counts": 2
+        },
+        {
+          "id": "a1",
+          "name": "Seats",
+          "kind": "number",
+          "better": "more",
+          "counts": 2
+        },
+        {
+          "id": "a2",
+          "name": "Distance",
+          "kind": "number",
+          "unit": "min",
+          "better": "less",
+          "counts": 2
+        },
+        {
+          "id": "a3",
+          "name": "Parking",
+          "kind": "yes",
+          "better": "more",
+          "counts": 2
+        },
+        {
+          "id": "a4",
+          "name": "Kitchen",
+          "kind": "yes",
+          "better": "more",
+          "counts": 2
+        }
+      ],
+      "options": [
+        {
+          "id": "o1",
+          "name": "Harbour Hall",
+          "has": 0.7,
+          "low": 0.7,
+          "high": 0.7,
+          "blocks": [
+            {
+              "aspect": "cost",
+              "has": 0,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a1",
+              "has": 0.1,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a2",
+              "has": 0.2,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a3",
+              "has": 0.2,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a4",
+              "has": 0.2,
+              "most": 0.2,
+              "open": false
+            }
+          ],
+          "cost": {
+            "words": "£1,200",
+            "low": 1200,
+            "high": 1200
+          },
+          "parts": [
+            {
+              "id": "p1",
+              "label": "Hire",
+              "words": "£1,200",
+              "per": "once",
+              "sum": "£1,200",
+              "tax": "open",
+              "said": "Hire: £1,200"
+            }
+          ],
+          "cells": {
+            "a1": {
+              "words": "120",
+              "said": "120",
+              "v": 120
+            },
+            "a2": {
+              "words": "5 min",
+              "said": "5 min",
+              "v": 5
+            },
+            "a3": {
+              "words": "yes",
+              "said": "Yes",
+              "v": true
+            },
+            "a4": {
+              "words": "yes",
+              "said": "Yes",
+              "v": true
+            }
+          }
+        },
+        {
+          "id": "o3",
+          "name": "School gym",
+          "has": 0.49230769230769234,
+          "low": 0.49230769230769234,
+          "high": 0.49230769230769234,
+          "blocks": [
+            {
+              "aspect": "cost",
+              "has": 0.2,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a1",
+              "has": 0.2,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a2",
+              "has": 0.09230769230769231,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a3",
+              "has": 0,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a4",
+              "has": 0,
+              "most": 0.2,
+              "open": false
+            }
+          ],
+          "cost": {
+            "words": "£400",
+            "low": 400,
+            "high": 400
+          },
+          "parts": [
+            {
+              "id": "p1",
+              "label": "Hire",
+              "words": "£400",
+              "per": "once",
+              "sum": "£400",
+              "tax": "open",
+              "said": "Hire: £400"
+            }
+          ],
+          "cells": {
+            "a1": {
+              "words": "150",
+              "said": "150",
+              "v": 150
+            },
+            "a2": {
+              "words": "12 min",
+              "said": "12 min",
+              "v": 12
+            },
+            "a3": {
+              "words": "no",
+              "said": "No",
+              "v": false
+            },
+            "a4": {
+              "words": "no",
+              "said": "No",
+              "v": false
+            }
+          }
+        },
+        {
+          "id": "o2",
+          "name": "The Old Mill",
+          "has": 0.3625,
+          "low": 0.2625,
+          "high": 0.4625,
+          "blocks": [
+            {
+              "aspect": "cost",
+              "has": 0.0625,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a1",
+              "has": 0,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a2",
+              "has": 0,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a3",
+              "has": 0.2,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a4",
+              "has": 0.1,
+              "most": 0.2,
+              "open": true
+            }
+          ],
+          "cost": {
+            "words": "£950",
+            "low": 950,
+            "high": 950
+          },
+          "parts": [
+            {
+              "id": "p1",
+              "label": "Hire",
+              "words": "£950",
+              "per": "once",
+              "sum": "£950",
+              "tax": "open",
+              "said": "Hire: £950"
+            }
+          ],
+          "cells": {
+            "a1": {
+              "words": "90",
+              "said": "90",
+              "v": 90
+            },
+            "a2": {
+              "words": "18 min",
+              "said": "18 min",
+              "v": 18
+            },
+            "a3": {
+              "words": "yes",
+              "said": "Yes",
+              "v": true
+            }
+          }
+        }
+      ],
+      "first": "o1",
+      "says": "Harbour Hall comes first.",
+      "level": [],
+      "turns": [],
+      "gaps": [
+        {
+          "option": "o2",
+          "aspect": "a4",
+          "matters": false,
+          "words": "Kitchen: The Old Mill does not say"
+        }
+      ],
+      "asks": [],
+      "answered": 0,
+      "decided": {
+        "at": "2026-12-28T08:58:59.729Z",
+        "by": "test-identity",
+        "option": "o1",
+        "why": "Close to the station, and there is a kitchen",
+        "first": "o1",
+        "cost": "£1,200",
+        "name": "Harbour Hall"
+      },
+      "undo": false,
+      "views": [],
+      "waits": ["Gran Ode"]
+    },
+    "said": ""
+  },
+  "look": {
+    "choice": {
+      "choiceId": "ch_8dff773516250c8d2218",
+      "name": "Summer party",
+      "at": "2026-12-28T08:58:59.579Z",
+      "by": "test-identity",
+      "how": "said",
+      "today": "2026-12-28",
+      "currency": "£",
+      "need": {
+        "tax": "with"
+      },
+      "for": "",
+      "taxed": false,
+      "aspects": [
+        {
+          "id": "cost",
+          "name": "What it costs",
+          "kind": "money",
+          "better": "less",
+          "counts": 2
+        },
+        {
+          "id": "a1",
+          "name": "Seats",
+          "kind": "number",
+          "better": "more",
+          "counts": 2
+        },
+        {
+          "id": "a2",
+          "name": "Distance",
+          "kind": "number",
+          "unit": "min",
+          "better": "less",
+          "counts": 2
+        },
+        {
+          "id": "a3",
+          "name": "Parking",
+          "kind": "yes",
+          "better": "more",
+          "counts": 2
+        },
+        {
+          "id": "a4",
+          "name": "Kitchen",
+          "kind": "yes",
+          "better": "more",
+          "counts": 2
+        }
+      ],
+      "options": [
+        {
+          "id": "o1",
+          "name": "Harbour Hall",
+          "has": 0.7,
+          "low": 0.7,
+          "high": 0.7,
+          "blocks": [
+            {
+              "aspect": "cost",
+              "has": 0,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a1",
+              "has": 0.1,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a2",
+              "has": 0.2,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a3",
+              "has": 0.2,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a4",
+              "has": 0.2,
+              "most": 0.2,
+              "open": false
+            }
+          ],
+          "cost": {
+            "words": "£1,200",
+            "low": 1200,
+            "high": 1200
+          },
+          "parts": [
+            {
+              "id": "p1",
+              "label": "Hire",
+              "words": "£1,200",
+              "per": "once",
+              "sum": "£1,200",
+              "tax": "open",
+              "said": "Hire: £1,200"
+            }
+          ],
+          "cells": {
+            "a1": {
+              "words": "120",
+              "said": "120",
+              "v": 120
+            },
+            "a2": {
+              "words": "5 min",
+              "said": "5 min",
+              "v": 5
+            },
+            "a3": {
+              "words": "yes",
+              "said": "Yes",
+              "v": true
+            },
+            "a4": {
+              "words": "yes",
+              "said": "Yes",
+              "v": true
+            }
+          }
+        },
+        {
+          "id": "o3",
+          "name": "School gym",
+          "has": 0.49230769230769234,
+          "low": 0.49230769230769234,
+          "high": 0.49230769230769234,
+          "blocks": [
+            {
+              "aspect": "cost",
+              "has": 0.2,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a1",
+              "has": 0.2,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a2",
+              "has": 0.09230769230769231,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a3",
+              "has": 0,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a4",
+              "has": 0,
+              "most": 0.2,
+              "open": false
+            }
+          ],
+          "cost": {
+            "words": "£400",
+            "low": 400,
+            "high": 400
+          },
+          "parts": [
+            {
+              "id": "p1",
+              "label": "Hire",
+              "words": "£400",
+              "per": "once",
+              "sum": "£400",
+              "tax": "open",
+              "said": "Hire: £400"
+            }
+          ],
+          "cells": {
+            "a1": {
+              "words": "150",
+              "said": "150",
+              "v": 150
+            },
+            "a2": {
+              "words": "12 min",
+              "said": "12 min",
+              "v": 12
+            },
+            "a3": {
+              "words": "no",
+              "said": "No",
+              "v": false
+            },
+            "a4": {
+              "words": "no",
+              "said": "No",
+              "v": false
+            }
+          }
+        },
+        {
+          "id": "o2",
+          "name": "The Old Mill",
+          "has": 0.3625,
+          "low": 0.2625,
+          "high": 0.4625,
+          "blocks": [
+            {
+              "aspect": "cost",
+              "has": 0.0625,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a1",
+              "has": 0,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a2",
+              "has": 0,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a3",
+              "has": 0.2,
+              "most": 0.2,
+              "open": false
+            },
+            {
+              "aspect": "a4",
+              "has": 0.1,
+              "most": 0.2,
+              "open": true
+            }
+          ],
+          "cost": {
+            "words": "£950",
+            "low": 950,
+            "high": 950
+          },
+          "parts": [
+            {
+              "id": "p1",
+              "label": "Hire",
+              "words": "£950",
+              "per": "once",
+              "sum": "£950",
+              "tax": "open",
+              "said": "Hire: £950"
+            }
+          ],
+          "cells": {
+            "a1": {
+              "words": "90",
+              "said": "90",
+              "v": 90
+            },
+            "a2": {
+              "words": "18 min",
+              "said": "18 min",
+              "v": 18
+            },
+            "a3": {
+              "words": "yes",
+              "said": "Yes",
+              "v": true
+            }
+          }
+        }
+      ],
+      "first": "o1",
+      "says": "Harbour Hall comes first.",
+      "level": [],
+      "turns": [],
+      "gaps": [
+        {
+          "option": "o2",
+          "aspect": "a4",
+          "matters": false,
+          "words": "Kitchen: The Old Mill does not say"
+        }
+      ],
+      "asks": [],
+      "answered": 0,
+      "decided": {
+        "at": "2026-12-28T08:58:59.729Z",
+        "by": "test-identity",
+        "option": "o1",
+        "why": "Close to the station, and there is a kitchen",
+        "first": "o1",
+        "cost": "£1,200",
+        "name": "Harbour Hall"
+      },
+      "look": "2027-06-28",
+      "undo": false,
+      "views": [],
+      "waits": ["Gran Ode"]
+    },
+    "said": ""
+  },
+  "lines": {
+    "choices": [
+      {
+        "choiceId": "ch_8dff773516250c8d2218",
+        "name": "Summer party",
+        "at": "2026-12-28T08:58:59.579Z",
+        "today": "2026-12-28",
+        "options": 3,
+        "says": "Harbour Hall comes first.",
+        "decided": {
+          "name": "Harbour Hall",
+          "at": "2026-12-28T08:58:59.729Z"
+        },
+        "look": "2027-06-28",
+        "views": 0,
+        "asked": 1
+      },
+      {
+        "choiceId": "ch_64d57042d4021bb7e047",
+        "name": "Summer party",
+        "at": "2026-12-28T08:58:51.221Z",
+        "today": "2026-12-28",
+        "options": 3,
+        "says": "Harbour Hall comes first.",
+        "decided": {
+          "name": "Harbour Hall",
+          "at": "2026-12-28T08:58:51.403Z"
+        },
+        "look": "2027-06-28",
+        "views": 0,
+        "asked": 1
+      },
+      {
+        "choiceId": "ch_882e329c0f5727ecf680",
+        "name": "Coffee machine",
+        "at": "2026-12-28T08:58:30.362Z",
+        "today": "2026-12-28",
+        "options": 3,
+        "says": "Bellini Duo comes first.",
+        "views": 0,
+        "asked": 0
+      }
+    ]
+  },
+  "machine": {
+    "answer": {
+      "kind": "choice",
+      "choiceId": "ch_9518df484880e4b0bc7c",
+      "name": "Coffee machine",
+      "choice": {
+        "choiceId": "ch_9518df484880e4b0bc7c",
+        "name": "Coffee machine",
+        "at": "2026-12-28T08:58:59.760Z",
+        "by": "test-identity",
+        "how": "said",
+        "today": "2026-12-28",
+        "currency": "£",
+        "need": {
+          "tax": "with"
+        },
+        "for": "",
+        "taxed": false,
+        "aspects": [
+          {
+            "id": "cost",
+            "name": "What it costs",
+            "kind": "money",
+            "better": "less",
+            "counts": 2
+          },
+          {
+            "id": "a1",
+            "name": "Guarantee",
+            "kind": "number",
+            "unit": "years",
+            "better": "more",
+            "counts": 2
+          },
+          {
+            "id": "a2",
+            "name": "Noise",
+            "kind": "number",
+            "better": "less",
+            "counts": 2
+          },
+          {
+            "id": "a3",
+            "name": "Cups a day",
+            "kind": "number",
+            "better": "open",
+            "counts": 0
+          }
+        ],
+        "options": [
+          {
+            "id": "o1",
+            "name": "Bellini Duo",
+            "has": 0.5964912280701754,
+            "low": 0.5964912280701754,
+            "high": 0.5964912280701754,
+            "blocks": [
+              {
+                "aspect": "cost",
+                "has": 0.17982456140350878,
+                "most": 0.3333333333333333,
+                "open": false
+              },
+              {
+                "aspect": "a1",
+                "has": 0.08333333333333333,
+                "most": 0.3333333333333333,
+                "open": false
+              },
+              {
+                "aspect": "a2",
+                "has": 0.3333333333333333,
+                "most": 0.3333333333333333,
+                "open": false
+              }
+            ],
+            "cost": {
+              "words": "£1,240",
+              "low": 1240,
+              "high": 1240
+            },
+            "parts": [
+              {
+                "id": "p1",
+                "label": "Price",
+                "words": "£1,240",
+                "per": "once",
+                "sum": "£1,240",
+                "tax": "open",
+                "said": "Price: £1,240"
+              }
+            ],
+            "cells": {
+              "a1": {
+                "words": "2 years",
+                "said": "2 years",
+                "v": 2
+              },
+              "a2": {
+                "words": "quiet",
+                "said": "quiet",
+                "v": 2
+              },
+              "a3": {
+                "words": "60",
+                "said": "60",
+                "v": 60
+              }
+            }
+          },
+          {
+            "id": "o3",
+            "name": "Orso Pro",
+            "has": 0.5,
+            "low": 0.5,
+            "high": 0.5,
+            "blocks": [
+              {
+                "aspect": "cost",
+                "has": 0,
+                "most": 0.3333333333333333,
+                "open": false
+              },
+              {
+                "aspect": "a1",
+                "has": 0.3333333333333333,
+                "most": 0.3333333333333333,
+                "open": false
+              },
+              {
+                "aspect": "a2",
+                "has": 0.16666666666666666,
+                "most": 0.3333333333333333,
+                "open": false
+              }
+            ],
+            "cost": {
+              "words": "£1,650",
+              "low": 1650,
+              "high": 1650
+            },
+            "parts": [
+              {
+                "id": "p1",
+                "label": "Price",
+                "words": "£1,650",
+                "per": "once",
+                "sum": "£1,650",
+                "tax": "open",
+                "said": "Price: £1,650"
+              }
+            ],
+            "cells": {
+              "a1": {
+                "words": "5 years",
+                "said": "5 years",
+                "v": 5
+              },
+              "a2": {
+                "words": "medium",
+                "said": "medium",
+                "v": 3
+              },
+              "a3": {
+                "words": "120",
+                "said": "120",
+                "v": 120
+              }
+            }
+          },
+          {
+            "id": "o2",
+            "name": "Kafmatic S",
+            "has": 0.3333333333333333,
+            "low": 0.3333333333333333,
+            "high": 0.3333333333333333,
+            "blocks": [
+              {
+                "aspect": "cost",
+                "has": 0.3333333333333333,
+                "most": 0.3333333333333333,
+                "open": false
+              },
+              {
+                "aspect": "a1",
+                "has": 0,
+                "most": 0.3333333333333333,
+                "open": false
+              },
+              {
+                "aspect": "a2",
+                "has": 0,
+                "most": 0.3333333333333333,
+                "open": false
+              }
+            ],
+            "cost": {
+              "words": "£890",
+              "low": 890,
+              "high": 890
+            },
+            "parts": [
+              {
+                "id": "p1",
+                "label": "Price",
+                "words": "£890",
+                "per": "once",
+                "sum": "£890",
+                "tax": "open",
+                "said": "Price: £890"
+              }
+            ],
+            "cells": {
+              "a1": {
+                "words": "1 year",
+                "said": "1 year",
+                "v": 1
+              },
+              "a2": {
+                "words": "loud",
+                "said": "loud",
+                "v": 4
+              },
+              "a3": {
+                "words": "40",
+                "said": "40",
+                "v": 40
+              }
+            }
+          }
+        ],
+        "first": "o1",
+        "says": "Bellini Duo comes first.",
+        "level": [],
+        "room": "£220",
+        "turns": [
+          {
+            "words": "Orso Pro, if “Guarantee” counted a lot",
+            "kind": "counts",
+            "change": {
+              "kind": "counts",
+              "aspect": "a1",
+              "level": 3
+            }
+          },
+          {
+            "words": "Orso Pro, if the price did not count",
+            "kind": "counts",
+            "change": {
+              "kind": "counts",
+              "aspect": "cost",
+              "level": 0
+            }
+          },
+          {
+            "words": "Orso Pro, at £1,330 instead of £1,650",
+            "kind": "price",
+            "option": "o3"
+          }
+        ],
+        "gaps": [],
+        "duel": {
+          "first": "o1",
+          "other": "o3",
+          "gains": [
+            {
+              "aspect": "cost",
+              "words": "£410 less"
+            },
+            {
+              "aspect": "a2",
+              "words": "Noise: quiet, not medium"
+            }
+          ],
+          "gives": [
+            {
+              "aspect": "a1",
+              "words": "Guarantee: 5 years, not 2 years"
+            }
+          ],
+          "no": 1
+        },
+        "asks": [],
+        "answered": 0,
+        "undo": false,
+        "views": [],
+        "waits": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "shares": {
+    "answer": {
+      "kind": "choice",
+      "choiceId": "ch_ad1c1b5d596f0e4d2b4e",
+      "name": "Payly or Cashwise",
+      "choice": {
+        "choiceId": "ch_ad1c1b5d596f0e4d2b4e",
+        "name": "Payly or Cashwise",
+        "at": "2026-12-28T08:58:59.788Z",
+        "by": "test-identity",
+        "how": "said",
+        "today": "2026-12-28",
+        "currency": "£",
+        "need": {
+          "tax": "with",
+          "month": 12,
+          "guess": ["month"]
+        },
+        "thing": "payment",
+        "for": "for 12 months",
+        "taxed": false,
+        "aspects": [
+          {
+            "id": "cost",
+            "name": "What it costs",
+            "kind": "money",
+            "better": "less",
+            "counts": 2
+          }
+        ],
+        "options": [
+          {
+            "id": "o2",
+            "name": "Cashwise",
+            "has": 0,
+            "low": 0,
+            "high": 0,
+            "blocks": [],
+            "parts": [
+              {
+                "id": "p1",
+                "label": "Share",
+                "words": "1.1%",
+                "per": "percent of it",
+                "tax": "open",
+                "said": "1.1% + 10p per payment"
+              },
+              {
+                "id": "p2",
+                "label": "Price",
+                "words": "£0.10",
+                "per": "a payment",
+                "tax": "open",
+                "said": "10p per payment"
+              },
+              {
+                "id": "p3",
+                "label": "Price",
+                "words": "£15 × 12",
+                "per": "a month",
+                "sum": "£180",
+                "tax": "open",
+                "said": "£15 a month"
+              }
+            ],
+            "cells": {}
+          },
+          {
+            "id": "o1",
+            "name": "Payly",
+            "has": 0,
+            "low": 0,
+            "high": 0,
+            "blocks": [],
+            "parts": [
+              {
+                "id": "p1",
+                "label": "Share",
+                "words": "1.4%",
+                "per": "percent of it",
+                "tax": "open",
+                "said": "1.4% + 20p per payment"
+              },
+              {
+                "id": "p2",
+                "label": "Price",
+                "words": "£0.20",
+                "per": "a payment",
+                "tax": "open",
+                "said": "20p per payment"
+              }
+            ],
+            "cells": {}
+          }
+        ],
+        "says": "Nothing that is known tells them apart yet.",
+        "level": [],
+        "turns": [],
+        "gaps": [],
+        "asks": [
+          {
+            "kind": "need",
+            "need": "sum",
+            "every": "month"
+          },
+          {
+            "kind": "need",
+            "need": "unit",
+            "thing": "payment",
+            "every": "month"
+          }
+        ],
+        "answered": 0,
+        "undo": false,
+        "views": [],
+        "waits": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "hire": {
+    "answer": {
+      "kind": "choice",
+      "choiceId": "ch_e96d694e3e63b4c1f17a",
+      "name": "Candidate",
+      "choice": {
+        "choiceId": "ch_e96d694e3e63b4c1f17a",
+        "name": "Candidate",
+        "at": "2026-12-28T08:58:59.806Z",
+        "by": "test-identity",
+        "how": "said",
+        "today": "2026-12-28",
+        "currency": "£",
+        "people": true,
+        "need": {
+          "tax": "with"
+        },
+        "for": "",
+        "taxed": false,
+        "aspects": [
+          {
+            "id": "a1",
+            "name": "Experience",
+            "kind": "number",
+            "unit": "years",
+            "better": "more",
+            "counts": 2
+          },
+          {
+            "id": "a2",
+            "name": "Pay",
+            "kind": "money",
+            "better": "more",
+            "counts": 2
+          },
+          {
+            "id": "a3",
+            "name": "Notice",
+            "kind": "number",
+            "unit": "weeks",
+            "better": "less",
+            "counts": 1
+          },
+          {
+            "id": "a4",
+            "name": "Start",
+            "kind": "date",
+            "better": "less",
+            "counts": 2
+          }
+        ],
+        "options": [
+          {
+            "id": "o1",
+            "name": "Ida Brandt",
+            "has": 0,
+            "low": 0,
+            "high": 0,
+            "blocks": [],
+            "parts": [],
+            "cells": {
+              "a1": {
+                "words": "6 years",
+                "said": "6 years",
+                "v": 6
+              },
+              "a2": {
+                "words": "£31,000",
+                "said": "£31,000",
+                "v": 31000
+              },
+              "a3": {
+                "words": "4 weeks",
+                "said": "4 weeks",
+                "v": 4
+              },
+              "a4": {
+                "words": "Mon 1 Feb",
+                "said": "1 February 2027",
+                "v": "2027-02-01"
+              }
+            }
+          },
+          {
+            "id": "o2",
+            "name": "Jon Reyes",
+            "has": 0,
+            "low": 0,
+            "high": 0,
+            "blocks": [],
+            "parts": [],
+            "cells": {
+              "a1": {
+                "words": "2 years",
+                "said": "2 years",
+                "v": 2
+              },
+              "a2": {
+                "words": "£26,000",
+                "said": "£26,000",
+                "v": 26000
+              },
+              "a3": {
+                "words": "1 week",
+                "said": "1 week",
+                "v": 1
+              },
+              "a4": {
+                "words": "Mon 11 Jan",
+                "said": "11 January 2027",
+                "v": "2027-01-11"
+              }
+            }
+          },
+          {
+            "id": "o3",
+            "name": "Mo Akande",
+            "has": 0,
+            "low": 0,
+            "high": 0,
+            "blocks": [],
+            "parts": [],
+            "cells": {
+              "a1": {
+                "words": "9 years",
+                "said": "9 years",
+                "v": 9
+              },
+              "a2": {
+                "words": "£36,500",
+                "said": "£36,500",
+                "v": 36500
+              },
+              "a3": {
+                "words": "3 months",
+                "said": "3 months",
+                "v": 13.04
+              },
+              "a4": {
+                "words": "Thu 1 Apr",
+                "said": "1 April 2027",
+                "v": "2027-04-01"
+              }
+            }
+          }
+        ],
+        "says": "XO lays people side by side and puts them in no order.",
+        "level": [],
+        "turns": [],
+        "gaps": [],
+        "asks": [],
+        "answered": 0,
+        "undo": false,
+        "views": [],
+        "waits": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "named": {
+    "answer": {
+      "kind": "choice",
+      "choiceId": "ch_b7972af573695ad9eb30",
+      "name": "Away day",
+      "choice": {
+        "choiceId": "ch_b7972af573695ad9eb30",
+        "name": "Away day",
+        "at": "2026-12-28T08:58:59.825Z",
+        "by": "test-identity",
+        "how": "said",
+        "today": "2026-12-28",
+        "need": {
+          "tax": "with"
+        },
+        "for": "",
+        "taxed": false,
+        "aspects": [],
+        "options": [
+          {
+            "id": "o1",
+            "name": "Alder House",
+            "has": 0,
+            "low": 0,
+            "high": 0,
+            "blocks": [],
+            "parts": [],
+            "cells": {}
+          },
+          {
+            "id": "o2",
+            "name": "Birch Lodge",
+            "has": 0,
+            "low": 0,
+            "high": 0,
+            "blocks": [],
+            "parts": [],
+            "cells": {}
+          }
+        ],
+        "says": "Nothing that is known tells them apart yet.",
+        "level": [],
+        "turns": [],
+        "gaps": [],
+        "asks": [
+          {
+            "kind": "values"
+          }
+        ],
+        "answered": 0,
+        "undo": false,
+        "views": [],
+        "waits": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "quotes": {
+    "answer": {
+      "kind": "choice",
+      "choiceId": "ch_29d9a8e8e440db9a650a",
+      "name": "BrightClean, Sparkle or Tideway",
+      "choice": {
+        "choiceId": "ch_29d9a8e8e440db9a650a",
+        "name": "BrightClean, Sparkle or Tideway",
+        "at": "2026-12-28T08:59:00.072Z",
+        "by": "test-identity",
+        "how": "papers",
+        "today": "2026-12-28",
+        "currency": "£",
+        "need": {
+          "tax": "with",
+          "month": 12,
+          "guess": ["month"]
+        },
+        "for": "for 12 months",
+        "taxed": true,
+        "rate": 20,
+        "aspects": [
+          {
+            "id": "cost",
+            "name": "What it costs",
+            "kind": "money",
+            "better": "less",
+            "counts": 2
+          },
+          {
+            "id": "a1",
+            "name": "Valid until",
+            "kind": "date",
+            "better": "open",
+            "counts": 0
+          },
+          {
+            "id": "a2",
+            "name": "Evenings a week",
+            "kind": "number",
+            "better": "open",
+            "counts": 0
+          },
+          {
+            "id": "a3",
+            "name": "Minimum term",
+            "kind": "number",
+            "unit": "months",
+            "better": "less",
+            "counts": 2
+          },
+          {
+            "id": "a4",
+            "name": "Notice",
+            "kind": "number",
+            "unit": "months",
+            "better": "less",
+            "counts": 1
+          },
+          {
+            "id": "a5",
+            "name": "Materials",
+            "kind": "yes",
+            "better": "more",
+            "counts": 2
+          },
+          {
+            "id": "a6",
+            "name": "Insurance",
+            "kind": "money",
+            "better": "more",
+            "counts": 1
+          },
+          {
+            "id": "a7",
+            "name": "Start",
+            "kind": "date",
+            "better": "less",
+            "counts": 2
+          },
+          {
+            "id": "a8",
+            "name": "Windows",
+            "kind": "yes",
+            "better": "more",
+            "counts": 0,
+            "same": true
+          }
+        ],
+        "options": [
+          {
+            "id": "o2",
+            "name": "Sparkle & Co",
+            "has": 0.75,
+            "low": 0.7,
+            "high": 0.8,
+            "blocks": [
+              {
+                "aspect": "cost",
+                "has": 0.2,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a3",
+                "has": 0.2,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a4",
+                "has": 0.1,
+                "most": 0.1,
+                "open": false
+              },
+              {
+                "aspect": "a5",
+                "has": 0,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a6",
+                "has": 0.05,
+                "most": 0.1,
+                "open": true
+              },
+              {
+                "aspect": "a7",
+                "has": 0.2,
+                "most": 0.2,
+                "open": false
+              }
+            ],
+            "cost": {
+              "words": "£9,100",
+              "low": 9100,
+              "high": 9100
+            },
+            "parts": [
+              {
+                "id": "p1",
+                "label": "Cleaning",
+                "words": "£175 × 52",
+                "per": "a week",
+                "sum": "£9,100",
+                "tax": "in",
+                "said": "Cleaning five evenings a week for £175 a week",
+                "at": {
+                  "page": 1,
+                  "x0": 0.15406,
+                  "y0": 0.21467,
+                  "x1": 0.61939,
+                  "y1": 0.22718
+                }
+              }
+            ],
+            "cells": {
+              "a1": {
+                "words": "This estimate is good for 30 days",
+                "said": "This estimate is good for 30 days",
+                "at": {
+                  "page": 1,
+                  "x0": 0.10454,
+                  "y0": 0.38702,
+                  "x1": 0.35895,
+                  "y1": 0.39952
+                }
+              },
+              "a2": {
+                "words": "5",
+                "said": "five evenings a week",
+                "v": 5,
+                "at": {
+                  "page": 1,
+                  "x0": 0.15406,
+                  "y0": 0.21467,
+                  "x1": 0.61939,
+                  "y1": 0.22718
+                }
+              },
+              "a3": {
+                "words": "0 months",
+                "said": "no minimum, 4 weeks' notice",
+                "v": 0,
+                "at": {
+                  "page": 1,
+                  "x0": 0.10504,
+                  "y0": 0.28759,
+                  "x1": 0.44878,
+                  "y1": 0.30009
+                }
+              },
+              "a4": {
+                "words": "0.92 months",
+                "said": "4 weeks' notice",
+                "v": 0.92,
+                "at": {
+                  "page": 1,
+                  "x0": 0.10504,
+                  "y0": 0.28759,
+                  "x1": 0.44878,
+                  "y1": 0.30009
+                }
+              },
+              "a5": {
+                "words": "no",
+                "said": "supplied by you",
+                "v": false,
+                "at": {
+                  "page": 1,
+                  "x0": 0.10557,
+                  "y0": 0.32073,
+                  "x1": 0.30128,
+                  "y1": 0.33324
+                }
+              },
+              "a7": {
+                "words": "Mon 4 Jan",
+                "said": "4 January 2027",
+                "v": "2027-01-04",
+                "at": {
+                  "page": 1,
+                  "x0": 0.10494,
+                  "y0": 0.35388,
+                  "x1": 0.30535,
+                  "y1": 0.36638
+                }
+              },
+              "a8": {
+                "words": "yes",
+                "said": "Windows included",
+                "v": true,
+                "at": {
+                  "page": 1,
+                  "x0": 0.15325,
+                  "y0": 0.23456,
+                  "x1": 0.40369,
+                  "y1": 0.246
+                }
+              }
+            },
+            "from": {
+              "sourceId": "src_42bcdf7f49c04af5b921d3b39d5f873c",
+              "name": "quote-sparkle.pdf"
+            }
+          },
+          {
+            "id": "o3",
+            "name": "Tideway Facilities",
+            "has": 0.7447808882115451,
+            "low": 0.7447808882115451,
+            "high": 0.7447808882115451,
+            "blocks": [
+              {
+                "aspect": "cost",
+                "has": 0.148627042057699,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a3",
+                "has": 0.1,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a4",
+                "has": 0.09615384615384616,
+                "most": 0.1,
+                "open": false
+              },
+              {
+                "aspect": "a5",
+                "has": 0.2,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a6",
+                "has": 0.1,
+                "most": 0.1,
+                "open": false
+              },
+              {
+                "aspect": "a7",
+                "has": 0.1,
+                "most": 0.2,
+                "open": false
+              }
+            ],
+            "cost": {
+              "words": "£9,839",
+              "low": 9839,
+              "high": 9839
+            },
+            "parts": [
+              {
+                "id": "p1",
+                "label": "Monthly fee",
+                "words": "£812 × 12",
+                "per": "a month",
+                "sum": "£9,744",
+                "tax": "in",
+                "said": "Monthly fee (incl. VAT): £812",
+                "at": {
+                  "page": 1,
+                  "x0": 0.84296,
+                  "y0": 0.20802,
+                  "x1": 0.88504,
+                  "y1": 0.21889
+                }
+              },
+              {
+                "id": "p2",
+                "label": "Set-up",
+                "words": "£95",
+                "per": "once",
+                "sum": "£95",
+                "tax": "in",
+                "said": "Set-up: £95 incl. VAT",
+                "at": {
+                  "page": 1,
+                  "x0": 0.77288,
+                  "y0": 0.23695,
+                  "x1": 0.88558,
+                  "y1": 0.24824
+                }
+              }
+            ],
+            "cells": {
+              "a2": {
+                "words": "6",
+                "said": "6",
+                "v": 6,
+                "at": {
+                  "page": 1,
+                  "x0": 0.51511,
+                  "y0": 0.32071,
+                  "x1": 0.52415,
+                  "y1": 0.33158
+                }
+              },
+              "a3": {
+                "words": "6 months",
+                "said": "6 months",
+                "v": 6,
+                "at": {
+                  "page": 1,
+                  "x0": 0.51511,
+                  "y0": 0.40836,
+                  "x1": 0.59401,
+                  "y1": 0.41964
+                }
+              },
+              "a4": {
+                "words": "1 month",
+                "said": "1 month",
+                "v": 1,
+                "at": {
+                  "page": 1,
+                  "x0": 0.5156,
+                  "y0": 0.43771,
+                  "x1": 0.58364,
+                  "y1": 0.449
+                }
+              },
+              "a5": {
+                "words": "yes",
+                "said": "Included",
+                "v": true,
+                "at": {
+                  "page": 1,
+                  "x0": 0.51592,
+                  "y0": 0.379,
+                  "x1": 0.58696,
+                  "y1": 0.39029
+                }
+              },
+              "a6": {
+                "words": "£10,000,000",
+                "said": "£10 million",
+                "v": 10000000,
+                "at": {
+                  "page": 1,
+                  "x0": 0.51466,
+                  "y0": 0.46707,
+                  "x1": 0.60652,
+                  "y1": 0.47836
+                }
+              },
+              "a7": {
+                "words": "Mon 11 Jan",
+                "said": "11 January 2027",
+                "v": "2027-01-11",
+                "at": {
+                  "page": 1,
+                  "x0": 0.5156,
+                  "y0": 0.49685,
+                  "x1": 0.6577,
+                  "y1": 0.51071
+                }
+              },
+              "a8": {
+                "words": "yes",
+                "said": "Yes, monthly",
+                "v": true,
+                "at": {
+                  "page": 1,
+                  "x0": 0.51454,
+                  "y0": 0.34964,
+                  "x1": 0.62555,
+                  "y1": 0.36393
+                }
+              }
+            },
+            "from": {
+              "sourceId": "src_f30a6501178d46368c2a594f06aaee8c",
+              "name": "quote-tideway.pdf"
+            }
+          },
+          {
+            "id": "o1",
+            "name": "BrightClean Services Ltd",
+            "has": 0.3318734793187348,
+            "low": 0.3318734793187348,
+            "high": 0.3318734793187348,
+            "blocks": [
+              {
+                "aspect": "cost",
+                "has": 0.13187347931873478,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a3",
+                "has": 0,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a4",
+                "has": 0,
+                "most": 0.1,
+                "open": false
+              },
+              {
+                "aspect": "a5",
+                "has": 0.2,
+                "most": 0.2,
+                "open": false
+              },
+              {
+                "aspect": "a6",
+                "has": 0,
+                "most": 0.1,
+                "open": false
+              },
+              {
+                "aspect": "a7",
+                "has": 0,
+                "most": 0.2,
+                "open": false
+              }
+            ],
+            "cost": {
+              "words": "£10,080",
+              "low": 10080,
+              "high": 10080
+            },
+            "parts": [
+              {
+                "id": "p1",
+                "label": "Evening clean",
+                "words": "£640 × 12",
+                "per": "a month",
+                "sum": "£9,216",
+                "tax": "out",
+                "rate": 20,
+                "said": "Evening clean, five evenings a week, per month: £640.00",
+                "at": {
+                  "page": 1,
+                  "x0": 0.82346,
+                  "y0": 0.3392,
+                  "x1": 0.88528,
+                  "y1": 0.34963
+                }
+              },
+              {
+                "id": "p2",
+                "label": "Deep clean at the start",
+                "words": "£180",
+                "per": "once",
+                "sum": "£216",
+                "tax": "out",
+                "rate": 20,
+                "said": "Deep clean at the start (once): £180.00",
+                "at": {
+                  "page": 1,
+                  "x0": 0.82346,
+                  "y0": 0.36856,
+                  "x1": 0.88528,
+                  "y1": 0.37898
+                }
+              },
+              {
+                "id": "p3",
+                "label": "Windows",
+                "words": "£45 × 12",
+                "per": "a month",
+                "sum": "£648",
+                "tax": "out",
+                "rate": 20,
+                "said": "Windows, per month: £45.00",
+                "at": {
+                  "page": 1,
+                  "x0": 0.83326,
+                  "y0": 0.39792,
+                  "x1": 0.88528,
+                  "y1": 0.40834
+                }
+              }
+            ],
+            "cells": {
+              "a1": {
+                "words": "Fri 15 Jan",
+                "said": "15 January 2027",
+                "v": "2027-01-15",
+                "at": {
+                  "page": 1,
+                  "x0": 0.10436,
+                  "y0": 0.27286,
+                  "x1": 0.29796,
+                  "y1": 0.28505
+                }
+              },
+              "a2": {
+                "words": "5",
+                "said": "five evenings a week",
+                "v": 5,
+                "at": {
+                  "page": 1,
+                  "x0": 0.11454,
+                  "y0": 0.3386,
+                  "x1": 0.48964,
+                  "y1": 0.35269
+                }
+              },
+              "a3": {
+                "words": "12 months",
+                "said": "12 months",
+                "v": 12,
+                "at": {
+                  "page": 1,
+                  "x0": 0.10466,
+                  "y0": 0.46983,
+                  "x1": 0.443,
+                  "y1": 0.47934
+                }
+              },
+              "a4": {
+                "words": "3 months",
+                "said": "3 months",
+                "v": 3,
+                "at": {
+                  "page": 1,
+                  "x0": 0.10466,
+                  "y0": 0.46983,
+                  "x1": 0.443,
+                  "y1": 0.47934
+                }
+              },
+              "a5": {
+                "words": "yes",
+                "said": "included",
+                "v": true,
+                "at": {
+                  "page": 1,
+                  "x0": 0.10487,
+                  "y0": 0.48972,
+                  "x1": 0.30096,
+                  "y1": 0.5019
+                }
+              },
+              "a6": {
+                "words": "£5,000,000",
+                "said": "£5 million public liability",
+                "v": 5000000,
+                "at": {
+                  "page": 1,
+                  "x0": 0.10478,
+                  "y0": 0.50961,
+                  "x1": 0.35541,
+                  "y1": 0.52179
+                }
+              },
+              "a7": {
+                "words": "Mon 18 Jan",
+                "said": "18 January 2027",
+                "v": "2027-01-18",
+                "at": {
+                  "page": 1,
+                  "x0": 0.10487,
+                  "y0": 0.52988,
+                  "x1": 0.28747,
+                  "y1": 0.54168
+                }
+              },
+              "a8": {
+                "words": "yes",
+                "said": "Windows, per month: £45.00",
+                "v": true,
+                "at": {
+                  "page": 1,
+                  "x0": 0.83326,
+                  "y0": 0.39792,
+                  "x1": 0.88528,
+                  "y1": 0.40834
+                }
+              }
+            },
+            "from": {
+              "sourceId": "src_0bb4819f5e4f42199dd415148f903f57",
+              "name": "quote-brightclean.pdf"
+            },
+            "mail": "hello@brightclean.example",
+            "beaten": "Tideway Facilities"
+          }
+        ],
+        "first": "o2",
+        "says": "Sparkle & Co and Tideway Facilities are as good as level.",
+        "level": ["o3"],
+        "turns": [
+          {
+            "words": "Tideway Facilities, if “Insurance” counted",
+            "kind": "counts",
+            "change": {
+              "kind": "counts",
+              "aspect": "a6",
+              "level": 2
+            }
+          },
+          {
+            "words": "Tideway Facilities, if “Materials” counted a lot",
+            "kind": "counts",
+            "change": {
+              "kind": "counts",
+              "aspect": "a5",
+              "level": 3
+            }
+          },
+          {
+            "words": "Tideway Facilities, if “Minimum term” counted little",
+            "kind": "counts",
+            "change": {
+              "kind": "counts",
+              "aspect": "a3",
+              "level": 1
+            }
+          },
+          {
+            "words": "Tideway Facilities, if “Start” counted little",
+            "kind": "counts",
+            "change": {
+              "kind": "counts",
+              "aspect": "a7",
+              "level": 1
+            }
+          },
+          {
+            "words": "Tideway Facilities, at £9,619 instead of £9,839",
+            "kind": "price",
+            "option": "o3"
+          },
+          {
+            "words": "Tideway Facilities, from 85 months on",
+            "kind": "need",
+            "change": {
+              "kind": "need",
+              "need": {
+                "month": 85
+              }
+            }
+          }
+        ],
+        "gaps": [
+          {
+            "option": "o2",
+            "aspect": "a6",
+            "matters": true,
+            "words": "Insurance: Sparkle & Co does not say"
+          }
+        ],
+        "duel": {
+          "first": "o2",
+          "other": "o3",
+          "gains": [
+            {
+              "aspect": "a3",
+              "words": "Minimum term: 0 months, not 6 months"
+            },
+            {
+              "aspect": "a7",
+              "words": "Start: Mon 4 Jan, not Mon 11 Jan"
+            },
+            {
+              "aspect": "cost",
+              "words": "£739 less"
+            },
+            {
+              "aspect": "a4",
+              "words": "Notice: 0.92 months, not 1 month"
+            }
+          ],
+          "gives": [
+            {
+              "aspect": "a5",
+              "words": "Materials"
+            }
+          ],
+          "no": 1
+        },
+        "asks": [],
+        "answered": 0,
+        "undo": false,
+        "views": [],
+        "waits": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  }
+}

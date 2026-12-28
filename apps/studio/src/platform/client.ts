@@ -31,6 +31,16 @@ import {
   type RoadLineWire,
   type RoadWire,
 } from './wire-roads';
+import {
+  parseChoice,
+  parseChoiceChanged,
+  parseChoiceLetter,
+  parseChoices,
+  type ChoiceChangedWire,
+  type ChoiceLetterWire,
+  type ChoiceLineWire,
+  type ChoiceWire,
+} from './wire-choices';
 import { parseListJobReply, parseListRecipes, parseTable, type ListJobWire, type ListRecipeWire, type TableWire } from './wire-lists';
 import {
   parseWholeLines,
@@ -2836,6 +2846,44 @@ export class XoClient {
   }
   removeRoad(ws: string, id: string): Promise<Result<void>> {
     return this.call('DELETE', `/workspaces/${enc(ws)}/roads/${enc(id)}`, () => undefined);
+  }
+  // ---- ADR 0156 to 0159: options to choose between
+  choices(ws: string): Promise<Result<readonly ChoiceLineWire[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/choices`, parseChoices);
+  }
+  choice(ws: string, id: string): Promise<Result<ChoiceWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/choices/${enc(id)}`, (b) => parseChoice(obj(b, 'body')['choice']));
+  }
+  /** `say`, `do`, `decide`, `open`, `look`, `went`, `people`, `again`: the choice as it is after it, and what that did in words. */
+  choiceDo(ws: string, id: string, what: string, b: Readonly<Record<string, unknown>> = {}): Promise<Result<ChoiceChangedWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/choices/${enc(id)}/${enc(what)}`, parseChoiceChanged, this.json(b));
+  }
+  /** A letter to who made an offer, to be read, changed and sent by a person. */
+  choiceWrite(
+    ws: string,
+    id: string,
+    b: { readonly option: string; readonly about?: string; readonly price?: boolean },
+  ): Promise<Result<DraftWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/choices/${enc(id)}/write`, parseDraftReply, this.json(b));
+  }
+  choiceLetter(ws: string, id: string): Promise<Result<ChoiceLetterWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/choices/${enc(id)}/letter`, parseChoiceLetter);
+  }
+  sendChoice(
+    ws: string,
+    id: string,
+    b: { readonly names: readonly string[]; readonly sendFrom?: string; readonly message?: MessageWire },
+  ): Promise<Result<ChoiceChangedWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/choices/${enc(id)}/send`, parseChoiceChanged, this.json(b));
+  }
+  choiceFile(ws: string, id: string): Promise<Result<{ blob: Blob; filename?: string }>> {
+    return this.callFile(`/workspaces/${enc(ws)}/choices/${enc(id)}/file`);
+  }
+  choicePage(ws: string, id: string, sourceId: string, page: number): Promise<Result<{ blob: Blob; filename?: string }>> {
+    return this.callFile(`/workspaces/${enc(ws)}/choices/${enc(id)}/page/${enc(sourceId)}/${page}`);
+  }
+  removeChoice(ws: string, id: string): Promise<Result<void>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/choices/${enc(id)}`, () => undefined);
   }
   watches(ws: string): Promise<Result<readonly WatchWire[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/watches`, parseWatches);

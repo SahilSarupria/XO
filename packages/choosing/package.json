@@ -1,0 +1,29 @@
+{
+  "name": "@xo/choosing",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Choosing between options: what each really costs for the numbers at hand, what counts for whom, which comes first and what would change that, which gaps matter. Pure functions, no I/O.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "node ../../scripts/run-tests.mjs test",
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.0"
+  },
+  "dependencies": {
+    "@xo/papers": "0.1.0",
+    "@xo/roads": "0.1.0"
+  }
+}

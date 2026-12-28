@@ -9,6 +9,8 @@ import { askForWhole } from '../ask/whole.js';
 import { askForGather } from '../ask/gather.js';
 import { askForPlacing } from '../ask/placing.js';
 import { askForRoad, roadFromFile } from '../ask/roads.js';
+import { askForChoice, choiceFromFile, choiceFromPapers } from '../ask/choices.js';
+import { wantsChoice, wantsCompare } from '@xo/choosing';
 import { stepsByModel } from '../list-jobs/model.js';
 import { askJob, goOn, makeJob, showJob, type ListJob } from '../list-jobs/service.js';
 import { LIST_FILES } from '../list-jobs/lists.js';
@@ -153,6 +155,7 @@ function cardWords(a: Exclude<AskAnswer, { kind: 'answer' }>): string {
       return a.name;
     case 'placing':
     case 'road':
+    case 'choice':
       return `${a.name}${a.said !== undefined && a.said !== '' ? `: ${a.said}` : ''}`.slice(0, 400);
     case 'gather':
       return `${a.plan.name}: ${a.draft === undefined || a.plan.mode === 'open' ? 'a page to answer on' : `${a.draft.count} people to ask`}`.slice(
@@ -201,16 +204,27 @@ const keptCard = (a: AskAnswer): Readonly<Record<string, unknown>> & { kind: str
                     ...(a.open !== undefined ? { open: a.open } : {}),
                     ...(a.ask !== undefined ? { ask: a.ask } : {}),
                   }
-                : a.kind === 'gather'
+                : a.kind === 'choice'
                   ? {
                       kind: a.kind,
-                      asked: a.asked,
-                      plan: a.plan,
-                      refused: a.refused,
-                      doubts: a.doubts,
-                      ...(a.lists !== undefined ? { lists: a.lists } : {}),
+                      choiceId: a.choiceId,
+                      name: a.name,
+                      ...(a.said !== undefined ? { said: a.said } : {}),
+                      ...(a.quiet === true ? { quiet: true } : {}),
+                      ...(a.option !== undefined ? { option: a.option } : {}),
+                      ...(a.aspect !== undefined ? { aspect: a.aspect } : {}),
+                      ...(a.open !== undefined ? { open: a.open } : {}),
                     }
-                  : (a as Readonly<Record<string, unknown>> & { kind: string });
+                  : a.kind === 'gather'
+                    ? {
+                        kind: a.kind,
+                        asked: a.asked,
+                        plan: a.plan,
+                        refused: a.refused,
+                        doubts: a.doubts,
+                        ...(a.lists !== undefined ? { lists: a.lists } : {}),
+                      }
+                    : (a as Readonly<Record<string, unknown>> & { kind: string });
 
 /** A figure asked of a file is a picture of it; everything else asked of its rows is work on it. */
 const FIGURE =
@@ -234,6 +248,12 @@ const lastPlacing = (history: readonly { role: string; card?: Readonly<Record<st
 const lastRoad = (history: readonly { role: string; card?: Readonly<Record<string, unknown>> }[]): string | undefined => {
   const card = [...history].reverse().find((m) => m.role === 'assistant')?.card;
   return card?.['kind'] === 'road' && typeof card['roadId'] === 'string' ? card['roadId'] : undefined;
+};
+
+/** The choice the last answer was. */
+const lastChoice = (history: readonly { role: string; card?: Readonly<Record<string, unknown>> }[]): string | undefined => {
+  const card = [...history].reverse().find((m) => m.role === 'assistant')?.card;
+  return card?.['kind'] === 'choice' && typeof card['choiceId'] === 'string' ? card['choiceId'] : undefined;
 };
 
 /** The table of papers the last answer was. */
@@ -278,7 +298,9 @@ export interface AskRouteOptions {
   readonly connect?: Pick<ConnectService, 'searchKnowledge'>;
 }
 
-const MAX_TEXT_CHARS = 2000;
+/** What is typed is short; a comparison or a plan that was written elsewhere and is pasted may be long. */
+const MAX_TYPED = 2000;
+const MAX_TEXT_CHARS = 20_000;
 const MAX_RUN_SCAN = 50;
 const ID_SHAPE = /^[A-Za-z0-9_.-]{1,120}$/;
 
@@ -652,15 +674,32 @@ export function registerAskRoutes(
       attached.length > 0 && attached.every((r) => r !== undefined && isPaper(r))
         ? attached.flatMap((r) => (r === undefined ? [] : [r]))
         : undefined;
-    const table = pile === undefined || body['view'] !== undefined ? undefined : asksForTable(text, pile.length);
-    if (documentIds.length > MAX_DOCUMENTS && table === undefined)
+    // ADR 0157: offers dropped with "which one should we take?" are options, and no table of what stands on them
+    const offered =
+      pile !== undefined &&
+      pile.length >= 2 &&
+      pile.length <= 12 &&
+      body['view'] === undefined &&
+      body['meaning'] === undefined &&
+      (wantsChoice(text) || wantsCompare(text)) &&
+      (await hasPermission(req, workspace, 'author'))
+        ? await choiceFromPapers(
+            { workspace, dataConfig, env },
+            callerIdentityId(req),
+            text,
+            pile.map((r) => ({ sourceId: r.sourceId, name: r.originalFilename, digest: r.digestSha256 })),
+            { timezone: readTimezone(body['timezone']) },
+          )
+        : undefined;
+    const table = pile === undefined || offered !== undefined || body['view'] !== undefined ? undefined : asksForTable(text, pile.length);
+    if (documentIds.length > MAX_DOCUMENTS && table === undefined && offered === undefined)
       throw bad(
         pile !== undefined
           ? `XO reads up to ${MAX_DOCUMENTS} papers to talk about what they say; for a table of what stands on them it takes ${PAPER_LIMITS.drop}`
           : `up to ${MAX_DOCUMENTS} files at a time; PDFs, scans and photos alone may be ${PAPER_LIMITS.drop}`,
       );
     const documents: ChatDocument[] =
-      table !== undefined
+      table !== undefined || offered !== undefined
         ? pile!.map((r) => ({
             name: r.originalFilename,
             fields: {},
@@ -709,25 +748,34 @@ export function registerAskRoutes(
     let usedModel = false;
     const c = { workspace, dataConfig };
     // ADR 0130: an app's address may hold a key, so what is kept of the message is its host
-    const app = documents.length === 0 ? connectorAddress(text) : undefined;
-    const byWords = app !== undefined ? undefined : routeByWords(text);
+    const app = documents.length === 0 && text.length <= MAX_TYPED ? connectorAddress(text) : undefined;
+    // a long text was pasted: it is read for the plan or the options in it, or goes to the model, and is no short order
+    const pasted = text.length > MAX_TYPED;
+    const byWords = app !== undefined || pasted ? undefined : routeByWords(text);
     const timezone = readTimezone(body['timezone']);
     const cx = { ...c, env };
     const me = callerIdentityId(req);
     // ADR 0133: only somebody who may set work up is offered the ways to do it
     const mayAct = await hasPermission(req, workspace, 'author');
-    const onJob = withList && body['view'] === undefined ? undefined : await followed();
+    const onJob = pasted || (withList && body['view'] === undefined) ? undefined : await followed();
     let papers: PaperTable | undefined;
     if (table !== undefined) {
       noteStep('reading', pile!.length === 1 ? 'Reading the paper' : `Reading ${pile!.length} papers`);
       papers = await startTable(cx, me, { text, asked: table, records: pile!, help: papersHelper(env) });
-    } else if (documents.length === 0 && text !== '' && body['view'] === undefined && onJob === undefined) {
+    } else if (
+      !pasted &&
+      documents.length === 0 &&
+      text !== '' &&
+      body['view'] === undefined &&
+      onJob === undefined &&
+      !(mayAct && lastTable(history) !== undefined && wantsChoice(text))
+    ) {
       const last = lastTable(history);
       papers =
         (last === undefined ? undefined : await followTable(cx, me, last, text, { keep: mayAct, help: papersHelper(cx.env) })) ??
         (await tableNamed(cx, me, text));
     }
-    const plainAsk =
+    const nothingElse =
       onJob === undefined &&
       papers === undefined &&
       app === undefined &&
@@ -735,7 +783,9 @@ export function registerAskRoutes(
       scope.length === 0 &&
       context.documentId === undefined &&
       text.length > 0;
+    const plainAsk = nothingElse && !pasted;
     const free =
+      !pasted &&
       onJob === undefined &&
       papers === undefined &&
       byWords === undefined &&
@@ -754,17 +804,43 @@ export function registerAskRoutes(
         noteStep('deciding', doing === 'steps' ? 'Thinking of the steps' : 'Reading the plan');
       },
     };
-    const road =
-      body['view'] !== undefined || body['meaning'] !== undefined || !mayAct || context.documentId !== undefined || onJob !== undefined
+    // ADR 0156 to 0158: options to choose between, what is said of them, and why something was chosen. What is said right after a plan is about the plan.
+    const mayChoose =
+      body['view'] === undefined && body['meaning'] === undefined && mayAct && context.documentId === undefined && onJob === undefined;
+    const choice =
+      offered ??
+      (!mayChoose || (lastRoad(history) !== undefined && !wantsChoice(text))
         ? undefined
-        : plainAsk
+        : nothingElse
+          ? await askForChoice(cx, me, text, {
+              timezone,
+              last: lastChoice(history),
+              table: lastTable(history),
+              model: () => modelFor(cx, providerFor, conversationId),
+              onModel: (doing) => {
+                usedModel = true;
+                noteStep('deciding', doing === 'options' ? 'Reading the options' : 'Working out what is asked');
+              },
+            })
+          : withList
+            ? await choiceFromFile(cx, me, text, documentIds, { timezone })
+            : undefined);
+    const road =
+      choice !== undefined ||
+      body['view'] !== undefined ||
+      body['meaning'] !== undefined ||
+      !mayAct ||
+      context.documentId !== undefined ||
+      onJob !== undefined
+        ? undefined
+        : nothingElse
           ? await askForRoad(cx, me, text, { ...roadOptions, last: lastRoad(history) })
           : withList
             ? await roadFromFile(cx, me, text, documentIds, roadOptions)
             : undefined;
     // ADR 0148: who goes where and when, and what is said about such a plan, comes before anything it could be taken for
     const placing =
-      road === undefined && plainAsk && body['view'] === undefined && body['meaning'] === undefined && mayAct
+      choice === undefined && road === undefined && plainAsk && body['view'] === undefined && body['meaning'] === undefined && mayAct
         ? await askForPlacing(cx, me, text, {
             timezone,
             last: lastPlacing(history),
@@ -777,11 +853,18 @@ export function registerAskRoutes(
         : undefined;
     // ADR 0146: something is wanted from people: who lacks it is asked, on a page of their own
     const gather =
-      road === undefined && placing === undefined && plainAsk && body['view'] === undefined && body['meaning'] === undefined && mayAct
+      choice === undefined &&
+      road === undefined &&
+      placing === undefined &&
+      plainAsk &&
+      body['view'] === undefined &&
+      body['meaning'] === undefined &&
+      mayAct
         ? await askForGather(cx, me, text, { timezone, links: true })
         : undefined;
     // ADR 0142: several steps said in one go are one job, before any one of them is something by itself
     const whole =
+      choice === undefined &&
       road === undefined &&
       placing === undefined &&
       gather === undefined &&
@@ -800,6 +883,7 @@ export function registerAskRoutes(
         : undefined;
     // ADR 0137: something to be written is a page, before it is a figure or work on a list
     const page =
+      choice === undefined &&
       road === undefined &&
       placing === undefined &&
       gather === undefined &&
@@ -816,6 +900,7 @@ export function registerAskRoutes(
       draft = await writeDraft(cx, me, await toWrite(cx, me, text, conversationId));
     }
     const other =
+      choice === undefined &&
       road === undefined &&
       placing === undefined &&
       gather === undefined &&
@@ -828,6 +913,7 @@ export function registerAskRoutes(
     const tell = other ? tellIn(text, timezone) : undefined;
     // work to be done, an aim or something to look out for comes before a picture of the same rows
     const wants =
+      choice === undefined &&
       road === undefined &&
       gather === undefined &&
       whole === undefined &&
@@ -856,7 +942,7 @@ export function registerAskRoutes(
     }
     let job = onJob;
     let needsTwo = false;
-    if (withList && road === undefined && body['view'] === undefined && context.documentId === undefined) {
+    if (withList && road === undefined && choice === undefined && body['view'] === undefined && context.documentId === undefined) {
       noteStep('reading', 'Reading the rows');
       if (text !== '' && FIGURE.test(question(text))) {
         const only = new Set(attached.flatMap((r) => (r === undefined ? [] : [seriesOf(r)])));
@@ -868,7 +954,9 @@ export function registerAskRoutes(
         if (job?.byModel === true) usedModel = true;
       }
     }
-    if (papers !== undefined) {
+    if (choice !== undefined) {
+      answer = choice;
+    } else if (papers !== undefined) {
       answer = { kind: 'papers', tableId: papers.tableId, name: papers.name, table: await showTable(cx, papers) };
     } else if (road !== undefined) {
       answer = road;
@@ -1047,7 +1135,7 @@ export function registerAskRoutes(
         // papers dropped without a word: the conversation is called what they are
         firstMessage
           ? titleFrom(
-              answer.kind === 'road' && (text === '' || text.length > 120)
+              (answer.kind === 'road' || answer.kind === 'choice') && (text === '' || text.length > 120)
                 ? answer.name
                 : text !== '' || answer.kind !== 'papers'
                   ? said
