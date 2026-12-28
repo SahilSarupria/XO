@@ -116,6 +116,7 @@ import { registerListJobRoutes } from './list-job-routes.js';
 import { registerPaperRoutes } from './paper-routes.js';
 import { registerGatherRoutes } from './gather-routes.js';
 import { registerPlacingRoutes } from './placing-routes.js';
+import { registerRoadRoutes } from './road-routes.js';
 import { registerWholeJobRoutes } from './whole-job-routes.js';
 import { registerPlugRoutes } from './plug-routes.js';
 import { registerMovingRoutes } from './moving-routes.js';
@@ -298,6 +299,8 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerPaperRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerGatherRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerPlacingRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
+  // ADR 0152 to 0155: steps that lead to a day, and everybody's own page to say how far they are
+  registerRoadRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   // ADR 0142, 0143: several steps said in one go, and seen through to the end
   registerWholeJobRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerDraftRoutes(

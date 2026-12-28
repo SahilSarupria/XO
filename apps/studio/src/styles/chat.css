@@ -119,6 +119,13 @@
   margin: 0;
   white-space: pre-wrap;
 }
+.chat-long[data-all='false'] > p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
 .chat-xo {
   align-self: stretch;
   gap: var(--s-3);

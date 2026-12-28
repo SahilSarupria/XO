@@ -184,6 +184,7 @@
 /* sent with a message */
 .att-sent {
   display: flex;
+  max-width: 100%;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
@@ -210,6 +211,25 @@
 }
 .att-cut {
   color: var(--text-3);
+}
+.att-sent-chip {
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+.att-name {
+  flex: 1;
+  min-width: min-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+/* what is said of the file beside its name stands under it, on one line */
+.att-note {
+  flex: 1 1 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* under an answer from a hosted model */

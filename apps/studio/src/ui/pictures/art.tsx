@@ -31,6 +31,16 @@ export const ART = {
       )}
     </S>
   ),
+  rope: (
+    <S>
+      <path className="art-line-1" d="M18 24Q58 62 98 24" />
+      {[38, 58, 78].map((x, i) => (
+        <circle key={x} className={i === 2 ? 'art-quiet' : 'art-1'} cx={x} cy={i === 1 ? 43 : 38.5} r="5" />
+      ))}
+      <path className="art-2" d="M98 62V10h14l-4 5 4 5H100v42z" />
+      <circle className="art-1" cx="18" cy="24" r="5" />
+    </S>
+  ),
   rota: (
     <S>
       {card(14, 6, 92, 56)}

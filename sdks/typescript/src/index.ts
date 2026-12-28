@@ -891,6 +891,16 @@ export class XoClient {
     return this.request<T>('GET', `/status`, query);
   }
 
+  /** GET /steps/{token} — Somebody’s own steps of a plan, where they say how far they are (ADR 0154) */
+  getSteps<T = unknown>(token: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/steps/${encodeURIComponent(token)}`, query);
+  }
+
+  /** POST /steps/{token} — Say of one step: done, on track, done by another day, or stuck (ADR 0154) */
+  postSteps<T = unknown>(token: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/steps/${encodeURIComponent(token)}`, query, body);
+  }
+
   /** GET /support/requests — Your support requests (M7) */
   listSupportRequests<T = unknown>(query?: Query): Promise<T> {
     return this.request<T>('GET', `/support/requests`, query);
@@ -3879,6 +3889,86 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/retention/sweep — Run the retention sweep now (manage; body { dryRun? }; a real sweep needs a recent sign-in) (S12) */
   postWorkspacesRetentionSweep<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/retention/sweep`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/roads — The plans that are under way */
+  listWorkspacesRoads<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/roads`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/roads — A plan from its words: pasted from an assistant or a sheet, or asked for in a sentence (ADR 0152, 0153) */
+  postWorkspacesRoads<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/roads`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/roads/{roadId} — One plan as it stands today: each step with its days and what it has to spare, and what still makes the day */
+  getWorkspacesRoads<T = unknown>(workspaceId: string, roadId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/roads/${encodeURIComponent(roadId)}`, query);
+  }
+
+  /** DELETE /workspaces/{workspaceId}/roads/{roadId} — Take a plan away; the links of its people open nothing any more */
+  deleteWorkspacesRoads<T = unknown>(workspaceId: string, roadId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/roads/${encodeURIComponent(roadId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/roads/{roadId}/again — The same steps for another day, with nothing done yet */
+  postWorkspacesRoadsAgain<T = unknown>(workspaceId: string, roadId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/roads/${encodeURIComponent(roadId)}/again`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/roads/{roadId}/do — One change to a plan */
+  postWorkspacesRoadsDo<T = unknown>(workspaceId: string, roadId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/roads/${encodeURIComponent(roadId)}/do`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/roads/{roadId}/end — A plan is over: the links of its people close */
+  postWorkspacesRoadsEnd<T = unknown>(workspaceId: string, roadId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/roads/${encodeURIComponent(roadId)}/end`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/roads/{roadId}/file — The plan as an Excel file: a row for each step, and how the day stands */
+  listWorkspacesRoadsFile<T = unknown>(workspaceId: string, roadId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/roads/${encodeURIComponent(roadId)}/file`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/roads/{roadId}/letter — What each would be told, who would be, and everybody’s own link */
+  listWorkspacesRoadsLetter<T = unknown>(workspaceId: string, roadId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/roads/${encodeURIComponent(roadId)}/letter`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/roads/{roadId}/say — What somebody says of a plan: “the permit is done”, “the paint needs two more days”, “can we still make it?” */
+  postWorkspacesRoadsSay<T = unknown>(workspaceId: string, roadId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/roads/${encodeURIComponent(roadId)}/say`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/roads/{roadId}/seen — What people said on their pages was read */
+  postWorkspacesRoadsSeen<T = unknown>(workspaceId: string, roadId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/roads/${encodeURIComponent(roadId)}/seen`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/roads/{roadId}/send — Write to the people of a plan: their steps, and a page to say how far they are (ADR 0154) */
+  postWorkspacesRoadsSend<T = unknown>(workspaceId: string, roadId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/roads/${encodeURIComponent(roadId)}/send`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/roads/{roadId}/steps — Steps for a plan that has none: from words, or those of an earlier plan */
+  postWorkspacesRoadsSteps<T = unknown>(workspaceId: string, roadId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/roads/${encodeURIComponent(roadId)}/steps`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/roads/{roadId}/times — Let every step take as long as it really took here before (ADR 0155) */
+  postWorkspacesRoadsTimes<T = unknown>(workspaceId: string, roadId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/roads/${encodeURIComponent(roadId)}/times`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/roads/{roadId}/use — Say that this is the plan, or is not after all */
+  postWorkspacesRoadsUse<T = unknown>(workspaceId: string, roadId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/roads/${encodeURIComponent(roadId)}/use`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/roads/{roadId}/way — Take one of the ways that still make the day */
+  postWorkspacesRoadsWay<T = unknown>(workspaceId: string, roadId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/roads/${encodeURIComponent(roadId)}/way`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/rule-readings — The rule readings kept for this workspace, newest first (G-3b) */

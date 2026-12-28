@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-949 operations in 158 areas.
+967 operations in 160 areas.
 
 ## .well-known
 
@@ -1313,6 +1313,27 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /workspaces/{workspaceId}/retention` | Retention in effect: instance defaults and maximum, this workspace's limits, and the last sweep (S12) | `listWorkspacesRetention` / `list_workspaces_retention` |
 | `POST /workspaces/{workspaceId}/retention/sweep` | Run the retention sweep now (manage; body { dryRun? }; a real sweep needs a recent sign-in) (S12) | `postWorkspacesRetentionSweep` / `post_workspaces_retention_sweep` |
 
+## roads
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/roads` | The plans that are under way | `listWorkspacesRoads` / `list_workspaces_roads` |
+| `POST /workspaces/{workspaceId}/roads` | A plan from its words: pasted from an assistant or a sheet, or asked for in a sentence (ADR 0152, 0153) | `postWorkspacesRoads` / `post_workspaces_roads` |
+| `GET /workspaces/{workspaceId}/roads/{roadId}` | One plan as it stands today: each step with its days and what it has to spare, and what still makes the day | `getWorkspacesRoads` / `get_workspaces_roads` |
+| `DELETE /workspaces/{workspaceId}/roads/{roadId}` | Take a plan away; the links of its people open nothing any more | `deleteWorkspacesRoads` / `delete_workspaces_roads` |
+| `POST /workspaces/{workspaceId}/roads/{roadId}/again` | The same steps for another day, with nothing done yet | `postWorkspacesRoadsAgain` / `post_workspaces_roads_again` |
+| `POST /workspaces/{workspaceId}/roads/{roadId}/do` | One change to a plan | `postWorkspacesRoadsDo` / `post_workspaces_roads_do` |
+| `POST /workspaces/{workspaceId}/roads/{roadId}/end` | A plan is over: the links of its people close | `postWorkspacesRoadsEnd` / `post_workspaces_roads_end` |
+| `GET /workspaces/{workspaceId}/roads/{roadId}/file` | The plan as an Excel file: a row for each step, and how the day stands | `listWorkspacesRoadsFile` / `list_workspaces_roads_file` |
+| `GET /workspaces/{workspaceId}/roads/{roadId}/letter` | What each would be told, who would be, and everybody’s own link | `listWorkspacesRoadsLetter` / `list_workspaces_roads_letter` |
+| `POST /workspaces/{workspaceId}/roads/{roadId}/say` | What somebody says of a plan: “the permit is done”, “the paint needs two more days”, “can we still make it?” | `postWorkspacesRoadsSay` / `post_workspaces_roads_say` |
+| `POST /workspaces/{workspaceId}/roads/{roadId}/seen` | What people said on their pages was read | `postWorkspacesRoadsSeen` / `post_workspaces_roads_seen` |
+| `POST /workspaces/{workspaceId}/roads/{roadId}/send` | Write to the people of a plan: their steps, and a page to say how far they are (ADR 0154) | `postWorkspacesRoadsSend` / `post_workspaces_roads_send` |
+| `POST /workspaces/{workspaceId}/roads/{roadId}/steps` | Steps for a plan that has none: from words, or those of an earlier plan | `postWorkspacesRoadsSteps` / `post_workspaces_roads_steps` |
+| `POST /workspaces/{workspaceId}/roads/{roadId}/times` | Let every step take as long as it really took here before (ADR 0155) | `postWorkspacesRoadsTimes` / `post_workspaces_roads_times` |
+| `POST /workspaces/{workspaceId}/roads/{roadId}/use` | Say that this is the plan, or is not after all | `postWorkspacesRoadsUse` / `post_workspaces_roads_use` |
+| `POST /workspaces/{workspaceId}/roads/{roadId}/way` | Take one of the ways that still make the day | `postWorkspacesRoadsWay` / `post_workspaces_roads_way` |
+
 ## rule-readings
 
 | Operation | What it does | TypeScript / Python |
@@ -1473,6 +1494,13 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /status` | Public status: components and incidents of the last 14 days (no sign-in; HTML for a browser, JSON otherwise) (O9) | `listStatus` / `list_status` |
+
+## steps
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /steps/{token}` | Somebody’s own steps of a plan, where they say how far they are (ADR 0154) | `getSteps` / `get_steps` |
+| `POST /steps/{token}` | Say of one step: done, on track, done by another day, or stuck (ADR 0154) | `postSteps` / `post_steps` |
 
 ## support
 

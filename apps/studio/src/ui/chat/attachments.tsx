@@ -433,7 +433,7 @@ export function SentDocuments(props: { documents: readonly SentDocumentView[] })
           <span className="att-kind" aria-hidden="true">
             {(d.name.split('.').pop() ?? '').slice(0, 4).toUpperCase() || 'FILE'}
           </span>
-          {d.name}
+          <span className="att-name">{d.name}</span>
           {d.truncated ? <span className="att-cut"> · first part</span> : null}
           {d.ocr === true ? <span className="att-cut"> · read from the image</span> : null}
           {d.linked !== undefined ? (
@@ -442,7 +442,7 @@ export function SentDocuments(props: { documents: readonly SentDocumentView[] })
               · about {d.linked.label ?? d.linked.value} in {d.linked.list}
             </span>
           ) : d.names !== undefined && d.names.length > 0 ? (
-            <span className="att-cut"> · names {d.names.join(', ')}; not linked to one</span>
+            <span className="att-cut att-note">names {d.names.join(', ')}; not linked to one</span>
           ) : null}
         </li>
       ))}

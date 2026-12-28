@@ -60,10 +60,10 @@ footer{margin-top:auto;padding-top:2.4rem;color:var(--soft);font-size:.85rem}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 :focus-visible{outline:3px solid var(--act);outline-offset:3px}`;
 
-export function documentOf(title: string, body: string, nonce?: string): string {
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="format-detection" content="telephone=no"><title>${esc(title)}</title><style${nonce !== undefined ? ` nonce="${nonce}"` : ''}>${CSS}</style></head><body><main>${body}</main></body></html>`;
+export function documentOf(title: string, body: string, nonce?: string, css = ''): string {
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="format-detection" content="telephone=no"><title>${esc(title)}</title><style${nonce !== undefined ? ` nonce="${nonce}"` : ''}>${CSS}${css}</style></head><body><main>${body}</main></body></html>`;
 }
-export function pageOf(status: number, p: { readonly title: string; readonly body: string }): ApiResponse {
+export function pageOf(status: number, p: { readonly title: string; readonly body: string; readonly css?: string }): ApiResponse {
   const nonce = randomBytes(16).toString('base64');
   return {
     status,
@@ -74,7 +74,7 @@ export function pageOf(status: number, p: { readonly title: string; readonly bod
       'x-robots-tag': 'noindex, nofollow',
       'referrer-policy': 'no-referrer',
     },
-    body: Buffer.from(documentOf(p.title, p.body, nonce), 'utf8'),
+    body: Buffer.from(documentOf(p.title, p.body, nonce, p.css), 'utf8'),
   };
 }
 export const goTo = (where: string): ApiResponse => ({

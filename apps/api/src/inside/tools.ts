@@ -24,6 +24,14 @@ import { askForPicture } from '../ask/pictures.js';
 import { written } from '@xo/pictures';
 import { finishedAbout, textOf } from '../finished/for-others.js';
 import { keepFinished, listFinished } from '../finished/service.js';
+import { dayWords, readRoad, spareWords, standsWords, stretchIn } from '@xo/roads';
+import { recordRoad } from '../roads/audit.js';
+import { peopleHere } from '../roads/people.js';
+import { dayOf, startRoad } from '../roads/service.js';
+import { allRoads, type KeptRoad } from '../roads/store.js';
+import { shape } from '../roads/view.js';
+import { nowIn } from '../whole-jobs/rows.js';
+import { worldWith } from '../whole-jobs/service.js';
 import { passagesFor } from './passages.js';
 import type { Inside } from './service.js';
 
@@ -37,6 +45,8 @@ export type ToolName =
   | 'compare_with_xo'
   | 'finished_document'
   | 'keep_finished_document'
+  | 'keep_plan'
+  | 'plan_to_a_day'
   | 'our_numbers'
   | 'remember_for_the_team';
 interface Named extends Tool {
@@ -140,6 +150,28 @@ const TOOLS: readonly Named[] = [
     needs: 'author',
   },
   {
+    name: 'plan_to_a_day',
+    title: 'How a plan stands',
+    description:
+      'A plan the team is on, with steps that lead to a day (an opening, a move, an event): what is done, what is late or stuck, what comes next, how many working days there are to spare, and what still makes the day. Without a name, lists them. Use it rather than an older plan in this conversation: people say in XO how far they are.',
+    input: { name: { description: 'Its name, as listed', maxLength: 200, optional: true } },
+    readOnly: true,
+    needs: 'read',
+  },
+  {
+    name: 'keep_plan',
+    title: 'Hand a plan over',
+    description:
+      'After you work out a plan with steps on the way to a day, hands it over to XO, which works out what hangs on what and how much time there is, and asks people how far they are. Only when the person asks for it. A person takes it up in XO before it counts. Give a table with a heading row: Step | Who | Start | Done by | Takes | After. Leave a cell empty rather than guess a name or a day.',
+    input: {
+      name: { description: 'What it is for, in a few words', maxLength: 80 },
+      day: { description: 'The day it leads to, like 2027-03-14', maxLength: 40, optional: true },
+      steps: { description: 'The steps as a Markdown table', maxLength: 30_000 },
+    },
+    readOnly: false,
+    needs: 'author',
+  },
+  {
     name: 'remember_for_the_team',
     title: 'Suggest something to remember',
     description:
@@ -201,6 +233,7 @@ export function hostFor(o: Asking, d: ToolDeps, now = () => new Date()): Host {
   const me = link.person;
   const page = (path: string) => `${d.studio}/w/${encodeURIComponent(c.workspace.workspaceId)}/${path}`;
   const ctx = planContextOf(d.engine, c.workspace, me);
+  const here = { ...c, env: d.engine.env };
   const live = async () => (await constructedWorkflowsStore(c.workspace, c.dataConfig).list()).filter((w) => w.replacedBy === undefined);
   /** The one a person means: the whole name, or the only one whose name holds every word of it. */
   const named = async (name: string): Promise<ConstructedWorkflow | Answered> => {
@@ -547,6 +580,74 @@ export function hostFor(o: Asking, d: ToolDeps, now = () => new Date()): Host {
             ? 'XO has this document already.'
             : `Handed over. XO found where ${t.rests.length} of its ${t.figures} figures came from. The person keeps it in XO: ${page('knowledge/finished')}`,
           { handedOver: !r.here, figures: t.figures, known: t.rests.length },
+        );
+      }
+      case 'plan_to_a_day': {
+        const all = (await allRoads(here)).filter((r) => r.used !== undefined && r.ended === undefined);
+        const today = (r: KeptRoad) => dayOf(r, now());
+        const list = all.map((r) => `- ${passage(r.name)}${r.day !== undefined ? ` (${dayWords(r.day)})` : ''}`).join('\n');
+        if (args['name'] === undefined)
+          return all.length === 0
+            ? say('No plan is under way in XO.', { plans: [] })
+            : say(`Plans that are under way:\n${list}`, {
+                plans: all.map((r) => ({ name: passage(r.name), ...(r.day !== undefined ? { day: r.day } : {}) })),
+              });
+        const near = terms(args['name']);
+        const exact = all.filter((r) => r.name.toLowerCase() === args['name']!.trim().toLowerCase());
+        const found = exact.length > 0 ? exact : all.filter((r) => near.length > 0 && near.every((t) => terms(r.name).includes(t)));
+        if (found.length !== 1)
+          return cannot(
+            found.length > 1
+              ? `More than one goes by that: ${found
+                  .slice(0, 10)
+                  .map((r) => `“${passage(r.name)}”`)
+                  .join(', ')}. Ask the person which.`
+              : `No plan goes by “${args['name']}”.${list !== '' ? ` There is:\n${list}` : ''}`,
+          );
+        const r = shape(found[0]!, today(found[0]!));
+        const line = (s: (typeof r.steps)[number]) =>
+          `- ${s.title}${s.who.length > 0 ? ` (${s.who.join(', ')})` : ''}: ${s.state === 'done' ? `done ${dayWords(s.to)}` : `by ${dayWords(s.to)}`}${s.stuck !== undefined ? `, stuck: ${s.stuck}` : s.state === 'due' ? ', nobody has said that it is done' : s.state === 'late' ? ', too late for the day' : ''}`;
+        const open = r.steps.filter((s) => s.off !== true && s.state !== 'done');
+        return say(
+          passage(
+            [
+              `“${r.name}”, as of ${dayWords(r.today)}${r.day !== undefined ? `, for ${dayWords(r.day)}: ${standsWords(r)}` : `: all done on ${dayWords(r.finish)} as it stands`}. ${r.count.done} of ${r.count.of} steps are done.`,
+              `Open:\n${open.slice(0, 60).map(line).join('\n') || '- nothing'}`,
+              r.ways.length > 0 ? `What still makes the day:\n${r.ways.map((w) => `- ${w.words}`).join('\n')}` : '',
+              `It is changed in XO: ${page('home')}`,
+            ]
+              .filter((x) => x !== '')
+              .join('\n\n'),
+          ),
+          { name: passage(r.name), ...(r.day !== undefined ? { day: r.day } : {}), spare: r.spare, done: r.count.done, of: r.count.of },
+        );
+      }
+      case 'keep_plan': {
+        const own = await readBriefPreference(c.workspace, c.dataConfig, me);
+        const timezone = own.on ? own.timeZone : ((await allRoads(here))[0]?.timezone ?? own.timeZone);
+        const today = nowIn(timezone, now()).day;
+        const day = args['day'] !== undefined ? stretchIn(args['day'], { today }) : undefined;
+        const name = args['name']!.replace(/\s+/g, ' ').trim();
+        const read = readRoad(args['steps']!, { today, people: peopleHere(await worldWith(here, me), today) });
+        if (read === undefined || read.steps.length < 2)
+          return cannot('XO found no steps in it. Give a table with a heading row: Step | Who | Start | Done by | Takes | After.');
+        const to = day?.to ?? day?.from ?? read.day;
+        const r = await startRoad(
+          here,
+          me,
+          {
+            ...read,
+            name,
+            ...(to !== undefined ? { day: to, before: true as const } : {}),
+            guessed: read.guessed.filter((g) => g !== 'day' || day === undefined),
+          },
+          { asked: args['steps']!, timezone, how: 'brought', now: now(), handed: link.app },
+        );
+        await recordRoad(here, me, 'road.made', r.roadId, { how: 'handed', steps: r.steps.length });
+        const s = shape(r, today);
+        return say(
+          `Handed over: ${s.steps.length} steps${s.day !== undefined ? `, ${spareWords(s.spare)} before ${dayWords(s.day)}` : ''}.${s.unknown.length > 0 ? ` Not in the plan, but waited for: ${s.unknown.join(', ')}.` : ''} A person takes it up in XO: ${page('home')}`,
+          { steps: s.steps.length, ...(s.day !== undefined ? { day: s.day, spare: s.spare } : {}) },
         );
       }
       case 'remember_for_the_team': {

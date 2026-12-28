@@ -2898,6 +2898,244 @@ export const passwordAuthPaths = {
       responses: { '200': ok('{ table }'), '400': R_400, '412': R_412, ...standard() },
     },
   },
+  // ---- ADR 0152 to 0155: steps that lead to a day ----
+  '/workspaces/{workspaceId}/roads': {
+    post: {
+      summary: 'A plan from its words: pasted from an assistant or a sheet, or asked for in a sentence (ADR 0152, 0153)',
+      description:
+        'Body: `text`. Steps, who does them, days, lengths and what waits for what are read by a program: tables, headings with bullets, numbered steps, plain lines. The answer is `{ road: null }` where the words are no plan. What was guessed stands in `guessed`, what was left out in `skipped`, what a step waits for and is not in the plan in `unknown`. It is a proposal until it is used.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(obj({ text: str, timezone: str }, ['text'])),
+      responses: {
+        '201': ok(
+          '{ road: { roadId, name, at, by, how, today, start, day?, before?, used, ended, work, closed, spare, ready?, finish, limit, count: { of, done, due, late, stuck }, steps: [{ id, title, part?, who, from, to, latest, days, open?, spare, tight, state, moved?, after: [{ on, guess? }], event?, hard?, off?, until?, stuck?, heard?, notes?, took?, means? }], parts, people: [{ name, open, now, heard?, mail?, page? }], string, ways: [{ words, turns, spare }], asks: [{ kind, step? }], guessed, skipped, unknown, byModel?, handed?, undo, factor?, news: [{ at, who, step, title, did, until?, why?, fresh }], sent?, earlier? }, said, step?, who?, show?, ask?, quiet? }',
+        ),
+        '400': R_400,
+        ...standard(),
+      },
+    },
+    get: {
+      summary: 'The plans that are under way',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok('{ roads: [{ roadId, name, at, day?, start, today, spare, ready?, count, used, handed?, ended, next? }] }'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/roads/{roadId}': {
+    get: {
+      summary: 'One plan as it stands today: each step with its days and what it has to spare, and what still makes the day',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('roadId')],
+      responses: {
+        '200': ok(
+          '{ road: { roadId, name, at, by, how, today, start, day?, before?, used, ended, work, closed, spare, ready?, finish, limit, count: { of, done, due, late, stuck }, steps: [{ id, title, part?, who, from, to, latest, days, open?, spare, tight, state, moved?, after: [{ on, guess? }], event?, hard?, off?, until?, stuck?, heard?, notes?, took?, means? }], parts, people: [{ name, open, now, heard?, mail?, page? }], string, ways: [{ words, turns, spare }], asks: [{ kind, step? }], guessed, skipped, unknown, byModel?, handed?, undo, factor?, news: [{ at, who, step, title, did, until?, why?, fresh }], sent?, earlier? }, said, step?, who?, show?, ask?, quiet? }',
+        ),
+        ...standard(),
+      },
+    },
+    delete: {
+      summary: 'Take a plan away; the links of its people open nothing any more',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('roadId')],
+      responses: {
+        '200': ok('{ removed }'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/roads/{roadId}/file': {
+    get: {
+      summary: 'The plan as an Excel file: a row for each step, and how the day stands',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('roadId')],
+      responses: {
+        '200': ok('an .xlsx file'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/roads/{roadId}/say': {
+    post: {
+      summary: 'What somebody says of a plan: “the permit is done”, “the paint needs two more days”, “can we still make it?”',
+      description: 'What follows is worked out and said in `said`. A question changes nothing and comes with `quiet`.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('roadId')],
+      requestBody: body(obj({ text: str }, ['text'])),
+      responses: {
+        '200': ok(
+          '{ road: { roadId, name, at, by, how, today, start, day?, before?, used, ended, work, closed, spare, ready?, finish, limit, count: { of, done, due, late, stuck }, steps: [{ id, title, part?, who, from, to, latest, days, open?, spare, tight, state, moved?, after: [{ on, guess? }], event?, hard?, off?, until?, stuck?, heard?, notes?, took?, means? }], parts, people: [{ name, open, now, heard?, mail?, page? }], string, ways: [{ words, turns, spare }], asks: [{ kind, step? }], guessed, skipped, unknown, byModel?, handed?, undo, factor?, news: [{ at, who, step, title, did, until?, why?, fresh }], sent?, earlier? }, said, step?, who?, show?, ask?, quiet? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/roads/{roadId}/do': {
+    post: {
+      summary: 'One change to a plan',
+      description:
+        'Body: `change`, one of `done`, `undone`, `begun`, `later`, `stuck`, `who`, `long`, `when`, `after`, `free`, `add`, `drop`, `back`, `day`, `closed`, `rename`, `undo`.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('roadId')],
+      requestBody: body(obj({ change: { type: 'object' } }, ['change'])),
+      responses: {
+        '200': ok(
+          '{ road: { roadId, name, at, by, how, today, start, day?, before?, used, ended, work, closed, spare, ready?, finish, limit, count: { of, done, due, late, stuck }, steps: [{ id, title, part?, who, from, to, latest, days, open?, spare, tight, state, moved?, after: [{ on, guess? }], event?, hard?, off?, until?, stuck?, heard?, notes?, took?, means? }], parts, people: [{ name, open, now, heard?, mail?, page? }], string, ways: [{ words, turns, spare }], asks: [{ kind, step? }], guessed, skipped, unknown, byModel?, handed?, undo, factor?, news: [{ at, who, step, title, did, until?, why?, fresh }], sent?, earlier? }, said, step?, who?, show?, ask?, quiet? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/roads/{roadId}/way': {
+    post: {
+      summary: 'Take one of the ways that still make the day',
+      description: 'Body: `turns`, as they stand in `ways`.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('roadId')],
+      requestBody: body(obj({ turns: { type: 'array' } }, ['turns'])),
+      responses: {
+        '200': ok(
+          '{ road: { roadId, name, at, by, how, today, start, day?, before?, used, ended, work, closed, spare, ready?, finish, limit, count: { of, done, due, late, stuck }, steps: [{ id, title, part?, who, from, to, latest, days, open?, spare, tight, state, moved?, after: [{ on, guess? }], event?, hard?, off?, until?, stuck?, heard?, notes?, took?, means? }], parts, people: [{ name, open, now, heard?, mail?, page? }], string, ways: [{ words, turns, spare }], asks: [{ kind, step? }], guessed, skipped, unknown, byModel?, handed?, undo, factor?, news: [{ at, who, step, title, did, until?, why?, fresh }], sent?, earlier? }, said, step?, who?, show?, ask?, quiet? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/roads/{roadId}/steps': {
+    post: {
+      summary: 'Steps for a plan that has none: from words, or those of an earlier plan',
+      description: 'Body: `text`, one step on each line, or `from`, the plan whose steps are taken.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('roadId')],
+      requestBody: body(obj({ text: str, from: str }, [])),
+      responses: {
+        '200': ok(
+          '{ road: { roadId, name, at, by, how, today, start, day?, before?, used, ended, work, closed, spare, ready?, finish, limit, count: { of, done, due, late, stuck }, steps: [{ id, title, part?, who, from, to, latest, days, open?, spare, tight, state, moved?, after: [{ on, guess? }], event?, hard?, off?, until?, stuck?, heard?, notes?, took?, means? }], parts, people: [{ name, open, now, heard?, mail?, page? }], string, ways: [{ words, turns, spare }], asks: [{ kind, step? }], guessed, skipped, unknown, byModel?, handed?, undo, factor?, news: [{ at, who, step, title, did, until?, why?, fresh }], sent?, earlier? }, said, step?, who?, show?, ask?, quiet? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/roads/{roadId}/times': {
+    post: {
+      summary: 'Let every step take as long as it really took here before (ADR 0155)',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('roadId')],
+      responses: {
+        '200': ok(
+          '{ road: { roadId, name, at, by, how, today, start, day?, before?, used, ended, work, closed, spare, ready?, finish, limit, count: { of, done, due, late, stuck }, steps: [{ id, title, part?, who, from, to, latest, days, open?, spare, tight, state, moved?, after: [{ on, guess? }], event?, hard?, off?, until?, stuck?, heard?, notes?, took?, means? }], parts, people: [{ name, open, now, heard?, mail?, page? }], string, ways: [{ words, turns, spare }], asks: [{ kind, step? }], guessed, skipped, unknown, byModel?, handed?, undo, factor?, news: [{ at, who, step, title, did, until?, why?, fresh }], sent?, earlier? }, said, step?, who?, show?, ask?, quiet? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/roads/{roadId}/use': {
+    post: {
+      summary: 'Say that this is the plan, or is not after all',
+      description:
+        'Body: `on`, true unless said otherwise. From then on what moves is held against it, and everybody on it has a page of their own.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('roadId')],
+      requestBody: body(obj({ on: { type: 'boolean' } }, [])),
+      responses: {
+        '200': ok(
+          '{ road: { roadId, name, at, by, how, today, start, day?, before?, used, ended, work, closed, spare, ready?, finish, limit, count: { of, done, due, late, stuck }, steps: [{ id, title, part?, who, from, to, latest, days, open?, spare, tight, state, moved?, after: [{ on, guess? }], event?, hard?, off?, until?, stuck?, heard?, notes?, took?, means? }], parts, people: [{ name, open, now, heard?, mail?, page? }], string, ways: [{ words, turns, spare }], asks: [{ kind, step? }], guessed, skipped, unknown, byModel?, handed?, undo, factor?, news: [{ at, who, step, title, did, until?, why?, fresh }], sent?, earlier? }, said, step?, who?, show?, ask?, quiet? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/roads/{roadId}/seen': {
+    post: {
+      summary: 'What people said on their pages was read',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('roadId')],
+      responses: {
+        '200': ok(
+          '{ road: { roadId, name, at, by, how, today, start, day?, before?, used, ended, work, closed, spare, ready?, finish, limit, count: { of, done, due, late, stuck }, steps: [{ id, title, part?, who, from, to, latest, days, open?, spare, tight, state, moved?, after: [{ on, guess? }], event?, hard?, off?, until?, stuck?, heard?, notes?, took?, means? }], parts, people: [{ name, open, now, heard?, mail?, page? }], string, ways: [{ words, turns, spare }], asks: [{ kind, step? }], guessed, skipped, unknown, byModel?, handed?, undo, factor?, news: [{ at, who, step, title, did, until?, why?, fresh }], sent?, earlier? }, said, step?, who?, show?, ask?, quiet? }',
+        ),
+        '400': R_400,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/roads/{roadId}/end': {
+    post: {
+      summary: 'A plan is over: the links of its people close',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('roadId')],
+      responses: {
+        '200': ok(
+          '{ road: { roadId, name, at, by, how, today, start, day?, before?, used, ended, work, closed, spare, ready?, finish, limit, count: { of, done, due, late, stuck }, steps: [{ id, title, part?, who, from, to, latest, days, open?, spare, tight, state, moved?, after: [{ on, guess? }], event?, hard?, off?, until?, stuck?, heard?, notes?, took?, means? }], parts, people: [{ name, open, now, heard?, mail?, page? }], string, ways: [{ words, turns, spare }], asks: [{ kind, step? }], guessed, skipped, unknown, byModel?, handed?, undo, factor?, news: [{ at, who, step, title, did, until?, why?, fresh }], sent?, earlier? }, said, step?, who?, show?, ask?, quiet? }',
+        ),
+        '400': R_400,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/roads/{roadId}/again': {
+    post: {
+      summary: 'The same steps for another day, with nothing done yet',
+      description: 'Body: `day`; without one, the same weekday a year on.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('roadId')],
+      requestBody: body(obj({ day: str }, [])),
+      responses: {
+        '201': ok(
+          '{ road: { roadId, name, at, by, how, today, start, day?, before?, used, ended, work, closed, spare, ready?, finish, limit, count: { of, done, due, late, stuck }, steps: [{ id, title, part?, who, from, to, latest, days, open?, spare, tight, state, moved?, after: [{ on, guess? }], event?, hard?, off?, until?, stuck?, heard?, notes?, took?, means? }], parts, people: [{ name, open, now, heard?, mail?, page? }], string, ways: [{ words, turns, spare }], asks: [{ kind, step? }], guessed, skipped, unknown, byModel?, handed?, undo, factor?, news: [{ at, who, step, title, did, until?, why?, fresh }], sent?, earlier? }, said, step?, who?, show?, ask?, quiet? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/roads/{roadId}/letter': {
+    get: {
+      summary: 'What each would be told, who would be, and everybody’s own link',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('roadId')],
+      responses: {
+        '200': ok(
+          '{ letter: { message, like?, to: [{ id, label, name }], without, noAddress? }, links: [{ name, url }], page?: { who, html } }',
+        ),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/roads/{roadId}/send': {
+    post: {
+      summary: 'Write to the people of a plan: their steps, and a page to say how far they are (ADR 0154)',
+      description:
+        'Body: `sendFrom` names the email connection, `message` replaces the text and `to` names only some of them. The letters wait for a person’s yes. A caller with an API key confirms with a recent sign-in.',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('roadId')],
+      requestBody: body(obj({ sendFrom: str, message: { type: 'object' }, to: { type: 'array', items: str } }, [])),
+      responses: {
+        '201': ok(
+          '{ road: { roadId, name, at, by, how, today, start, day?, before?, used, ended, work, closed, spare, ready?, finish, limit, count: { of, done, due, late, stuck }, steps: [{ id, title, part?, who, from, to, latest, days, open?, spare, tight, state, moved?, after: [{ on, guess? }], event?, hard?, off?, until?, stuck?, heard?, notes?, took?, means? }], parts, people: [{ name, open, now, heard?, mail?, page? }], string, ways: [{ words, turns, spare }], asks: [{ kind, step? }], guessed, skipped, unknown, byModel?, handed?, undo, factor?, news: [{ at, who, step, title, did, until?, why?, fresh }], sent?, earlier? }, said, step?, who?, show?, ask?, quiet? }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
   // ---- ADR 0148 to 0151: who goes where and when ----
   '/workspaces/{workspaceId}/placings': {
     post: {
@@ -3384,6 +3622,32 @@ export const passwordAuthPaths = {
         ),
         '400': R_400,
         ...standard(),
+      },
+    },
+  },
+  '/steps/{token}': {
+    get: {
+      summary: 'Somebody’s own steps of a plan, where they say how far they are (ADR 0154)',
+      description:
+        'A web page. The link is the key; one that opens nothing answers 404 without saying why. It shows nothing of anybody else.',
+      security: [],
+      parameters: [pathParam('token')],
+      responses: { '200': ok('an HTML page'), '404': ok('The link opens nothing') },
+    },
+    post: {
+      summary: 'Say of one step: done, on track, done by another day, or stuck (ADR 0154)',
+      security: [],
+      parameters: [pathParam('token')],
+      requestBody: {
+        required: true,
+        content: { 'application/x-www-form-urlencoded': { schema: { type: 'object', additionalProperties: str } } },
+      },
+      responses: {
+        '200': ok('an HTML page that asks for the day or the reason'),
+        '303': ok('Kept; the page again'),
+        '404': ok('The link opens nothing'),
+        '422': ok('The page with what was wrong'),
+        '429': ok('Too many at once'),
       },
     },
   },

@@ -311,6 +311,8 @@ async function searchAll(w: WorkspaceRecord, c: WorkspaceDataConfig, subject: Su
     ['gatherings/', 'gathering'],
     // ADR 0148: who is where in a plan, by name, and what each was told
     ['placings/', 'plan'],
+    // ADR 0152: who does which step of a plan, and what they said about it
+    ['roads/', 'plan'],
   ] as const) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;
@@ -451,6 +453,7 @@ async function rewriteState(
     'papers/',
     'gatherings/',
     'placings/',
+    'roads/',
   ]) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;

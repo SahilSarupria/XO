@@ -1,0 +1,991 @@
+[
+  {
+    "set": "dev",
+    "no": "01",
+    "text": "# Second Shop Opening Plan\n\n**Opening date:** Monday, 1 March 2027\n\n## Phase 1: Premises (Weeks 1–2)\n- [ ] Sign the lease — Asha, by 8 January\n- [ ] Transfer utilities (Asha, 3 days)\n- [ ] Get insurance quotes – Ben\n\n## Phase 2: Fit-out (Weeks 3–6)\n- [ ] **Order the counter** – Ben, 4 weeks lead time\n- [ ] **Paint and flooring** – Contractor, 5 days\n- [ ] Install the counter (after the counter is ordered)\n\n## Phase 3: People and stock (Weeks 5–8)\n- [ ] Hire two baristas – Cleo\n- [ ] Train the team (Cleo, 1 week)\n- [ ] First stock order\n\n## Risks\n- The counter may be late\n- Paint fumes\n\nWould you like me to turn this into a spreadsheet?",
+    "name": "Second Shop Opening",
+    "day": "2027-03-01",
+    "steps": [
+      ["Sign the lease", "", 0, "..2027-01-08", ""],
+      ["Transfer utilities", "Asha", 3, "2026-12-28..", ""],
+      ["Get insurance quotes", "Ben", 0, "2026-12-28..2027-01-08", ""],
+      ["Order the counter", "Ben", 20, "2027-01-11..", ""],
+      ["Paint and flooring", "Contractor", 5, "2027-01-11..", ""],
+      ["Install the counter", "", 0, "2027-01-11..2027-02-05", "4"],
+      ["Hire two baristas", "Cleo", 0, "2027-01-25..2027-02-19", ""],
+      ["Train the team", "Cleo", 5, "2027-01-25..", ""],
+      ["First stock order", "", 0, "2027-01-25..2027-02-19", ""]
+    ]
+  },
+  {
+    "set": "dev",
+    "no": "02",
+    "text": "Here's a timeline for the summer fair on 13 June:\n\n| When | Task | Owner | Depends on |\n|---|---|---|---|\n| 12 weeks before | Book the field | Dev | |\n| 10 weeks before | Apply for the permit | Dev | Book the field |\n| 8 weeks before | Recruit volunteers | Elin | |\n| 6 weeks before | Print posters | Finn | |\n| 4 weeks before | Book first aid | Elin | Apply for the permit |\n| 1 week before | Volunteer briefing | Elin | Recruit volunteers |\n| On the day | Set up stalls | All | |\n| Day after | Clean up the field | All | |",
+    "name": "Summer fair",
+    "day": "2027-06-13",
+    "steps": [
+      ["Book the field", "Dev", 0, "2027-03-21..2027-03-25", ""],
+      ["Apply for the permit", "Dev", 0, "2027-04-04..2027-04-08", "1"],
+      ["Recruit volunteers", "Elin", 0, "2027-04-18..2027-04-22", ""],
+      ["Print posters", "Finn", 0, "2027-05-02..2027-05-06", ""],
+      ["Book first aid", "Elin", 0, "2027-05-16..2027-05-20", "2"],
+      ["Volunteer briefing", "Elin", 0, "2027-06-06..2027-06-10", "3"],
+      ["Set up stalls", "All", 0, "2027-06-13..2027-06-13", ""],
+      ["Clean up the field", "All", 0, "2027-06-14..2027-06-14", ""]
+    ]
+  },
+  {
+    "set": "dev",
+    "no": "03",
+    "text": "1. Sign the lease (5 days)\n2. Order the counter (4 weeks)\n3. Paint (1 week)\n4. Install the counter (2 days)\n5. Train the staff (3 days)\n6. Open on 1 March",
+    "name": "Open",
+    "day": "2027-03-01",
+    "steps": [
+      ["Sign the lease", "", 5, "..", ""],
+      ["Order the counter", "", 20, "..", ""],
+      ["Paint", "", 5, "..", ""],
+      ["Install the counter", "", 2, "..", ""],
+      ["Train the staff", "", 3, "..", ""],
+      ["Open", "", 0, "2027-03-01..2027-03-01", ""]
+    ]
+  },
+  {
+    "set": "dev",
+    "no": "04",
+    "text": "Plan the summer fair on 13 June: book the field, permits, volunteers, posters, first aid",
+    "name": "Summer fair",
+    "day": "2027-06-13",
+    "steps": [
+      ["Book the field", "", 0, "..", ""],
+      ["Permits", "", 0, "..", ""],
+      ["Volunteers", "", 0, "..", ""],
+      ["Posters", "", 0, "..", ""],
+      ["First aid", "", 0, "..", ""]
+    ]
+  },
+  {
+    "set": "dev",
+    "no": "05",
+    "text": "**Week 1 (4–8 Jan)**\n* Kick-off meeting\n* Audit the old content (Priya)\n* Agree the sitemap\n\n**Week 2 (11–15 Jan)**\n* Wireframes - Tom\n* Copy for the home page - Priya, 3 days\n\n**Week 3–4 (18–29 Jan)**\n* Build templates - Tom\n* Write the remaining pages - Priya\n\n**Week 5 (1–5 Feb)**\n* Testing\n* Fix bugs\n* Go live 5 Feb\n\nTotal: 5 weeks",
+    "name": "Go live",
+    "day": "2027-02-05",
+    "steps": [
+      ["Kick-off meeting", "", 0, "2027-01-04..2027-01-08", ""],
+      ["Audit the old content", "Priya", 0, "2027-01-04..2027-01-08", ""],
+      ["Agree the sitemap", "", 0, "2027-01-04..2027-01-08", ""],
+      ["Wireframes", "Tom", 0, "2027-01-11..2027-01-15", ""],
+      ["Copy for the home page", "Priya", 3, "2027-01-11..", ""],
+      ["Build templates", "Tom", 0, "2027-01-18..2027-01-29", ""],
+      ["Write the remaining pages", "Priya", 0, "2027-01-18..2027-01-29", ""],
+      ["Testing", "", 0, "2027-02-01..2027-02-05", ""],
+      ["Fix bugs", "", 0, "2027-02-01..2027-02-05", ""],
+      ["Go live", "", 0, "2027-02-05..2027-02-05", ""]
+    ]
+  },
+  {
+    "set": "dev",
+    "no": "06",
+    "text": "ID\tTask\tDuration\tPredecessors\tResponsible\n1\tNotify landlord\t1 day\t\tOmar\n2\tGet moving quotes\t5 days\t\tOmar\n3\tChoose a mover\t1 day\t2\tOmar\n4\tPack the archive\t4 days\t3\tLena\n5\tSet up internet\t10 days\t1\tPavel\n6\tMove the furniture\t1 day\t3, 4\tMover\n7\tSet up desks\t2 days\t6, 5\tPavel",
+    "name": "Plan",
+    "steps": [
+      ["Notify landlord", "Omar", 1, "..", ""],
+      ["Get moving quotes", "Omar", 5, "..", ""],
+      ["Choose a mover", "Omar", 1, "..", "2"],
+      ["Pack the archive", "Lena", 4, "..", "3"],
+      ["Set up internet", "Pavel", 10, "..", "1"],
+      ["Move the furniture", "Mover", 1, "..", "3,4"],
+      ["Set up desks", "Pavel", 2, "..", "6,5"]
+    ]
+  },
+  {
+    "set": "dev",
+    "no": "07",
+    "text": "We open the second shop on 1 March. First sign the lease, then order the counter (4 weeks), then paint, and finally train the staff for 3 days.",
+    "name": "Open the second shop",
+    "day": "2027-03-01",
+    "steps": [
+      ["Sign the lease", "", 0, "..", ""],
+      ["Order the counter", "", 20, "..", ""],
+      ["Paint", "", 0, "..", ""],
+      ["Train the staff", "", 3, "..", ""]
+    ]
+  },
+  {
+    "set": "dev",
+    "no": "08",
+    "text": "### 1. Venue\n- **Owner:** Asha\n- **Due:** 15 January\n- Shortlist three venues and visit them\n\n### 2. Catering\n- **Owner:** Ben\n- **Due:** 29 January\n\n### 3. Invitations\n- **Owner:** Cleo\n- **Due:** 5 February\n- **Depends on:** Venue",
+    "name": "Plan",
+    "day": "2027-02-05",
+    "steps": [
+      ["Venue", "Asha", 0, "..2027-01-15", ""],
+      ["Catering", "Ben", 0, "..2027-01-29", ""],
+      ["Invitations", "Cleo", 0, "..2027-02-05", "1"]
+    ]
+  },
+  {
+    "set": "dev",
+    "no": "09",
+    "text": "| Phase | Dates | Key activities | Who |\n| --- | --- | --- | --- |\n| Discovery | Jan 4 – Jan 15 | Interview customers, review competitors, write the brief | Mia |\n| Design | Jan 18 – Feb 5 | Sketches, prototype, user test | Jon |\n| Build | Feb 8 – Mar 12 | Develop the app | Jon & Raj |\n| Launch | Mar 15 – Mar 19 | Press release, launch event | Mia |",
+    "name": "Plan",
+    "day": "2027-03-19",
+    "steps": [
+      ["Interview customers", "Mia", 0, "2027-01-04..2027-01-15", ""],
+      ["Review competitors", "Mia", 0, "2027-01-04..2027-01-15", ""],
+      ["Write the brief", "Mia", 0, "2027-01-04..2027-01-15", ""],
+      ["Sketches", "Jon", 0, "2027-01-18..2027-02-05", ""],
+      ["Prototype", "Jon", 0, "2027-01-18..2027-02-05", ""],
+      ["User test", "Jon", 0, "2027-01-18..2027-02-05", ""],
+      ["Develop the app", "Jon+Raj", 0, "2027-02-08..2027-03-12", ""],
+      ["Press release", "Mia", 0, "2027-03-15..2027-03-19", ""],
+      ["Launch event", "Mia", 0, "2027-03-15..2027-03-19", ""]
+    ]
+  },
+  {
+    "set": "dev",
+    "no": "10",
+    "text": "Plan for the office move, done by 20 February:\n- Omar: get three quotes from movers by 8 Jan\n- Lena: pack the archive (4 days) after the mover is chosen\n- Omar to choose the mover by 15 Jan\n- Pavel: internet in the new office, takes 2 weeks\n- Everyone: pack own desk on 18 Feb\n- @lena label all boxes",
+    "name": "Office move",
+    "day": "2027-02-20",
+    "steps": [
+      ["Get three quotes from movers", "Omar", 0, "..2027-01-08", ""],
+      ["Pack the archive", "Lena", 4, "..", "3"],
+      ["Choose the mover", "Omar", 0, "..2027-01-15", ""],
+      ["Internet in the new office", "Pavel", 10, "..", ""],
+      ["Pack own desk", "Everyone", 0, "2027-02-18..2027-02-18", ""],
+      ["Label all boxes", "Lena", 0, "..", ""]
+    ]
+  },
+  {
+    "set": "u1",
+    "no": "01",
+    "text": "## Community Garden Open Day – Saturday 22 May 2027\n\nHere's a realistic timeline working back from the day:\n\n### 10–12 weeks out (by 12 March)\n- Confirm the date with the council – **Marta**\n- Book the marquee – **Marta**\n- Set a rough budget\n\n### 6–8 weeks out (by 9 April)\n- Invite local growers to run stalls – **Joel**\n- Order seedlings (allow 4 weeks for delivery) – **Joel**\n- Draft the poster – **Sanne**\n\n### 2–4 weeks out (by 7 May)\n- Print and put up posters – **Sanne**\n- Recruit 12 volunteers – **Marta**\n- Check public liability insurance\n\n### The week before\n- Walk the site and mark out stalls – **Joel**\n- Send volunteers their shift times – **Marta**\n\n### On the day\n- Set up from 7:30am – **Everyone**\n\n**Tips**\n- Have a wet-weather plan\n- Keep receipts for the council grant\n\nWant me to draft the volunteer email next?",
+    "name": "Community Garden Open Day",
+    "day": "2027-05-22",
+    "steps": [
+      ["Confirm the date with the council", "Marta", 0, "..2027-03-12", ""],
+      ["Book the marquee", "Marta", 0, "..2027-03-12", ""],
+      ["Set a rough budget", "", 0, "..2027-03-12", ""],
+      ["Invite local growers to run stalls", "Joel", 0, "..2027-04-09", ""],
+      ["Order seedlings", "Joel", 20, "..2027-04-09", ""],
+      ["Draft the poster", "Sanne", 0, "..2027-04-09", ""],
+      ["Print and put up posters", "Sanne", 0, "..2027-05-07", ""],
+      ["Recruit 12 volunteers", "Marta", 0, "..2027-05-07", ""],
+      ["Check public liability insurance", "", 0, "..2027-05-07", ""],
+      ["Walk the site and mark out stalls", "Joel", 0, "2027-05-15..2027-05-21", ""],
+      ["Send volunteers their shift times", "Marta", 0, "2027-05-15..2027-05-21", ""],
+      ["Set up from 7:30am", "Everyone", 0, "2027-05-22..2027-05-22", ""]
+    ]
+  },
+  {
+    "set": "u1",
+    "no": "02",
+    "text": "**Website relaunch: 8-week plan** (starting Monday 11 January)\n\n| Week | Focus | Tasks | Owner |\n|------|-------|-------|-------|\n| 1 | Discovery | Content audit; stakeholder interviews | Nadia |\n| 2 | Structure | Sitemap and navigation | Nadia |\n| 3–4 | Design | Homepage design; product page design | Theo |\n| 5–6 | Build | Develop templates; migrate content | Theo, Iris |\n| 7 | Test | Accessibility check; cross-browser testing | Iris |\n| 8 | Launch | Go live; redirect old URLs | Theo |",
+    "name": "Website relaunch",
+    "day": "2027-03-05",
+    "steps": [
+      ["Content audit", "Nadia", 0, "2027-01-11..2027-01-15", ""],
+      ["Stakeholder interviews", "Nadia", 0, "2027-01-11..2027-01-15", ""],
+      ["Sitemap and navigation", "Nadia", 0, "2027-01-18..2027-01-22", ""],
+      ["Homepage design", "Theo", 0, "2027-01-25..2027-02-05", ""],
+      ["Product page design", "Theo", 0, "2027-01-25..2027-02-05", ""],
+      ["Develop templates", "Theo+Iris", 0, "2027-02-08..2027-02-19", ""],
+      ["Migrate content", "Theo+Iris", 0, "2027-02-08..2027-02-19", ""],
+      ["Accessibility check", "Iris", 0, "2027-02-22..2027-02-26", ""],
+      ["Cross-browser testing", "Iris", 0, "2027-02-22..2027-02-26", ""],
+      ["Go live", "Theo", 0, "2027-03-01..2027-03-05", ""],
+      ["Redirect old URLs", "Theo", 0, "2027-03-01..2027-03-05", ""]
+    ]
+  },
+  {
+    "set": "u1",
+    "no": "03",
+    "text": "Sure! Here's a simple critical-path style plan for the clinic refurbishment.\n\n| # | Task | Duration | Depends on | Who |\n|---|------|----------|------------|-----|\n| 1 | Get three contractor quotes | 2 weeks | – | Practice manager |\n| 2 | Sign contractor | 3 days | 1 | Dr. Osei |\n| 3 | Move patients to temporary rooms | 1 week | 2 | Reception team |\n| 4 | Strip out old flooring | 4 days | 3 | Contractor |\n| 5 | Electrical work | 6 days | 4 | Contractor |\n| 6 | New flooring | 3 days | 5 | Contractor |\n| 7 | Paint | 4 days | 5 | Contractor |\n| 8 | Deep clean and safety check | 2 days | 6, 7 | Reception team |\n| 9 | Move back in | 1 day | 8 | All |\n\n**Total duration:** roughly 7–8 weeks if nothing slips.\n\n**Critical path:** 1 → 2 → 3 → 4 → 5 → 7 → 8 → 9",
+    "name": "Clinic refurbishment",
+    "steps": [
+      ["Get three contractor quotes", "Practice manager", 10, "..", ""],
+      ["Sign contractor", "Dr. Osei", 3, "..", "1"],
+      ["Move patients to temporary rooms", "Reception team", 5, "..", "2"],
+      ["Strip out old flooring", "Contractor", 4, "..", "3"],
+      ["Electrical work", "Contractor", 6, "..", "4"],
+      ["New flooring", "Contractor", 3, "..", "5"],
+      ["Paint", "Contractor", 4, "..", "5"],
+      ["Deep clean and safety check", "Reception team", 2, "..", "6,7"],
+      ["Move back in", "All", 1, "..", "8"]
+    ]
+  },
+  {
+    "set": "u1",
+    "no": "04",
+    "text": "Plan: Publish the cookbook by 30 June\n\n1. **Finalize the recipe list** — 1 week (Lucía)\n2. **Test every recipe** — 4 weeks (Lucía + two testers), after the recipe list is final\n3. **Food photography** — 10 days (Marcus), can overlap with testing\n4. **Write introductions and headnotes** — 2 weeks (Lucía)\n5. **Copyedit** — 2 weeks (freelance editor), after testing and headnotes\n6. **Layout and design** — 3 weeks (Marcus), after copyedit and photography\n7. **Proofread** — 1 week (freelance editor), after layout\n8. **Send to printer** — 1 day, after proofreading\n9. **Printing and shipping** — 5 weeks, after files go to the printer",
+    "name": "Publish the cookbook",
+    "day": "2027-06-30",
+    "steps": [
+      ["Finalize the recipe list", "Lucía", 5, "..", ""],
+      ["Test every recipe", "Lucía+Two testers", 20, "..", "1"],
+      ["Food photography", "Marcus", 10, "..", ""],
+      ["Write introductions and headnotes", "Lucía", 10, "..", ""],
+      ["Copyedit", "Freelance editor", 10, "..", "2,4"],
+      ["Layout and design", "Marcus", 15, "..", "5,3"],
+      ["Proofread", "Freelance editor", 5, "..", "6"],
+      ["Send to printer", "", 1, "..", "7"],
+      ["Printing and shipping", "", 25, "..", "8"]
+    ]
+  },
+  {
+    "set": "u1",
+    "no": "05",
+    "text": "# 🎓 Graduation party plan\n\n**Date:** June 19, 2027\n**Guests:** ~60\n\n**Now (this week)**\n☐ Set the budget\n☐ Choose the venue (backyard or community hall)\n☐ Make the guest list\n\n**April**\n☐ Send save-the-dates\n☐ Book the caterer\n☐ Reserve tables, chairs and tents\n\n**May**\n☐ Mail invitations by May 14\n☐ Order the cake\n☐ Create a playlist\n\n**June 1–12**\n☐ Collect RSVPs (deadline June 5)\n☐ Confirm the headcount with the caterer\n☐ Buy drinks and decorations\n\n**June 18**\n☐ Set up tents and tables\n☐ Pick up the cake",
+    "name": "Graduation party",
+    "day": "2027-06-19",
+    "steps": [
+      ["Set the budget", "", 0, "..", ""],
+      ["Choose the venue (backyard or community hall)", "", 0, "..", ""],
+      ["Make the guest list", "", 0, "..", ""],
+      ["Send save-the-dates", "", 0, "2027-04-01..2027-04-30", ""],
+      ["Book the caterer", "", 0, "2027-04-01..2027-04-30", ""],
+      ["Reserve tables, chairs and tents", "", 0, "2027-04-01..2027-04-30", ""],
+      ["Mail invitations", "", 0, "..2027-05-14", ""],
+      ["Order the cake", "", 0, "2027-05-01..2027-05-31", ""],
+      ["Create a playlist", "", 0, "2027-05-01..2027-05-31", ""],
+      ["Collect RSVPs", "", 0, "..2027-06-05", ""],
+      ["Confirm the headcount with the caterer", "", 0, "2027-06-01..2027-06-12", ""],
+      ["Buy drinks and decorations", "", 0, "2027-06-01..2027-06-12", ""],
+      ["Set up tents and tables", "", 0, "2027-06-18..2027-06-18", ""],
+      ["Pick up the cake", "", 0, "2027-06-18..2027-06-18", ""]
+    ]
+  },
+  {
+    "set": "u1",
+    "no": "06",
+    "text": "Task\tStart\tFinish\tResponsible\tStatus\nCollect receipts and bank statements\t04/01/2027\t15/01/2027\tYusuf\tNot started\nReconcile accounts\t18/01/2027\t29/01/2027\tYusuf\tNot started\nReview with accountant\t01/02/2027\t05/02/2027\tHana\tNot started\nDraft annual report\t01/02/2027\t12/02/2027\tHana\tNot started\nTrustees' approval\t22/02/2027\t22/02/2027\tTrustees\tNot started\nSubmit to regulator\t01/03/2027\t01/03/2027\tHana\tNot started",
+    "name": "Submit to regulator",
+    "day": "2027-03-01",
+    "steps": [
+      ["Collect receipts and bank statements", "Yusuf", 0, "2027-01-04..2027-01-15", ""],
+      ["Reconcile accounts", "Yusuf", 0, "2027-01-18..2027-01-29", ""],
+      ["Review with accountant", "Hana", 0, "2027-02-01..2027-02-05", ""],
+      ["Draft annual report", "Hana", 0, "2027-02-01..2027-02-12", ""],
+      ["Trustees' approval", "Trustees", 0, "2027-02-22..2027-02-22", ""],
+      ["Submit to regulator", "Hana", 0, "2027-03-01..2027-03-01", ""]
+    ]
+  },
+  {
+    "set": "u1",
+    "no": "07",
+    "text": "Here's how I'd sequence the warehouse move so you're fully operational by April 16:\n\n**Phase 1 – Prepare (Jan 11 – Feb 5)**\n1. Measure the new space and agree the racking layout (Pieter, 1 week)\n2. Order racking (Pieter) – 5-week lead time, so order by Jan 22\n3. Notify suppliers and customers of the new address (Sofia)\n\n**Phase 2 – Fit out (Feb 26 – Mar 19)**\n4. Install racking (racking supplier, 1 week)\n5. Set up Wi-Fi and barcode scanners (IT, 4 days)\n6. Fire safety inspection – booked for March 18\n\n**Phase 3 – Move (Mar 22 – Apr 16)**\n7. Move slow-moving stock (Pieter + 4 temps, 1 week)\n8. Move fast-moving stock over a weekend (Pieter)\n9. Full stock count (Sofia, 3 days)\n10. Hand back the keys to the old unit (Sofia) – April 16\n\n⚠️ The biggest risk is the racking lead time. Order it first.",
+    "name": "Warehouse move",
+    "day": "2027-04-16",
+    "steps": [
+      ["Measure the new space and agree the racking layout", "Pieter", 5, "2027-01-11..", ""],
+      ["Order racking", "Pieter", 25, "..2027-01-22", ""],
+      ["Notify suppliers and customers of the new address", "Sofia", 0, "2027-01-11..2027-02-05", ""],
+      ["Install racking", "Racking supplier", 5, "2027-02-26..", ""],
+      ["Set up Wi-Fi and barcode scanners", "IT", 4, "2027-02-26..", ""],
+      ["Fire safety inspection", "", 0, "2027-03-18..2027-03-18", ""],
+      ["Move slow-moving stock", "Pieter+4 temps", 5, "2027-03-22..", ""],
+      ["Move fast-moving stock over a weekend", "Pieter", 0, "2027-03-22..2027-04-16", ""],
+      ["Full stock count", "Sofia", 3, "2027-03-22..", ""],
+      ["Hand back the keys to the old unit", "Sofia", 0, "2027-04-16..2027-04-16", ""]
+    ]
+  },
+  {
+    "set": "u1",
+    "no": "08",
+    "text": "Week 1: Interview all current volunteers, list what the handbook has to cover\nWeek 2: Write the first draft (Greta), collect photos (Milo)\nWeek 3: Review by the board\nWeek 4: Layout and print\nLaunch at the volunteer evening on 5 February",
+    "name": "Handbook",
+    "day": "2027-02-05",
+    "steps": [
+      ["Interview all current volunteers", "", 0, "2026-12-28..2027-01-01", ""],
+      ["List what the handbook has to cover", "", 0, "2026-12-28..2027-01-01", ""],
+      ["Write the first draft", "Greta", 0, "2027-01-04..2027-01-08", ""],
+      ["Collect photos", "Milo", 0, "2027-01-04..2027-01-08", ""],
+      ["Review by the board", "", 0, "2027-01-11..2027-01-15", ""],
+      ["Layout and print", "", 0, "2027-01-18..2027-01-22", ""]
+    ]
+  },
+  {
+    "set": "u1",
+    "no": "09",
+    "text": "- **Permits & paperwork**\n  - Apply for the street closure permit (Tunde) – due Feb 1\n  - Get insurance certificate (Tunde) – due Feb 15\n- **Route & safety**\n  - Measure the course (Aiko) – due Jan 29\n  - Recruit marshals (Aiko) – due Mar 12\n  - Book ambulance (Tunde) – due Mar 1\n- **Runners**\n  - Open online registration (Bea) – due Feb 8\n  - Order T-shirts (Bea) – due Mar 19\n- **Race day: April 10**",
+    "name": "Race day",
+    "day": "2027-04-10",
+    "steps": [
+      ["Apply for the street closure permit", "Tunde", 0, "..2027-02-01", ""],
+      ["Get insurance certificate", "Tunde", 0, "..2027-02-15", ""],
+      ["Measure the course", "Aiko", 0, "..2027-01-29", ""],
+      ["Recruit marshals", "Aiko", 0, "..2027-03-12", ""],
+      ["Book ambulance", "Tunde", 0, "..2027-03-01", ""],
+      ["Open online registration", "Bea", 0, "..2027-02-08", ""],
+      ["Order T-shirts", "Bea", 0, "..2027-03-19", ""],
+      ["Race day", "", 0, "2027-04-10..2027-04-10", ""]
+    ]
+  },
+  {
+    "set": "u1",
+    "no": "10",
+    "text": "**New hire onboarding – Rosa starts 1 February**\n\n| Step | Description | Owner | Due |\n|---|---|---|---|\n| Contract | Send contract and collect signature | HR | 8 Jan |\n| Equipment | Order laptop and phone | IT | 15 Jan |\n| Accounts | Create email and system logins | IT | 27 Jan |\n| Desk | Prepare the workspace | Office manager | 29 Jan |\n| First week plan | Write a schedule for week one | Team lead | 27 Jan |\n| Welcome | Welcome lunch with the team | Team lead | 1 Feb |",
+    "name": "New hire onboarding",
+    "day": "2027-02-01",
+    "steps": [
+      ["Contract", "HR", 0, "..2027-01-08", ""],
+      ["Equipment", "IT", 0, "..2027-01-15", ""],
+      ["Accounts", "IT", 0, "..2027-01-27", ""],
+      ["Desk", "Office manager", 0, "..2027-01-29", ""],
+      ["First week plan", "Team lead", 0, "..2027-01-27", ""],
+      ["Welcome", "Team lead", 0, "..2027-02-01", ""]
+    ]
+  },
+  {
+    "set": "u2",
+    "no": "01",
+    "text": "Absolutely — here's a 6-week rollout plan for the new booking system.\n\n| Phase | Timeline | Milestone | Responsible |\n|---|---|---|---|\n| Preparation | Jan 4–Jan 15 | Data exported from the old system | Ines |\n| Setup | Jan 18–Jan 29 | Rooms, prices and staff accounts configured | Ines, vendor |\n| Pilot | Feb 1–Feb 12 | Front desk uses it for one floor | Marek |\n| Training | Feb 8–Feb 12 | All staff trained | Marek |\n| Go-live | Feb 15 | Old system switched off | Ines |",
+    "name": "New booking system",
+    "day": "2027-02-15",
+    "steps": [
+      ["Data exported from the old system", "Ines", 0, "2027-01-04..2027-01-15", ""],
+      ["Rooms, prices and staff accounts configured", "Ines+Vendor", 0, "2027-01-18..2027-01-29", ""],
+      ["Front desk uses it for one floor", "Marek", 0, "2027-02-01..2027-02-12", ""],
+      ["All staff trained", "Marek", 0, "2027-02-08..2027-02-12", ""],
+      ["Old system switched off", "Ines", 0, "2027-02-15..2027-02-15", ""]
+    ]
+  },
+  {
+    "set": "u2",
+    "no": "02",
+    "text": "Hi all, following our call, here is who does what before the inspection on 17 March:\n\nAmara - update the fire safety log (by 20 Jan)\nAmara - book the electrician for the PAT test (by 22 Jan)\nLuis - fix the handrail on the back stairs (by 5 Feb)\nLuis - repaint the parking lines (by 26 Feb)\nWei - collect all staff certificates (by 12 Feb)\nWei - walk through the whole checklist (by 10 March)\n\nShout if anything is unclear!\nAmara",
+    "name": "Inspection",
+    "day": "2027-03-17",
+    "steps": [
+      ["Update the fire safety log", "Amara", 0, "..2027-01-20", ""],
+      ["Book the electrician for the PAT test", "Amara", 0, "..2027-01-22", ""],
+      ["Fix the handrail on the back stairs", "Luis", 0, "..2027-02-05", ""],
+      ["Repaint the parking lines", "Luis", 0, "..2027-02-26", ""],
+      ["Collect all staff certificates", "Wei", 0, "..2027-02-12", ""],
+      ["Walk through the whole checklist", "Wei", 0, "..2027-03-10", ""]
+    ]
+  },
+  {
+    "set": "u2",
+    "no": "03",
+    "text": "## Podcast launch in 5 weeks\n\n### Week 1: Foundations\n1. Decide on the format and episode length\n2. Order a microphone\n3. Write a one-page brief\n\n### Week 2: Content\n1. Outline the first four episodes\n2. Invite two guests\n3. Design the cover art\n\n### Week 3: Recording\n1. Record episodes 1 and 2\n2. Record the trailer\n\n### Week 4: Editing\n1. Edit episodes 1 and 2\n2. Write show notes\n\n### Week 5: Launch\n1. Submit to Apple Podcasts and Spotify\n2. Publish the trailer and episode 1\n3. Email your list\n\n### Success metrics\n- 100 downloads in the first week\n- 10 reviews",
+    "name": "Podcast launch",
+    "day": "2027-02-01",
+    "steps": [
+      ["Decide on the format and episode length", "", 0, "2026-12-28..2027-01-01", ""],
+      ["Order a microphone", "", 0, "2026-12-28..2027-01-01", ""],
+      ["Write a one-page brief", "", 0, "2026-12-28..2027-01-01", ""],
+      ["Outline the first four episodes", "", 0, "2027-01-04..2027-01-08", ""],
+      ["Invite two guests", "", 0, "2027-01-04..2027-01-08", ""],
+      ["Design the cover art", "", 0, "2027-01-04..2027-01-08", ""],
+      ["Record episodes 1 and 2", "", 0, "2027-01-11..2027-01-15", ""],
+      ["Record the trailer", "", 0, "2027-01-11..2027-01-15", ""],
+      ["Edit episodes 1 and 2", "", 0, "2027-01-18..2027-01-22", ""],
+      ["Write show notes", "", 0, "2027-01-18..2027-01-22", ""],
+      ["Submit to Apple Podcasts and Spotify", "", 0, "2027-01-25..2027-01-29", ""],
+      ["Publish the trailer and episode 1", "", 0, "2027-01-25..2027-01-29", ""],
+      ["Email your list", "", 0, "2027-01-25..2027-01-29", ""]
+    ]
+  },
+  {
+    "set": "u2",
+    "no": "04",
+    "text": "Kitchen renovation\n\nDemolition: 3 days\nPlumbing rough-in: 4 days, after demolition\nElectrical rough-in: 3 days, after demolition\nDrywall: 5 days, after plumbing and electrical\nCabinets: 3 days, after drywall\nCountertops: 10 days (template + fabrication), after cabinets\nBacksplash: 2 days, after countertops\nAppliances: 1 day, after countertops\n\nWe need it finished by April 23.",
+    "name": "Kitchen renovation",
+    "day": "2027-04-23",
+    "steps": [
+      ["Demolition", "", 3, "..", ""],
+      ["Plumbing rough-in", "", 4, "..", "1"],
+      ["Electrical rough-in", "", 3, "..", "1"],
+      ["Drywall", "", 5, "..", "2,3"],
+      ["Cabinets", "", 3, "..", "4"],
+      ["Countertops", "", 10, "..", "5"],
+      ["Backsplash", "", 2, "..", "6"],
+      ["Appliances", "", 1, "..", "6"]
+    ]
+  },
+  {
+    "set": "u2",
+    "no": "05",
+    "text": "**Timeline for hosting the regional robotics tournament (6 March 2027)**\n\n* **By January 8** – Lock in the gym and sign the hire agreement (Coach Bell)\n* **By January 22** – Open team registration and publish the rules (Priyanka)\n* **By February 5** – Line up 8 judges (Priyanka)\n* **By February 12** – Order trophies and medals (Dana)\n* **By February 26** – Finalize the match schedule (Coach Bell)\n* **March 5** – Set up fields and test the scoring software (Everyone)\n* **March 6** – Tournament day 🎉\n* **March 8** – Send thank-you notes to sponsors (Dana)",
+    "name": "Hosting the regional robotics tournament",
+    "day": "2027-03-06",
+    "steps": [
+      ["Lock in the gym and sign the hire agreement", "Coach Bell", 0, "..2027-01-08", ""],
+      ["Open team registration and publish the rules", "Priyanka", 0, "..2027-01-22", ""],
+      ["Line up 8 judges", "Priyanka", 0, "..2027-02-05", ""],
+      ["Order trophies and medals", "Dana", 0, "..2027-02-12", ""],
+      ["Finalize the match schedule", "Coach Bell", 0, "..2027-02-26", ""],
+      ["Set up fields and test the scoring software", "Everyone", 0, "2027-03-05..2027-03-05", ""],
+      ["Tournament day", "", 0, "2027-03-06..2027-03-06", ""],
+      ["Send thank-you notes to sponsors", "Dana", 0, "2027-03-08..2027-03-08", ""]
+    ]
+  },
+  {
+    "set": "u2",
+    "no": "06",
+    "text": "1. Prep\n   1.1 Choose the software (2 days) - Olga\n   1.2 Export the member list (1 day) - Olga\n2. Clean-up\n   2.1 Remove duplicates (3 days) - Sven, needs 1.2\n   2.2 Ask members to confirm their address (2 weeks) - Olga, needs 2.1\n3. Move\n   3.1 Import into the new software (1 day) - Sven, needs 1.1 and 2.2\n   3.2 Test a mailing (1 day) - Olga, needs 3.1",
+    "name": "Plan",
+    "steps": [
+      ["Choose the software", "Olga", 2, "..", ""],
+      ["Export the member list", "Olga", 1, "..", ""],
+      ["Remove duplicates", "Sven", 3, "..", "2"],
+      ["Ask members to confirm their address", "Olga", 10, "..", "3"],
+      ["Import into the new software", "Sven", 1, "..", "1,4"],
+      ["Test a mailing", "Olga", 1, "..", "5"]
+    ]
+  },
+  {
+    "set": "u2",
+    "no": "07",
+    "text": "Our exhibition opens on 9 April. Before that we need to choose the works, write the labels, print the catalogue, hang everything and invite the press.",
+    "name": "Exhibition opens",
+    "day": "2027-04-09",
+    "steps": [
+      ["Choose the works", "", 0, "..", ""],
+      ["Write the labels", "", 0, "..", ""],
+      ["Print the catalogue", "", 0, "..", ""],
+      ["Hang everything", "", 0, "..", ""],
+      ["Invite the press", "", 0, "..", ""]
+    ]
+  },
+  {
+    "set": "u2",
+    "no": "08",
+    "text": "### 🚚 Moving Day Countdown (moving on Friday, February 26)\n\n#### 8 weeks before\n- [ ] Give notice on the current flat\n- [ ] Get quotes from 3 moving companies\n\n#### 6 weeks before\n- [ ] Book the mover\n- [ ] Start sorting: keep / donate / sell\n\n#### 4 weeks before\n- [ ] Order boxes and tape\n- [ ] Change your address with the bank and insurance\n\n#### 2 weeks before\n- [ ] Pack books and off-season clothes\n- [ ] Arrange the internet transfer\n\n#### 1 day before\n- [ ] Defrost the freezer\n- [ ] Pack an essentials bag\n\n#### Moving day\n- [ ] Do a final walkthrough\n- [ ] Hand over the keys",
+    "name": "Moving Day",
+    "day": "2027-02-26",
+    "steps": [
+      ["Give notice on the current flat", "", 0, "2027-01-01..2027-01-05", ""],
+      ["Get quotes from 3 moving companies", "", 0, "2027-01-01..2027-01-05", ""],
+      ["Book the mover", "", 0, "2027-01-15..2027-01-19", ""],
+      ["Start sorting: keep / donate / sell", "", 0, "2027-01-15..2027-01-19", ""],
+      ["Order boxes and tape", "", 0, "2027-01-29..2027-02-02", ""],
+      ["Change your address with the bank and insurance", "", 0, "2027-01-29..2027-02-02", ""],
+      ["Pack books and off-season clothes", "", 0, "2027-02-12..2027-02-16", ""],
+      ["Arrange the internet transfer", "", 0, "2027-02-12..2027-02-16", ""],
+      ["Defrost the freezer", "", 0, "2027-02-25..2027-02-25", ""],
+      ["Pack an essentials bag", "", 0, "2027-02-25..2027-02-25", ""],
+      ["Do a final walkthrough", "", 0, "2027-02-26..2027-02-26", ""],
+      ["Hand over the keys", "", 0, "2027-02-26..2027-02-26", ""]
+    ]
+  },
+  {
+    "set": "u2",
+    "no": "09",
+    "text": "Task,Assigned To,Start Date,Due Date,% Complete\nDefine audit scope,Farah,1/4/2027,1/8/2027,100%\nRequest documents from departments,Farah,1/11/2027,1/15/2027,50%\nInterview department heads,Kofi,1/18/2027,1/29/2027,0%\nTest controls,Kofi,2/1/2027,2/19/2027,0%\nWrite findings,Farah,2/22/2027,3/5/2027,0%\nPresent to the board,Farah,3/11/2027,3/11/2027,0%",
+    "name": "Present to the board",
+    "day": "2027-03-11",
+    "steps": [
+      ["Define audit scope", "Farah", 0, "2027-01-04..2027-01-08", ""],
+      ["Request documents from departments", "Farah", 0, "2027-01-11..2027-01-15", ""],
+      ["Interview department heads", "Kofi", 0, "2027-01-18..2027-01-29", ""],
+      ["Test controls", "Kofi", 0, "2027-02-01..2027-02-19", ""],
+      ["Write findings", "Farah", 0, "2027-02-22..2027-03-05", ""],
+      ["Present to the board", "Farah", 0, "2027-03-11..2027-03-11", ""]
+    ]
+  },
+  {
+    "set": "u2",
+    "no": "10",
+    "text": "Here's a plan you can follow to get the food truck on the road by May 1:\n\n**1. Legal and money (January)**\n   - Register the business\n   - Open a business bank account\n   - Apply for the health permit — this can take 6–8 weeks, so start now\n\n**2. The truck (January–March)**\n   - Buy or lease the truck\n   - Fit the kitchen — about 4 weeks\n   - Pass the fire inspection once the kitchen is fitted\n\n**3. Menu and suppliers (March)**\n   - Finalize a menu of 6–8 items\n   - Open accounts with two suppliers\n\n**4. Launch (April)**\n   - Soft launch for friends and family\n   - Book your first three events\n\nLet me know if you'd like a budget to go with it!",
+    "name": "You can follow to get the food truck",
+    "day": "2027-05-01",
+    "steps": [
+      ["Register the business", "", 0, "2027-01-01..2027-01-31", ""],
+      ["Open a business bank account", "", 0, "2027-01-01..2027-01-31", ""],
+      ["Apply for the health permit", "", 40, "2027-01-01..", ""],
+      ["Buy or lease the truck", "", 0, "2027-01-01..2027-03-31", ""],
+      ["Fit the kitchen", "", 20, "2027-01-01..", ""],
+      ["Pass the fire inspection", "", 0, "2027-01-01..2027-03-31", "5"],
+      ["Finalize a menu of 6–8 items", "", 0, "2027-03-01..2027-03-31", ""],
+      ["Open accounts with two suppliers", "", 0, "2027-03-01..2027-03-31", ""],
+      ["Soft launch for friends and family", "", 0, "2027-04-01..2027-04-30", ""],
+      ["Book your first three events", "", 0, "2027-04-01..2027-04-30", ""]
+    ]
+  },
+  {
+    "set": "u3",
+    "no": "01",
+    "text": "Here's a task breakdown you can paste into your tracker:\n\n- [ ] **Confirm the hall booking** — @Priya — due 8 Jan\n- [ ] **Agree the menu with the caterer** — @Tom — due 15 Jan (needs hall booking)\n- [ ] **Send save-the-dates** — @Priya — due 18 Jan\n- [ ] **Order the cake** — @Tom — due 29 Jan\n- [ ] **Collect dietary needs** — @Lena — due 5 Feb\n- [ ] **Final headcount to caterer** — @Tom — due 12 Feb\n- [ ] **Decorate the hall** — @Lena — 19 Feb\n\nEvent: Grandad's 80th, 20 February 2027\n\nWant me to add a budget?",
+    "name": "Grandad's 80th",
+    "day": "2027-02-20",
+    "steps": [
+      ["Confirm the hall booking", "Priya", 0, "..2027-01-08", ""],
+      ["Agree the menu with the caterer", "Tom", 0, "..2027-01-15", "1"],
+      ["Send save-the-dates", "Priya", 0, "..2027-01-18", ""],
+      ["Order the cake", "Tom", 0, "..2027-01-29", ""],
+      ["Collect dietary needs", "Lena", 0, "..2027-02-05", ""],
+      ["Final headcount to caterer", "Tom", 0, "..2027-02-12", ""],
+      ["Decorate the hall", "Lena", 0, "2027-02-19..2027-02-19", ""]
+    ]
+  },
+  {
+    "set": "u3",
+    "no": "02",
+    "us": true,
+    "text": "Task Name\tDuration\tStart\tFinish\tPredecessors\tResource Names\nKick-off meeting\t1 day\tMon 1/4/27\tMon 1/4/27\t\tKaren Miles\nSurvey the site\t3 days\tTue 1/5/27\tThu 1/7/27\t1\tJoel Park\nDraw up plans\t10 days\tFri 1/8/27\tThu 1/21/27\t2\tKaren Miles\nPlanning approval\t20 days\tFri 1/22/27\tThu 2/18/27\t3\tCouncil\nOrder materials\t5 days\tFri 1/22/27\tThu 1/28/27\t3\tJoel Park\nGroundwork\t8 days\tFri 2/19/27\tTue 3/2/27\t4,5\tJoel Park\nBuild the frame\t10 days\tWed 3/3/27\tTue 3/16/27\t6\tJoel Park\nHandover\t1 day\tWed 3/17/27\tWed 3/17/27\t7\tKaren Miles",
+    "name": "Handover",
+    "day": "2027-03-17",
+    "steps": [
+      ["Kick-off meeting", "Karen Miles", 1, "2027-01-04..2027-01-04", ""],
+      ["Survey the site", "Joel Park", 3, "2027-01-05..2027-01-07", "1"],
+      ["Draw up plans", "Karen Miles", 10, "2027-01-08..2027-01-21", "2"],
+      ["Planning approval", "Council", 20, "2027-01-22..2027-02-18", "3"],
+      ["Order materials", "Joel Park", 5, "2027-01-22..2027-01-28", "3"],
+      ["Groundwork", "Joel Park", 8, "2027-02-19..2027-03-02", "4,5"],
+      ["Build the frame", "Joel Park", 10, "2027-03-03..2027-03-16", "6"],
+      ["Handover", "Karen Miles", 1, "2027-03-17..2027-03-17", "7"]
+    ]
+  },
+  {
+    "set": "u3",
+    "no": "03",
+    "text": "# School play countdown (performance: Thursday 25 March 2027)\n\n**10 weeks before (by 14 January)**\nPick the script\nHold auditions\n\n**8 weeks before (by 28 January)**\nCast list on the board\nStart rehearsals twice a week\n\n**4 weeks before (by 25 February)**\nCostumes finished\nTickets on sale\n\n**1 week before (by 18 March)**\nTechnical rehearsal\nDress rehearsal\n\n**On the day**\nDoors open at 6pm",
+    "name": "School play",
+    "day": "2027-03-25",
+    "steps": [
+      ["Pick the script", "", 0, "..2027-01-14", ""],
+      ["Hold auditions", "", 0, "..2027-01-14", ""],
+      ["Cast list on the board", "", 0, "..2027-01-28", ""],
+      ["Start rehearsals twice a week", "", 0, "..2027-01-28", ""],
+      ["Costumes finished", "", 0, "..2027-02-25", ""],
+      ["Tickets on sale", "", 0, "..2027-02-25", ""],
+      ["Technical rehearsal", "", 0, "..2027-03-18", ""],
+      ["Dress rehearsal", "", 0, "..2027-03-18", ""],
+      ["Doors open at 6pm", "", 0, "2027-03-25..2027-03-25", ""]
+    ]
+  },
+  {
+    "set": "u3",
+    "no": "04",
+    "text": "Plan: new website live by 1 April 2027\n\n1. Discovery (2 weeks)\n   Owner: Maya\n   Output: a one-page brief\n2. Site map and copy (3 weeks)\n   Owner: Oli\n   Depends on: Discovery\n3. Design (3 weeks)\n   Owner: Studio North\n   Depends on: Site map and copy\n4. Build (4 weeks)\n   Owner: Studio North\n   Depends on: Design\n5. Move the shop data (1 week)\n   Owner: Maya\n   Can run alongside Build\n6. Testing (1 week)\n   Owner: Oli\n   Depends on: Build, Move the shop data",
+    "name": "New website",
+    "day": "2027-04-01",
+    "steps": [
+      ["Discovery", "Maya", 10, "..", ""],
+      ["Site map and copy", "Oli", 15, "..", "1"],
+      ["Design", "Studio North", 15, "..", "2"],
+      ["Build", "Studio North", 20, "..", "3"],
+      ["Move the shop data", "Maya", 5, "..", ""],
+      ["Testing", "Oli", 5, "..", "4,5"]
+    ]
+  },
+  {
+    "set": "u3",
+    "no": "05",
+    "text": "mon 11 jan – call the printers (me)\nwed 13 jan – photos of the team, Ravi\nfri 15 jan – first draft of the brochure, Ravi\ntue 19 jan – everyone checks their page\nfri 22 jan – brochure to the printers\nfri 5 feb – trade show!!",
+    "name": "Trade show",
+    "day": "2027-02-05",
+    "steps": [
+      ["Call the printers", "Me", 0, "2027-01-11..2027-01-11", ""],
+      ["Photos of the team", "Ravi", 0, "2027-01-13..2027-01-13", ""],
+      ["First draft of the brochure", "Ravi", 0, "2027-01-15..2027-01-15", ""],
+      ["Everyone checks their page", "", 0, "2027-01-19..2027-01-19", ""],
+      ["Brochure to the printers", "", 0, "2027-01-22..2027-01-22", ""],
+      ["Trade show", "", 0, "2027-02-05..2027-02-05", ""]
+    ]
+  },
+  {
+    "set": "u3",
+    "no": "06",
+    "text": "## Warehouse move – project plan\n\n**Target date:** 27 February 2027\n**Project lead:** Nadia\n\n### Phase 1 – Prepare (4–15 January)\n- Count the stock – *Nadia, Femi* (4 days)\n- Get three quotes from movers – *Femi* (5 days)\n- Give notice to the landlord – *Nadia* (by 8 January)\n\n### Phase 2 – Set up (18 January – 12 February)\n- Fit the racking – *contractor* (8 days)\n- Set up internet and phones – *Femi* (lead time 15 days)\n- Update the address everywhere – *Nadia* (2 days)\n\n### Phase 3 – Move (22–26 February)\n- Pack – *everyone* (3 days)\n- Move the stock – *movers* (2 days, after packing)\n\n### Risks\n- The racking arrives late\n- Internet is not switched on in time",
+    "name": "Warehouse move",
+    "day": "2027-02-27",
+    "steps": [
+      ["Count the stock", "Nadia+Femi", 4, "2027-01-04..", ""],
+      ["Get three quotes from movers", "Femi", 5, "2027-01-04..", ""],
+      ["Give notice to the landlord", "Nadia", 0, "..2027-01-08", ""],
+      ["Fit the racking", "Contractor", 8, "2027-01-18..", ""],
+      ["Set up internet and phones", "Femi", 15, "2027-01-18..", ""],
+      ["Update the address everywhere", "Nadia", 2, "2027-01-18..", ""],
+      ["Pack", "Everyone", 3, "2027-02-22..", ""],
+      ["Move the stock", "Movers", 2, "2027-02-22..", "7"]
+    ]
+  },
+  {
+    "set": "u3",
+    "no": "07",
+    "text": "| Milestone | Target | Responsible | Status |\n|:--|:--|:--|:--|\n| Policy draft circulated | Fri 15 Jan 2027 | Helen O'Brien | In progress |\n| Staff comments in | Fri 29 Jan 2027 | All managers | Not started |\n| Board sign-off | Wed 10 Feb 2027 | Board | Not started |\n| Training delivered | Fri 26 Feb 2027 | Marcus | Not started |\n| Policy in force | Mon 1 Mar 2027 | – | Not started |",
+    "name": "Plan",
+    "day": "2027-03-01",
+    "steps": [
+      ["Policy draft circulated", "Helen O'Brien", 0, "..2027-01-15", ""],
+      ["Staff comments in", "All managers", 0, "..2027-01-29", ""],
+      ["Board sign-off", "Board", 0, "..2027-02-10", ""],
+      ["Training delivered", "Marcus", 0, "..2027-02-26", ""],
+      ["Policy in force", "", 0, "..2027-03-01", ""]
+    ]
+  },
+  {
+    "set": "u3",
+    "no": "08",
+    "text": "Certainly! Below is a six-week plan to get your allotment club's seed swap ready for Sunday, February 14.\n\nWeek 1 (Jan 4 - Jan 10)\n• Book the community room (Hana)\n• Set up a sign-up form (Leo)\n\nWeek 2 (Jan 11 - Jan 17)\n• Design a poster (Hana)\n\nWeek 3 (Jan 18 - Jan 24)\n• Print and hang posters (Leo) – after the poster is designed\n• Ask members for seeds (Hana)\n\nWeeks 4-5 (Jan 25 - Feb 7)\n• Sort and label the seeds (Hana & Leo)\n\nWeek 6 (Feb 8 - Feb 14)\n• Set up tables (Leo)\n• Run the swap (everyone)\n\nTips: keep some envelopes spare. Good luck!",
+    "name": "Get your allotment club's seed swap ready",
+    "day": "2027-02-14",
+    "steps": [
+      ["Book the community room", "Hana", 0, "2027-01-04..2027-01-10", ""],
+      ["Set up a sign-up form", "Leo", 0, "2027-01-04..2027-01-10", ""],
+      ["Design a poster", "Hana", 0, "2027-01-11..2027-01-17", ""],
+      ["Print and hang posters", "Leo", 0, "2027-01-18..2027-01-24", "3"],
+      ["Ask members for seeds", "Hana", 0, "2027-01-18..2027-01-24", ""],
+      ["Sort and label the seeds", "Hana+Leo", 0, "2027-01-25..2027-02-07", ""],
+      ["Set up tables", "Leo", 0, "2027-02-08..2027-02-14", ""],
+      ["Run the swap", "Everyone", 0, "2027-02-08..2027-02-14", ""]
+    ]
+  },
+  {
+    "set": "u3",
+    "no": "09",
+    "text": "ID,Activity,Assigned to,Planned start,Planned end,% complete,Notes\nA1,Choose the new till system,Sofia,2027-01-04,2027-01-15,100,\nA2,Sign the contract,Sofia,2027-01-18,2027-01-20,50,waiting for legal\nA3,Load the product list,Pavel,2027-01-21,2027-02-03,0,\nA4,Train the staff,Sofia,2027-02-04,2027-02-10,0,two sessions\nA5,Switch over,Pavel,2027-02-15,2027-02-15,0,shop closed until noon",
+    "name": "Switch over",
+    "day": "2027-02-15",
+    "steps": [
+      ["Choose the new till system", "Sofia", 0, "2027-01-04..2027-01-15", ""],
+      ["Sign the contract", "Sofia", 0, "2027-01-18..2027-01-20", ""],
+      ["Load the product list", "Pavel", 0, "2027-01-21..2027-02-03", ""],
+      ["Train the staff", "Sofia", 0, "2027-02-04..2027-02-10", ""],
+      ["Switch over", "Pavel", 0, "2027-02-15..2027-02-15", ""]
+    ]
+  },
+  {
+    "set": "u3",
+    "no": "10",
+    "text": "OK so for the half marathon on 9 May 2027 this is what we agreed:\n\nFirst Dan gets the road closure permit, that takes about 6 weeks.\nThen Aisha can print the route maps (3 days).\nMeanwhile Joy looks for sponsors until the end of February.\nMedals have to be ordered by 15 March, Joy does that.\nVolunteers: Aisha asks them in April, 2 weeks.\nThe day before we mark the course (everyone).",
+    "name": "Half marathon",
+    "day": "2027-05-09",
+    "steps": [
+      ["Get the road closure permit", "Dan", 30, "..", ""],
+      ["Print the route maps", "Aisha", 3, "..", "1"],
+      ["Look for sponsors", "Joy", 0, "..2027-02-28", ""],
+      ["Medals have to be ordered", "Joy", 0, "..2027-03-15", ""],
+      ["Aisha asks them", "Volunteers", 10, "2027-04-01..2027-04-30", ""],
+      ["Mark the course", "Everyone", 0, "2027-05-08..2027-05-08", ""]
+    ]
+  },
+  {
+    "set": "u4",
+    "no": "01",
+    "text": "**🎯 Goal: Open the community fridge by Monday, 1 March 2027**\n\n| Week of | What happens | Lead |\n|---|---|---|\n| 4 Jan | Agree the spot with the library | Ruth |\n| 11 Jan | Apply for the food safety check | Sam |\n| 18 Jan | Get a second-hand fridge | Ruth |\n| 25 Jan | Recruit 10 volunteers | Imani |\n| 8 Feb | Food safety check | Sam |\n| 15 Feb | Volunteer training | Imani |\n| 22 Feb | Fill the fridge | everyone |\n\n**Tips**\n- Start the food safety application early.",
+    "name": "Open the community fridge",
+    "day": "2027-03-01",
+    "steps": [
+      ["Agree the spot with the library", "Ruth", 0, "2027-01-04..2027-01-08", ""],
+      ["Apply for the food safety check", "Sam", 0, "2027-01-11..2027-01-15", ""],
+      ["Get a second-hand fridge", "Ruth", 0, "2027-01-18..2027-01-22", ""],
+      ["Recruit 10 volunteers", "Imani", 0, "2027-01-25..2027-01-29", ""],
+      ["Food safety check", "Sam", 0, "2027-02-08..2027-02-12", ""],
+      ["Volunteer training", "Imani", 0, "2027-02-15..2027-02-19", ""],
+      ["Fill the fridge", "Everyone", 0, "2027-02-22..2027-02-26", ""]
+    ]
+  },
+  {
+    "set": "u4",
+    "no": "02",
+    "text": "Tax return and accounts, all to be done by 31 January 2027\n\n* Gather bank statements ... 2 days ... me\n* Chase missing receipts ... 1 week ... me, after bank statements\n* Enter everything in the spreadsheet ... 3 days ... Jo\n* Accountant checks it ... 5 days ... Mr Lamb, after spreadsheet\n* Pay and file ... 1 day ... me",
+    "name": "Plan",
+    "day": "2027-01-31",
+    "steps": [
+      ["Gather bank statements", "Me", 2, "..", ""],
+      ["Chase missing receipts", "Me", 5, "..", "1"],
+      ["Enter everything in the spreadsheet", "Jo", 3, "..", ""],
+      ["Accountant checks it", "Mr Lamb", 5, "..", "3"],
+      ["Pay and file", "Me", 1, "..", ""]
+    ]
+  },
+  {
+    "set": "u4",
+    "no": "03",
+    "text": "# Kitchen Renovation Timeline\n\n**Start:** January 11, 2027\n**Finish:** March 19, 2027\n\n### Demolition & Prep — Jan 11–15\n- Remove old cabinets (Contractor)\n- Cap plumbing (Plumber)\n\n### Rough-In — Jan 18–29\n- Move the sink drain (Plumber, 3 days)\n- New circuits (Electrician, 4 days)\n- Inspection — Jan 29\n\n### Walls & Floors — Feb 1–19\n- Drywall (Contractor, 5 days)\n- Tile floor (Tiler, 6 days, after drywall)\n- Paint (You, 3 days)\n\n### Install — Feb 22–Mar 12\n- Cabinets (Contractor, 5 days)\n- Countertop templating (Supplier, 1 day, after cabinets)\n- Countertop install (Supplier, 1 day — about 10 days after templating)\n\n### Finish — Mar 15–19\n- Hook up appliances (Plumber, Electrician)\n- Punch list walk-through (You, Contractor)",
+    "name": "Kitchen Renovation",
+    "day": "2027-03-19",
+    "steps": [
+      ["Remove old cabinets", "Contractor", 0, "2027-01-11..2027-01-15", ""],
+      ["Cap plumbing", "Plumber", 0, "2027-01-11..2027-01-15", ""],
+      ["Move the sink drain", "Plumber", 3, "2027-01-18..", ""],
+      ["New circuits", "Electrician", 4, "2027-01-18..", ""],
+      ["Inspection", "", 0, "2027-01-29..2027-01-29", ""],
+      ["Drywall", "Contractor", 5, "2027-02-01..", ""],
+      ["Tile floor", "Tiler", 6, "2027-02-01..", "6"],
+      ["Paint", "You", 3, "2027-02-01..", ""],
+      ["Cabinets", "Contractor", 5, "2027-02-22..", ""],
+      ["Countertop templating", "Supplier", 1, "2027-02-22..", "9"],
+      ["Countertop install", "Supplier", 1, "2027-02-22..", "10"],
+      ["Hook up appliances", "Plumber+Electrician", 0, "2027-03-15..2027-03-19", ""],
+      ["Punch list walk-through", "You+Contractor", 0, "2027-03-15..2027-03-19", ""]
+    ]
+  },
+  {
+    "set": "u4",
+    "no": "04",
+    "text": "Launch checklist: spring newsletter\nSend date: 3 March 2027\n\n☐ Topics agreed (Nora) – 1 Feb\n☐ Interviews done (Kai) – 10 Feb\n☑ Photo permission forms (Nora) – 20 Jan\n☐ Texts written (Kai) – 17 Feb\n☐ Layout (Bea) – 24 Feb\n☐ Proofreading (Nora & Kai) – 26 Feb\n☐ Print shop has the files (Bea) – 1 Mar",
+    "name": "Plan",
+    "day": "2027-03-03",
+    "steps": [
+      ["Topics agreed", "Nora", 0, "2027-02-01..2027-02-01", ""],
+      ["Interviews done", "Kai", 0, "2027-02-10..2027-02-10", ""],
+      ["Photo permission forms", "Nora", 0, "2027-01-20..2027-01-20", ""],
+      ["Texts written", "Kai", 0, "2027-02-17..2027-02-17", ""],
+      ["Layout", "Bea", 0, "2027-02-24..2027-02-24", ""],
+      ["Proofreading", "Nora+Kai", 0, "2027-02-26..2027-02-26", ""],
+      ["Print shop has the files", "Bea", 0, "2027-03-01..2027-03-01", ""]
+    ]
+  },
+  {
+    "set": "u4",
+    "no": "05",
+    "text": "Hi all,\n\nhere is the plan for the new intake process, which goes live on 15 February 2027:\n\n- Farah maps the current process by 8 January\n- Ollie and Farah agree the new form by 15 January\n- IT builds the form, about two weeks\n- Farah tests it with three clients, 4 days\n- Ollie trains the front desk on 11 February\n\nShout if anything is missing.\nFarah",
+    "name": "Plan",
+    "day": "2027-02-15",
+    "steps": [
+      ["Map the current process", "Farah", 0, "..2027-01-08", ""],
+      ["Agree the new form", "Ollie+Farah", 0, "..2027-01-15", ""],
+      ["Build the form", "IT", 10, "..", ""],
+      ["Test it with three clients", "Farah", 4, "..", ""],
+      ["Train the front desk", "Ollie", 0, "2027-02-11..2027-02-11", ""]
+    ]
+  },
+  {
+    "set": "u4",
+    "no": "06",
+    "text": "PROJECT: Fire safety refresh        DEADLINE: 26/02/2027\n\nNo.\tAction\tBy whom\tBy when\tDone?\n1\tWalk round and note what is missing\tGreta\t08/01/2027\tyes\n2\tOrder extinguishers\tGreta\t12/01/2027\tyes\n3\tNew escape route signs\tImran\t29/01/2027\tno\n4\tAlarm test\tSafety Co\t03/02/2027\tno\n5\tTrain fire wardens\tImran\t12/02/2027\tno\n6\tPractice evacuation\teveryone\t19/02/2027\tno",
+    "name": "Fire safety refresh DEADLINE",
+    "day": "2027-02-26",
+    "steps": [
+      ["Walk round and note what is missing", "Greta", 0, "..2027-01-08", ""],
+      ["Order extinguishers", "Greta", 0, "..2027-01-12", ""],
+      ["New escape route signs", "Imran", 0, "..2027-01-29", ""],
+      ["Alarm test", "Safety Co", 0, "..2027-02-03", ""],
+      ["Train fire wardens", "Imran", 0, "..2027-02-12", ""],
+      ["Practice evacuation", "Everyone", 0, "..2027-02-19", ""]
+    ]
+  },
+  {
+    "set": "u4",
+    "no": "07",
+    "text": "## 30-day plan: hire a second barista\n\n**Days 1–3:** Write the job ad and agree the pay\n**Days 4–14:** Advertise and collect applications\n**Days 10–17:** Phone calls with the best five\n**Days 18–22:** Trial shifts\n**Day 23:** Choose and make the offer\n**Days 24–30:** Paperwork and first shift\n\nAssumes you start on 4 January 2027.",
+    "name": "Hire a second barista",
+    "day": "2027-02-02",
+    "steps": [
+      ["Write the job ad and agree the pay", "", 0, "2027-01-04..2027-01-06", ""],
+      ["Advertise and collect applications", "", 0, "2027-01-07..2027-01-17", ""],
+      ["Phone calls with the best five", "", 0, "2027-01-13..2027-01-20", ""],
+      ["Trial shifts", "", 0, "2027-01-21..2027-01-25", ""],
+      ["Choose and make the offer", "", 0, "2027-01-26..2027-01-26", ""],
+      ["Paperwork and first shift", "", 0, "2027-01-27..2027-02-02", ""]
+    ]
+  },
+  {
+    "set": "u4",
+    "no": "08",
+    "text": "1) Book venue - Lucy - 2 days\n2) Confirm speakers - Hamid - 10 days - after 1\n3) Open registration - Lucy - 1 day - after 1, 2\n4) Order lunch - Lucy - 2 days - after 3\n5) Print badges - Hamid - 1 day - after 3\n6) Set up the room - Lucy, Hamid - 1 day - after 4, 5\nWorkshop is on 11 March 2027.",
+    "name": "Plan",
+    "day": "2027-03-11",
+    "steps": [
+      ["Book venue", "Lucy", 2, "..", ""],
+      ["Confirm speakers", "Hamid", 10, "..", "1"],
+      ["Open registration", "Lucy", 1, "..", "1,2"],
+      ["Order lunch", "Lucy", 2, "..", "3"],
+      ["Print badges", "Hamid", 1, "..", "3"],
+      ["Set up the room", "Lucy+Hamid", 1, "..", "4,5"]
+    ]
+  },
+  {
+    "set": "u4",
+    "no": "09",
+    "text": "### Moving house: what to do when\n\n**Two months before the move (move day: Saturday 27 March 2027)**\n- Give notice on the flat\n- Get three moving quotes\n\n**One month before**\n- Book the van\n- Change the address with the bank, work and doctor\n- Start packing what you rarely use\n\n**One week before**\n- Pack the rest\n- Defrost the freezer\n\n**Move day**\n- Read the meters\n- Hand over the keys",
+    "name": "Moving house",
+    "day": "2027-03-27",
+    "steps": [
+      ["Give notice on the flat", "", 0, "2027-01-26..2027-02-20", ""],
+      ["Get three moving quotes", "", 0, "2027-01-26..2027-02-20", ""],
+      ["Book the van", "", 0, "2027-02-25..2027-03-22", ""],
+      ["Change the address with the bank, work and doctor", "", 0, "2027-02-25..2027-03-22", ""],
+      ["Start packing what you rarely use", "", 0, "2027-02-25..2027-03-22", ""],
+      ["Pack the rest", "", 0, "2027-03-20..2027-03-24", ""],
+      ["Defrost the freezer", "", 0, "2027-03-20..2027-03-24", ""],
+      ["Read the meters", "", 0, "2027-03-27..2027-03-27", ""],
+      ["Hand over the keys", "", 0, "2027-03-27..2027-03-27", ""]
+    ]
+  },
+  {
+    "set": "u4",
+    "no": "10",
+    "text": "{\"note\":\"exported from chat\"}\nPhase | Step | Person | Working days | Needs\nDesign | Sketch three ideas | Ada | 3 | \nDesign | Pick one with the client | Ada | 2 | Sketch three ideas\nBuild | Cut the wood | Rolf | 4 | Pick one with the client\nBuild | Join and sand | Rolf | 5 | Cut the wood\nFinish | Oil twice | Rolf | 3 | Join and sand\nFinish | Deliver and set up | Ada, Rolf | 1 | Oil twice",
+    "name": "Plan",
+    "steps": [
+      ["Sketch three ideas", "Ada", 3, "..", ""],
+      ["Pick one with the client", "Ada", 2, "..", "1"],
+      ["Cut the wood", "Rolf", 4, "..", "2"],
+      ["Join and sand", "Rolf", 5, "..", "3"],
+      ["Oil twice", "Rolf", 3, "..", "4"],
+      ["Deliver and set up", "Ada+Rolf", 1, "..", "5"]
+    ]
+  },
+  {
+    "set": "u5",
+    "no": "01",
+    "text": "# 🌿 Farmers' Market Stall: 6-Week Launch Plan\n\n**Launch date:** Saturday, February 13, 2027\n\n## Week 1 (Jan 4–10): Paperwork\n- **Apply for a market pitch** – Dana – 2 days\n- **Register as a food business** – Dana – allow 28 days ⚠️\n- **Get public liability cover** – Eli – 3 days\n\n## Week 2 (Jan 11–17): Product\n- **Fix the recipe list** – Eli\n- **Order jars and labels** – Dana – 10-day lead time\n\n## Week 3–4 (Jan 18–31): Set-up\n- **Buy a gazebo and table** – Eli\n- **Set up card payments** – Dana\n\n## Week 5 (Feb 1–7): Practice\n- **Test cook a full batch** – Eli and Dana\n- **Print price signs** – Dana (after recipe list is fixed)\n\n## Week 6 (Feb 8–13): Go!\n- **Cook for the day** – Eli – Feb 11–12\n- **Load the van** – both – Feb 12\n\n---\n**⚠️ Critical path:** Food registration takes 28 days, so apply right away.",
+    "name": "Farmers' Market Stall",
+    "day": "2027-02-13",
+    "steps": [
+      ["Apply for a market pitch", "Dana", 2, "2027-01-04..", ""],
+      ["Register as a food business", "Dana", 20, "2027-01-04..", ""],
+      ["Get public liability cover", "Eli", 3, "2027-01-04..", ""],
+      ["Fix the recipe list", "Eli", 0, "2027-01-11..2027-01-17", ""],
+      ["Order jars and labels", "Dana", 10, "2027-01-11..", ""],
+      ["Buy a gazebo and table", "Eli", 0, "2027-01-18..2027-01-31", ""],
+      ["Set up card payments", "Dana", 0, "2027-01-18..2027-01-31", ""],
+      ["Test cook a full batch", "Eli+Dana", 0, "2027-02-01..2027-02-07", ""],
+      ["Print price signs", "Dana", 0, "2027-02-01..2027-02-07", "4"],
+      ["Cook for the day", "Eli", 0, "2027-02-11..2027-02-12", ""],
+      ["Load the van", "Both", 0, "2027-02-12..2027-02-12", ""]
+    ]
+  },
+  {
+    "set": "u5",
+    "no": "02",
+    "text": "Here's a project plan for the CRM switch, assuming a go-live of Monday 5 April 2027.\n\n| Phase | Task | Owner | Start | End | Dependencies |\n|-------|------|-------|-------|-----|--------------|\n| **1. Prepare** | List what we use today | Mina | 11 Jan | 15 Jan | – |\n| | Clean up contacts | Mina | 18 Jan | 5 Feb | List what we use today |\n| **2. Build** | Set up the new system | Vendor | 18 Jan | 12 Feb | – |\n| | Trial import | Vendor | 15 Feb | 19 Feb | Clean up contacts; Set up the new system |\n| **3. Roll out** | Train the sales team | Jonas | 1 Mar | 12 Mar | Trial import |\n| | Final import | Vendor | 1 Apr | 2 Apr | Train the sales team |\n| | Go live | All | 5 Apr | 5 Apr | Final import |\n\n**Key milestones:** contacts clean (5 Feb), trial import checked (19 Feb), go-live (5 Apr).\n\n**Risks to watch**\n1. Duplicate contacts\n2. People keep using the old system",
+    "name": "CRM switch",
+    "day": "2027-04-05",
+    "steps": [
+      ["List what we use today", "Mina", 0, "2027-01-11..2027-01-15", ""],
+      ["Clean up contacts", "Mina", 0, "2027-01-18..2027-02-05", "1"],
+      ["Set up the new system", "Vendor", 0, "2027-01-18..2027-02-12", ""],
+      ["Trial import", "Vendor", 0, "2027-02-15..2027-02-19", "2,3"],
+      ["Train the sales team", "Jonas", 0, "2027-03-01..2027-03-12", "4"],
+      ["Final import", "Vendor", 0, "2027-04-01..2027-04-02", "5"],
+      ["Go live", "All", 0, "2027-04-05..2027-04-05", "6"]
+    ]
+  },
+  {
+    "set": "u5",
+    "no": "03",
+    "text": "## Baby shower plan (Sunday 7 March 2027)\n\n**6–8 weeks out**\n1. Set the budget and guest list\n2. Book the location\n\n**4 weeks out**\n3. Send invitations\n4. Plan the menu\n\n**2 weeks out**\n5. Order the cake\n6. Buy decorations\n\n**1 week out**\n7. Confirm the number of guests\n8. Prepare games\n\n**Day before**\n9. Decorate\n10. Pick up the cake",
+    "name": "Baby shower",
+    "day": "2027-03-07",
+    "steps": [
+      ["Set the budget and guest list", "", 0, "2027-01-10..2027-01-28", ""],
+      ["Book the location", "", 0, "2027-01-10..2027-01-28", ""],
+      ["Send invitations", "", 0, "2027-02-07..2027-02-11", ""],
+      ["Plan the menu", "", 0, "2027-02-07..2027-02-11", ""],
+      ["Order the cake", "", 0, "2027-02-21..2027-02-25", ""],
+      ["Buy decorations", "", 0, "2027-02-21..2027-02-25", ""],
+      ["Confirm the number of guests", "", 0, "2027-02-28..2027-03-04", ""],
+      ["Prepare games", "", 0, "2027-02-28..2027-03-04", ""],
+      ["Decorate", "", 0, "2027-03-06..2027-03-06", ""],
+      ["Pick up the cake", "", 0, "2027-03-06..2027-03-06", ""]
+    ]
+  },
+  {
+    "set": "u5",
+    "no": "04",
+    "text": "**Goal:** ISO-ready documentation by 30 June 2027\n**Team:** Priyanka (lead), Tomasz, Wen\n\n**Phase 1: Gap check (January)**\n* Compare our documents with the standard — Priyanka, 2 weeks\n* List what is missing — Priyanka, 2 days\n\n**Phase 2: Writing (February–April)**\n* Write the missing procedures — Tomasz, 6 weeks\n* Update the training records — Wen, 3 weeks\n* Review by department heads — Priyanka, 2 weeks, depends on the procedures\n\n**Phase 3: Trial run (May–June)**\n* Internal audit — Wen, 1 week\n* Fix what the audit finds — Tomasz, 2 weeks, after the internal audit\n* Management review — Priyanka, 1 day\n\n**Next steps**\n- Share this plan with the team\n- Book the first meeting",
+    "name": "ISO-ready documentation",
+    "day": "2027-06-30",
+    "steps": [
+      ["Compare our documents with the standard", "Priyanka", 10, "2027-01-01..", ""],
+      ["List what is missing", "Priyanka", 2, "2027-01-01..", ""],
+      ["Write the missing procedures", "Tomasz", 30, "2027-02-01..", ""],
+      ["Update the training records", "Wen", 15, "2027-02-01..", ""],
+      ["Review by department heads", "Priyanka", 10, "2027-02-01..", "3"],
+      ["Internal audit", "Wen", 5, "2027-05-01..", ""],
+      ["Fix what the audit finds", "Tomasz", 10, "2027-05-01..", "6"],
+      ["Management review", "Priyanka", 1, "2027-05-01..", ""]
+    ]
+  },
+  {
+    "set": "u5",
+    "no": "05",
+    "text": "Your book launch — 21 May 2027 — working backwards:\n\n• 21 May: Launch evening at the bookshop (you + Harriet)\n• 14 May: Books arrive at the shop (printer)\n• 23 April: Files to the printer (you)\n• 9 April: Final proofread (Harriet)\n• 26 March: Cover approved (you)\n• 5 March: Manuscript finished (you)\n• 15 February: Chapters 7–9 rewritten (you)\n\nOne thing to watch: printers can be slow around Easter.",
+    "name": "Book launch",
+    "day": "2027-05-21",
+    "steps": [
+      ["Launch evening at the bookshop", "You+Harriet", 0, "2027-05-21..2027-05-21", ""],
+      ["Books arrive at the shop", "Printer", 0, "2027-05-14..2027-05-14", ""],
+      ["Files to the printer", "You", 0, "2027-04-23..2027-04-23", ""],
+      ["Final proofread", "Harriet", 0, "2027-04-09..2027-04-09", ""],
+      ["Cover approved", "You", 0, "2027-03-26..2027-03-26", ""],
+      ["Manuscript finished", "You", 0, "2027-03-05..2027-03-05", ""],
+      ["Chapters 7–9 rewritten", "You", 0, "2027-02-15..2027-02-15", ""]
+    ]
+  },
+  {
+    "set": "u5",
+    "no": "06",
+    "text": "### Step-by-step: opening the summer reading club by 1 June 2027\n\n**Step 1 – Choose the theme and books**\nWho: Librarian team · When: by 19 February · Time: 3 days\n\n**Step 2 – Ask schools to join**\nWho: Marta · When: by 12 March · Time: 5 days · Needs: Step 1\n\n**Step 3 – Print cards and posters**\nWho: Council print shop · When: by 30 April · Time: 2 weeks · Needs: Step 1\n\n**Step 4 – Train volunteers**\nWho: Marta · When: by 21 May · Time: 1 day\n\n**Step 5 – Open the club**\nWho: everyone · When: 1 June",
+    "name": "Step-by-step",
+    "day": "2027-06-01",
+    "steps": [
+      ["Choose the theme and books", "Librarian team", 3, "..2027-02-19", ""],
+      ["Ask schools to join", "Marta", 5, "..2027-03-12", "1"],
+      ["Print cards and posters", "Council print shop", 10, "..2027-04-30", "1"],
+      ["Train volunteers", "Marta", 1, "..2027-05-21", ""],
+      ["Open the club", "Everyone", 0, "2027-06-01..2027-06-01", ""]
+    ]
+  },
+  {
+    "set": "u5",
+    "no": "07",
+    "text": "**Office relocation — action plan**\n\nMove date: 30 April 2027\n\n| # | Action | Who | Duration | Must follow |\n|---|---|---|---|---|\n| 1 | Sign the new lease | Beatriz | 1 wk | |\n| 2 | Order internet line | IT | 8 wks | 1 |\n| 3 | Furniture plan | Beatriz | 1 wk | 1 |\n| 4 | Order furniture | Beatriz | 6 wks | 3 |\n| 5 | Tell clients the new address | Marketing | 2 days | 1 |\n| 6 | Pack | All | 3 days | |\n| 7 | Move | Movers | 1 day | 2, 4, 6 |",
+    "name": "Office relocation",
+    "day": "2027-04-30",
+    "steps": [
+      ["Sign the new lease", "Beatriz", 5, "..", ""],
+      ["Order internet line", "IT", 40, "..", "1"],
+      ["Furniture plan", "Beatriz", 5, "..", "1"],
+      ["Order furniture", "Beatriz", 30, "..", "3"],
+      ["Tell clients the new address", "Marketing", 2, "..", "1"],
+      ["Pack", "All", 3, "..", ""],
+      ["Move", "Movers", 1, "..", "2,4,6"]
+    ]
+  },
+  {
+    "set": "u5",
+    "no": "08",
+    "text": "Let's break your exam prep down (exam: 15 March 2027).\n\nPhase A. Foundations — 4 Jan to 31 Jan\n a. Read chapters 1–5 (2 weeks)\n b. Make flash cards (1 week)\nPhase B. Practice — 1 Feb to 28 Feb\n a. Do five past papers (3 weeks)\n b. Go through mistakes with Yusuf (1 week)\nPhase C. Final stretch — 1 Mar to 14 Mar\n a. Two timed mock exams (4 days)\n b. Light revision only (3 days)",
+    "name": "Plan",
+    "day": "2027-03-15",
+    "steps": [
+      ["Read chapters 1–5", "", 10, "2027-01-04..", ""],
+      ["Make flash cards", "", 5, "2027-01-04..", ""],
+      ["Do five past papers", "", 15, "2027-02-01..", ""],
+      ["Go through mistakes with Yusuf", "", 5, "2027-02-01..", ""],
+      ["Two timed mock exams", "", 4, "2027-03-01..", ""],
+      ["Light revision only", "", 3, "2027-03-01..", ""]
+    ]
+  },
+  {
+    "set": "u5",
+    "no": "09",
+    "text": "Absolutely. Here's a lean plan to get the clinic's new booking page live by the end of February 2027.\n\n**This week (by 8 January)**\n- [ ] Agree what patients must be able to do online — Dr. Haas\n- [ ] Pick a booking tool — Selma\n\n**By 22 January**\n- [ ] Set up services, times and staff in the tool — Selma\n- [ ] Write the page text — Jon\n\n**By 12 February**\n- [ ] Put the page on the website — Jon (needs the tool set up)\n- [ ] Try it with 5 patients — front desk\n\n**By 26 February**\n- [ ] Fix what the trial shows — Selma\n- [ ] Tell all patients by email — front desk\n\nWould you like a version with fewer steps?",
+    "name": "Get the clinic's new booking page",
+    "day": "2027-02-28",
+    "steps": [
+      ["Agree what patients must be able to do online", "Dr. Haas", 0, "..2027-01-08", ""],
+      ["Pick a booking tool", "Selma", 0, "..2027-01-08", ""],
+      ["Set up services, times and staff in the tool", "Selma", 0, "..2027-01-22", ""],
+      ["Write the page text", "Jon", 0, "..2027-01-22", ""],
+      ["Put the page on the website", "Jon", 0, "..2027-02-12", "3"],
+      ["Try it with 5 patients", "Front desk", 0, "..2027-02-12", ""],
+      ["Fix what the trial shows", "Selma", 0, "..2027-02-26", ""],
+      ["Tell all patients by email", "Front desk", 0, "..2027-02-26", ""]
+    ]
+  },
+  {
+    "set": "u5",
+    "no": "10",
+    "text": "**Timeline to the regional choir festival, 24 April 2027**\n\nJanuary\n- Choose three pieces (conductor)\n- Register the choir (Ingrid) — closes 31 January\n\nFebruary\n- Weekly rehearsals start (all) — 2 Feb\n- Book the coach (Per)\n\nMarch\n- Order new folders (Ingrid)\n- Extra rehearsal day (all) — 20 March\n\nApril\n- Dress rehearsal (all) — 17 April\n- Send everyone the day schedule (Ingrid) — by 20 April",
+    "name": "Regional choir festival",
+    "day": "2027-04-24",
+    "steps": [
+      ["Choose three pieces", "Conductor", 0, "2027-01-01..2027-01-31", ""],
+      ["Register the choir", "Ingrid", 0, "2027-01-31..2027-01-31", ""],
+      ["Weekly rehearsals start", "All", 0, "2027-02-02..2027-02-02", ""],
+      ["Book the coach", "Per", 0, "2027-02-01..2027-02-28", ""],
+      ["Order new folders", "Ingrid", 0, "2027-03-01..2027-03-31", ""],
+      ["Extra rehearsal day", "All", 0, "2027-03-20..2027-03-20", ""],
+      ["Dress rehearsal", "All", 0, "2027-04-17..2027-04-17", ""],
+      ["Send everyone the day schedule", "Ingrid", 0, "..2027-04-20", ""]
+    ]
+  }
+]

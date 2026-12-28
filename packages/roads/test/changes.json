@@ -1,0 +1,588 @@
+{
+  "plan": "# Second Shop Opening Plan\n\n**Opening date:** Monday, 1 March 2027\n\n## Phase 1: Premises (Weeks 1–2)\n- [ ] Sign the lease — Asha, by 8 January\n- [ ] Transfer utilities (Asha, 3 days)\n- [ ] Get insurance quotes – Ben\n\n## Phase 2: Fit-out (Weeks 3–6)\n- [ ] **Order the counter** – Ben, 4 weeks lead time\n- [ ] **Paint and flooring** – Contractor, 5 days\n- [ ] Install the counter (after the counter is ordered)\n\n## Phase 3: People and stock (Weeks 5–8)\n- [ ] Hire two baristas – Cleo\n- [ ] Train the team (Cleo, 1 week)\n- [ ] First stock order\n\n## Risks\n- The counter may be late\n- Paint fumes\n\nWould you like me to turn this into a spreadsheet?",
+  "said": [
+    {
+      "text": "The lease is signed",
+      "change": {
+        "kind": "done",
+        "steps": ["s1"]
+      }
+    },
+    {
+      "text": "Paint is done",
+      "change": {
+        "kind": "done",
+        "steps": ["s5"]
+      }
+    },
+    {
+      "text": "The counter is a week late",
+      "change": {
+        "kind": "later",
+        "step": "s4",
+        "by": 5
+      }
+    },
+    {
+      "text": "the counter needs another 2 weeks",
+      "change": {
+        "kind": "later",
+        "step": "s4",
+        "by": 10
+      }
+    },
+    {
+      "text": "Ben does the training",
+      "change": {
+        "kind": "who",
+        "steps": ["s8"],
+        "who": ["Ben Rao"]
+      }
+    },
+    {
+      "text": "Give hiring to Asha",
+      "change": {
+        "kind": "who",
+        "steps": ["s7"],
+        "who": ["Asha Ward"]
+      }
+    },
+    {
+      "text": "We don't need insurance quotes",
+      "change": {
+        "kind": "drop",
+        "steps": ["s3"]
+      }
+    },
+    {
+      "text": "Add: order aprons, 2 days, after hiring the baristas",
+      "change": {
+        "kind": "add",
+        "title": "Order aprons",
+        "who": [],
+        "days": 2,
+        "after": "s7"
+      }
+    },
+    {
+      "text": "Can we still make it?",
+      "change": {
+        "kind": "ways"
+      }
+    },
+    {
+      "text": "What's late?",
+      "change": {
+        "kind": "late"
+      }
+    },
+    {
+      "text": "What should we do this week?",
+      "change": {
+        "kind": "next"
+      }
+    },
+    {
+      "text": "Are we on time?",
+      "change": {
+        "kind": "how"
+      }
+    },
+    {
+      "text": "move the opening to 8 March",
+      "change": {
+        "kind": "day",
+        "day": "2027-03-08"
+      }
+    },
+    {
+      "text": "the painter comes on 5 February",
+      "change": {
+        "kind": "when",
+        "step": "s5",
+        "from": "2027-02-05",
+        "to": "2027-02-05",
+        "hard": true
+      }
+    },
+    {
+      "text": "painting starts on Monday",
+      "change": {
+        "kind": "when",
+        "step": "s5",
+        "from": "2027-01-25"
+      }
+    },
+    {
+      "text": "The insurance quotes are not done yet",
+      "change": {
+        "kind": "undone",
+        "steps": ["s3"]
+      }
+    },
+    {
+      "text": "I'm stuck with the utilities, waiting for the landlord",
+      "change": {
+        "kind": "stuck",
+        "step": "s2",
+        "why": "I'm stuck with the utilities, waiting for the landlord"
+      }
+    },
+    {
+      "text": "ask everyone how far they are",
+      "change": {
+        "kind": "ask"
+      }
+    },
+    {
+      "text": "tell everyone their steps",
+      "change": {
+        "kind": "tell"
+      }
+    },
+    {
+      "text": "undo",
+      "change": {
+        "kind": "undo"
+      }
+    },
+    {
+      "text": "we're closed 8 to 12 February",
+      "change": {
+        "kind": "closed",
+        "from": "2027-02-08",
+        "to": "2027-02-12"
+      }
+    },
+    {
+      "text": "we work Saturdays too",
+      "change": {
+        "kind": "work",
+        "days": [6]
+      }
+    },
+    {
+      "text": "Training can start before the counter is in",
+      "change": {
+        "kind": "free",
+        "step": "s8",
+        "on": ["s4"]
+      }
+    },
+    {
+      "text": "Paint has to wait for the counter",
+      "change": {
+        "kind": "after",
+        "step": "s5",
+        "on": ["s4", "s6"]
+      }
+    },
+    {
+      "text": "What does Ben have to do?",
+      "change": {
+        "kind": "has",
+        "who": "Ben Rao"
+      }
+    },
+    {
+      "text": "when is the paint done?",
+      "change": {
+        "kind": "about",
+        "steps": ["s5"]
+      }
+    },
+    {
+      "text": "the painter finished yesterday",
+      "change": {
+        "kind": "done",
+        "steps": ["s5"],
+        "on": "2027-01-19"
+      }
+    },
+    {
+      "text": "we're three days behind with the counter",
+      "change": {
+        "kind": "later",
+        "step": "s4",
+        "by": 3
+      }
+    },
+    {
+      "text": "Cleo takes over the painting",
+      "change": {
+        "kind": "who",
+        "steps": ["s5"],
+        "who": ["Cleo Dahl"]
+      }
+    },
+    {
+      "text": "training has to wait until the counter is in",
+      "change": {
+        "kind": "after",
+        "step": "s8",
+        "on": ["s4", "s6"]
+      }
+    },
+    {
+      "text": "training can start while they are still painting",
+      "change": {
+        "kind": "free",
+        "step": "s8",
+        "on": ["s5"]
+      }
+    },
+    {
+      "text": "move the opening to 20 March",
+      "change": {
+        "kind": "day",
+        "day": "2027-03-20"
+      }
+    },
+    {
+      "text": "skip the leaflets",
+      "change": null
+    },
+    {
+      "text": "who has what?",
+      "change": {
+        "kind": "has"
+      }
+    },
+    {
+      "text": "what's holding us up?",
+      "change": {
+        "kind": "late"
+      }
+    },
+    {
+      "text": "the permit came through this morning",
+      "change": null
+    },
+    {
+      "text": "Ben is stuck on the counter, the supplier does not answer",
+      "change": {
+        "kind": "stuck",
+        "step": "s4",
+        "why": "Ben is stuck on the counter, the supplier does not answer"
+      }
+    },
+    {
+      "text": "add a tasting evening on 5 March, Asha",
+      "change": {
+        "kind": "add",
+        "title": "Tasting evening",
+        "who": ["Asha Ward"],
+        "to": "2027-03-05"
+      }
+    },
+    {
+      "text": "put \"clean the shop\" before the opening",
+      "change": {
+        "kind": "add",
+        "title": "Clean the shop",
+        "who": []
+      }
+    },
+    {
+      "text": "hiring takes two weeks not three",
+      "change": {
+        "kind": "long",
+        "step": "s7",
+        "days": 10
+      }
+    },
+    {
+      "text": "start hiring on Monday",
+      "change": {
+        "kind": "when",
+        "step": "s7",
+        "from": "2027-01-25"
+      }
+    },
+    {
+      "text": "no work from 15 to 17 February",
+      "change": {
+        "kind": "closed",
+        "from": "2027-02-15",
+        "to": "2027-02-17"
+      }
+    },
+    {
+      "text": "we could work Saturdays",
+      "change": {
+        "kind": "work",
+        "days": [6]
+      }
+    },
+    {
+      "text": "what if the paint takes a week longer?",
+      "change": {
+        "kind": "if",
+        "step": "s5",
+        "by": 5
+      }
+    },
+    {
+      "text": "how much slack do we have?",
+      "change": {
+        "kind": "how"
+      }
+    },
+    {
+      "text": "is Asha overloaded?",
+      "change": {
+        "kind": "has",
+        "who": "Asha Ward"
+      }
+    },
+    {
+      "text": "the lease isn't signed yet after all",
+      "change": {
+        "kind": "undone",
+        "steps": ["s1"]
+      }
+    },
+    {
+      "text": "rename it to Shop two",
+      "change": {
+        "kind": "rename",
+        "name": "Shop two"
+      }
+    },
+    {
+      "text": "do we still need the leaflets?",
+      "change": null
+    },
+    {
+      "text": "everything Ben has goes to Cleo",
+      "change": {
+        "kind": "who",
+        "steps": ["s3", "s4"],
+        "who": ["Cleo Dahl"]
+      }
+    },
+    {
+      "text": "make the training one day shorter",
+      "change": {
+        "kind": "long",
+        "step": "s8",
+        "days": 4
+      }
+    },
+    {
+      "text": "the counter arrives on 2 March",
+      "change": {
+        "kind": "later",
+        "step": "s4",
+        "until": "2027-03-02"
+      }
+    },
+    {
+      "text": "when does training start?",
+      "change": {
+        "kind": "about",
+        "steps": ["s8"]
+      }
+    },
+    {
+      "text": "send everyone their tasks",
+      "change": {
+        "kind": "tell"
+      }
+    },
+    {
+      "text": "chase Ben",
+      "change": {
+        "kind": "ask",
+        "who": ["Ben Rao"]
+      }
+    },
+    {
+      "text": "do the same for the third shop on 12 June",
+      "change": {
+        "kind": "again",
+        "day": "2027-06-12"
+      }
+    },
+    {
+      "text": "lease signed!",
+      "change": {
+        "kind": "done",
+        "steps": ["s1"]
+      }
+    },
+    {
+      "text": "Asha says the quotes will be here on Friday",
+      "change": {
+        "kind": "later",
+        "step": "s3",
+        "until": "2027-01-22"
+      }
+    },
+    {
+      "text": "paint: done",
+      "change": {
+        "kind": "done",
+        "steps": ["s5"]
+      }
+    },
+    {
+      "text": "stock order is on its way, arrives next Tuesday",
+      "change": {
+        "kind": "later",
+        "step": "s9",
+        "until": "2027-01-26"
+      }
+    },
+    {
+      "text": "the flooring people can't come before 8 February",
+      "change": {
+        "kind": "when",
+        "step": "s5",
+        "from": "2027-02-08"
+      }
+    },
+    {
+      "text": "we lost a week on the counter",
+      "change": {
+        "kind": "later",
+        "step": "s4",
+        "by": 5
+      }
+    },
+    {
+      "text": "let Ben and Cleo do the training together",
+      "change": {
+        "kind": "who",
+        "steps": ["s8"],
+        "who": ["Ben Rao", "Cleo Dahl"]
+      }
+    },
+    {
+      "text": "utilities are sorted",
+      "change": {
+        "kind": "done",
+        "steps": ["s2"]
+      }
+    },
+    {
+      "text": "I forgot: we need a cleaning day, half a day, after the painting",
+      "change": {
+        "kind": "add",
+        "title": "Cleaning day",
+        "who": [],
+        "days": 1,
+        "after": "s5"
+      }
+    },
+    {
+      "text": "Hiring is done, both start in February",
+      "change": {
+        "kind": "done",
+        "steps": ["s7"]
+      }
+    },
+    {
+      "text": "we can train the team in 3 days",
+      "change": {
+        "kind": "long",
+        "step": "s8",
+        "days": 3
+      }
+    },
+    {
+      "text": "push everything back a week",
+      "change": {
+        "kind": "day",
+        "day": "2027-03-08"
+      }
+    },
+    {
+      "text": "open two weeks later",
+      "change": {
+        "kind": "day",
+        "day": "2027-03-15"
+      }
+    },
+    {
+      "text": "nobody is here on 10 February",
+      "change": {
+        "kind": "closed",
+        "from": "2027-02-10",
+        "to": "2027-02-10"
+      }
+    },
+    {
+      "text": "take the insurance quotes off the list",
+      "change": {
+        "kind": "drop",
+        "steps": ["s3"]
+      }
+    },
+    {
+      "text": "put the insurance quotes back",
+      "change": null
+    },
+    {
+      "text": "does the paint have to be finished before the counter is installed?",
+      "change": {
+        "kind": "about",
+        "steps": ["s6"]
+      }
+    },
+    {
+      "text": "what happens if we don't sign the lease this week?",
+      "change": {
+        "kind": "if",
+        "step": "s1",
+        "by": 5
+      }
+    },
+    {
+      "text": "which steps are critical?",
+      "change": {
+        "kind": "tight"
+      }
+    },
+    {
+      "text": "remind Cleo about the hiring",
+      "change": {
+        "kind": "ask",
+        "who": ["Cleo Dahl"]
+      }
+    },
+    {
+      "text": "how many days until the opening?",
+      "change": {
+        "kind": "how"
+      }
+    },
+    {
+      "text": "is everything on track?",
+      "change": {
+        "kind": "how"
+      }
+    },
+    {
+      "text": "Install the counter on 22 February instead",
+      "change": {
+        "kind": "when",
+        "step": "s6",
+        "from": "2027-02-22",
+        "to": "2027-02-22",
+        "hard": true
+      }
+    },
+    {
+      "text": "paint will be a bit late",
+      "change": {
+        "kind": "about",
+        "steps": ["s5"]
+      }
+    },
+    {
+      "text": "thanks, looks good",
+      "change": null
+    }
+  ]
+}

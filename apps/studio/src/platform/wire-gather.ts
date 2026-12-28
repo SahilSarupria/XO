@@ -169,7 +169,7 @@ const plan = (v: unknown, p: string): GatherPlanWire => {
   };
 };
 export const parseGatherPlan = (v: unknown): GatherPlanWire => plan(v, 'plan');
-const message = (v: unknown, p: string): MessageWire => {
+export const parseMessage = (v: unknown, p: string): MessageWire => {
   const o = obj(v, p);
   return { subject: str(o['subject'], `${p}.subject`), body: str(o['body'], `${p}.body`) };
 };
@@ -211,8 +211,8 @@ export function parseGatherDraft(v: unknown, p = 'draft'): GatherDraftWire {
     ...(letters !== undefined
       ? {
           letters: {
-            first: message(letters['first'], 'letters.first'),
-            ...(letters['remind'] !== undefined ? { remind: message(letters['remind'], 'letters.remind') } : {}),
+            first: parseMessage(letters['first'], 'letters.first'),
+            ...(letters['remind'] !== undefined ? { remind: parseMessage(letters['remind'], 'letters.remind') } : {}),
             headers: strArr(letters['headers'], 'letters.headers'),
             row: strArr(letters['row'], 'letters.row'),
             like: str(letters['like'], 'letters.like'),

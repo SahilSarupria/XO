@@ -361,6 +361,15 @@ export const AUDIT_EVENTS = [
   'placing.sent',
   'placing.taken',
   'placing.removed',
+  // ADR 0152 to 0155: a plan that leads to a day was brought or made, changed, taken up, its people written to, one of them said how far a step is,
+  // it was taken as a file, closed or taken away (ids and counts only, never a title or a name)
+  'road.made',
+  'road.changed',
+  'road.sent',
+  'road.heard',
+  'road.taken',
+  'road.ended',
+  'road.removed',
   /** ADR 0130: apps plugged in by their connector's address: how, and how many look-ups; never the address, a key or an answer. */
   'app.connected',
   'app.signed_in',

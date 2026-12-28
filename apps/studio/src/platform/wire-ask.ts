@@ -9,6 +9,7 @@ import {
   type GatherPlanWire,
 } from './wire-gather';
 import { parsePlacing, type PlacingWire } from './wire-placing';
+import { parseRoad, showOf, type RoadShowWire, type RoadWire } from './wire-roads';
 import { WireParseError, arr, bool, num, obj, optStr, str, strArr } from './wire';
 import { parseDraft, type DraftWire } from './wire-pages';
 import { parseWhole, parseWholeNow, type WholeNowWire, type WholeWire } from './wire-whole';
@@ -129,6 +130,20 @@ export type AskAnswer =
       readonly draft?: GatherDraftWire;
     }
   /** ADR 0146: people who were asked, and how far they are; one from an earlier conversation is looked up by its id. */
+  | {
+      /** ADR 0152: steps that lead to a day, or what these words did to them. */
+      readonly kind: 'road';
+      readonly roadId: string;
+      readonly name: string;
+      readonly said?: string;
+      readonly quiet?: true;
+      readonly step?: string;
+      readonly who?: string;
+      readonly open?: RoadShowWire;
+      /** Only these are to be written to. */
+      readonly ask?: readonly string[];
+      readonly road?: RoadWire;
+    }
   | {
       /** ADR 0148: who goes where and when, or what these words changed in it. */
       readonly kind: 'placing';
@@ -332,6 +347,21 @@ export function parseAskReply(body: unknown): AskAnswer {
         lists: a.lists === undefined ? [] : strArr(a.lists, 'answer.lists'),
         ...(a.draft !== undefined ? { draft: parseGatherDraft(a.draft) } : {}),
       };
+    case 'road': {
+      const open = showOf(a.open);
+      return {
+        kind,
+        roadId: str(a.roadId, 'answer.roadId'),
+        name: str(a.name, 'answer.name'),
+        ...(optStr(a.said, 'answer.said') !== undefined ? { said: str(a.said, 'answer.said') } : {}),
+        ...(a.quiet === true ? { quiet: true as const } : {}),
+        ...(optStr(a.step, 'answer.step') !== undefined ? { step: str(a.step, 'answer.step') } : {}),
+        ...(optStr(a.who, 'answer.who') !== undefined ? { who: str(a.who, 'answer.who') } : {}),
+        ...(open !== undefined ? { open } : {}),
+        ...(a.ask !== undefined ? { ask: strArr(a.ask, 'answer.ask') } : {}),
+        ...(a.road !== undefined ? { road: parseRoad(a.road) } : {}),
+      };
+    }
     case 'placing':
       return {
         kind,

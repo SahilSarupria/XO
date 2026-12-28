@@ -783,3 +783,16 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: what was planned elsewhere is not known here] **"Fair over time" counts plans used in XO**, and nothing from before.
 - [accepted: a list of people with addresses is needed for it] **Whoever has no address in the list is named, and hears from a person.** No text messages, and no entries in calendars.
 - [accepted: the English came first] **Plans are read and shown in English only.**
+
+## A plan that leads to a day (ADR 0152 to 0155)
+
+- [accepted: every step is on the card, and each can be changed with a tap] **Of 50 plans nobody had tuned it for, 14 were read right in everything the first time**, and 284 of their 380 steps. They were written by the one who built the reader, in the ways assistants and people write them; no real team has gone through a plan with it yet.
+- [accepted: what names a step and is not understood is given back in its own words] **Of 110 things said about a plan before the reader had seen them, 73 were read right the first time**, 7 wrong (one step taken for another, or one thing read as its opposite). A model may say the rest again in words XO knows; that was tried with one made for the test, not with a live one.
+- [accepted: without a model XO asks for a line for each step] **A plan in long sentences needs a model.** So do steps for a goal nobody gave steps for.
+- [accepted: what was guessed is marked on the card, and is tried first when time runs out] **What waits for what is guessed** where a plan does not say it, from the order and the weeks.
+- [accepted: the note stands at the step] **"Two weeks after the order" is kept as a note**, not worked with.
+- [accepted: it is for whoever paints to say whether two can paint at once] **A way that makes the day is right by the calendar.** Whether it can be done, and what it costs, XO does not know.
+- [accepted: the card shows how many steps each has open] **Two steps of one person on the same day are not levelled out.**
+- [accepted: people are asked when somebody asks them] **Nobody is asked by itself every week.** Letters wait for a yes each time, and go only where a list has the address.
+- [accepted: each plan has its own Excel file] **The one file for leaving XO (ADR 0108) does not hold plans, papers, rotas or lists**; they are taken along one by one.
+- [accepted: the English came first] **Read and shown in English only**, and no entries in anybody's calendar.

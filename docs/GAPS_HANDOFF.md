@@ -273,6 +273,21 @@ The eighteenth round, the same day, on who does what, when, and with whom.
 - ADR 0151: asked when they can, the same again, fair over plans that were used. `apps/api/src/placings/service.ts`; Studio: Home.
 - A small list's names are no longer sent to a model with its headings (`apps/api/src/ways/model.ts`).
 
+The nineteenth round, the same day, on plans that lead to a day.
+
+- ADR 0152: steps with people and days, worked out from the front and from the day backwards; what a slip moves, and each change that still makes
+  the day; nothing changes by itself. `packages/roads`, `apps/api/src/roads`; Studio: the chat, a rope from today to the flag.
+- ADR 0153: a plan is pasted, dropped or said; what nobody said is asked with one tap each. `packages/roads/src/read.ts`,
+  `apps/api/src/ask/roads.ts`. An assistant can hand one over (`apps/api/src/inside/tools.ts`).
+- ADR 0154: what is said is done, also several things in one message; everybody says how far they are on a page of their own.
+  `packages/roads/src/change.ts`, `apps/api/src/roads/letters.ts`, `page.ts`; Studio: Home and "What is running?".
+- ADR 0155: how long steps took here, and the same again. `packages/roads/src/past.ts`.
+- The audit log now says in words what was done with lists, papers, whole jobs, askings and plans (`apps/studio/src/domain/auditWords.ts`).
+
+Left to do for the nineteenth round: three real plans of the pilot from the first day to the last, with how often somebody says how far they are;
+plans their people have from an assistant today, read as they are; a live model on plans in long sentences; days between two steps; the file for
+leaving with plans, papers and rotas in it; the page in the language of whoever opens it.
+
 Left to do for the eighteenth round: ten real plans of the pilot, with what was changed by hand before they were used; a live model on what the
 words leave open, first and later; never alone, every other week, a weekend off in turn; the board in Hindi.
 

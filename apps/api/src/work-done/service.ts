@@ -21,6 +21,8 @@ import { gatheredFrom } from '../gather/service.js';
 import { allGatherings } from '../gather/store.js';
 import { plannedIn } from '../placings/service.js';
 import { allPlacings } from '../placings/store.js';
+import { roadsIn } from '../roads/service.js';
+import { allRoads } from '../roads/store.js';
 import { allWatches } from '../watches/service.js';
 import type { Where } from '../ways/service.js';
 
@@ -67,7 +69,11 @@ export async function workDone(c: Where, month: string): Promise<WorkDone> {
   // ADR 0147: letters that ask somebody for something are part of getting it, and no piece of work beside it
   const asking = new Set((await allGatherings(c)).flatMap((g) => (g.jobId !== undefined ? [g.jobId] : [])));
   // ADR 0150: so are the letters that tell people their part of a plan
-  const telling = new Set((await allPlacings(c)).flatMap((p) => p.sends.flatMap((x) => (x.jobId !== undefined ? [x.jobId] : []))));
+  const telling = new Set([
+    ...(await allPlacings(c)).flatMap((p) => p.sends.flatMap((x) => (x.jobId !== undefined ? [x.jobId] : []))),
+    // ADR 0154: and those that ask people how far their steps are
+    ...(await allRoads(c)).flatMap((r) => r.rounds.flatMap((x) => (x.jobId !== undefined ? [x.jobId] : []))),
+  ]);
   for (const wf of (await constructedWorkflowsStore(c.workspace, c.dataConfig).list()).slice(0, 500)) {
     if (wf.part !== undefined && (asking.has(wf.part.jobId) || telling.has(wf.part.jobId))) continue;
     let n = 0;
@@ -122,7 +128,7 @@ export async function workDone(c: Where, month: string): Promise<WorkDone> {
   if (people > 0) from.push({ name: 'People who gave what was missing', count: people });
   // ADR 0148: a plan somebody took up, once, however often it was changed
   let plans = 0;
-  for (const p of await plannedIn(c)) plans += add('plan', p.at);
+  for (const p of [...(await plannedIn(c)), ...(await roadsIn(c))]) plans += add('plan', p.at);
   if (plans > 0) from.push({ name: 'Plans made', count: plans });
   return {
     month,

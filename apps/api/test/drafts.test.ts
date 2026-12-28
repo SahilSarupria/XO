@@ -15,11 +15,12 @@ import type { WaysShown } from '../src/ways/service.js';
 
 const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 const NAMES = ['Isla Reid', 'Tom Baird', 'Priya Nair', 'Ewan Muir'];
+// the last one came in today, so that this week has a row on a Monday as well
 const jobs = [
   'Job no,Received,Work,Customer,Email,Price (£),Status',
   ...Array.from({ length: 80 }, (_, i) => {
     const n = NAMES[i % 4]!;
-    return `R-${2000 + i},${day(80 - i)},${['Full service', 'Repair', 'Cleaning'][i % 3]},${n},${n.split(' ')[0]!.toLowerCase()}@mail.example,${[90, 40, 25][i % 3]! + (i % 2) * 10},${i === 41 ? 'Cancelled' : i >= 74 ? 'Ready' : 'Done'}`;
+    return `R-${2000 + i},${day(79 - i)},${['Full service', 'Repair', 'Cleaning'][i % 3]},${n},${n.split(' ')[0]!.toLowerCase()}@mail.example,${[90, 40, 25][i % 3]! + (i % 2) * 10},${i === 41 ? 'Cancelled' : i >= 74 ? 'Ready' : 'Done'}`;
   }),
 ].join('\n');
 const guide =

@@ -1,0 +1,1671 @@
+{
+  "made": {
+    "answer": {
+      "kind": "road",
+      "roadId": "rd_640785eb875d16b0dcb6",
+      "name": "Second café",
+      "road": {
+        "roadId": "rd_640785eb875d16b0dcb6",
+        "name": "Second café",
+        "at": "2026-12-28T06:14:29.026Z",
+        "by": "test-identity",
+        "how": "brought",
+        "today": "2026-12-28",
+        "start": "2027-01-11",
+        "day": "2027-03-20",
+        "before": true,
+        "used": false,
+        "ended": false,
+        "work": [1, 2, 3, 4, 5],
+        "closed": [],
+        "spare": 5,
+        "finish": "2027-03-12",
+        "limit": "2027-03-19",
+        "count": {
+          "of": 7,
+          "done": 0,
+          "due": 0,
+          "late": 0,
+          "stuck": 0
+        },
+        "steps": [
+          {
+            "id": "s1",
+            "title": "Sign the lease",
+            "who": ["Asha Ward"],
+            "from": "2027-01-11",
+            "to": "2027-01-15",
+            "latest": "2027-02-04",
+            "days": 5,
+            "spare": 14,
+            "tight": false,
+            "state": "next",
+            "after": []
+          },
+          {
+            "id": "s2",
+            "title": "Food permit",
+            "who": ["Ben Rao"],
+            "from": "2027-01-18",
+            "to": "2027-02-12",
+            "latest": "2027-03-18",
+            "days": 20,
+            "spare": 24,
+            "tight": false,
+            "state": "later",
+            "after": [
+              {
+                "on": "s1"
+              }
+            ]
+          },
+          {
+            "id": "s3",
+            "title": "Fit the kitchen",
+            "who": ["Dev Shah"],
+            "from": "2027-01-18",
+            "to": "2027-02-19",
+            "latest": "2027-03-11",
+            "days": 25,
+            "spare": 14,
+            "tight": false,
+            "state": "later",
+            "after": [
+              {
+                "on": "s1"
+              }
+            ]
+          },
+          {
+            "id": "s4",
+            "title": "Paint the front",
+            "who": ["Cleo Dahl"],
+            "from": "2027-02-22",
+            "to": "2027-02-26",
+            "latest": "2027-03-18",
+            "days": 5,
+            "spare": 14,
+            "tight": false,
+            "state": "later",
+            "after": [
+              {
+                "on": "s3"
+              }
+            ]
+          },
+          {
+            "id": "s5",
+            "title": "Hire two people",
+            "who": ["Asha Ward"],
+            "from": "2027-01-25",
+            "to": "2027-02-19",
+            "latest": "2027-03-16",
+            "days": 20,
+            "spare": 17,
+            "tight": false,
+            "state": "next",
+            "after": []
+          },
+          {
+            "id": "s6",
+            "title": "Write the menu",
+            "who": ["Asha Ward"],
+            "from": "2027-02-22",
+            "to": "2027-02-24",
+            "latest": "2027-03-19",
+            "days": 3,
+            "spare": 17,
+            "tight": false,
+            "state": "later",
+            "after": [
+              {
+                "on": "s5"
+              }
+            ],
+            "means": "page"
+          },
+          {
+            "id": "s7",
+            "title": "Test evening",
+            "who": ["Dev Shah"],
+            "from": "2027-03-12",
+            "to": "2027-03-12",
+            "latest": "2027-03-19",
+            "days": 1,
+            "spare": 5,
+            "tight": true,
+            "state": "later",
+            "after": [
+              {
+                "on": "s2"
+              },
+              {
+                "on": "s4"
+              }
+            ]
+          }
+        ],
+        "parts": [],
+        "people": [
+          {
+            "name": "Asha Ward",
+            "open": 3,
+            "now": 0,
+            "mail": true
+          },
+          {
+            "name": "Dev Shah",
+            "open": 2,
+            "now": 0
+          },
+          {
+            "name": "Ben Rao",
+            "open": 1,
+            "now": 0,
+            "mail": true
+          },
+          {
+            "name": "Cleo Dahl",
+            "open": 1,
+            "now": 0,
+            "mail": true
+          }
+        ],
+        "string": ["s7"],
+        "ways": [],
+        "asks": [],
+        "guessed": [],
+        "skipped": ["Risks"],
+        "unknown": [],
+        "undo": false,
+        "news": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "used": {
+    "road": {
+      "roadId": "rd_640785eb875d16b0dcb6",
+      "name": "Second café",
+      "at": "2026-12-28T06:14:29.026Z",
+      "by": "test-identity",
+      "how": "brought",
+      "today": "2026-12-28",
+      "start": "2027-01-11",
+      "day": "2027-03-20",
+      "before": true,
+      "used": true,
+      "ended": false,
+      "work": [1, 2, 3, 4, 5],
+      "closed": [],
+      "spare": 5,
+      "finish": "2027-03-12",
+      "limit": "2027-03-19",
+      "count": {
+        "of": 7,
+        "done": 0,
+        "due": 0,
+        "late": 0,
+        "stuck": 0
+      },
+      "steps": [
+        {
+          "id": "s1",
+          "title": "Sign the lease",
+          "who": ["Asha Ward"],
+          "from": "2027-01-11",
+          "to": "2027-01-15",
+          "latest": "2027-02-04",
+          "days": 5,
+          "spare": 14,
+          "tight": false,
+          "state": "next",
+          "after": []
+        },
+        {
+          "id": "s2",
+          "title": "Food permit",
+          "who": ["Ben Rao"],
+          "from": "2027-01-18",
+          "to": "2027-02-12",
+          "latest": "2027-03-18",
+          "days": 20,
+          "spare": 24,
+          "tight": false,
+          "state": "later",
+          "after": [
+            {
+              "on": "s1"
+            }
+          ]
+        },
+        {
+          "id": "s3",
+          "title": "Fit the kitchen",
+          "who": ["Dev Shah"],
+          "from": "2027-01-18",
+          "to": "2027-02-19",
+          "latest": "2027-03-11",
+          "days": 25,
+          "spare": 14,
+          "tight": false,
+          "state": "later",
+          "after": [
+            {
+              "on": "s1"
+            }
+          ]
+        },
+        {
+          "id": "s4",
+          "title": "Paint the front",
+          "who": ["Cleo Dahl"],
+          "from": "2027-02-22",
+          "to": "2027-02-26",
+          "latest": "2027-03-18",
+          "days": 5,
+          "spare": 14,
+          "tight": false,
+          "state": "later",
+          "after": [
+            {
+              "on": "s3"
+            }
+          ]
+        },
+        {
+          "id": "s5",
+          "title": "Hire two people",
+          "who": ["Asha Ward"],
+          "from": "2027-01-25",
+          "to": "2027-02-19",
+          "latest": "2027-03-16",
+          "days": 20,
+          "spare": 17,
+          "tight": false,
+          "state": "next",
+          "after": []
+        },
+        {
+          "id": "s6",
+          "title": "Write the menu",
+          "who": ["Asha Ward"],
+          "from": "2027-02-22",
+          "to": "2027-02-24",
+          "latest": "2027-03-19",
+          "days": 3,
+          "spare": 17,
+          "tight": false,
+          "state": "later",
+          "after": [
+            {
+              "on": "s5"
+            }
+          ],
+          "means": "page"
+        },
+        {
+          "id": "s7",
+          "title": "Test evening",
+          "who": ["Dev Shah"],
+          "from": "2027-03-12",
+          "to": "2027-03-12",
+          "latest": "2027-03-19",
+          "days": 1,
+          "spare": 5,
+          "tight": true,
+          "state": "later",
+          "after": [
+            {
+              "on": "s2"
+            },
+            {
+              "on": "s4"
+            }
+          ]
+        }
+      ],
+      "parts": [],
+      "people": [
+        {
+          "name": "Asha Ward",
+          "open": 3,
+          "now": 0,
+          "mail": true
+        },
+        {
+          "name": "Dev Shah",
+          "open": 2,
+          "now": 0
+        },
+        {
+          "name": "Ben Rao",
+          "open": 1,
+          "now": 0,
+          "mail": true
+        },
+        {
+          "name": "Cleo Dahl",
+          "open": 1,
+          "now": 0,
+          "mail": true
+        }
+      ],
+      "string": ["s7"],
+      "ways": [],
+      "asks": [],
+      "guessed": [],
+      "skipped": ["Risks"],
+      "unknown": [],
+      "undo": false,
+      "news": []
+    },
+    "said": ""
+  },
+  "late": {
+    "answer": {
+      "kind": "road",
+      "roadId": "rd_640785eb875d16b0dcb6",
+      "name": "Second café",
+      "said": "“Fit the kitchen” is done on Fri 19 Mar instead of Fri 19 Feb. 2 other steps move later. 6 working days late, down from 5.",
+      "step": "s3",
+      "road": {
+        "roadId": "rd_640785eb875d16b0dcb6",
+        "name": "Second café",
+        "at": "2026-12-28T06:14:29.026Z",
+        "by": "test-identity",
+        "how": "brought",
+        "today": "2026-12-28",
+        "start": "2027-01-11",
+        "day": "2027-03-20",
+        "before": true,
+        "used": true,
+        "ended": false,
+        "work": [1, 2, 3, 4, 5],
+        "closed": [],
+        "spare": -6,
+        "finish": "2027-03-29",
+        "limit": "2027-03-19",
+        "count": {
+          "of": 7,
+          "done": 0,
+          "due": 0,
+          "late": 3,
+          "stuck": 0
+        },
+        "steps": [
+          {
+            "id": "s1",
+            "title": "Sign the lease",
+            "who": ["Asha Ward"],
+            "from": "2027-01-11",
+            "to": "2027-01-15",
+            "latest": "2027-02-04",
+            "days": 5,
+            "spare": 14,
+            "tight": true,
+            "state": "next",
+            "after": []
+          },
+          {
+            "id": "s2",
+            "title": "Food permit",
+            "who": ["Ben Rao"],
+            "from": "2027-01-18",
+            "to": "2027-02-12",
+            "latest": "2027-03-18",
+            "days": 20,
+            "spare": 24,
+            "tight": false,
+            "state": "later",
+            "after": [
+              {
+                "on": "s1"
+              }
+            ]
+          },
+          {
+            "id": "s3",
+            "title": "Fit the kitchen",
+            "who": ["Dev Shah"],
+            "from": "2027-01-18",
+            "to": "2027-03-19",
+            "latest": "2027-03-11",
+            "days": 45,
+            "spare": -6,
+            "tight": true,
+            "state": "late",
+            "moved": 20,
+            "after": [
+              {
+                "on": "s1"
+              }
+            ],
+            "until": "2027-03-19",
+            "heard": {
+              "at": "2026-12-28T06:14:29.081Z",
+              "by": "test-identity"
+            }
+          },
+          {
+            "id": "s4",
+            "title": "Paint the front",
+            "who": ["Cleo Dahl"],
+            "from": "2027-03-22",
+            "to": "2027-03-26",
+            "latest": "2027-03-18",
+            "days": 5,
+            "spare": -6,
+            "tight": true,
+            "state": "late",
+            "moved": 20,
+            "after": [
+              {
+                "on": "s3"
+              }
+            ]
+          },
+          {
+            "id": "s5",
+            "title": "Hire two people",
+            "who": ["Asha Ward"],
+            "from": "2027-01-25",
+            "to": "2027-02-19",
+            "latest": "2027-03-16",
+            "days": 20,
+            "spare": 17,
+            "tight": false,
+            "state": "next",
+            "after": []
+          },
+          {
+            "id": "s6",
+            "title": "Write the menu",
+            "who": ["Asha Ward"],
+            "from": "2027-02-22",
+            "to": "2027-02-24",
+            "latest": "2027-03-19",
+            "days": 3,
+            "spare": 17,
+            "tight": false,
+            "state": "later",
+            "after": [
+              {
+                "on": "s5"
+              }
+            ],
+            "means": "page"
+          },
+          {
+            "id": "s7",
+            "title": "Test evening",
+            "who": ["Dev Shah"],
+            "from": "2027-03-29",
+            "to": "2027-03-29",
+            "latest": "2027-03-19",
+            "days": 1,
+            "spare": -6,
+            "tight": true,
+            "state": "late",
+            "moved": 11,
+            "after": [
+              {
+                "on": "s2"
+              },
+              {
+                "on": "s4"
+              }
+            ]
+          }
+        ],
+        "parts": [],
+        "people": [
+          {
+            "name": "Asha Ward",
+            "open": 3,
+            "now": 0,
+            "mail": true
+          },
+          {
+            "name": "Dev Shah",
+            "open": 2,
+            "now": 2
+          },
+          {
+            "name": "Ben Rao",
+            "open": 1,
+            "now": 0,
+            "mail": true
+          },
+          {
+            "name": "Cleo Dahl",
+            "open": 1,
+            "now": 1,
+            "mail": true
+          }
+        ],
+        "string": ["s1", "s3", "s4", "s7"],
+        "ways": [
+          {
+            "words": "“Fit the kitchen” in 39 days instead of 45",
+            "turns": [
+              {
+                "kind": "shorten",
+                "step": "s3",
+                "days": 39
+              }
+            ],
+            "spare": 0
+          },
+          {
+            "words": "“Paint the front” without waiting for “Fit the kitchen”",
+            "turns": [
+              {
+                "kind": "overlap",
+                "step": "s4",
+                "on": "s3"
+              }
+            ],
+            "spare": 0
+          },
+          {
+            "words": "Move the day to Tue 30 Mar",
+            "turns": [
+              {
+                "kind": "day",
+                "day": "2027-03-30"
+              }
+            ],
+            "spare": 0
+          },
+          {
+            "words": "Leave out “Fit the kitchen”",
+            "turns": [
+              {
+                "kind": "drop",
+                "step": "s3"
+              }
+            ],
+            "spare": 5
+          },
+          {
+            "words": "Leave out “Paint the front”",
+            "turns": [
+              {
+                "kind": "drop",
+                "step": "s4"
+              }
+            ],
+            "spare": 0
+          }
+        ],
+        "asks": [],
+        "guessed": [],
+        "skipped": ["Risks"],
+        "unknown": [],
+        "undo": true,
+        "news": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "way": {
+    "road": {
+      "roadId": "rd_640785eb875d16b0dcb6",
+      "name": "Second café",
+      "at": "2026-12-28T06:14:29.026Z",
+      "by": "test-identity",
+      "how": "brought",
+      "today": "2026-12-28",
+      "start": "2027-01-11",
+      "day": "2027-03-20",
+      "before": true,
+      "used": true,
+      "ended": false,
+      "work": [1, 2, 3, 4, 5],
+      "closed": [],
+      "spare": 0,
+      "finish": "2027-03-19",
+      "limit": "2027-03-19",
+      "count": {
+        "of": 7,
+        "done": 0,
+        "due": 0,
+        "late": 0,
+        "stuck": 0
+      },
+      "steps": [
+        {
+          "id": "s1",
+          "title": "Sign the lease",
+          "who": ["Asha Ward"],
+          "from": "2027-01-11",
+          "to": "2027-01-15",
+          "latest": "2027-02-04",
+          "days": 5,
+          "spare": 14,
+          "tight": true,
+          "state": "next",
+          "after": []
+        },
+        {
+          "id": "s2",
+          "title": "Food permit",
+          "who": ["Ben Rao"],
+          "from": "2027-01-18",
+          "to": "2027-02-12",
+          "latest": "2027-03-18",
+          "days": 20,
+          "spare": 24,
+          "tight": false,
+          "state": "later",
+          "after": [
+            {
+              "on": "s1"
+            }
+          ]
+        },
+        {
+          "id": "s3",
+          "title": "Fit the kitchen",
+          "who": ["Dev Shah"],
+          "from": "2027-01-18",
+          "to": "2027-03-11",
+          "latest": "2027-03-11",
+          "days": 39,
+          "spare": 0,
+          "tight": true,
+          "state": "later",
+          "moved": 14,
+          "after": [
+            {
+              "on": "s1"
+            }
+          ],
+          "until": "2027-03-11",
+          "heard": {
+            "at": "2026-12-28T06:14:29.081Z",
+            "by": "test-identity"
+          }
+        },
+        {
+          "id": "s4",
+          "title": "Paint the front",
+          "who": ["Cleo Dahl"],
+          "from": "2027-03-12",
+          "to": "2027-03-18",
+          "latest": "2027-03-18",
+          "days": 5,
+          "spare": 0,
+          "tight": true,
+          "state": "later",
+          "moved": 14,
+          "after": [
+            {
+              "on": "s3"
+            }
+          ]
+        },
+        {
+          "id": "s5",
+          "title": "Hire two people",
+          "who": ["Asha Ward"],
+          "from": "2027-01-25",
+          "to": "2027-02-19",
+          "latest": "2027-03-16",
+          "days": 20,
+          "spare": 17,
+          "tight": false,
+          "state": "next",
+          "after": []
+        },
+        {
+          "id": "s6",
+          "title": "Write the menu",
+          "who": ["Asha Ward"],
+          "from": "2027-02-22",
+          "to": "2027-02-24",
+          "latest": "2027-03-19",
+          "days": 3,
+          "spare": 17,
+          "tight": false,
+          "state": "later",
+          "after": [
+            {
+              "on": "s5"
+            }
+          ],
+          "means": "page"
+        },
+        {
+          "id": "s7",
+          "title": "Test evening",
+          "who": ["Dev Shah"],
+          "from": "2027-03-19",
+          "to": "2027-03-19",
+          "latest": "2027-03-19",
+          "days": 1,
+          "spare": 0,
+          "tight": true,
+          "state": "later",
+          "moved": 5,
+          "after": [
+            {
+              "on": "s2"
+            },
+            {
+              "on": "s4"
+            }
+          ]
+        }
+      ],
+      "parts": [],
+      "people": [
+        {
+          "name": "Asha Ward",
+          "open": 3,
+          "now": 0,
+          "mail": true
+        },
+        {
+          "name": "Dev Shah",
+          "open": 2,
+          "now": 0
+        },
+        {
+          "name": "Ben Rao",
+          "open": 1,
+          "now": 0,
+          "mail": true
+        },
+        {
+          "name": "Cleo Dahl",
+          "open": 1,
+          "now": 0,
+          "mail": true
+        }
+      ],
+      "string": ["s1", "s3", "s4", "s7"],
+      "ways": [],
+      "asks": [],
+      "guessed": [],
+      "skipped": ["Risks"],
+      "unknown": [],
+      "undo": true,
+      "news": []
+    },
+    "said": "Done. 2 other steps move earlier. No day to spare, up from 6 late.",
+    "step": "s3"
+  },
+  "letter": {
+    "letter": {
+      "message": {
+        "subject": "Second café: your steps",
+        "body": "Hello {Name|there},\n\nthese are your steps for “Second café”, on Sat 20 Mar:\n\n{Their steps}\n\nHow far are you? One tap for each is enough, and you need no account:\n{Their page}\n\nThank you,\nSandbox - Sample: Payments desk"
+      },
+      "like": {
+        "name": "Asha Ward",
+        "headers": ["Their steps", "Their page", "Name"],
+        "row": [
+          "Sign the lease: Mon 11 Jan to Fri 15 Jan\nHire two people: Mon 25 Jan to Fri 19 Feb\nWrite the menu: Mon 22 Feb to Wed 24 Feb",
+          "https://xo.example/api/steps/token",
+          "Asha Ward"
+        ]
+      },
+      "to": [
+        {
+          "id": "9005478e77d9421b",
+          "label": "Asha Ward",
+          "name": "Asha Ward"
+        },
+        {
+          "id": "560ed3746e0c0790",
+          "label": "Ben Rao",
+          "name": "Ben Rao"
+        },
+        {
+          "id": "9b728bb742f3b9eb",
+          "label": "Cleo Dahl",
+          "name": "Cleo Dahl"
+        }
+      ],
+      "without": ["Dev Shah"]
+    },
+    "links": [
+      {
+        "name": "Asha Ward",
+        "url": "https://xo.example/api/steps/token"
+      },
+      {
+        "name": "Ben Rao",
+        "url": "https://xo.example/api/steps/token"
+      },
+      {
+        "name": "Dev Shah",
+        "url": "https://xo.example/api/steps/token"
+      },
+      {
+        "name": "Cleo Dahl",
+        "url": "https://xo.example/api/steps/token"
+      }
+    ],
+    "page": {
+      "who": "Asha Ward",
+      "html": "<!doctype html><title>Their steps</title><p>How far are you?</p>"
+    }
+  },
+  "heard": {
+    "road": {
+      "roadId": "rd_640785eb875d16b0dcb6",
+      "name": "Second café",
+      "at": "2026-12-28T06:14:29.026Z",
+      "by": "test-identity",
+      "how": "brought",
+      "today": "2026-12-28",
+      "start": "2027-01-11",
+      "day": "2027-03-20",
+      "before": true,
+      "used": true,
+      "ended": false,
+      "work": [1, 2, 3, 4, 5],
+      "closed": [],
+      "spare": 5,
+      "finish": "2027-03-12",
+      "limit": "2027-03-19",
+      "count": {
+        "of": 7,
+        "done": 0,
+        "due": 0,
+        "late": 0,
+        "stuck": 1
+      },
+      "steps": [
+        {
+          "id": "s1",
+          "title": "Sign the lease",
+          "who": ["Asha Ward"],
+          "from": "2027-01-11",
+          "to": "2027-01-15",
+          "latest": "2027-02-04",
+          "days": 5,
+          "spare": 14,
+          "tight": false,
+          "state": "next",
+          "after": []
+        },
+        {
+          "id": "s2",
+          "title": "Food permit",
+          "who": ["Ben Rao"],
+          "from": "2027-01-18",
+          "to": "2027-02-12",
+          "latest": "2027-03-18",
+          "days": 20,
+          "spare": 24,
+          "tight": false,
+          "state": "later",
+          "after": [
+            {
+              "on": "s1"
+            }
+          ]
+        },
+        {
+          "id": "s3",
+          "title": "Fit the kitchen",
+          "who": ["Dev Shah"],
+          "from": "2027-01-18",
+          "to": "2027-02-19",
+          "latest": "2027-03-11",
+          "days": 25,
+          "spare": 14,
+          "tight": false,
+          "state": "stuck",
+          "after": [
+            {
+              "on": "s1"
+            }
+          ],
+          "stuck": "The gas fitter has no time",
+          "heard": {
+            "at": "2026-12-28T06:14:29.201Z",
+            "by": "Dev Shah"
+          }
+        },
+        {
+          "id": "s4",
+          "title": "Paint the front",
+          "who": ["Cleo Dahl"],
+          "from": "2027-02-22",
+          "to": "2027-02-26",
+          "latest": "2027-03-18",
+          "days": 5,
+          "spare": 14,
+          "tight": false,
+          "state": "later",
+          "after": [
+            {
+              "on": "s3"
+            }
+          ]
+        },
+        {
+          "id": "s5",
+          "title": "Hire two people",
+          "who": ["Asha Ward"],
+          "from": "2027-01-25",
+          "to": "2027-02-19",
+          "latest": "2027-03-16",
+          "days": 20,
+          "spare": 17,
+          "tight": false,
+          "state": "next",
+          "after": []
+        },
+        {
+          "id": "s6",
+          "title": "Write the menu",
+          "who": ["Asha Ward"],
+          "from": "2027-02-22",
+          "to": "2027-02-24",
+          "latest": "2027-03-19",
+          "days": 3,
+          "spare": 17,
+          "tight": false,
+          "state": "later",
+          "after": [
+            {
+              "on": "s5"
+            }
+          ],
+          "means": "page"
+        },
+        {
+          "id": "s7",
+          "title": "Test evening",
+          "who": ["Dev Shah"],
+          "from": "2027-03-12",
+          "to": "2027-03-12",
+          "latest": "2027-03-19",
+          "days": 1,
+          "spare": 5,
+          "tight": true,
+          "state": "later",
+          "after": [
+            {
+              "on": "s2"
+            },
+            {
+              "on": "s4"
+            }
+          ]
+        }
+      ],
+      "parts": [],
+      "people": [
+        {
+          "name": "Asha Ward",
+          "open": 3,
+          "now": 0,
+          "mail": true
+        },
+        {
+          "name": "Dev Shah",
+          "open": 2,
+          "now": 1,
+          "heard": "2026-12-28T06:14:29.201Z"
+        },
+        {
+          "name": "Ben Rao",
+          "open": 1,
+          "now": 0,
+          "mail": true
+        },
+        {
+          "name": "Cleo Dahl",
+          "open": 1,
+          "now": 0,
+          "mail": true
+        }
+      ],
+      "string": ["s7"],
+      "ways": [],
+      "asks": [],
+      "guessed": [],
+      "skipped": ["Risks"],
+      "unknown": [],
+      "undo": true,
+      "news": [
+        {
+          "at": "2026-12-28T06:14:29.201Z",
+          "who": "Dev Shah",
+          "step": "s3",
+          "did": "stuck",
+          "why": "The gas fitter has no time",
+          "title": "Fit the kitchen",
+          "fresh": true
+        }
+      ]
+    },
+    "said": ""
+  },
+  "sent": {
+    "road": {
+      "roadId": "rd_640785eb875d16b0dcb6",
+      "name": "Second café",
+      "at": "2026-12-28T06:14:29.026Z",
+      "by": "test-identity",
+      "how": "brought",
+      "today": "2026-12-28",
+      "start": "2027-01-11",
+      "day": "2027-03-20",
+      "before": true,
+      "used": true,
+      "ended": false,
+      "work": [1, 2, 3, 4, 5],
+      "closed": [],
+      "spare": 5,
+      "finish": "2027-03-12",
+      "limit": "2027-03-19",
+      "count": {
+        "of": 7,
+        "done": 0,
+        "due": 0,
+        "late": 0,
+        "stuck": 1
+      },
+      "steps": [
+        {
+          "id": "s1",
+          "title": "Sign the lease",
+          "who": ["Asha Ward"],
+          "from": "2027-01-11",
+          "to": "2027-01-15",
+          "latest": "2027-02-04",
+          "days": 5,
+          "spare": 14,
+          "tight": false,
+          "state": "next",
+          "after": []
+        },
+        {
+          "id": "s2",
+          "title": "Food permit",
+          "who": ["Ben Rao"],
+          "from": "2027-01-18",
+          "to": "2027-02-12",
+          "latest": "2027-03-18",
+          "days": 20,
+          "spare": 24,
+          "tight": false,
+          "state": "later",
+          "after": [
+            {
+              "on": "s1"
+            }
+          ]
+        },
+        {
+          "id": "s3",
+          "title": "Fit the kitchen",
+          "who": ["Dev Shah"],
+          "from": "2027-01-18",
+          "to": "2027-02-19",
+          "latest": "2027-03-11",
+          "days": 25,
+          "spare": 14,
+          "tight": false,
+          "state": "stuck",
+          "after": [
+            {
+              "on": "s1"
+            }
+          ],
+          "stuck": "The gas fitter has no time",
+          "heard": {
+            "at": "2026-12-28T06:14:29.201Z",
+            "by": "Dev Shah"
+          }
+        },
+        {
+          "id": "s4",
+          "title": "Paint the front",
+          "who": ["Cleo Dahl"],
+          "from": "2027-02-22",
+          "to": "2027-02-26",
+          "latest": "2027-03-18",
+          "days": 5,
+          "spare": 14,
+          "tight": false,
+          "state": "later",
+          "after": [
+            {
+              "on": "s3"
+            }
+          ]
+        },
+        {
+          "id": "s5",
+          "title": "Hire two people",
+          "who": ["Asha Ward"],
+          "from": "2027-01-25",
+          "to": "2027-02-19",
+          "latest": "2027-03-16",
+          "days": 20,
+          "spare": 17,
+          "tight": false,
+          "state": "next",
+          "after": []
+        },
+        {
+          "id": "s6",
+          "title": "Write the menu",
+          "who": ["Asha Ward"],
+          "from": "2027-02-22",
+          "to": "2027-02-24",
+          "latest": "2027-03-19",
+          "days": 3,
+          "spare": 17,
+          "tight": false,
+          "state": "later",
+          "after": [
+            {
+              "on": "s5"
+            }
+          ],
+          "means": "page"
+        },
+        {
+          "id": "s7",
+          "title": "Test evening",
+          "who": ["Dev Shah"],
+          "from": "2027-03-12",
+          "to": "2027-03-12",
+          "latest": "2027-03-19",
+          "days": 1,
+          "spare": 5,
+          "tight": true,
+          "state": "later",
+          "after": [
+            {
+              "on": "s2"
+            },
+            {
+              "on": "s4"
+            }
+          ]
+        }
+      ],
+      "parts": [],
+      "people": [
+        {
+          "name": "Asha Ward",
+          "open": 3,
+          "now": 0,
+          "mail": true
+        },
+        {
+          "name": "Dev Shah",
+          "open": 2,
+          "now": 1,
+          "heard": "2026-12-28T06:14:29.201Z"
+        },
+        {
+          "name": "Ben Rao",
+          "open": 1,
+          "now": 0,
+          "mail": true
+        },
+        {
+          "name": "Cleo Dahl",
+          "open": 1,
+          "now": 0,
+          "mail": true
+        }
+      ],
+      "string": ["s7"],
+      "ways": [],
+      "asks": [],
+      "guessed": [],
+      "skipped": ["Risks"],
+      "unknown": [],
+      "undo": true,
+      "news": [
+        {
+          "at": "2026-12-28T06:14:29.201Z",
+          "who": "Dev Shah",
+          "step": "s3",
+          "did": "stuck",
+          "why": "The gas fitter has no time",
+          "title": "Fit the kitchen",
+          "fresh": true
+        }
+      ],
+      "sent": {
+        "at": "2026-12-28T06:14:29.237Z",
+        "no": 1,
+        "jobId": "wj_2213c1c9aadc6a7ad998",
+        "waits": [
+          {
+            "workflowId": "cwf_a022ed07fa999eb9808d871b",
+            "runId": "run_09d13daf9d45f1068cc3858184e6f3ca",
+            "count": 3
+          }
+        ],
+        "over": false,
+        "people": 3
+      }
+    },
+    "said": ""
+  },
+  "lines": {
+    "roads": [
+      {
+        "roadId": "rd_640785eb875d16b0dcb6",
+        "name": "Second café",
+        "at": "2026-12-28T06:14:29.026Z",
+        "day": "2027-03-20",
+        "start": "2027-01-11",
+        "today": "2026-12-28",
+        "spare": 5,
+        "count": {
+          "of": 7,
+          "done": 0,
+          "due": 0,
+          "late": 0,
+          "stuck": 1
+        },
+        "used": true,
+        "ended": false,
+        "next": {
+          "title": "Sign the lease",
+          "to": "2027-01-15",
+          "who": ["Asha Ward"]
+        }
+      }
+    ]
+  },
+  "empty": {
+    "answer": {
+      "kind": "road",
+      "roadId": "rd_006fe00495a42569f6af",
+      "name": "Move the office",
+      "road": {
+        "roadId": "rd_006fe00495a42569f6af",
+        "name": "Move the office",
+        "at": "2026-12-28T06:14:29.422Z",
+        "by": "test-identity",
+        "how": "said",
+        "today": "2026-12-28",
+        "start": "2026-12-28",
+        "day": "2027-04-05",
+        "used": false,
+        "ended": false,
+        "work": [1, 2, 3, 4, 5],
+        "closed": [],
+        "spare": 0,
+        "finish": "2026-12-28",
+        "limit": "2027-04-05",
+        "count": {
+          "of": 0,
+          "done": 0,
+          "due": 0,
+          "late": 0,
+          "stuck": 0
+        },
+        "steps": [],
+        "parts": [],
+        "people": [],
+        "string": [],
+        "ways": [],
+        "asks": [],
+        "guessed": [],
+        "skipped": [],
+        "unknown": [],
+        "undo": false,
+        "news": [],
+        "earlier": [
+          {
+            "roadId": "rd_640785eb875d16b0dcb6",
+            "name": "Second café",
+            "steps": 7
+          }
+        ]
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "steps": {
+    "road": {
+      "roadId": "rd_006fe00495a42569f6af",
+      "name": "Move the office",
+      "at": "2026-12-28T06:14:29.422Z",
+      "by": "test-identity",
+      "how": "said",
+      "today": "2026-12-28",
+      "start": "2026-12-28",
+      "day": "2027-04-05",
+      "used": false,
+      "ended": false,
+      "work": [1, 2, 3, 4, 5],
+      "closed": [],
+      "spare": 65,
+      "finish": "2027-01-04",
+      "limit": "2027-04-05",
+      "count": {
+        "of": 4,
+        "done": 0,
+        "due": 0,
+        "late": 0,
+        "stuck": 0
+      },
+      "steps": [
+        {
+          "id": "s1",
+          "title": "Pack the archive",
+          "who": [],
+          "from": "2026-12-28",
+          "to": "2026-12-28",
+          "latest": "2027-03-29",
+          "days": 1,
+          "open": true,
+          "spare": 65,
+          "tight": true,
+          "state": "going",
+          "after": []
+        },
+        {
+          "id": "s2",
+          "title": "Book the van",
+          "who": ["Ben Rao"],
+          "from": "2026-12-29",
+          "to": "2026-12-31",
+          "latest": "2027-04-01",
+          "days": 3,
+          "spare": 65,
+          "tight": true,
+          "state": "later",
+          "after": [
+            {
+              "on": "s1",
+              "guess": true
+            }
+          ]
+        },
+        {
+          "id": "s3",
+          "title": "Write to the neighbours",
+          "who": [],
+          "from": "2027-01-01",
+          "to": "2027-01-01",
+          "latest": "2027-04-02",
+          "days": 1,
+          "open": true,
+          "spare": 65,
+          "tight": true,
+          "state": "later",
+          "after": [
+            {
+              "on": "s2",
+              "guess": true
+            }
+          ]
+        },
+        {
+          "id": "s4",
+          "title": "Move",
+          "who": [],
+          "from": "2027-01-04",
+          "to": "2027-01-04",
+          "latest": "2027-04-05",
+          "days": 1,
+          "spare": 65,
+          "tight": true,
+          "state": "later",
+          "after": [
+            {
+              "on": "s3",
+              "guess": true
+            }
+          ]
+        }
+      ],
+      "parts": [],
+      "people": [
+        {
+          "name": "Ben Rao",
+          "open": 1,
+          "now": 0,
+          "mail": true
+        }
+      ],
+      "string": ["s1", "s2", "s3", "s4"],
+      "ways": [],
+      "asks": [
+        {
+          "kind": "long",
+          "step": "s1"
+        },
+        {
+          "kind": "long",
+          "step": "s3"
+        }
+      ],
+      "guessed": [],
+      "skipped": [],
+      "unknown": [],
+      "undo": true,
+      "news": []
+    },
+    "said": "4 steps."
+  },
+  "again": {
+    "road": {
+      "roadId": "rd_8a8e01d856d91324b2e8",
+      "name": "Second café",
+      "at": "2026-12-28T06:14:29.459Z",
+      "by": "test-identity",
+      "how": "again",
+      "today": "2026-12-28",
+      "start": "2028-01-10",
+      "day": "2028-03-18",
+      "before": true,
+      "used": false,
+      "ended": false,
+      "work": [1, 2, 3, 4, 5],
+      "closed": [],
+      "spare": 5,
+      "finish": "2028-03-10",
+      "limit": "2028-03-17",
+      "count": {
+        "of": 7,
+        "done": 0,
+        "due": 0,
+        "late": 0,
+        "stuck": 0
+      },
+      "steps": [
+        {
+          "id": "s1",
+          "title": "Sign the lease",
+          "who": ["Asha Ward"],
+          "from": "2028-01-10",
+          "to": "2028-01-14",
+          "latest": "2028-02-03",
+          "days": 5,
+          "spare": 14,
+          "tight": false,
+          "state": "next",
+          "after": []
+        },
+        {
+          "id": "s2",
+          "title": "Food permit",
+          "who": ["Ben Rao"],
+          "from": "2028-01-17",
+          "to": "2028-02-11",
+          "latest": "2028-03-16",
+          "days": 20,
+          "spare": 24,
+          "tight": false,
+          "state": "later",
+          "after": [
+            {
+              "on": "s1"
+            }
+          ]
+        },
+        {
+          "id": "s3",
+          "title": "Fit the kitchen",
+          "who": ["Dev Shah"],
+          "from": "2028-01-17",
+          "to": "2028-02-18",
+          "latest": "2028-03-09",
+          "days": 25,
+          "spare": 14,
+          "tight": false,
+          "state": "later",
+          "after": [
+            {
+              "on": "s1"
+            }
+          ]
+        },
+        {
+          "id": "s4",
+          "title": "Paint the front",
+          "who": ["Cleo Dahl"],
+          "from": "2028-02-21",
+          "to": "2028-02-25",
+          "latest": "2028-03-16",
+          "days": 5,
+          "spare": 14,
+          "tight": false,
+          "state": "later",
+          "after": [
+            {
+              "on": "s3"
+            }
+          ]
+        },
+        {
+          "id": "s5",
+          "title": "Hire two people",
+          "who": ["Asha Ward"],
+          "from": "2028-01-24",
+          "to": "2028-02-18",
+          "latest": "2028-03-14",
+          "days": 20,
+          "spare": 17,
+          "tight": false,
+          "state": "next",
+          "after": []
+        },
+        {
+          "id": "s6",
+          "title": "Write the menu",
+          "who": ["Asha Ward"],
+          "from": "2028-02-21",
+          "to": "2028-02-23",
+          "latest": "2028-03-17",
+          "days": 3,
+          "spare": 17,
+          "tight": false,
+          "state": "later",
+          "after": [
+            {
+              "on": "s5"
+            }
+          ],
+          "means": "page"
+        },
+        {
+          "id": "s7",
+          "title": "Test evening",
+          "who": ["Dev Shah"],
+          "from": "2028-03-10",
+          "to": "2028-03-10",
+          "latest": "2028-03-17",
+          "days": 1,
+          "spare": 5,
+          "tight": true,
+          "state": "later",
+          "after": [
+            {
+              "on": "s2"
+            },
+            {
+              "on": "s4"
+            }
+          ]
+        }
+      ],
+      "parts": [],
+      "people": [
+        {
+          "name": "Asha Ward",
+          "open": 3,
+          "now": 0,
+          "mail": true
+        },
+        {
+          "name": "Dev Shah",
+          "open": 2,
+          "now": 0
+        },
+        {
+          "name": "Ben Rao",
+          "open": 1,
+          "now": 0,
+          "mail": true
+        },
+        {
+          "name": "Cleo Dahl",
+          "open": 1,
+          "now": 0,
+          "mail": true
+        }
+      ],
+      "string": ["s7"],
+      "ways": [],
+      "asks": [],
+      "guessed": [],
+      "skipped": [],
+      "unknown": [],
+      "undo": false,
+      "news": []
+    },
+    "said": "The same steps again."
+  }
+}

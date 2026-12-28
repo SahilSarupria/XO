@@ -25,6 +25,7 @@
     { "path": "../../packages/list-work" },
     { "path": "../../packages/gather" },
     { "path": "../../packages/placing" },
+    { "path": "../../packages/roads" },
     { "path": "../../packages/papers" },
     { "path": "../../packages/house-writing" },
     { "path": "../../packages/made-from" },

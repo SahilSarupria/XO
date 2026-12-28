@@ -1285,6 +1285,35 @@
       "limits": "Of 157 things said about a plan, 49 were read right the first time, 12 wrong, 96 not understood and said so; a model that says them again was tried only with one made for the test. No calendars and no text messages."
     },
     {
+      "id": "operate.plan-to-a-day",
+      "area": "operate",
+      "capability": "A plan that leads to a day, pasted from an assistant, dropped as a file or said: every step with its person and day, worked out from the front and from the day backwards, what a slip moves, and each change that still makes the day; nothing changes without a person (ADR 0152, 0153)",
+      "level": "tested",
+      "evidence": [
+        "packages/roads/test/road.test.ts",
+        "packages/roads/test/reading.test.ts",
+        "apps/api/test/roads.test.ts",
+        "apps/studio/test/ui/road.test.tsx",
+        "docs/adr/0152-a-plan-that-lives-until-the-day.md",
+        "docs/adr/0153-a-plan-from-anywhere.md"
+      ],
+      "limits": "Of 50 plans nobody had tuned it for, 14 were read right in everything the first time, and 284 of their 380 steps. No real team has gone through a plan with it. Plans in long sentences need a model. English only."
+    },
+    {
+      "id": "operate.how-far-everybody-is",
+      "area": "operate",
+      "capability": "What is said of a plan is done, also several things in one message, and taken back in one step; everybody says how far they are on a page with only their steps; how long a step took here is shown at the next plan (ADR 0154, 0155)",
+      "level": "tested",
+      "evidence": [
+        "packages/roads/test/reading.test.ts",
+        "apps/api/test/roads.test.ts",
+        "apps/studio/test/ui/road.test.tsx",
+        "docs/adr/0154-said-once-heard-by-everybody.md",
+        "docs/adr/0155-how-long-it-took-here.md"
+      ],
+      "limits": "Of 110 messages the reader had not seen, 73 were read right the first time, 7 wrong. Letters wait for a yes and need addresses in a list. Tried with made-up plans and a made-up mailbox."
+    },
+    {
       "id": "operate.next-paper",
       "area": "operate",
       "capability": "A place on a paper is shown once by pointing, and papers of that make are read there from then on; a table that is kept takes in the next paper by itself, dropped or brought by a connected folder, and its person is told once (ADR 0145)",

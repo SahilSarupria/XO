@@ -19,6 +19,7 @@ import {
 } from './chat/attachments';
 import '../styles/chat.css';
 import { useAutoGrow } from './autogrow';
+import { Typed } from './Typed';
 import '../styles/attachments.css';
 
 /** The platform's refusal, verbatim, plus the next step for the chat refusals that have one. */
@@ -440,7 +441,7 @@ export function ChatLog(props: {
                 {m.documents !== undefined && m.documents.length > 0 && m.documents.map((d) => d.name).join(', ') === m.content ? (
                   <span className="visually-hidden">{m.content}</span>
                 ) : (
-                  <p>{m.content}</p>
+                  <Typed text={m.content} />
                 )}
                 {m.documents !== undefined ? <SentDocuments documents={m.documents} /> : null}
                 {m.attachedXos !== undefined && m.attachedXos.length > 0 ? (
@@ -460,7 +461,7 @@ export function ChatLog(props: {
       {props.sending === true && props.pending !== undefined && props.pending !== '' ? (
         <div className="chat-msg chat-you chat-pending">
           <span className="visually-hidden">You said (not saved yet): </span>
-          <p>{props.pending}</p>
+          <Typed text={props.pending} />
         </div>
       ) : null}
       {props.sending === true ? (

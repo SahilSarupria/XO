@@ -1,0 +1,29 @@
+{
+  "name": "@xo/roads",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The road to a day: steps, who does them, what waits for what, how much time is left to spare, and which changes still make the day when something slips. Pure functions, no I/O.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "node ../../scripts/run-tests.mjs test",
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.0"
+  },
+  "dependencies": {
+    "@xo/placing": "0.1.0",
+    "@xo/ways": "0.1.0"
+  }
+}

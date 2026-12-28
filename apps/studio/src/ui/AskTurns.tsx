@@ -11,7 +11,9 @@ import { PageById, PageCard } from './drafts/PageCard';
 import { LineById, LineCard } from './whole/LineCard';
 import { GatherCard } from './gather/GatherCard';
 import { PeopleById, PeopleCard } from './gather/PeopleCard';
+import { Typed } from './Typed';
 import { PlacingById, PlacingCard } from './placing/PlacingCard';
+import { RoadById, RoadCard } from './roads/RoadCard';
 import { PlanCard } from './whole/PlanCard';
 import { JobById, JobCard } from './lists/JobCard';
 import { PaperCard, PapersById } from './papers/PaperCard';
@@ -48,7 +50,7 @@ export function AskTurns(props: {
         <li key={t.id} className="ask-turn">
           <div className="chat-msg chat-you ask-you">
             <span className="visually-hidden">You asked: </span>
-            <p>{t.question}</p>
+            <Typed text={t.question} />
           </div>
           <div className="chat-msg chat-xo ask-xo">
             <span className="chat-avatar" aria-hidden="true">
@@ -131,6 +133,16 @@ export function AnswerCard(props: {
       ) : (
         <PapersById tableId={a.tableId} name={a.name} see={see} />
       );
+    case 'road': {
+      const { kind: _k, roadId, name, road, ...said } = a;
+      return see === undefined ? (
+        <p>{name}</p>
+      ) : road !== undefined ? (
+        <RoadCard road={road} see={see} {...said} />
+      ) : (
+        <RoadById roadId={roadId} name={name} see={see} {...said} />
+      );
+    }
     case 'placing':
       return see === undefined ? (
         <p>{a.name}</p>

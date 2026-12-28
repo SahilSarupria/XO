@@ -15,6 +15,7 @@
  *   papers    papers read into a table, each value with its place on the paper (ADR 0144)
  *   gather    people are to be asked for something: who lacks what, their page and the letter (ADR 0146)
  *   gathering people who were asked, and how far each of them is (ADR 0146)
+ *   road      steps that lead to a day: brought from anywhere or asked for, and what was said about them (ADR 0152)
  *   placing   who goes where and when: a plan worked out from a list and the rules said, or changed by what was said (ADR 0148)
  *   ways      what the person wants, in parts they can change, and the ways to get there (ADR 0133)
  *   going     everything that is kept going, as pictures (ADR 0135)
@@ -33,6 +34,7 @@ import type { DraftShown } from '../drafts/service.js';
 import type { TableShown } from '../papers/service.js';
 import type { GatherDraft, GatherNow, GatherPlan } from '../gather/service.js';
 import type { PlacingNow } from '../placings/view.js';
+import type { RoadShown } from '../roads/view.js';
 import type { WaysShown } from '../ways/service.js';
 import type { WorkDone } from '../work-done/service.js';
 import type { TellAsked } from './ways.js';
@@ -206,6 +208,24 @@ export type AskAnswer =
       /** Its letters, or asking people when they can, was what was wanted. */
       readonly open?: 'letters' | 'ask';
       readonly placing?: PlacingNow;
+    }
+  | {
+      /** ADR 0152: a plan that leads to a day; a conversation keeps only which one it was, and what was done to it. */
+      readonly kind: 'road';
+      readonly roadId: string;
+      readonly name: string;
+      readonly said?: string;
+      /** Nothing was changed: it was only asked, or could not be done. */
+      readonly quiet?: true;
+      /** The step it is about: opened. */
+      readonly step?: string;
+      /** Whose steps are lit. */
+      readonly who?: string;
+      /** What was wanted of it: writing to its people, the ways to make the day, what comes next. */
+      readonly open?: 'letters' | 'ways' | 'next' | 'tight' | 'people';
+      /** Only these are to be written to. */
+      readonly ask?: readonly string[];
+      readonly road?: RoadShown;
     }
   | {
       /** ADR 0144: papers as a table; a conversation keeps only which one it was. */

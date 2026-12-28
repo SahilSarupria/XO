@@ -21,6 +21,16 @@ import {
   type PlacingLineWire,
   type PlacingWire,
 } from './wire-placing';
+import {
+  parseRoad,
+  parseRoadChanged,
+  parseRoadLetter,
+  parseRoads,
+  type RoadChangedWire,
+  type RoadLetterWire,
+  type RoadLineWire,
+  type RoadWire,
+} from './wire-roads';
 import { parseListJobReply, parseListRecipes, parseTable, type ListJobWire, type ListRecipeWire, type TableWire } from './wire-lists';
 import {
   parseWholeLines,
@@ -2799,6 +2809,33 @@ export class XoClient {
   }
   placingFile(ws: string, id: string): Promise<Result<{ blob: Blob; filename?: string }>> {
     return this.callFile(`/workspaces/${enc(ws)}/placings/${enc(id)}/file`);
+  }
+  // ---- ADR 0152 to 0155: steps that lead to a day
+  roads(ws: string): Promise<Result<readonly RoadLineWire[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/roads`, parseRoads);
+  }
+  road(ws: string, id: string): Promise<Result<RoadWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/roads/${enc(id)}`, (b) => parseRoad(obj(b, 'body')['road']));
+  }
+  /** `say`, `do`, `way`, `steps`, `times`, `use`, `seen`, `end`, `again`: the plan as it is after it, and what it did in words. */
+  roadDo(ws: string, id: string, what: string, b: Readonly<Record<string, unknown>> = {}): Promise<Result<RoadChangedWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/roads/${enc(id)}/${enc(what)}`, parseRoadChanged, this.json(b));
+  }
+  roadLetter(ws: string, id: string): Promise<Result<RoadLetterWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/roads/${enc(id)}/letter`, parseRoadLetter);
+  }
+  sendRoad(
+    ws: string,
+    id: string,
+    b: { readonly sendFrom?: string; readonly message?: MessageWire; readonly to?: readonly string[] },
+  ): Promise<Result<RoadChangedWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/roads/${enc(id)}/send`, parseRoadChanged, this.json(b));
+  }
+  roadFile(ws: string, id: string): Promise<Result<{ blob: Blob; filename?: string }>> {
+    return this.callFile(`/workspaces/${enc(ws)}/roads/${enc(id)}/file`);
+  }
+  removeRoad(ws: string, id: string): Promise<Result<void>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/roads/${enc(id)}`, () => undefined);
   }
   watches(ws: string): Promise<Result<readonly WatchWire[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/watches`, parseWatches);

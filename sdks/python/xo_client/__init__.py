@@ -721,6 +721,14 @@ class XoClient:
         """GET /status — Public status: components and incidents of the last 14 days (no sign-in; HTML for a browser, JSON otherwise) (O9)"""
         return self.request("GET", "/status", query)
 
+    def get_steps(self, token: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /steps/{token} — Somebody’s own steps of a plan, where they say how far they are (ADR 0154)"""
+        return self.request("GET", "/steps/%s" % (urllib.parse.quote(token, safe=""),), query)
+
+    def post_steps(self, token: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /steps/{token} — Say of one step: done, on track, done by another day, or stuck (ADR 0154)"""
+        return self.request("POST", "/steps/%s" % (urllib.parse.quote(token, safe=""),), query, body)
+
     def list_support_requests(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /support/requests — Your support requests (M7)"""
         return self.request("GET", "/support/requests", query)
@@ -3112,6 +3120,70 @@ class XoClient:
     def post_workspaces_retention_sweep(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/retention/sweep — Run the retention sweep now (manage; body { dryRun? }; a real sweep needs a recent sign-in) (S12)"""
         return self.request("POST", "/workspaces/%s/retention/sweep" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def list_workspaces_roads(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/roads — The plans that are under way"""
+        return self.request("GET", "/workspaces/%s/roads" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_roads(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/roads — A plan from its words: pasted from an assistant or a sheet, or asked for in a sentence (ADR 0152, 0153)"""
+        return self.request("POST", "/workspaces/%s/roads" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def get_workspaces_roads(self, workspace_id: str, road_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/roads/{roadId} — One plan as it stands today: each step with its days and what it has to spare, and what still makes the day"""
+        return self.request("GET", "/workspaces/%s/roads/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(road_id, safe="")), query)
+
+    def delete_workspaces_roads(self, workspace_id: str, road_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /workspaces/{workspaceId}/roads/{roadId} — Take a plan away; the links of its people open nothing any more"""
+        return self.request("DELETE", "/workspaces/%s/roads/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(road_id, safe="")), query)
+
+    def post_workspaces_roads_again(self, workspace_id: str, road_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/roads/{roadId}/again — The same steps for another day, with nothing done yet"""
+        return self.request("POST", "/workspaces/%s/roads/%s/again" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(road_id, safe="")), query, body)
+
+    def post_workspaces_roads_do(self, workspace_id: str, road_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/roads/{roadId}/do — One change to a plan"""
+        return self.request("POST", "/workspaces/%s/roads/%s/do" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(road_id, safe="")), query, body)
+
+    def post_workspaces_roads_end(self, workspace_id: str, road_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/roads/{roadId}/end — A plan is over: the links of its people close"""
+        return self.request("POST", "/workspaces/%s/roads/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(road_id, safe="")), query, body)
+
+    def list_workspaces_roads_file(self, workspace_id: str, road_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/roads/{roadId}/file — The plan as an Excel file: a row for each step, and how the day stands"""
+        return self.request("GET", "/workspaces/%s/roads/%s/file" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(road_id, safe="")), query)
+
+    def list_workspaces_roads_letter(self, workspace_id: str, road_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/roads/{roadId}/letter — What each would be told, who would be, and everybody’s own link"""
+        return self.request("GET", "/workspaces/%s/roads/%s/letter" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(road_id, safe="")), query)
+
+    def post_workspaces_roads_say(self, workspace_id: str, road_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/roads/{roadId}/say — What somebody says of a plan: “the permit is done”, “the paint needs two more days”, “can we still make it?”"""
+        return self.request("POST", "/workspaces/%s/roads/%s/say" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(road_id, safe="")), query, body)
+
+    def post_workspaces_roads_seen(self, workspace_id: str, road_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/roads/{roadId}/seen — What people said on their pages was read"""
+        return self.request("POST", "/workspaces/%s/roads/%s/seen" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(road_id, safe="")), query, body)
+
+    def post_workspaces_roads_send(self, workspace_id: str, road_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/roads/{roadId}/send — Write to the people of a plan: their steps, and a page to say how far they are (ADR 0154)"""
+        return self.request("POST", "/workspaces/%s/roads/%s/send" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(road_id, safe="")), query, body)
+
+    def post_workspaces_roads_steps(self, workspace_id: str, road_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/roads/{roadId}/steps — Steps for a plan that has none: from words, or those of an earlier plan"""
+        return self.request("POST", "/workspaces/%s/roads/%s/steps" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(road_id, safe="")), query, body)
+
+    def post_workspaces_roads_times(self, workspace_id: str, road_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/roads/{roadId}/times — Let every step take as long as it really took here before (ADR 0155)"""
+        return self.request("POST", "/workspaces/%s/roads/%s/times" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(road_id, safe="")), query, body)
+
+    def post_workspaces_roads_use(self, workspace_id: str, road_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/roads/{roadId}/use — Say that this is the plan, or is not after all"""
+        return self.request("POST", "/workspaces/%s/roads/%s/use" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(road_id, safe="")), query, body)
+
+    def post_workspaces_roads_way(self, workspace_id: str, road_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/roads/{roadId}/way — Take one of the ways that still make the day"""
+        return self.request("POST", "/workspaces/%s/roads/%s/way" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(road_id, safe="")), query, body)
 
     def list_workspaces_rule_readings(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/rule-readings — The rule readings kept for this workspace, newest first (G-3b)"""

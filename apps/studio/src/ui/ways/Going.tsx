@@ -14,6 +14,7 @@ import { NewsCard } from './Told';
 import { Lane, useWholeJobs } from '../whole/Lanes';
 import { Gatherings, useGatherings } from '../gather/PeopleCard';
 import { Plans, usePlacings } from '../placing/PlacingCard';
+import { Roads, useRoads } from '../roads/RoadCard';
 import '../../styles/ways.css';
 
 const FINE = new Set(['completed', 'succeeded']);
@@ -38,11 +39,15 @@ export function GoingCard(props: { see: SeeActions }) {
   // the letters of those who are asked for something are seen there, not as a job of their own
   const jobs = all.filter((j) => j.gather === undefined && j.board === undefined);
   const plans = usePlacings(ws).filter((x) => !x.over);
+  const roads = useRoads(ws);
   if (flows.state.phase === 'loading') return <Spinner label="Looking at what is going on" />;
   const on = (loadedValue(flows.state) ?? []).filter((w) => w.replacedBy === undefined && w.partOf === undefined);
   const open = goals.filter((g) => g.open);
   const waiting = see.plans.length;
-  if (plans.length + on.length + jobs.length + asked.length + open.length + watches.length + recipes.length + piles.length === 0)
+  if (
+    roads.length + plans.length + on.length + jobs.length + asked.length + open.length + watches.length + recipes.length + piles.length ===
+    0
+  )
     return (
       <div className="ask-clear">
         {ART.work}
@@ -55,7 +60,7 @@ export function GoingCard(props: { see: SeeActions }) {
         {(
           [
             ['split', jobs.length, 'job', 'jobs'],
-            ['tasks', plans.length, 'plan', 'plans'],
+            ['tasks', plans.length + roads.length, 'plan', 'plans'],
             [
               'user',
               asked.reduce((k, g) => k + (g.mode === 'list' ? g.count.people - g.count.done - g.count.off : 0), 0),
@@ -88,6 +93,7 @@ export function GoingCard(props: { see: SeeActions }) {
           ))}
         </ul>
       ) : null}
+      {roads.length > 0 ? <Roads all={roads} see={see} /> : null}
       {plans.length > 0 ? <Plans all={plans} see={see} /> : null}
       {asked.length > 0 ? <Gatherings all={asked} see={see} /> : null}
       {on.length > 0 ? (
