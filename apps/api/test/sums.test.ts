@@ -341,8 +341,12 @@ test('a page for customers: what they may set, what it would cost, never how; wh
     assert.equal(no.status, 412);
     assert.match(no.bodyText, /your profit/);
     // nothing of it stands in the log
-    const log = await server.request('GET', `${s.base}/audit?limit=200`);
-    assert.ok(!/Mira|379|hedge|mira@/.test(log.bodyText), 'no name, figure or address');
+    const log = await server.request('GET', `${s.base}/audit/events?limit=200`);
+    assert.equal(log.status, 200, log.bodyText);
+    // ids and hashes hold any digits: what is said about each thing is looked at
+    const told = JSON.stringify(log.json<{ events: { event: string; detail?: unknown }[] }>().events.map((e) => [e.event, e.detail]));
+    assert.match(told, /sum\./);
+    assert.ok(!/Mira|379|hedge|mira@/.test(told), 'no name, figure or address');
   }));
 
 test('a model writes a sum down where the words are too much for a program, and never says what it comes to', () => {

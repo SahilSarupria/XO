@@ -17,6 +17,7 @@
  *   gathering people who were asked, and how far each of them is (ADR 0146)
  *   road      steps that lead to a day: brought from anywhere or asked for, and what was said about them (ADR 0152)
  *   choice    options to choose between: what each comes to by what counts, and what was said about them (ADR 0156)
+ *   meeting   what was agreed in a meeting, from its notes, and what was said about it later (ADR 0164)
  *   sum       numbers and what comes of them: worked out by a program, moved, turned round or kept as a calculator (ADR 0160)
  *   placing   who goes where and when: a plan worked out from a list and the rules said, or changed by what was said (ADR 0148)
  *   ways      what the person wants, in parts they can change, and the ways to get there (ADR 0133)
@@ -39,6 +40,8 @@ import type { PlacingNow } from '../placings/view.js';
 import type { RoadShown } from '../roads/view.js';
 import type { ChoiceShown } from '../choices/view.js';
 import type { SumShown } from '../sums/view.js';
+import type { Found } from '../meetings/service.js';
+import type { MeetingShown } from '../meetings/view.js';
 import type { WaysShown } from '../ways/service.js';
 import type { WorkDone } from '../work-done/service.js';
 import type { TellAsked } from './ways.js';
@@ -259,6 +262,26 @@ export type AskAnswer =
       /** What was wanted of it: what moves it most, how it was worked out, its numbers to lay out, to keep it, its page. */
       readonly open?: string;
       readonly sum?: SumShown;
+    }
+  | {
+      /** ADR 0164: what was agreed in a meeting; a conversation keeps only which one it was, and what was done or asked. */
+      readonly kind: 'meeting';
+      readonly meetingId: string;
+      readonly name: string;
+      readonly said?: string;
+      readonly quiet?: true;
+      /** What it is about: opened. */
+      readonly item?: string;
+      readonly who?: string;
+      /** What was wanted of it: the letters, the agenda, what is open or late, what was decided. */
+      readonly open?: string;
+      /** The lines that answer: lit. */
+      readonly lit?: readonly string[];
+      /** Only these are to be written to. */
+      readonly ask?: readonly string[];
+      /** The same asked of the other meetings here. */
+      readonly found?: readonly Found[];
+      readonly meeting?: MeetingShown;
     }
   | {
       /** ADR 0144: papers as a table; a conversation keeps only which one it was. */

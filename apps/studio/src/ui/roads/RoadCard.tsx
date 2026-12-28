@@ -2,21 +2,19 @@
  * ADR 0152 to 0155 — a plan that leads to a day, as a picture that is touched: a rope that shows how much time is left, the steps on one line of
  * time, one question at a time for what nobody said, and what still makes the day when something slips.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ApiProblem, Result } from '../../platform/client';
 import { useQuery, useQueryCache, wsKey } from '../../platform/query';
-import type { MessageWire } from '../../platform/wire-gather';
-import type { RoadChangedWire, RoadLetterWire, RoadLineWire, RoadShowWire, RoadWire } from '../../platform/wire-roads';
-import { Phone } from '../gather/parts';
+import type { RoadChangedWire, RoadLineWire, RoadShowWire, RoadWire } from '../../platform/wire-roads';
 import { Icon } from '../icons';
 import type { SeeActions } from '../pictures/AskCards';
 import { dayShort, Disc, initials, n } from '../placing/parts';
 import { loadedValue, ProblemNotice, Spinner } from '../primitives';
 import { useSession } from '../session';
-import { Letter } from '../ways/Letter';
 import { useLast } from '../whole/last';
 import { Decide } from '../whole/LineCard';
 import { glide } from '../whole/parts';
+import { Letters } from './Letters';
 import { dayIn, MiniRope, Rope, spareWords } from './Rope';
 import { Steps, type Change } from './Steps';
 import '../../styles/ways.css';
@@ -360,11 +358,17 @@ export function RoadCard(props: { road: RoadWire; see: SeeActions } & Said) {
         {view === 'letters' && waits.length === 0 ? (
           r.used ? (
             <Letters
-              r={r}
               see={see}
               only={props.ask}
+              page={(who) => `What ${who} sees: only their own steps, one tap for each`}
+              load={() => client.roadLetter(ws, roadId)}
+              send={async (b) => {
+                const x = await client.sendRoad(ws, roadId, b);
+                if (!x.ok) return x.problem;
+                glide(() => (setR(x.value.road), setView(undefined), changed()));
+                return undefined;
+              }}
               onClose={() => setView(undefined)}
-              onSent={(x) => glide(() => (setR(x), setView(undefined), changed()))}
             />
           ) : (
             <p className="wy-soft">Use the plan first: then everybody hears of the same one.</p>
@@ -679,138 +683,6 @@ function Again(props: { r: RoadWire; busy: boolean; onGo: (day: string | undefin
         </button>
       </div>
     </form>
-  );
-}
-
-/** What each of them is told, and the page they answer on, seen before anybody is. */
-function Letters(props: {
-  r: RoadWire;
-  see: SeeActions;
-  only: readonly string[] | undefined;
-  onClose: () => void;
-  onSent: (r: RoadWire) => void;
-}) {
-  const { client } = useSession();
-  const { r, see } = props;
-  const ws = see.workspaceId;
-  const [l, setL] = useState<RoadLetterWire | undefined>();
-  const [off, setOff] = useState<ReadonlySet<string>>(new Set());
-  const [words, setWords] = useState<MessageWire | undefined>();
-  const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState<string | undefined>();
-  const [problem, setProblem] = useState<ApiProblem | undefined>();
-  const { roadId } = r;
-  const only = props.only;
-  useEffect(() => {
-    let on = true;
-    void client.roadLetter(ws, roadId).then((x) => {
-      if (!on) return;
-      if (!x.ok) return setProblem(x.problem);
-      setL(x.value);
-      if (only !== undefined && only.length > 0) setOff(new Set(x.value.to.filter((t) => !only.includes(t.name)).map((t) => t.name)));
-    });
-    return () => {
-      on = false;
-    };
-  }, [client, ws, roadId, only]);
-  const to = useMemo(() => (l?.to ?? []).filter((t) => !off.has(t.name)), [l, off]);
-  if (l === undefined) return problem !== undefined ? <ProblemNotice problem={problem} /> : <Spinner label="Writing what each is told" />;
-  async function send() {
-    setBusy(true);
-    setProblem(undefined);
-    const accounts = await client.emailAccounts(ws);
-    const sendFrom = accounts.ok ? accounts.value.find((x) => x.state === 'active')?.credentialId : undefined;
-    const x = await client.sendRoad(ws, roadId, {
-      ...(sendFrom !== undefined ? { sendFrom } : {}),
-      ...(words !== undefined ? { message: words } : {}),
-      ...(off.size > 0 ? { to: to.map((t) => t.name) } : {}),
-    });
-    setBusy(false);
-    if (!x.ok) return setProblem(x.problem);
-    see.onDecided();
-    props.onSent(x.value.road);
-  }
-  const alone = l.links.filter((x) => l.noAddress || l.without.includes(x.name));
-  return (
-    <section className="pb-letters" aria-label="What they are asked">
-      {l.page !== undefined ? (
-        <Phone pages={[l.page.html]} who={`What ${l.page.who.split(/\s+/)[0]} sees: only their own steps, one tap for each`} />
-      ) : null}
-      {l.to.length > 0 && !l.noAddress ? (
-        <>
-          <div className="rd-chips" role="group" aria-label="Who is asked">
-            {l.to.map((t) => (
-              <button
-                key={t.name}
-                type="button"
-                aria-pressed={!off.has(t.name)}
-                onClick={() =>
-                  setOff((x) => {
-                    const y = new Set(x);
-                    if (!y.delete(t.name)) y.add(t.name);
-                    return y;
-                  })
-                }
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-          {l.like !== undefined ? (
-            <Letter
-              wording={words ?? l.message}
-              headers={l.like.headers}
-              row={l.like.row}
-              columns={[]}
-              many={to.length}
-              {...(see.canManage ? { onChange: setWords } : {})}
-            />
-          ) : null}
-        </>
-      ) : null}
-      {alone.length > 0 ? (
-        <div className="rd-alone">
-          <p className="wy-soft">
-            {l.noAddress
-              ? 'XO has no address on the internet here, so these links open only where XO runs.'
-              : 'Not on a list with an email address: give them their link.'}
-          </p>
-          <div className="rd-chips">
-            {alone.map((x) => (
-              <button
-                key={x.name}
-                type="button"
-                onClick={() =>
-                  void navigator.clipboard?.writeText(x.url).then(
-                    () => setCopied(x.name),
-                    () => undefined,
-                  )
-                }
-              >
-                <Icon name="link" size={14} /> {copied === x.name ? 'Copied' : x.name}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
-      <div className="wy-go">
-        {l.to.length > 0 && !l.noAddress ? (
-          <button type="button" className="wy-main" disabled={busy || !see.canManage || to.length === 0} onClick={() => void send()}>
-            <Icon name="mail" size={17} />
-            {to.length === 1 ? 'Get the letter ready' : `Get ${to.length} letters ready`}
-          </button>
-        ) : null}
-        <button type="button" className="chat-link" onClick={props.onClose}>
-          Not now
-        </button>
-        {l.to.length > 0 && !l.noAddress ? (
-          <span className="wy-soft">
-            {see.canManage ? 'You read them before any goes.' : 'Somebody who manages this workspace sends them.'}
-          </span>
-        ) : null}
-      </div>
-    </section>
   );
 }
 

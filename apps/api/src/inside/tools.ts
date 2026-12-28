@@ -39,6 +39,11 @@ import { monthFirst } from '../ask/roads.js';
 import { peopleHere } from '../roads/people.js';
 import { dayOf, startRoad } from '../roads/service.js';
 import { allRoads, type KeptRoad } from '../roads/store.js';
+import { notesIn, readAgreed } from '@xo/agreed';
+import { keepNotes } from '../ask/meetings.js';
+import { dayOf as meetingDay, foundIn } from '../meetings/service.js';
+import { allMeetings, type KeptMeeting } from '../meetings/store.js';
+import { shape as meetingShape } from '../meetings/view.js';
 import { shape } from '../roads/view.js';
 import { nowIn } from '../whole-jobs/rows.js';
 import { worldWith } from '../whole-jobs/service.js';
@@ -62,6 +67,8 @@ export type ToolName =
   | 'our_numbers'
   | 'work_out'
   | 'our_calculators'
+  | 'what_we_agreed'
+  | 'keep_meeting'
   | 'remember_for_the_team';
 interface Named extends Tool {
   readonly name: ToolName;
@@ -226,6 +233,28 @@ const TOOLS: readonly Named[] = [
     },
     readOnly: true,
     needs: 'read',
+  },
+  {
+    name: 'what_we_agreed',
+    title: 'What was agreed in meetings',
+    description:
+      'What this team decided in its meetings, who took on what by when and whether it is done, and what is still open: from the notes people here kept, with the day and the line each was read from. Use it for questions like “what did we decide about the prices?” or “what is still open from the last meeting?” before a meeting or when a decision is needed. With a topic it says what was decided about it, and what was decided instead later. Without one it says how things stand for each meeting.',
+    input: { about: { description: 'What it is about, in a few words', maxLength: 120, optional: true } },
+    readOnly: true,
+    needs: 'read',
+  },
+  {
+    name: 'keep_meeting',
+    title: 'Hand over the notes of a meeting',
+    description:
+      'Hands the notes of a meeting over to XO, which takes out what was decided, who does what by when and what is open, lays it against the meeting before, and follows it until it is done. Only when the person asks for it. A person looks it over in XO before it counts. Give the notes as they are, best with the headings Attendees, Decisions, Action items (“Name: what, by when”) and Open questions, and the day of the meeting. Leave out what was only suggested. Never add a name or a day nobody said.',
+    input: {
+      notes: { description: 'The notes, as text or Markdown', maxLength: 30_000 },
+      name: { description: 'What the meeting is called, like “Team meeting”', maxLength: 80, optional: true },
+      day: { description: 'The day of the meeting', maxLength: 40, optional: true },
+    },
+    readOnly: false,
+    needs: 'author',
   },
   {
     name: 'remember_for_the_team',
@@ -715,6 +744,67 @@ export function hostFor(o: Asking, d: ToolDeps, now = () => new Date()): Host {
         return say(
           `Handed over: ${s.steps.length} steps${s.day !== undefined ? `, ${spareWords(s.spare)} before ${dayWords(s.day)}` : ''}.${s.unknown.length > 0 ? ` Not in the plan, but waited for: ${s.unknown.join(', ')}.` : ''} A person takes it up in XO: ${page('home')}`,
           { steps: s.steps.length, ...(s.day !== undefined ? { day: s.day, spare: s.spare } : {}) },
+        );
+      }
+      case 'what_we_agreed': {
+        const all = (await allMeetings(here)).filter((r) => r.kept !== undefined);
+        if (all.length === 0) return say('No notes of a meeting are kept in XO yet.', { found: [] });
+        const about = args['about']?.trim() ?? '';
+        if (about !== '') {
+          const [decided, open] = [await foundIn(here, 'decided', about), await foundIn(here, 'open', about)];
+          if (decided.length + open.length === 0) return cannot(`Nothing about “${about}” stands in the notes kept in XO.`);
+          return say(
+            passage(
+              [
+                ...decided.map(
+                  (f) =>
+                    `- Decided on ${dayWords(f.day)} (${f.name}): ${f.text}${f.now !== undefined ? `. Later decided instead: ${f.now}` : ''}`,
+                ),
+                ...open.map(
+                  (f) =>
+                    `- Still ${f.kind === 'open' ? 'open' : 'to do'} since ${dayWords(f.day)} (${f.name}): ${f.text}${f.who.length > 0 ? `, ${f.who.join(', ')}` : ''}${f.by !== undefined ? `, by ${dayWords(f.by)}` : ''}`,
+                ),
+              ].join('\n'),
+            ),
+            { decided: decided.length, open: open.length },
+          );
+        }
+        const text = (r: KeptMeeting): string => {
+          const s = meetingShape(r, meetingDay(r, now()), me, { team: [], mail: new Set() });
+          return s.text;
+        };
+        return say(passage(`${all.slice(0, 6).map(text).join('\n\n')}\n\nIt is changed in XO: ${page('home')}`), {
+          meetings: all.slice(0, 6).map((r) => ({ name: passage(r.name), day: r.sessions.at(-1)!.day })),
+        });
+      }
+      case 'keep_meeting': {
+        const own = await readBriefPreference(c.workspace, c.dataConfig, me);
+        const timezone = own.on ? own.timeZone : ((await allMeetings(here))[0]?.timezone ?? own.timeZone);
+        const today = nowIn(timezone, now()).day;
+        const rules = { today, monthFirst: monthFirst(timezone), people: peopleHere(await worldWith(here, me), today) };
+        // the name and the day stand over the notes, where XO looks for them
+        const said = [args['name'], args['day']].filter((x) => x !== undefined && x.trim() !== '').join(', ');
+        const text = `${said === '' ? '' : `Meeting: ${said}\n\n`}${args['notes']!}`;
+        const read = notesIn(text, rules)?.read ?? readAgreed(text, rules);
+        if (read.items.length === 0)
+          return cannot(
+            'XO found nothing in it that was decided, taken on or left open. Give a line for each, under Decisions, Action items or Open questions.',
+          );
+        const r = await keepNotes(
+          here,
+          me,
+          args['name'] !== undefined ? { ...read, name: args['name'].replace(/\s+/g, ' ').trim() } : read,
+          { timezone, now: now(), handed: link.app },
+        );
+        const sure = r.items.filter((x) => x.ask === undefined);
+        const n = (k: string): number => sure.filter((x) => x.kind === k).length;
+        const asks = r.items.length - sure.length;
+        const nobody = sure.filter((x) => x.kind === 'task' && x.who.length === 0).length;
+        return say(
+          passage(
+            `Handed over: ${n('decision')} decided, ${n('task')} to do, ${n('open')} open.${nobody > 0 ? ` ${nobody} to do with nobody yet.` : ''}${asks > 0 ? ` XO asks the person about ${asks} more.` : ''}${r.maybe !== undefined ? ' It may be the next of a meeting that is kept: the person says.' : ''} The person looks it over in XO: ${page('home')}`,
+          ),
+          { decided: n('decision'), tasks: n('task'), open: n('open'), asks },
         );
       }
       case 'why_we_chose': {

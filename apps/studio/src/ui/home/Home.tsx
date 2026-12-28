@@ -40,6 +40,7 @@ import { Standing } from '../placing/PlacingCard';
 import { OnTheWay } from '../roads/RoadCard';
 import { ToDecide } from '../choices/ChoiceCard';
 import { AskedForPrice } from '../sums/SumCard';
+import { FromMeetings } from '../meetings/MeetingCard';
 import { Jobs } from '../whole/Lanes';
 import { LateFiles } from '../lists/EveryTime';
 import { LatePapers } from '../papers/Growing';
@@ -426,6 +427,7 @@ export function Home(props: HomeProps) {
               <div className="hm-pictures">
                 {dock.actions.see !== undefined ? <News see={dock.actions.see} /> : null}
                 {dock.actions.see !== undefined ? <Jobs see={dock.actions.see} /> : null}
+                {dock.actions.see !== undefined ? <FromMeetings see={dock.actions.see} /> : null}
                 {dock.actions.see !== undefined ? <OnTheWay see={dock.actions.see} /> : null}
                 {dock.actions.see !== undefined ? <AskedForPrice see={dock.actions.see} /> : null}
                 {dock.actions.see !== undefined ? <ToDecide see={dock.actions.see} /> : null}

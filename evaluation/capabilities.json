@@ -1370,6 +1370,29 @@
       "limits": "No real customer has used a price page yet. No prices in steps or minimum prices. Letters to those who asked wait for a person."
     },
     {
+      "id": "operate.what-was-agreed",
+      "area": "operate",
+      "capability": "The notes of a meeting, from Claude, Teams, a transcript or a phone, become what was decided, who does what by when and what is open, each with its line; what nobody plainly agreed to is asked about, and no line is lost (ADR 0164)",
+      "level": "tested",
+      "evidence": ["packages/agreed/test/reading.test.ts", "apps/api/test/meetings.test.ts", "docs/adr/0164-what-came-out-of-a-meeting.md"],
+      "limits": "On its first try with notes nobody had tuned it for: with headings 52 of 53 things right and 2 wrong without a word; without headings 16 of 39 right and 9 wrong without a word. All were written by the one who built it. English only."
+    },
+    {
+      "id": "operate.agreed-until-done",
+      "area": "operate",
+      "capability": "What was agreed is followed: everybody has a page of their own to say how far it is, the next notes are laid against what is open, the next agenda is there, and what was decided is answered in any chat and to any assistant (ADR 0165 to 0167)",
+      "level": "tested",
+      "evidence": [
+        "packages/agreed/test/series.test.ts",
+        "apps/api/test/meetings.test.ts",
+        "apps/studio/test/ui/meeting.test.tsx",
+        "docs/adr/0165-meetings-that-follow-each-other.md",
+        "docs/adr/0166-everybody-sees-what-is-theirs.md",
+        "docs/adr/0167-a-meeting-you-can-see.md"
+      ],
+      "limits": "No real team has used it. Letters wait for a person, and nobody is reminded by itself. A thing said in quite other words in the next notes stands there twice."
+    },
+    {
       "id": "operate.next-paper",
       "area": "operate",
       "capability": "A place on a paper is shown once by pointing, and papers of that make are read there from then on; a table that is kept takes in the next paper by itself, dropped or brought by a connected folder, and its person is told once (ADR 0145)",

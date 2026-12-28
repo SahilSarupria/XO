@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-1000 operations in 164 areas.
+1015 operations in 166 areas.
 
 ## .well-known
 
@@ -37,6 +37,13 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /agent/v1/manifest` | What the agent should read: its folders, the file kinds and the limits | `listAgentManifest` / `list_agent_manifest` |
 | `POST /agent/v1/pair` | Pair a local agent with a workspace connection, with the one-time pairing code shown in Studio | `postAgentPair` / `post_agent_pair` |
 | `POST /agent/v1/snapshot` | Tell XO what the agent’s folders hold now (names, sizes, digests; no content) | `postAgentSnapshot` / `post_agent_snapshot` |
+
+## agreed
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /agreed/{token}` | Somebody’s own page: what they said they would do in a meeting, and what was decided (ADR 0166) | `getAgreed` / `get_agreed` |
+| `POST /agreed/{token}` | Say that something is done, needs until another day, is stuck, or is not done after all (ADR 0166) | `postAgreed` / `post_agreed` |
 
 ## agreements
 
@@ -953,6 +960,24 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /me/invitations` | Open invitations addressed to the caller's verified email | `listMeInvitations` / `list_me_invitations` |
 | `POST /me/invitations/{invitationId}/accept` | Accept an invitation addressed to you | `postMeInvitationsAccept` / `post_me_invitations_accept` |
 | `POST /me/invitations/{invitationId}/decline` | Decline an invitation addressed to you | `postMeInvitationsDecline` / `post_me_invitations_decline` |
+
+## meetings
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/meetings` | The meetings that are followed, with what is open and late in each | `listWorkspacesMeetings` / `list_workspaces_meetings` |
+| `POST /workspaces/{workspaceId}/meetings` | Notes of a meeting, however they were written: what was decided, who does what by when, and what is open (ADR 0164) | `postWorkspacesMeetings` / `post_workspaces_meetings` |
+| `GET /workspaces/{workspaceId}/meetings/agreed` | What was decided, or is open, in all meetings that are kept, the newest first; with `about`, only what is about it | `listWorkspacesMeetingsAgreed` / `list_workspaces_meetings_agreed` |
+| `GET /workspaces/{workspaceId}/meetings/{meetingId}` | One meeting, as it stands today | `getWorkspacesMeetings` / `get_workspaces_meetings` |
+| `DELETE /workspaces/{workspaceId}/meetings/{meetingId}` | Take a meeting away; the pages of its people open nothing any more | `deleteWorkspacesMeetings` / `delete_workspaces_meetings` |
+| `POST /workspaces/{workspaceId}/meetings/{meetingId}/do` | One change, or what a line is | `postWorkspacesMeetingsDo` / `post_workspaces_meetings_do` |
+| `POST /workspaces/{workspaceId}/meetings/{meetingId}/end` | It is over: the pages of its people close | `postWorkspacesMeetingsEnd` / `post_workspaces_meetings_end` |
+| `POST /workspaces/{workspaceId}/meetings/{meetingId}/keep` | This is what was agreed, or is not after all: from now on it is followed | `postWorkspacesMeetingsKeep` / `post_workspaces_meetings_keep` |
+| `GET /workspaces/{workspaceId}/meetings/{meetingId}/letter` | What each would be told, who would be, everybody’s own link, and the page as one of them sees it (ADR 0166) | `listWorkspacesMeetingsLetter` / `list_workspaces_meetings_letter` |
+| `POST /workspaces/{workspaceId}/meetings/{meetingId}/next` | These are the next notes of the meeting named in `maybe`, or are not: laid against what was open there (ADR 0165) | `postWorkspacesMeetingsNext` / `post_workspaces_meetings_next` |
+| `POST /workspaces/{workspaceId}/meetings/{meetingId}/say` | Something said about it: “the grinder is ordered”, “Anna needs until Friday” | `postWorkspacesMeetingsSay` / `post_workspaces_meetings_say` |
+| `POST /workspaces/{workspaceId}/meetings/{meetingId}/seen` | What people said on their pages was read | `postWorkspacesMeetingsSeen` / `post_workspaces_meetings_seen` |
+| `POST /workspaces/{workspaceId}/meetings/{meetingId}/send` | The letters are got ready and wait for a person’s yes | `postWorkspacesMeetingsSend` / `post_workspaces_meetings_send` |
 
 ## members
 

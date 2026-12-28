@@ -177,12 +177,12 @@ export function useAttachments(
  */
 export async function sendFilesOnly(
   files: Attachments,
-  chat: { analyseSource: (sourceId: string, name: string) => Promise<boolean> },
+  chat: { analyseSource: (sourceId: string) => Promise<boolean> },
   sendText: (text: string, documents: readonly string[]) => Promise<boolean>,
 ): Promise<boolean> {
   // ADR 0139: lists are looked at, and XO shows what it would put right
   if (needsNoWords(files.items.map((a) => a.file.name))) return sendText('', files.ready);
-  if (files.single !== undefined) return chat.analyseSource(files.single.sourceId, files.single.name);
+  if (files.single !== undefined) return chat.analyseSource(files.single.sourceId);
   return sendText(READ_THESE(files.ready.length), files.ready);
 }
 

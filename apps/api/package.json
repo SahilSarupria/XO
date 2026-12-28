@@ -23,6 +23,7 @@
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
     "@node-saml/node-saml": "^5.2.0",
+    "@xo/agreed": "0.1.0",
     "@xo/agreements": "0.1.0",
     "@xo/ai-core": "0.1.0",
     "@xo/app-sdk": "0.1.0",

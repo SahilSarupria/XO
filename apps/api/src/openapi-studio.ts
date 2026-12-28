@@ -1386,6 +1386,8 @@ const R_429_AUTH = ok('Too many attempts. The response is identical whether or n
 const C_CHOICE =
   '{ choice: { choiceId, name, at, by, how, today, currency?, people?, need, for, taxed, rate?, aspects: [{ id, name, kind, unit?, better, counts, must?, same? }], options: [{ id, name, has, low, high, blocks: [{ aspect, has, most, open }], cost?: { words, low, high }, parts: [{ id, label, words, per, sum?, tax, rate?, off?, said?, at?, by? }], cells, from?, mail?, out?, aside?, unsure?, beaten? }], first?, says, level, room?, turns: [{ words, kind, option?, change? }], gaps: [{ option, aspect, words, matters }], duel?: { first, other, gains, gives, no }, asks, answered, other?, decided?: { at, by, option, name, why?, first?, cost? }, look?, due?, went?, handed?, undo, views: [{ who, at, counts, pick?, why?, first? }], waits, links?, sent? }, said, option?, aspect?, open?, quiet? }';
 /** A sum, as every one of its routes gives it. */
+const C_MEETING =
+  '{ meeting: { meetingId, name, day, next?, kept, people: [{ name, open, done, late }], items: [{ id, kind, text, who, by?, stand, line, ask?, times }], asks, left, since?, maybe?, agenda, text }, said?, quiet? }';
 const C_SUM =
   '{ sum: { sumId, name, at, by, how, handed?, byModel?, asked, currency?, says, big?: { words, name }, open, never?, tiles: [{ id, name, kind, words, value?, unit?, per?, whole?, off?, said?, guess?, from?: { asked, list, words, at, was? }, found?, side?, turns?, low, high, step }], lines: [{ id, name, words?, pieces, answer?, short? }], goal?: { name, value, words, op }, levers: [{ id, name, up, down, good?, size, far: { up, down } }], curves: [{ along, name, of, kind, points, now?, turn?, level? }], bars: [{ name, words, size, parts }], unused, unsure?, board?: { find, over?, chips, finds, comes?, missing? }, kept?, calculator?, undo, page?: { on, title, note?, asks, url? }, enquiries }, said, tile?, open?, quiet? }';
 export const passwordAuthPaths = {
@@ -3312,6 +3314,130 @@ export const passwordAuthPaths = {
       responses: { '201': ok(C_CHOICE), '400': R_400, '412': R_412, ...standard() },
     },
   },
+  // ---- ADR 0164 to 0167: what was agreed in a meeting ----
+  '/workspaces/{workspaceId}/meetings': {
+    post: {
+      summary: 'Notes of a meeting, however they were written: what was decided, who does what by when, and what is open (ADR 0164)',
+      description:
+        'Body: `text`. A program reads the notes; each thing keeps the line it was read from. What nobody plainly agreed to stands in `asks` until a person says what it is, and lines nothing was read from stand in `left`. Where it may be the next of a meeting that is kept, `maybe` names that one.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(obj({ text: str, timezone: str }, ['text'])),
+      responses: { '201': ok(C_MEETING), '400': R_400, ...standard() },
+    },
+    get: {
+      summary: 'The meetings that are followed, with what is open and late in each',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok('{ meetings: [{ meetingId, name, day, next?, kept, handed?, says, open, late, questions, done, first? }] }'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/meetings/agreed': {
+    get: {
+      summary: 'What was decided, or is open, in all meetings that are kept, the newest first; with `about`, only what is about it',
+      'x-xo-permission': 'read',
+      parameters: [
+        WS,
+        { name: 'about', in: 'query', required: false, schema: { type: 'string', maxLength: 120 } },
+        { name: 'what', in: 'query', required: false, schema: { type: 'string', enum: ['decided', 'open'] } },
+      ],
+      responses: {
+        '200': ok('{ found: [{ meetingId, name, day, id, kind, text, line, who, by?, done?, now? }] }'),
+        '400': R_400,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/meetings/{meetingId}': {
+    get: {
+      summary: 'One meeting, as it stands today',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('meetingId')],
+      responses: { '200': ok(C_MEETING), ...standard() },
+    },
+    delete: {
+      summary: 'Take a meeting away; the pages of its people open nothing any more',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('meetingId')],
+      responses: { '200': ok('{ removed }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/meetings/{meetingId}/say': {
+    post: {
+      summary: 'Something said about it: “the grinder is ordered”, “Anna needs until Friday”',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('meetingId')],
+      requestBody: body(obj({ text: str }, ['text'])),
+      responses: { '200': ok(C_MEETING), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/meetings/{meetingId}/do': {
+    post: {
+      summary: 'One change, or what a line is',
+      description:
+        '`change.kind`: settle (`item`, `as`: task, decision, open or off, `who`), settle_all, take (`line`, `as`), done, undone, drop, back (`items`), who (`items`, `who`), by (`item`, `by`), stuck, answer, text, meet (`day`), name, apart (`no`, `match`) or undo.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('meetingId')],
+      requestBody: body(obj({ change: { type: 'object' } }, ['change'])),
+      responses: { '200': ok(C_MEETING), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/meetings/{meetingId}/next': {
+    post: {
+      summary: 'These are the next notes of the meeting named in `maybe`, or are not: laid against what was open there (ADR 0165)',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('meetingId')],
+      requestBody: body(obj({ yes: { type: 'boolean' } }, ['yes'])),
+      responses: { '200': ok(C_MEETING), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/meetings/{meetingId}/keep': {
+    post: {
+      summary: 'This is what was agreed, or is not after all: from now on it is followed',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('meetingId')],
+      requestBody: body(obj({ on: { type: 'boolean' } }, [])),
+      responses: { '200': ok(C_MEETING), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/meetings/{meetingId}/seen': {
+    post: {
+      summary: 'What people said on their pages was read',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('meetingId')],
+      requestBody: body(obj({}, [])),
+      responses: { '200': ok(C_MEETING), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/meetings/{meetingId}/end': {
+    post: {
+      summary: 'It is over: the pages of its people close',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('meetingId')],
+      requestBody: body(obj({}, [])),
+      responses: { '200': ok(C_MEETING), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/meetings/{meetingId}/letter': {
+    get: {
+      summary: 'What each would be told, who would be, everybody’s own link, and the page as one of them sees it (ADR 0166)',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('meetingId')],
+      responses: { '200': ok('{ letter: { message, like?, to, without, noAddress? }, links: [{ name, url }], page? }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/meetings/{meetingId}/send': {
+    post: {
+      summary: 'The letters are got ready and wait for a person’s yes',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('meetingId')],
+      requestBody: body(obj({ to: { type: 'array', items: str }, sendFrom: str, message: { type: 'object' } }, [])),
+      responses: { '201': ok(C_MEETING), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
   // ---- ADR 0160 to 0163: sums and the team’s calculators ----
   '/workspaces/{workspaceId}/sums': {
     post: {
@@ -3965,6 +4091,31 @@ export const passwordAuthPaths = {
       responses: {
         '200': ok('an HTML page that says what was decided'),
         '303': ok('Kept; where that leads'),
+        '404': ok('The link opens nothing'),
+        '422': ok('The page with what was wrong'),
+        '429': ok('Too many at once'),
+      },
+    },
+  },
+  '/agreed/{token}': {
+    get: {
+      summary: 'Somebody’s own page: what they said they would do in a meeting, and what was decided (ADR 0166)',
+      description: 'A web page without a script. The link is the key; one that opens nothing answers 404 without saying why.',
+      security: [],
+      parameters: [pathParam('token')],
+      responses: { '200': ok('an HTML page'), '404': ok('The link opens nothing') },
+    },
+    post: {
+      summary: 'Say that something is done, needs until another day, is stuck, or is not done after all (ADR 0166)',
+      security: [],
+      parameters: [pathParam('token')],
+      requestBody: {
+        required: true,
+        content: { 'application/x-www-form-urlencoded': { schema: { type: 'object', additionalProperties: str } } },
+      },
+      responses: {
+        '200': ok('an HTML page that asks until when, or what is in the way'),
+        '303': ok('Kept; the page again'),
         '404': ok('The link opens nothing'),
         '422': ok('The page with what was wrong'),
         '429': ok('Too many at once'),

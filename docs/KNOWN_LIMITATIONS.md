@@ -825,3 +825,18 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: the letter waits for a person] **Nobody who asked is answered by itself**, and one who left a phone number is called by hand.
 - [accepted: each sum has its own Excel file] **The one file for leaving XO (ADR 0108) does not hold calculators yet.**
 - [accepted: the English came first] **Read and shown in English only.** One currency in one sum.
+
+## Meetings: what was agreed, and whether it happens (ADR 0164 to 0167)
+
+- [accepted: the card says that such notes have no headings and asks to look them over before they are kept] **Notes without headings are often read wrong.** Of 39 things in eight such notes nobody had tuned it for, 16 were read right, 9 of them after a yes; 9 were wrong without a word and 14 were not read. With headings it was 52 of 53 right and 2 wrong without a word.
+- [accepted: saying "these are the notes of our meeting" above them is enough] **Notes that do not say what they are may be taken for something else**, mostly for a plan: 129 of the 141 kept with the tests are taken for notes when they are pasted without a word. Of 60 plans none is taken for notes any more; before that was tried, 22 were.
+- [accepted: whoever keeps the notes sees each line beside what was read from it] **All notes it was tried on were written by the one who built it.** How it reads real ones of a real team is not known.
+- [accepted: the lines are listed, and one tap makes something of them] **The reading of what was left out by a model was tried only with one made for the test**, never with a live one.
+- [accepted: a person says yes to every pair that joins two meetings] **Two notes of one meeting are found by its name, its people and what is open.** Where all three have changed, XO does not ask.
+- [accepted: one tap takes a wrong match apart] **What was done, moved or decided differently is found by words that are the same**; said in quite other words, a thing stands there twice.
+- [accepted: nothing is sent without a yes] **Nobody is reminded by itself**, however late something is; a person sends the letters again.
+- [accepted: the page says who sees it] **Whoever has somebody's link can answer for them.** It opens nothing but what is theirs, and closes with the meeting.
+- [accepted: the plan of ADR 0152 is made for that] **One thing does not wait for another in a meeting**, and nothing has steps of its own.
+- [accepted: recordings stay where they were made] **XO takes text**, no recording and no video; whoever has only those needs an assistant that writes them down.
+- [accepted: each meeting is copied as text with one tap] **The one file for leaving XO (ADR 0108) does not hold meetings yet.**
+- [accepted: the English came first] **Read and shown in English only**, with a few German words for minutes.

@@ -156,8 +156,9 @@ test('chasers: shadow until switched on; an approved batch is sent once, a stale
         assert.notEqual(after.criteria[5]!.met, null);
         assert.ok(after.summary.mustFailed >= 1);
 
-        const audit = await server.request('GET', `${base}/audit?limit=200`);
-        if (audit.status === 200) assert.ok(!audit.bodyText.includes('payments@alpha'), 'no addresses in the audit');
+        const audit = await server.request('GET', `${base}/audit/events?limit=200`);
+        assert.equal(audit.status, 200, audit.bodyText);
+        assert.ok(!audit.bodyText.includes('payments@alpha'), 'no addresses in the audit');
       } finally {
         await server.stop();
       }

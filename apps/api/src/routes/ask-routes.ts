@@ -11,6 +11,7 @@ import { askForPlacing } from '../ask/placing.js';
 import { askForRoad, roadFromFile } from '../ask/roads.js';
 import { askForChoice, choiceFromFile, choiceFromPapers } from '../ask/choices.js';
 import { askForSum, asksForSum, sortForSum } from '../ask/sums.js';
+import { askForMeeting, meetingFromFile, meetingNews } from '../ask/meetings.js';
 import { wantsChoice, wantsCompare } from '@xo/choosing';
 import { stepsByModel } from '../list-jobs/model.js';
 import { askJob, goOn, makeJob, showJob, type ListJob } from '../list-jobs/service.js';
@@ -158,6 +159,7 @@ function cardWords(a: Exclude<AskAnswer, { kind: 'answer' }>): string {
     case 'road':
     case 'choice':
     case 'sum':
+    case 'meeting':
       return `${a.name}${a.said !== undefined && a.said !== '' ? `: ${a.said}` : ''}`.slice(0, 400);
     case 'gather':
       return `${a.plan.name}: ${a.draft === undefined || a.plan.mode === 'open' ? 'a page to answer on' : `${a.draft.count} people to ask`}`.slice(
@@ -227,16 +229,28 @@ const keptCard = (a: AskAnswer): Readonly<Record<string, unknown>> & { kind: str
                         ...(a.tile !== undefined ? { tile: a.tile } : {}),
                         ...(a.open !== undefined ? { open: a.open } : {}),
                       }
-                    : a.kind === 'gather'
+                    : a.kind === 'meeting'
                       ? {
                           kind: a.kind,
-                          asked: a.asked,
-                          plan: a.plan,
-                          refused: a.refused,
-                          doubts: a.doubts,
-                          ...(a.lists !== undefined ? { lists: a.lists } : {}),
+                          meetingId: a.meetingId,
+                          name: a.name,
+                          ...(a.said !== undefined ? { said: a.said } : {}),
+                          ...(a.quiet === true ? { quiet: true } : {}),
+                          ...(a.item !== undefined ? { item: a.item } : {}),
+                          ...(a.who !== undefined ? { who: a.who } : {}),
+                          ...(a.open !== undefined ? { open: a.open } : {}),
+                          ...(a.lit !== undefined ? { lit: a.lit } : {}),
                         }
-                      : (a as Readonly<Record<string, unknown>> & { kind: string });
+                      : a.kind === 'gather'
+                        ? {
+                            kind: a.kind,
+                            asked: a.asked,
+                            plan: a.plan,
+                            refused: a.refused,
+                            doubts: a.doubts,
+                            ...(a.lists !== undefined ? { lists: a.lists } : {}),
+                          }
+                        : (a as Readonly<Record<string, unknown>> & { kind: string });
 
 /** A figure asked of a file is a picture of it; everything else asked of its rows is work on it. */
 const FIGURE =
@@ -272,6 +286,13 @@ const lastChoice = (history: readonly { role: string; card?: Readonly<Record<str
 const lastSum = (history: readonly { role: string; card?: Readonly<Record<string, unknown>> }[]): string | undefined => {
   const card = [...history].reverse().find((m) => m.role === 'assistant')?.card;
   return card?.['kind'] === 'sum' && typeof card['sumId'] === 'string' ? card['sumId'] : undefined;
+};
+
+/** The meeting the last answer was. */
+const lastMeeting = (history: readonly { role: string; card?: Readonly<Record<string, unknown>> }[]): string | undefined => {
+  // what XO could not answer in between does not end it
+  const card = [...history].reverse().find((m) => m.role === 'assistant' && m.card?.['kind'] !== 'cannot')?.card;
+  return card?.['kind'] === 'meeting' && typeof card['meetingId'] === 'string' ? card['meetingId'] : undefined;
 };
 
 /** The table of papers the last answer was. */
@@ -724,7 +745,21 @@ export function registerAskRoutes(
             ref: { sourceId: r.sourceId, name: r.originalFilename, truncated: false },
           }))
         : await readDocuments(workspace, dataConfig, documentIds);
-    if (documents.length > 0 && text.length === 0 && !withList && table === undefined)
+    // ADR 0164: the notes of a meeting as a file, dropped without a word or with "who does what?"
+    const noted =
+      documents.length === 1 &&
+      !withList &&
+      table === undefined &&
+      offered === undefined &&
+      body['view'] === undefined &&
+      (await hasPermission(req, workspace, 'author'))
+        ? await meetingFromFile({ workspace, dataConfig, env }, callerIdentityId(req), text, documents[0]!.fields['text'] ?? '', {
+            timezone: readTimezone(body['timezone']),
+          })
+        : undefined;
+    // a file that is no notes and came without a word is read for what it is
+    const readIt = documentIds.length === 1 && context.documentId === documentIds[0];
+    if (documents.length > 0 && text.length === 0 && !withList && table === undefined && noted === undefined && !readIt)
       throw bad('"text" is required with "documents": what should XO do with them?');
     const save =
       conversationId === undefined
@@ -836,13 +871,33 @@ export function registerAskRoutes(
         noteStep('deciding', 'Writing the sum down');
       },
     };
+    // ADR 0164 to 0166: the notes of a meeting, and what is said or asked of them. What is said right after something else is about that; notes are notes anywhere.
+    const besideOther = [lastRoad, lastChoice, lastSum, lastPlacing, lastTable].some((f) => f(history) !== undefined);
+    const meetingOptions = {
+      timezone,
+      last: lastMeeting(history),
+      beside: besideOther,
+      model: () => modelFor(cx, providerFor, conversationId),
+      onModel: () => {
+        usedModel = true;
+        noteStep('deciding', 'Reading the notes');
+      },
+    };
+    const meeting =
+      noted ?? (offered === undefined && mayChoose && nothingElse ? await askForMeeting(cx, me, text, meetingOptions) : undefined);
     const sum =
-      offered === undefined && mayChoose && nothingElse && lastRoad(history) === undefined && lastChoice(history) === undefined
+      meeting === undefined &&
+      lastMeeting(history) === undefined &&
+      offered === undefined &&
+      mayChoose &&
+      nothingElse &&
+      lastRoad(history) === undefined &&
+      lastChoice(history) === undefined
         ? await askForSum(cx, me, text, sumOptions)
         : undefined;
     const choice =
       offered ??
-      (!mayChoose || sum !== undefined || (lastRoad(history) !== undefined && !wantsChoice(text))
+      (!mayChoose || meeting !== undefined || sum !== undefined || (lastRoad(history) !== undefined && !wantsChoice(text))
         ? undefined
         : nothingElse
           ? await askForChoice(cx, me, text, {
@@ -860,6 +915,7 @@ export function registerAskRoutes(
             : undefined);
     const road =
       choice !== undefined ||
+      meeting !== undefined ||
       sum !== undefined ||
       body['view'] !== undefined ||
       body['meaning'] !== undefined ||
@@ -872,8 +928,15 @@ export function registerAskRoutes(
           : withList
             ? await roadFromFile(cx, me, text, documentIds, roadOptions)
             : undefined;
+    // ADR 0164: "the grinder is ordered", said in another conversation, is news of the meeting that has it
+    const news =
+      road === undefined && choice === undefined && sum === undefined && meeting === undefined && mayChoose && nothingElse && !besideOther
+        ? await meetingNews(cx, me, text, meetingOptions)
+        : undefined;
+    const met = meeting ?? news;
     // ADR 0148: who goes where and when, and what is said about such a plan, comes before anything it could be taken for
     const placing =
+      met === undefined &&
       choice === undefined &&
       sum === undefined &&
       !(asksForSum(text) && /[£$€₹]/.test(text)) &&
@@ -894,6 +957,7 @@ export function registerAskRoutes(
         : undefined;
     // ADR 0146: something is wanted from people: who lacks it is asked, on a page of their own
     const gather =
+      met === undefined &&
       choice === undefined &&
       sum === undefined &&
       road === undefined &&
@@ -906,6 +970,7 @@ export function registerAskRoutes(
         : undefined;
     // ADR 0142: several steps said in one go are one job, before any one of them is something by itself
     const whole =
+      met === undefined &&
       choice === undefined &&
       sum === undefined &&
       road === undefined &&
@@ -926,6 +991,7 @@ export function registerAskRoutes(
         : undefined;
     // ADR 0137: something to be written is a page, before it is a figure or work on a list
     const page =
+      met === undefined &&
       choice === undefined &&
       sum === undefined &&
       road === undefined &&
@@ -944,6 +1010,7 @@ export function registerAskRoutes(
       draft = await writeDraft(cx, me, await toWrite(cx, me, text, conversationId));
     }
     const other =
+      met === undefined &&
       choice === undefined &&
       sum === undefined &&
       road === undefined &&
@@ -958,6 +1025,7 @@ export function registerAskRoutes(
     const tell = other ? tellIn(text, timezone) : undefined;
     // work to be done, an aim or something to look out for comes before a picture of the same rows
     const wants =
+      met === undefined &&
       choice === undefined &&
       sum === undefined &&
       road === undefined &&
@@ -988,7 +1056,14 @@ export function registerAskRoutes(
     }
     let job = onJob;
     let needsTwo = false;
-    if (withList && road === undefined && choice === undefined && body['view'] === undefined && context.documentId === undefined) {
+    if (
+      withList &&
+      met === undefined &&
+      road === undefined &&
+      choice === undefined &&
+      body['view'] === undefined &&
+      context.documentId === undefined
+    ) {
       noteStep('reading', 'Reading the rows');
       if (text !== '' && FIGURE.test(question(text))) {
         const only = new Set(attached.flatMap((r) => (r === undefined ? [] : [seriesOf(r)])));
@@ -1000,7 +1075,9 @@ export function registerAskRoutes(
         if (job?.byModel === true) usedModel = true;
       }
     }
-    if (sum !== undefined) {
+    if (met !== undefined) {
+      answer = met;
+    } else if (sum !== undefined) {
       answer = sum;
     } else if (choice !== undefined) {
       answer = choice;
@@ -1188,7 +1265,8 @@ export function registerAskRoutes(
         // papers dropped without a word: the conversation is called what they are
         firstMessage
           ? titleFrom(
-              (answer.kind === 'road' || answer.kind === 'choice') && (text === '' || text.length > 120)
+              (answer.kind === 'road' || answer.kind === 'choice' || (answer.kind === 'meeting' && answer.name !== 'Meeting')) &&
+                (text === '' || text.length > 120)
                 ? answer.name
                 : text !== '' || answer.kind !== 'papers'
                   ? said

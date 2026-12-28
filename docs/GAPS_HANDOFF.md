@@ -304,6 +304,19 @@ The twenty-first round, the day after, on sums with one's own numbers.
 - ADR 0162: calculators of the team, figures out of its lists, Excel with formulas, two tools for assistants. `apps/api/src/sums`.
 - ADR 0163: a price page for customers. Public: `/price/<token>`.
 
+The twenty-second round, the same day, on what is agreed in meetings.
+
+- ADR 0164: notes however they were written into what was decided, who does what by when and what is open; a second look that asks; no line lost.
+  `packages/agreed/src/{read,rows,said,doubt,owner,names,days}.ts`, `apps/api/src/ask/meetings.ts`, `apps/api/src/meetings/model.ts`.
+- ADR 0165: the next notes laid against what is open, what is said in between, the agenda, asked in any conversation and by any assistant.
+  `packages/agreed/src/{series,change,words}.ts`, `apps/api/src/meetings/service.ts`; tools `what_we_agreed` and `keep_meeting`.
+- ADR 0166: everybody's own page and the letters. Public: `/agreed/<token>`. `apps/api/src/meetings/{page,letters,store}.ts`.
+- ADR 0167: the table in Forge; a file dropped without a word is read in the conversation. `apps/studio/src/ui/meetings`.
+- Five older tests asked for the audit log at an address that does not exist, and so checked nothing; they check it now and all hold.
+
+Left to do for the twenty-second round: the notes of ten real meetings of the pilot, read as they are, and how much of them is done by the next one;
+a live model on notes without headings; notes in Hindi; meetings in the file for leaving.
+
 Left to do for the twenty-first round: ten real sums of the pilot as its people say them; one real price page with how many ask and how many become
 work; a live model on long stories; prices in steps and minimum prices; the price page in the language of whoever opens it.
 

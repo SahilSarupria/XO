@@ -26,6 +26,8 @@ import { allRoads } from '../roads/store.js';
 import { decisionsIn } from '../choices/service.js';
 import { allChoices } from '../choices/store.js';
 import { sumsIn } from '../sums/service.js';
+import { meetingsIn } from '../meetings/service.js';
+import { allMeetings } from '../meetings/store.js';
 import { allWatches } from '../watches/service.js';
 import type { Where } from '../ways/service.js';
 
@@ -43,6 +45,7 @@ export const PIECES = [
   'decision',
   'calculator',
   'enquiry',
+  'meeting',
 ] as const;
 export type Piece = (typeof PIECES)[number];
 export interface WorkDone {
@@ -52,7 +55,7 @@ export interface WorkDone {
   readonly days: readonly { readonly day: string; readonly count: number }[];
   /** What did it, the most first: a workflow, a ledger, or what was watched for. */
   readonly from: readonly { readonly name: string; readonly count: number; readonly workflowId?: string }[];
-  /** An estimate, at the minutes every design states: 3 for an email, 2 for a change, 1 for a row, 3 for a reminder or a paper, 10 for a page, 6 for somebody asked, reminded and their answers typed in, 30 for a plan of who goes where and when, 30 for a decision with its options put side by side, 20 for a calculator, 5 for a price worked out for somebody who asked. */
+  /** An estimate, at the minutes every design states: 3 for an email, 2 for a change, 1 for a row, 3 for a reminder or a paper, 10 for a page, 6 for somebody asked, reminded and their answers typed in, 30 for a plan of who goes where and when, 30 for a decision with its options put side by side, 20 for a calculator, 5 for a price worked out for somebody who asked, 15 for the notes of a meeting gone through, everybody's part taken out and followed. */
   readonly minutes: number;
 }
 const MINUTES_OF: Readonly<Record<Piece, number>> = {
@@ -76,6 +79,8 @@ const MINUTES_OF: Readonly<Record<Piece, number>> = {
   calculator: 20,
   // what a customer wants written down, and a price worked out for it
   enquiry: 5,
+  // the notes gone through, everybody's part taken out of them, and held against the time before
+  meeting: 15,
 };
 
 export async function workDone(c: Where, month: string): Promise<WorkDone> {
@@ -98,6 +103,8 @@ export async function workDone(c: Where, month: string): Promise<WorkDone> {
     ...(await allRoads(c)).flatMap((r) => r.rounds.flatMap((x) => (x.jobId !== undefined ? [x.jobId] : []))),
     // ADR 0159: and those that ask colleagues what counts for them
     ...(await allChoices(c)).flatMap((r) => r.rounds.flatMap((x) => (x.jobId !== undefined ? [x.jobId] : []))),
+    // ADR 0166: and those that tell people what they said they would do
+    ...(await allMeetings(c)).flatMap((r) => r.rounds.flatMap((x) => (x.jobId !== undefined ? [x.jobId] : []))),
   ]);
   for (const wf of (await constructedWorkflowsStore(c.workspace, c.dataConfig).list()).slice(0, 500)) {
     if (wf.part !== undefined && (asking.has(wf.part.jobId) || telling.has(wf.part.jobId))) continue;
@@ -162,6 +169,10 @@ export async function workDone(c: Where, month: string): Promise<WorkDone> {
   // ADR 0162, 0163: a calculator the team keeps, once, and each price somebody asked for on its page; trying numbers is no piece of work
   const sums = { calculator: 0, enquiry: 0 };
   for (const x of await sumsIn(c)) sums[x.what] += add(x.what, x.at);
+  // ADR 0164: the notes of a meeting a person kept, and each time the next ones were put behind them
+  let meetings = 0;
+  for (const x of await meetingsIn(c)) meetings += add('meeting', x.at);
+  if (meetings > 0) from.push({ name: 'Meetings kept', count: meetings });
   if (sums.calculator > 0) from.push({ name: 'Calculators kept', count: sums.calculator });
   if (sums.enquiry > 0) from.push({ name: 'Prices asked for on your page', count: sums.enquiry });
   return {

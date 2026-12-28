@@ -1,0 +1,730 @@
+/* ADR 0167 — a meeting you can see: a table with everybody around it, one question at a time, and what became of the last one. */
+.mt-card {
+  gap: 14px;
+}
+.mt-mini {
+  flex: none;
+}
+.mt-mini ellipse {
+  fill: var(--bg-sunken);
+  stroke: var(--border-strong);
+  stroke-width: 1.6;
+}
+.mt-mini circle {
+  fill: var(--accent);
+}
+.mt-mini circle[data-is='late'] {
+  fill: var(--danger);
+}
+.mt-mini circle[data-is='done'] {
+  fill: var(--text-3);
+}
+.wy-lanes > li > button:has(> .mt-mini) {
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+}
+
+/* the table */
+.mt-table {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  margin: 2px auto 0;
+  aspect-ratio: 400 / 324;
+}
+.mt-table[data-many='true'] {
+  aspect-ratio: 400 / 412;
+}
+.mt-table > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.mt-top {
+  fill: var(--surface-2);
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+.mt-top-under {
+  fill: var(--bg-sunken);
+}
+.mt-sheet rect {
+  fill: var(--surface-1);
+  stroke: var(--accent);
+  stroke-width: 1.4;
+}
+.mt-sheet path {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+.mt-sheet[data-is='late'] rect {
+  fill: var(--danger-wash);
+  stroke: var(--danger);
+}
+.mt-sheet[data-is='done'] rect {
+  fill: var(--positive-wash);
+  stroke: var(--positive);
+}
+.mt-sheet[data-is='done'] path {
+  stroke: var(--positive);
+  stroke-width: 1.8;
+}
+.mt-sheets[data-lit='true'] rect {
+  stroke-width: 2.4;
+}
+.mt-seat,
+.mt-pile {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  padding: 0;
+  font: inherit;
+  color: var(--text-1);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+.mt-seat {
+  gap: 3px;
+  min-width: 48px;
+  max-width: 84px;
+  /* the disc stands on its place, with the name below it */
+  transform: translate(-50%, -21px);
+}
+/* on the far side the name stands above, so that it covers nothing on the table */
+.mt-seat[data-up='true'] {
+  transform: translate(-50%, calc(-100% + 21px));
+}
+.mt-seat[data-up='true'] small {
+  order: -1;
+}
+.mt-seat small {
+  max-width: 84px;
+  padding: 0 6px;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--surface-1);
+  border-radius: 99px;
+}
+.mt-seat[aria-pressed='true'] small {
+  font-weight: var(--fw-strong);
+  color: var(--text-1);
+}
+.mt-seat[data-late='true'] .pb-disc {
+  box-shadow: 0 0 0 2px var(--danger);
+}
+.mt-pile {
+  top: 48.8%;
+  left: 50%;
+  gap: 4px;
+  min-width: 84px;
+  min-height: 56px;
+  padding: 4px 6px;
+  border-radius: 14px;
+}
+.mt-pile > span {
+  position: relative;
+  display: grid;
+  width: 34px;
+  height: 40px;
+  place-items: center;
+}
+.mt-pile i {
+  position: absolute;
+  inset: 0;
+  background: var(--surface-1);
+  border: 1.6px dashed var(--attention);
+  border-radius: 5px;
+  transform: rotate(-9deg);
+}
+.mt-pile i + i {
+  transform: rotate(5deg);
+}
+.mt-pile b {
+  position: relative;
+  font-size: 18px;
+}
+.mt-pile small,
+.mt-mid small {
+  font-size: 12.5px;
+  line-height: 1.2;
+  color: var(--text-2);
+}
+.mt-pile[aria-pressed='true'] i {
+  background: var(--attention-wash);
+  border-style: solid;
+}
+.wy-card p.mt-mid {
+  position: absolute;
+  top: 48.8%;
+  left: 50%;
+  display: grid;
+  gap: 1px;
+  justify-items: center;
+  margin: 0;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+.mt-mid b {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* one line: what is it? */
+.mt-ask {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  background: var(--accent-wash);
+  border-radius: 16px;
+}
+.mt-ask header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.mt-ask header p,
+.mt-ask blockquote,
+.mt-reads {
+  margin: 0;
+}
+.mt-ask header small {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+.mt-ask header i {
+  width: 7px;
+  height: 7px;
+  background: var(--border-strong);
+  border-radius: 50%;
+}
+.mt-ask header i[data-on='true'] {
+  background: var(--accent);
+}
+.mt-ask blockquote,
+.mt-in blockquote {
+  padding: 10px 12px;
+  font-size: 17px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  background: var(--surface-1);
+  border-left: 3px solid var(--accent);
+  border-radius: 4px 12px 12px 4px;
+}
+.wy-card p.mt-reads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+}
+.mt-reads small {
+  color: var(--text-2);
+}
+.mt-what {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.mt-what button {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  justify-items: center;
+  min-height: 84px;
+  padding: 12px 4px 10px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.2;
+  color: var(--text-1);
+  text-align: center;
+  background: var(--surface-1);
+  border: 1px solid var(--control-border);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.mt-what button[data-guess='true'] {
+  border: 2px solid var(--accent);
+}
+.mt-what small {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mt-what i,
+.mt-tabs i {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  font-size: 17px;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--accent);
+  border: 2px solid currentcolor;
+  border-radius: 9px;
+}
+.mt-what [data-kind='decision'] i,
+.mt-tabs [data-kind='decision'] i {
+  color: var(--surface-1);
+  background: var(--positive);
+  border-color: var(--positive);
+  border-radius: 50%;
+}
+.mt-what [data-kind='open'] i,
+.mt-tabs [data-kind='open'] i {
+  color: var(--attention);
+  border-style: dashed;
+  border-radius: 50%;
+}
+.mt-ask footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* is it the next one? */
+.mt-link {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+}
+.mt-link span {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+}
+.mt-link small {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.mt-link > i {
+  position: relative;
+  width: 46px;
+  height: 2px;
+  margin-bottom: 18px;
+  background: var(--accent);
+}
+.mt-link > i::after {
+  position: absolute;
+  top: -4px;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  content: '';
+  border-top: 2px solid var(--accent);
+  border-right: 2px solid var(--accent);
+  transform: rotate(45deg);
+}
+
+/* since last time */
+.mt-since {
+  display: grid;
+  gap: 10px;
+}
+.mt-since h5,
+.mt-agenda h5 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: var(--fw-strong);
+}
+.mt-since > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mt-since > div button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--text-1);
+  background: var(--bg-sunken);
+  border: 1px solid transparent;
+  border-radius: 99px;
+  cursor: pointer;
+}
+.mt-since button[data-tone='good'] {
+  background: var(--positive-wash);
+}
+.mt-since button[data-tone='good'] svg {
+  color: var(--positive);
+}
+.mt-since button[data-tone='warn'] {
+  background: var(--attention-wash);
+}
+.mt-since button[data-tone='warn'] svg {
+  color: var(--attention);
+}
+.mt-since > div button[aria-expanded='true'] {
+  border-color: var(--control-border);
+}
+.mt-since ul,
+.mt-items,
+.mt-left ul,
+.mt-agenda ul,
+.mt-found {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mt-since li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--bg-sunken);
+  border-radius: 12px;
+}
+.mt-since li span,
+.mt-found li {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mt-since li small,
+.mt-found small {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.mt-since s {
+  color: var(--text-3);
+}
+.mt-since s:empty {
+  display: none;
+}
+.mt-since li .chat-link {
+  flex: none;
+}
+.mt-found li {
+  padding: 8px 12px;
+  background: var(--bg-sunken);
+  border-radius: 12px;
+}
+
+/* what there is */
+.wy-card p.mt-only {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+}
+.mt-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-sunken);
+  border-radius: 14px;
+}
+.mt-tabs button {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 4px 0;
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  color: var(--text-2);
+  background: none;
+  border: 0;
+  border-radius: 11px;
+  cursor: pointer;
+}
+.mt-tabs button[aria-pressed='true'] {
+  color: var(--text-1);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-1);
+}
+.mt-tabs button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.mt-tabs i {
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+  border-width: 1.6px;
+  border-radius: 6px;
+}
+.mt-item {
+  background: var(--bg-sunken);
+  border: 1px solid transparent;
+  border-radius: 14px;
+}
+.mt-item[data-open='true'] {
+  border-color: var(--border-strong);
+}
+.mt-item > div:first-child {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: start;
+}
+.mt-tick {
+  display: grid;
+  width: 46px;
+  min-height: 50px;
+  padding: 0;
+  place-items: center;
+  color: var(--surface-1);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.mt-tick::before {
+  grid-area: 1 / 1;
+  width: 24px;
+  height: 24px;
+  content: '';
+  border: 2px solid var(--accent);
+  border-radius: 7px;
+}
+.mt-tick[aria-pressed='true']::before {
+  background: var(--positive);
+  border-color: var(--positive);
+}
+.mt-tick svg {
+  z-index: 1;
+  grid-area: 1 / 1;
+}
+.mt-item[data-stand='late'] .mt-tick::before,
+.mt-item[data-stand='stuck'] .mt-tick::before {
+  border-color: var(--danger);
+}
+.mt-sign {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  margin: 13px 11px;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 50%;
+}
+.mt-item[data-kind='decision'] .mt-sign {
+  color: var(--surface-1);
+  background: var(--positive);
+}
+.mt-item[data-kind='open'] .mt-sign {
+  color: var(--attention);
+  border: 2px dashed var(--attention);
+}
+.mt-words {
+  display: grid;
+  gap: 4px;
+  min-height: 50px;
+  padding: 13px 12px 12px 0;
+  font: inherit;
+  color: var(--text-1);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.mt-words b {
+  font-weight: var(--fw-medium);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.mt-item[data-stand='done'] .mt-words b,
+.mt-item[data-was='true'] .mt-words b {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+.mt-now {
+  font-weight: var(--fw-medium);
+}
+.mt-words small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.mt-words em {
+  padding: 1px 8px;
+  font-style: normal;
+  color: var(--text-1);
+  background: var(--surface-1);
+  border-radius: 99px;
+}
+.mt-words em[data-none='true'] {
+  color: var(--attention);
+  background: var(--attention-wash);
+}
+.mt-words [data-stand='late'] {
+  color: var(--danger);
+}
+.mt-words [data-stand='today'],
+.mt-words [data-stand='soon'] {
+  color: var(--attention);
+}
+.mt-in {
+  display: grid;
+  gap: 10px;
+  padding: 2px 12px 12px;
+}
+.mt-in > p {
+  margin: 0;
+}
+.mt-in blockquote {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text-2);
+}
+.mt-day input {
+  min-height: 40px;
+  padding: 0 12px;
+  font: inherit;
+  color: var(--text-1);
+  background: var(--surface-1);
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+}
+.mt-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+/* what was left out */
+.mt-left {
+  display: grid;
+  gap: 8px;
+}
+.mt-left > .chat-link {
+  justify-self: start;
+}
+.mt-left > .chat-link i {
+  margin-left: 8px;
+  padding: 2px 8px;
+  font-size: 13px;
+  font-style: normal;
+  color: var(--attention);
+  background: var(--attention-wash);
+  border-radius: 99px;
+}
+.mt-left li {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+}
+.mt-left li[data-look='true'] {
+  border-color: var(--attention);
+}
+.mt-left li > div {
+  display: flex;
+  gap: 6px;
+}
+.mt-left li button {
+  min-height: 36px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-1);
+  background: var(--surface-1);
+  border: 1px solid var(--control-border);
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+/* for next time */
+.mt-agenda {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  background: var(--bg-sunken);
+  border-radius: 16px;
+}
+.mt-agenda header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.mt-agenda input {
+  min-height: 40px;
+  padding: 0 12px;
+  font: inherit;
+  color: var(--text-1);
+  background: var(--surface-1);
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+}
+.mt-agenda > div[data-tone] {
+  display: grid;
+  gap: 6px;
+  padding-left: 12px;
+  border-left: 3px solid var(--border-strong);
+}
+.mt-agenda > div[data-tone='open'] {
+  border-left-color: var(--attention);
+}
+.mt-agenda > div[data-tone='late'] {
+  border-left-color: var(--danger);
+}
+.mt-agenda h6 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: var(--fw-strong);
+  color: var(--text-2);
+}
+.mt-agenda li {
+  display: grid;
+  gap: 1px;
+  overflow-wrap: anywhere;
+}
+.mt-agenda li small {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.wy-card p.mt-why {
+  margin: 0;
+}
+.wy-card p.mt-why[data-look='true'] {
+  color: var(--text-1);
+}
+.mt-why svg {
+  vertical-align: -2px;
+  color: var(--warning);
+}
+@media (min-width: 760px) {
+  .mt-table {
+    max-width: 480px;
+  }
+  .mt-seat small {
+    font-size: 14px;
+  }
+}

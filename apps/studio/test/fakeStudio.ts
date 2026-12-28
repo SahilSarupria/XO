@@ -847,11 +847,14 @@ export class StudioFake {
         // ADR 0095: like the platform, a card answer to a question asked in a conversation is saved in it (the question, then the card)
         const into = this.chats.find((x) => x.threadId === body['conversationId']);
         const a = this.askAnswer as { kind: string };
-        if (into !== undefined && a.kind !== 'answer' && typeof body['text'] === 'string' && body['text'] !== '') {
+        // files that come without a word: the platform keeps their names as what was said
+        const files = Array.isArray(body['documents']) ? body['documents'].length : 0;
+        const said = typeof body['text'] === 'string' && body['text'] !== '' ? body['text'] : files > 0 ? `(${files} files)` : '';
+        if (into !== undefined && a.kind !== 'answer' && said !== '') {
           const at = new Date().toISOString();
-          if (into.messages.length === 0 && into.title === 'New conversation') into.title = String(body['text']).slice(0, 60);
+          if (into.messages.length === 0 && into.title === 'New conversation') into.title = said.slice(0, 60);
           into.messages.push(
-            { messageId: `msg_${++this.n}`, role: 'user', content: String(body['text']), at },
+            { messageId: `msg_${++this.n}`, role: 'user', content: said, at },
             { messageId: `msg_${++this.n}`, role: 'assistant', content: `(${a.kind})`, at, card: this.askAnswer },
           );
         }

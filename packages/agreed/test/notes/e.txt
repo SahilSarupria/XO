@@ -1,0 +1,243 @@
+### e01
+Board of trustees, 5 January
+
+Decisions:
+1. The annual report was adopted.
+2. Entrance fees stay at 6 euros, children free.
+3. The café lease goes to the Moreau family, starting 1 March.
+
+To do:
+- Isolde signs the lease with the Moreaus (by 15 Jan)
+- Kwabena asks the city about the parking spaces
+- Press release about the café: Isolde drafts, Kwabena checks
+
+Open: opening hours on public holidays
+=====
+D annual report
+D 6 euros
+D moreau
+T Isolde|2027-01-15|lease
+T Kwabena||parking
+T Isolde||press release
+O public holidays
+### e02
+hey can you keep this from our call with Annegret
+- workshop on 18 feb is on
+- max 15 people, she decides who
+- we send her the invitation text by monday
+- lunch: sandwiches, no meat
+- beamer? she asks the house
+=====
+D 18 feb
+D 15 people
+T us|2027-01-11|invitation
+D sandwiches
+T Annegret||beamer
+### e03
+Marketing / Sales alignment
+
+Discussion highlights
+- Leads from the autumn fair were never called back. Sales says the list arrived too late.
+- Marketing thinks a shared inbox would help; Sales would rather have a phone list.
+
+Agreements
+- New leads are called within 48 hours.
+- Marketing sends the list every Monday by noon.
+
+Action points
+1. Rutger builds the phone list template (Wed)
+2. Amira calls the 23 old leads this week
+3. Review how it goes on 2 February – Rutger, Amira
+=====
+D 48 hours
+D monday
+T Rutger|2027-01-06|template
+T Amira|2027-01-08|leads
+T Rutger,Amira|2027-02-02|review
+X shared inbox
+### e04
+Gianna: The big topic is the server room. It's 31 degrees in there.
+Malte: We need a second air conditioner.
+Gianna: What does that cost?
+Malte: Around two thousand.
+Gianna: Ok, order it.
+Malte: I'll order it today.
+Gianna: Good. And until it arrives?
+Pooja: I can bring a fan from home.
+Gianna: That would be great, thanks.
+Pooja: No problem, tomorrow.
+Gianna: Then the backup test. Did we ever do that?
+Malte: Not since summer.
+Gianna: Can you plan one for February?
+Malte: Yes, I'll suggest a date next week.
+Pooja: Should we tell the customers?
+Gianna: Hmm, let me think about it.
+=====
+D order
+T Malte|2027-01-05|order
+T Pooja|2027-01-06|fan
+T Malte|2027-01-15|date
+O customers
+### e05
+Notes 05.01.
+
+We finally decided on the floor: linoleum, dark green. Renovation starts on 8 March and takes two weeks. During that time group A moves to the gym and group B stays home. Swetlana informs the parents this week, Olaf talks to the gym's caretaker. We forgot to talk about the toys.
+=====
+D linoleum
+D 8 march
+D gym
+T Swetlana|2027-01-08|parents
+T Olaf||caretaker
+O toys
+### e06
+SUMMARY
+The call covered three subjects. First, the customer's complaint about the invoice from November: the customer is right, 240 euros will be refunded. Second, the maintenance contract: the customer wants to pay monthly instead of yearly, which is fine for us from April. Third, a new project for which the customer will send a description by Friday.
+
+NEXT STEPS
+Refund 240 euros (Accounting, this week)
+Change contract to monthly payment (Joost, before April)
+Wait for project description, then estimate effort (Joost)
+=====
+D refunded
+D monthly
+T Accounting|2027-01-08|refund
+T Joost|2027-03-31|contract
+T Joost||effort
+### e07
+ok, agreed list from the flat meeting:
+cleaning rota changes every sunday
+Piotrek fixes the shower head
+no parties in the exam weeks (feb)
+electricity: everybody pays 5 more
+who's getting a new bin??
+quiet hours from 23h
+=====
+D rota
+T Piotrek||shower
+D parties
+D 5 more
+O bin
+D 23h
+### e08
+Steering group notes
+
+Item 1: The pilot in two shops worked. Rollout to all 14 shops was approved, to be finished by the end of June. Project lead: Eszter.
+Item 2: Training. Each shop names one person until 22 January. Eszter plans two training days in February.
+Item 3: Budget overrun of 3%. Accepted. Finance to update the forecast.
+Item 4: Customer survey. Postponed.
+=====
+D rollout
+T everyone|2027-01-22|person
+T Eszter|2027-02-28|training days
+D overrun
+T Finance||forecast
+O survey
+### e09
+From today's sync:
+
+@Dilnoza – can you share the test results in the channel?
+@Mats is looking into the login bug, update tomorrow
+Decision: no release on Fridays, ever
+@all please fill in the survey till Thursday EOD
+FYI: office closed on 8 January
+=====
+T Dilnoza||test results
+T Mats|2027-01-06|login
+D fridays
+T everyone|2027-01-07|survey
+X office closed
+### e10
+Discussion with accountant (Mrs Kvist)
+- we can deduct the home office, she needs the floor plan -> me, this week
+- receipts from now on as photos into the shared folder
+- quarterly instead of monthly VAT: she applies for it
+- laptop: over 3 years or at once? she recommends at once. ok.
+- next appointment 9 March 11:00
+=====
+T me|2027-01-08|floor plan
+D receipts
+T Mrs Kvist||vat
+D laptop
+### e11
+### Overview
+Family council about grandma's 80th birthday.
+
+### Outcomes
+- Party on Saturday 24 April at the Seehof
+- About 45 guests, no colleagues
+- Uncle Bernd gives the speech
+- Presents: one big one together, idea still needed
+
+### To-dos
+| What | Who | When |
+|---|---|---|
+| Reserve the Seehof | Ulrike | tomorrow |
+| Guest list | Bernd & Ulrike | 31 Jan |
+| Collect old photos | all | March |
+=====
+D seehof
+D 45 guests
+T Uncle Bernd||speech
+O presents
+T Ulrike|2027-01-06|reserve
+T Bernd,Ulrike|2027-01-31|guest list
+T everyone|2027-03-31|photos
+### e12
+Hi Jorge, as discussed: you'll get the files from us on Thursday. Please check them and tell us by 14 Jan what's missing. We'll then fix it within three days. The launch stays on 25 January. Translation into Spanish is not part of this order. If you need it later, we'll send a separate offer.
+=====
+T us|2027-01-07|files
+T Jorge|2027-01-14|missing
+D 25 january
+D spanish
+### e13
+Weekly 5.1.
+Blocker: none
+Shireen: finish the tender by Thu, then holidays until 20th
+Paavo: visit two building sites, Wed + Fri. Bring back photos!
+Lucinda: still waiting for approval from the authority, call them again Mon
+New rule: hours have to be entered daily, not at the end of the month
+=====
+T Shireen|2027-01-07|tender
+T Paavo|2027-01-08|building sites
+T Lucinda|2027-01-11|authority
+D hours
+### e14
+Workshop results "Better mornings"
+
+We collected 14 ideas and voted. The winners:
+1. breakfast buffet instead of single plates
+2. two staff members at the door between 7:30 and 8:00
+Test phase: 11 to 29 January
+Aurélie writes the shift plan for it, Bogdan buys the bowls (up to 60 euros).
+Afterwards we meet again (1 Feb) and decide whether it stays.
+=====
+D breakfast
+D two staff
+D 29 january
+T Aurélie||shift plan
+T Bogdan||bowls
+O stays
+### e15
+Meeting with new supplier. They deliver twice a week, Tue + Fri. Minimum order 150. First order next week, Kamal does it. If the quality is bad in the first month we go back to the old one. They wanted a two-year contract, we said one year. Contract comes by mail, Ines reads it before we sign.
+=====
+D twice
+D 150
+T Kamal|2027-01-15|order
+D old one
+D one year
+T Ines||contract
+### e16
+Tutor meeting, notes by Hyacinth
+
+- exam dates: 2 and 9 June, fixed
+- room change for group 3, new room 1.14
+- Hyacinth uploads the slides until Sunday
+- plagiarism software: Mattias asks the IT department what it costs, we decide in Feb
+- students complained about too little feedback → each tutor writes 3 sentences per submission
+=====
+D june
+D 1.14
+T Hyacinth|2027-01-10|slides
+T Mattias||software
+O software
+D 3 sentences

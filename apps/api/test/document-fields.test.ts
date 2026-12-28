@@ -152,10 +152,9 @@ test('document schemas and readings: tables without a model, the rest only throu
       assert.equal(usage.byModel['ollama/m']?.calls, 1);
 
       // Audit: ids and counts only.
-      const audit = await server.request('GET', `${base}/audit?limit=200`);
-      if (audit.status === 200) {
-        assert.ok(!audit.bodyText.includes('P-2001') && !audit.bodyText.includes('1,800'), 'no value or quote in audit');
-      }
+      const audit = await server.request('GET', `${base}/audit/events?limit=200`);
+      assert.equal(audit.status, 200, audit.bodyText);
+      assert.ok(!audit.bodyText.includes('P-2001') && !audit.bodyText.includes('1,800'), 'no value or quote in audit');
     } finally {
       await server.stop();
     }

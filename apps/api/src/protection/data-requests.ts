@@ -77,7 +77,8 @@ export type FindingArea =
   | 'gathering'
   | 'plan'
   | 'choice'
-  | 'sum';
+  | 'sum'
+  | 'meeting';
 
 export interface Finding {
   readonly area: FindingArea;
@@ -319,6 +320,8 @@ async function searchAll(w: WorkspaceRecord, c: WorkspaceDataConfig, subject: Su
     ['choices/', 'choice'],
     // ADR 0163: who asked for a price on a page, and how to reach them
     ['sums/', 'sum'],
+    // ADR 0164: who was in a meeting, what each said they would do, and the lines of the notes it stands in
+    ['meetings/', 'meeting'],
   ] as const) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;
@@ -462,6 +465,7 @@ async function rewriteState(
     'roads/',
     'choices/',
     'sums/',
+    'meetings/',
   ]) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;

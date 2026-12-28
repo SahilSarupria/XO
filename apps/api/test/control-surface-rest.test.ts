@@ -402,7 +402,9 @@ test('V12: the person a step is handed to is told, in their notifications only a
       assert.equal(mail.sent[0]!.to, 'rhea@firm.example');
       assert.match(mail.sent[0]!.text, /https:\/\/xo\.example\.com\/workspaces\/.+\/inbox/);
       assert.ok(!mail.sent[0]!.text.includes('Mehta'), 'the reason is not mailed');
-      const log = (await server.request('GET', `/workspaces/${ws}/audit?limit=50`)).bodyText;
+      const events = await server.request('GET', `/workspaces/${ws}/audit/events?limit=50`);
+      assert.equal(events.status, 200, events.bodyText);
+      const log = events.bodyText;
       assert.ok(!log.includes('rhea@') && !log.includes('Mehta'), 'no address and no reason in the audit');
     },
     { systemMail: mail, env: { XO_PUBLIC_BASE_URL: 'https://xo.example.com' } },

@@ -10,6 +10,7 @@ import {
 } from './wire-gather';
 import { parsePlacing, type PlacingWire } from './wire-placing';
 import { parseRoad, showOf, type RoadShowWire, type RoadWire } from './wire-roads';
+import { meetingShowOf, parseFound, parseMeeting, type FoundWire, type MeetingShowWire, type MeetingWire } from './wire-meetings';
 import { parseSum, sumOpenOf, type SumOpenWire, type SumWire } from './wire-sums';
 import { choiceOpenOf, parseChoice, type ChoiceOpenWire, type ChoiceWire } from './wire-choices';
 import { WireParseError, arr, bool, num, obj, optStr, str, strArr } from './wire';
@@ -145,6 +146,21 @@ export type AskAnswer =
       /** Only these are to be written to. */
       readonly ask?: readonly string[];
       readonly road?: RoadWire;
+    }
+  | {
+      /** ADR 0164: what was agreed in a meeting, or what these words did to it. */
+      readonly kind: 'meeting';
+      readonly meetingId: string;
+      readonly name: string;
+      readonly said?: string;
+      readonly quiet?: true;
+      readonly item?: string;
+      readonly who?: string;
+      readonly open?: MeetingShowWire;
+      readonly lit?: readonly string[];
+      readonly ask?: readonly string[];
+      readonly found?: readonly FoundWire[];
+      readonly meeting?: MeetingWire;
     }
   | {
       /** ADR 0160: a sum, or what these words did to it. */
@@ -385,6 +401,23 @@ export function parseAskReply(body: unknown): AskAnswer {
         ...(open !== undefined ? { open } : {}),
         ...(a.ask !== undefined ? { ask: strArr(a.ask, 'answer.ask') } : {}),
         ...(a.road !== undefined ? { road: parseRoad(a.road) } : {}),
+      };
+    }
+    case 'meeting': {
+      const open = meetingShowOf(a.open);
+      return {
+        kind,
+        meetingId: str(a.meetingId, 'answer.meetingId'),
+        name: str(a.name, 'answer.name'),
+        ...(optStr(a.said, 'answer.said') !== undefined ? { said: str(a.said, 'answer.said') } : {}),
+        ...(a.quiet === true ? { quiet: true as const } : {}),
+        ...(optStr(a.item, 'answer.item') !== undefined ? { item: str(a.item, 'answer.item') } : {}),
+        ...(optStr(a.who, 'answer.who') !== undefined ? { who: str(a.who, 'answer.who') } : {}),
+        ...(open !== undefined ? { open } : {}),
+        ...(a.lit !== undefined ? { lit: strArr(a.lit, 'answer.lit') } : {}),
+        ...(a.ask !== undefined ? { ask: strArr(a.ask, 'answer.ask') } : {}),
+        ...(a.found !== undefined ? { found: arr(a.found, 'answer.found').map(parseFound) } : {}),
+        ...(a.meeting !== undefined ? { meeting: parseMeeting(a.meeting) } : {}),
       };
     }
     case 'sum': {

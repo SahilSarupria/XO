@@ -1,0 +1,411 @@
+### a01 claude-style
+# Team Meeting – 5 January 2027
+
+**Attendees:** Anna, Ben, Carla, Dev
+
+## Summary
+The team reviewed December, talked through the new grinder and discussed whether to open on Sundays.
+
+## Decisions
+- Open on Sundays from 1 February
+- Go with the Mahlkönig grinder rather than the Ditting
+- No price change on filter coffee this quarter
+
+## Action Items
+- **Ben**: Order the grinder by Friday
+- **Carla**: Ask the landlord about the outside sign
+- **Anna**: Draft the Sunday rota and share it with the team (due 12 January)
+- **Dev**: Update the website with Sunday hours by 25 January
+
+## Open Questions
+- Do we need a permit for the sign?
+- Who covers the first two Sundays?
+=====
+T Ben|2027-01-08|grinder
+T Carla||landlord
+T Anna|2027-01-12|rota
+T Dev|2027-01-25|website
+D sundays
+D mahlkönig
+D filter
+O permit
+O covers
+### a02 scribble
+tue mtg w/ ben + carla
+
+- grinder: go with mahlkönig, ben orders this week
+- sign outside -> carla asks landlord
+- sundays yes!! from feb
+- posters?? nobody has time
+- maybe loyalty card some day
+- ben off 14-18 jan
+=====
+T Ben|2027-01-08|grinder
+T Carla||landlord
+D sundays
+D mahlkönig
+O posters
+X loyalty
+X off
+### a03 prose email
+Hi all,
+
+Thanks for joining today. We agreed to move the summer camp to the week of 12 July because the hall is taken in the week before. Priya will call the hall to confirm the booking by Thursday. Tom is going to rewrite the letter to parents and send it to Priya for a check before it goes out. We are still not sure whether we can take children under six; Priya will ask the insurance company.
+
+Lena suggested a second camp in autumn, but we did not decide anything on that.
+
+Best,
+Mara
+=====
+D july
+T Priya|2027-01-07|hall
+T Tom||letter
+O six
+T Priya||insurance
+X autumn
+### a04 teams copilot
+Meeting notes:
+Website relaunch: The team discussed the relaunch timeline and agreed that the new site goes live on 15 March.
+ - Content freeze: Sofia proposed a content freeze from 1 March, which everyone accepted.
+ - Photos: Jonas mentioned that the product photos are still missing and offered to book a photographer.
+ - Budget: The group considered hiring an outside agency but rejected it because of cost.
+
+Follow-up tasks:
+ - Photographer: Book a photographer for the product photos. (Jonas)
+ - Text review: Review all product texts for spelling mistakes by the end of January. (Sofia, Miguel)
+ - Redirects: Prepare the list of old addresses that need a redirect. (Miguel)
+=====
+D 15 march
+D freeze
+T Jonas||photographer
+T Sofia,Miguel|2027-01-31|product texts
+T Miguel||redirect
+XT agency
+### a05 table
+Action log – parents' committee, 5 Jan 2027
+
+| # | Action | Owner | Due | Status |
+|---|--------|-------|-----|--------|
+| 1 | Book the bouncy castle | Fatima | 20 Jan | Open |
+| 2 | Ask the bakery for a donation | Luis | 15 Jan | Open |
+| 3 | Print the raffle tickets | tbc | 1 Feb | Open |
+| 4 | Send thank-you cards for the winter sale | Hana | 8 Jan | Done |
+=====
+T Fatima|2027-01-20|castle
+T Luis|2027-01-15|bakery
+T |2027-02-01|raffle
+X thank-you
+### a06 transcript
+Anna: Right, shall we start with the van?
+Ben: Yes. The garage says the brakes need doing, it's about 600 euros.
+Anna: Ok, let's do it. Can you book it in?
+Ben: Sure, I'll call them tomorrow.
+Carla: I could also ask my brother, he's a mechanic.
+Anna: Let's stick with the garage for now.
+Carla: Fine.
+Anna: Next, the keys. Who still has the old set?
+Ben: No idea.
+Anna: Then we need to find that out. Carla, could you ask everyone?
+Carla: Will do, by the end of the week.
+Anna: Great. And the parking permit?
+Ben: Not back yet. I'll chase the council on Monday.
+Anna: Thanks. That's all.
+=====
+T Ben|2027-01-06|garage
+T Carla|2027-01-08|everyone
+T Ben|2027-01-11|council
+D garage
+?D garage
+X brother
+### a07 minutes formal
+MINUTES of the committee meeting held on 5 January 2027 at the clubhouse
+
+Present: J. Okafor (chair), M. Lindqvist, S. Rao, P. Dunne
+Apologies: K. Meyer
+
+1. Minutes of the last meeting
+The minutes were approved.
+
+2. Changing rooms
+SR reported that two quotes had come in. It was resolved to accept the quote from Hartley Ltd.
+ACTION: SR to inform Hartley Ltd by 12 January.
+
+3. Membership fees
+It was agreed that fees will rise to £85 from September.
+ACTION: PD to update the membership form.
+
+4. Any other business
+ML asked whether the club should have a stall at the spring market. To be discussed at the next meeting.
+
+Date of next meeting: 2 February 2027
+=====
+D hartley
+D fees
+T S. Rao|2027-01-12|inform
+T P. Dunne||membership form
+O stall
+### a08 software standup-ish
+Sprint planning 5.1.
+
+Decided:
+* we ship the export without the PDF option
+* bug triage moves to Wednesdays
+
+Todo
+[ ] @lee write migration script for old accounts (Fri)
+[ ] @noor + @sam test export with 10k rows
+[ ] someone needs to update the docs
+[x] @lee fix login redirect
+
+Parked
+* dark mode
+* new onboarding
+=====
+D pdf
+D wednesdays
+T lee|2027-01-08|migration
+T noor,sam||10k
+T ||docs
+O dark mode
+O onboarding
+X redirect
+### a09 owners after dash
+Next steps
+1. Get three quotes for the roof – Marek – by 22 Jan
+2. Check if the insurance covers storm damage – Ilse
+3. Write to the neighbours about the scaffolding – Marek / Ilse – before scaffolding goes up
+4. Pay deposit once the quote is accepted – Ilse
+=====
+T Marek|2027-01-22|roof
+T Ilse||insurance
+T Marek,Ilse||neighbours
+T Ilse||deposit
+### a10 granola style
+### Pricing
+- Tea goes up by 20 cents, coffee stays
+- Kofi worried regulars will complain
+- Agreed to put up a small sign explaining it
+### Hiring
+- 4 applications so far, two look good
+- Nina will invite both for a trial shift next week
+- Trial shifts are paid
+### Next Steps
+- Nina: trial shifts
+- Kofi: sign for the counter by Monday
+- Decide on the uniform question next time
+=====
+D 20 cents
+D sign
+T Nina|2027-01-15|trial shift
+T Kofi|2027-01-11|sign
+O uniform
+X complain
+X applications
+### a11 family
+Family meeting Sunday
+Holiday: we go to Denmark, not Italy. Mum books the ferry this week. Dad checks the car.
+Leo wants to bring a friend. We'll think about it.
+Pocket money: stays the same until summer.
+Mia feeds the cat from now on, Leo takes out the bins.
+=====
+D denmark
+D pocket
+T Mum|2027-01-08|ferry
+T Dad||car
+O friend
+T Mia||cat
+T Leo||bins
+### a12 long summary with hypotheticals
+**Meeting recap: Q1 marketing**
+We covered the newsletter, the trade fair and the budget.
+**Key takeaways**
+- The newsletter's open rate is up to 41%.
+- If the budget allows, we could sponsor the city run.
+- Tariq has already paid the deposit for the fair stand.
+**Decisions made**
+- The trade fair stand will be shared with the bakery next door.
+- Newsletter goes out every second Thursday.
+**Action items**
+- Tariq to send the stand measurements to the bakery by 14 January
+- Elif to find out what sponsoring the city run costs
+- Look into a new camera
+=====
+D stand will be shared
+D newsletter goes
+T Tariq|2027-01-14|measurements
+T Elif||sponsoring
+T ||camera
+X deposit
+X open rate
+### a13 german-ish english, colon names
+Besprechung 5.1.27 (english)
+AP Jana: send offer to Schmidt GmbH until 13.1.
+AP Uwe: order new gloves size L
+AP all: hand in holiday wishes until end of January
+Decision: no work on 24 and 31 December
+Info: new forklift comes in March
+Open: who drives to the fair?
+=====
+T Jana|2027-01-13|offer
+T Uwe||gloves
+T everyone|2027-01-31|holiday
+D december
+O fair
+X forklift
+### a14 passive and vague
+Notes from the board call
+
+The board approved the 2027 budget with one change: training goes from 5,000 to 8,000.
+The lease has to be renewed by the end of March, Robert is looking after this.
+It was suggested that we hire a second bookkeeper. The board would like to see numbers first. Robert will prepare them for the next meeting.
+The office move was postponed to 2028.
+=====
+D budget
+T Robert|2027-03-31|lease
+T Robert||numbers
+D move
+X bookkeeper
+### a15 whatsapp paste
+[05/01/2027, 09:12] Aylin: ok so we said market on the 23rd, yes?
+[05/01/2027, 09:13] Greta: yes 👍
+[05/01/2027, 09:13] Aylin: greta you do the tent?
+[05/01/2027, 09:14] Greta: yep
+[05/01/2027, 09:15] Aylin: I bring tables and the card reader
+[05/01/2027, 09:16] Omar: can't come on the 23rd sorry
+[05/01/2027, 09:17] Aylin: no worries. Omar can you make the price list before then?
+[05/01/2027, 09:20] Omar: ok will do tonight
+=====
+D market
+T Greta||tent
+T Aylin||tables
+T Omar|2027-01-05|price list
+### a16 zoom ai
+Quick recap
+The team discussed the delivery problems before Christmas and how to avoid them next year. Wanjiru explained that the courier missed 14 pick-ups.
+
+Next steps
+Wanjiru to ask two other couriers for prices.
+Pieter to refund the shipping costs for the 14 customers by the end of the week.
+Team to review the couriers' offers at the next meeting.
+
+Summary
+Courier problems
+Wanjiru explained the missed pick-ups. Pieter suggested switching couriers right away, but Wanjiru recommended comparing prices first. The team agreed to stay with the current courier until the end of January.
+=====
+T Wanjiru||two other couriers
+T Pieter|2027-01-08|refund
+T everyone||offers
+D current courier
+X right away
+### a17 one-liners in a chat
+Can you keep this: Sara does the flowers, Imran the music, I'm doing the speech. Food is still open. We're having it on 20 March at the boathouse.
+=====
+T Sara||flowers
+T Imran||music
+T me||speech
+O food
+D boathouse
+### a18 nested by topic
+1. Summer menu
+   - Decision: 6 dishes instead of 9
+   - Action: Paolo to test the cold soup (by 19 Jan)
+   - Action: Birgit to redo the menu card
+2. Staff party
+   - Date: 30 January
+   - Open: where?
+   - Action: Birgit asks around for ideas
+3. Fridge
+   - Technician came on Monday, runs again
+=====
+D dishes
+T Paolo|2027-01-19|soup
+T Birgit||menu card
+D 30 january
+O where
+T Birgit||ideas
+X technician
+### a19 by person
+Who does what
+Hiro
+- translate the manual
+- call the printer, by Thursday
+Sanne
+- photos of all 12 products until 20 January
+- check the return address on the labels
+Decided today: matte paper, print run 500
+=====
+T Hiro||manual
+T Hiro|2027-01-07|printer
+T Sanne|2027-01-20|photos
+T Sanne||labels
+D matte
+### a20 clinic
+Practice meeting – 5 Jan
+We talked about the waiting times. Dr. Weiss thinks a second phone line would help. We decided to try an online booking form for three months, starting 1 February. Helen sets it up with the software company. Dr. Weiss will check the results at the end of April.
+Vaccination stock: Yusuf ordered new stock yesterday.
+Is the lift certified until March? Helen checks.
+=====
+D booking form
+T Helen||software company
+T Dr. Weiss|2027-04-30|results
+O lift
+T Helen||lift
+X second phone line
+X vaccination
+### a21 no names no days
+to do from today
+buy paint
+call the electrician
+measure the back room
+return the drill to the neighbour
+=====
+T ||paint
+T ||electrician
+T ||back room
+T ||drill
+### a22 mixed languages of status
+STATUS MEETING
+Marketing
+ Flyer is done
+ Website: delayed, new date 18 January (Ola)
+Sales
+ Ola visits Brandt on Thursday
+ Offer for Kern still missing - Piet!
+Decisions
+ we stop selling the old model at the end of March
+=====
+T Ola|2027-01-18|website
+T Ola|2027-01-07|brandt
+T Piet||kern
+D old model
+X flyer
+### a23 fireflies
+Action items
+Unassigned
+Find a venue for the anniversary (12:40)
+Confirm the number of guests (15:02)
+Rosa Delgado
+Send the draft invitation to Martin (18:31)
+Look into whether a live band might be possible (22:10)
+Martin Krol
+Collect old photos from former colleagues before the end of February (25:45)
+=====
+T ||venue
+T ||guests
+T Rosa Delgado||invitation
+T Rosa Delgado||band
+T Martin Krol|2027-02-28|photos
+### a24 rejected and conditional
+Notes 5 Jan, garden group
+- Greenhouse: Tess wanted a new one, we said no, too expensive
+- Water butt: yes, Alan buys one if it costs less than 80
+- If it rains on Saturday we meet on Sunday instead
+- Paths: Alan and Tess will put down gravel in February
+- Seeds have been ordered
+- Next meeting 2 Feb at 7pm
+=====
+D greenhouse
+T Alan||water butt
+D rains
+T Alan,Tess|2027-02-28|gravel
+X seeds

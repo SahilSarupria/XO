@@ -1,0 +1,425 @@
+### c01
+## Marketing Standup Summary
+
+**Date:** January 5, 2027
+**Participants:** Leila Haddad, Tom Becker, Priyanka Shah
+
+### Overview
+Leila opened with results from the December mailing. Tom raised concerns about the new template, which breaks on older phones. The group settled on going back to the old template until the bug is fixed.
+
+### Key Decisions
+| Decision | Rationale |
+|---|---|
+| Return to the old mail template | New one breaks on older phones |
+| Skip the January print ad | Too late to book |
+
+### Action Items
+| Owner | Task | Deadline |
+|---|---|---|
+| Tom Becker | File a bug report with the template vendor | Jan 6 |
+| Priyanka Shah | Cancel the print ad reservation | Jan 7 |
+| Leila Haddad | Share December numbers with the board | TBD |
+
+### Unresolved
+- Whether to hire a freelancer for the spring campaign
+=====
+D old mail template
+D print ad
+T Tom Becker|2027-01-06|bug report
+T Priyanka Shah|2027-01-07|cancel
+T Leila Haddad||december numbers
+O freelancer
+### c02
+call w Mirela 5/1
+
+wants 40 chairs instead of 25!
+delivery needs to be before easter
+i send new quote tmrw
+she checks if they can pick up themselves
+payment 50/50 ok
+colour samples -> post them today
+=====
+D 40 chairs
+D easter
+T me|2027-01-06|quote
+T Mirela||pick up
+D 50/50
+T |2027-01-05|colour samples
+### c03
+Residents' association, 4 January
+
+Snow clearing: The contract with the current firm ends in March. Members were unhappy with the service this winter and decided to look for another firm. Mrs Oyelaran and Mr Pfeiffer will collect offers until the end of February.
+
+Playground: The swing has been repaired. The sandbox needs new sand; Mr Pfeiffer orders it in spring.
+
+Summer party: It will take place on 26 June. Volunteers for the grill are still wanted.
+
+The treasurer reported a surplus of 1,240 euros.
+=====
+D another firm
+T Mrs Oyelaran,Mr Pfeiffer|2027-02-28|offers
+T Mr Pfeiffer||sand
+D 26 june
+O grill
+X treasurer
+X swing
+### c04
+Priya: ok quick one. The demo is on Thursday 2pm, who presents?
+Luca: I can do the first half.
+Priya: and the second?
+Marguerite: Me.
+Priya: great. Luca can you also update the slides with the new prices?
+Luca: I don't have the new prices.
+Marguerite: I'll send them to you after this.
+Luca: ok then yes, by tomorrow evening.
+Priya: Do we show the mobile version?
+Marguerite: Not stable enough. Let's leave it out.
+Priya: Agreed. Last thing: the customer asked for a discount.
+Luca: How much?
+Priya: 15%. I don't want to decide that alone, I'll ask Henrik.
+=====
+T Luca||first half
+T Marguerite||second
+T Marguerite|2027-01-05|prices
+T Luca|2027-01-06|slides
+D mobile
+T Priya||henrik
+### c05
+ACTIONS FROM TODAY
+Chase Dunmore & Co for the missing certificate - JH - Friday
+Risk assessment for the loading bay - RT - 20/1
+Toolbox talk on ladders - RT - next Tuesday
+Order hi-vis vests (12 x L, 6 x XL) - JH - asap
+Fire drill date - all to suggest dates by email
+=====
+T JH|2027-01-08|dunmore
+T RT|2027-01-20|risk assessment
+T RT|2027-01-12|toolbox
+T JH||vests
+T everyone||drill
+### c06
+We met with the school's IT person today. She recommends replacing the old router before we buy any more tablets. Two of us thought that was overkill, but in the end we agreed to do it. Budget for the router is 350. Wiebke takes care of the order. As for the tablets, we'll wait for the new grant, which should be announced in March. Oh, and the password list has to be moved out of the shared folder – Sami does that this week.
+=====
+D router
+D 350
+T Wiebke||order
+D tablets
+T Sami|2027-01-08|password
+### c07
+Summary of discussion:
+- Reviewed Q4 performance and customer churn
+- Explored options for a new help desk tool; Zendesk and Freshdesk were compared
+- Freshdesk chosen, contract for one year
+
+Assigned tasks:
+- Obinna → negotiate price with Freshdesk → 15 Jan
+- Saskia → migrate old tickets → 5 Feb
+- Obinna + Saskia → training for the team → mid-February
+
+Deferred:
+- Phone support on weekends
+=====
+D freshdesk
+T Obinna|2027-01-15|negotiate
+T Saskia|2027-02-05|migrate
+T Obinna,Saskia|2027-02-20|training
+O weekends
+### c08
+Wedding planning w/ mum & Theresa
+
+Venue is booked, deposit paid. Theresa's brother does the photos for free. Cake: lemon or chocolate? Mum wants to try both, tasting on the 16th. Invitations go out by the end of January, I still have to get addresses from grandma. Flowers we do ourselves.
+Not inviting the Kowalskis (sorry mum)
+=====
+T Theresa's brother||photos
+O lemon
+D 16th
+D invitations
+T me||addresses
+D flowers
+D kowalskis
+X deposit
+### c09
+Sprint Review Notes
+Demo of the search went well, stakeholders happy.
+Stakeholders asked for a filter by region → goes into the backlog
+Ximena to check with legal whether we may store the location
+Performance issue on Android: Bogdan investigates, first results on Thursday
+We will not support version 9 any longer
+Release date stays 28 January
+=====
+D backlog
+T Ximena||legal
+T Bogdan|2027-01-07|android
+D version 9
+D 28 january
+X demo
+### c10
+* discussed: opening hours over carnival
+* decision: closed on Monday 8 Feb and Tuesday 9 Feb, open as normal from Wednesday
+* Hatice puts sign on the door + changes Google
+* staff who want to swap shifts tell Hatice by the 20th
+* new menu printed, looks good
+* complaint from table 7 last Saturday - Florian calls the guest back
+=====
+D closed
+T Hatice||sign
+T everyone|2027-01-20|swap
+T Florian||guest
+X printed
+### c11
+Board paper follow-up
+
+It was decided that the reserve should be increased to three months of running costs over the next two years. The proposal to outsource payroll was rejected. The board asked the director to present a plan for the vacant building by the April meeting. Ms Achterberg abstained from the vote on the reserve.
+=====
+D reserve
+D payroll
+T the director||vacant building
+X abstained
+### c12
+Team huddle
+👉 Rosalind: finish onboarding doc
+👉 Teo: call back the lady from Trondheim today!!
+👉 Everyone: timesheets by Friday noon
+💡 what if we did a podcast?
+❓ Christmas party refund – did anyone hear back?
+✔ new chairs ordered
+=====
+T Rosalind||onboarding
+T Teo|2027-01-05|trondheim
+T everyone|2027-01-08|timesheets
+O refund
+X podcast
+X chairs
+### c13
+Interview debrief
+Candidate A: strong on tools, weak on teamwork. Candidate B: good fit, wants to start in April.
+We make B an offer (55k). Karim writes the offer, HR checks it. If B says no we re-post the job, no offer to A.
+A gets a friendly rejection from Lieselotte by Thursday.
+=====
+D offer
+T Karim||offer
+T HR||check
+D re-post
+T Lieselotte|2027-01-07|rejection
+### c14
+Notes – Tuesday call with the publisher
+
+The manuscript is due on 1 March (extended by two weeks).
+They will send the cover drafts by the end of next week.
+I have to deliver a 200-word bio and a photo.
+Illustrations: max. 12, black and white.
+Title is not final. They prefer something shorter.
+=====
+D 1 march
+T they|2027-01-15|cover
+T me||bio
+D 12
+O title
+### c15
+Agenda & outcomes
+
+1) Budget 2027 — approved as presented
+2) New member applications — three accepted, one postponed until references arrive
+3) Website — Quirin presents two designs at the February meeting
+4) Insurance — unclear if volunteers are covered. Dorothea clarifies.
+5) Any other business — none
+=====
+D budget
+D accepted
+T Quirin||designs
+O volunteers
+T Dorothea||clarif
+### c16
+[14:03] Nele: Status on the brochure?
+[14:04] Ivan: text done, waiting for the photos from Kaya
+[14:04] Kaya: coming tonight, promised
+[14:05] Nele: ok. printing deadline is friday 12:00
+[14:06] Ivan: tight but ok
+[14:07] Nele: Ivan pls send me the pdf thursday evening so i can check
+[14:07] Ivan: 👍
+[14:08] Kaya: do we print 500 or 1000?
+[14:09] Nele: 500
+=====
+T Kaya|2027-01-05|photos
+T Ivan|2027-01-07|pdf
+D 500
+D friday
+### c17
+Follow-up from today's workshop
+
+Thank you all for the open discussion! These are the points we will take forward:
+
+First, response times. We commit to answering every request within two working days.
+Second, meetings. No more meetings on Friday afternoons.
+Third, the shared calendar. Ludmila sets it up, and everybody enters their holidays by 31 January.
+
+What we did not get to: the question of who represents us at the trade fair. This will be on the agenda in February.
+=====
+D two working days
+D friday afternoons
+T Ludmila||calendar
+T everyone|2027-01-31|holidays
+O trade fair
+### c18
+QBR notes
+- They're happy overall, NPS 9
+- Want a named contact -> that's Emre from now on
+- Asked for SSO; we said Q3 earliest
+- Emre + Birte prepare a training session, date to be found
+- Renewal in May: send proposal in March (Birte)
+=====
+D emre
+D q3
+T Emre,Birte||training
+T Birte|2027-03-31|proposal
+X nps
+### c19
+Hausverwaltung call
+* roof: leak above flat 6. Mr. Tanaka sends someone on Thursday morning
+* I inform the tenants
+* heating bill: they made a mistake, corrected version comes by post
+* next inspection 14 April
+* ask again about bike racks in Feb!
+=====
+T Mr. Tanaka|2027-01-07|someone
+T me||tenants
+D 14 april
+T |2027-02-28|bike racks
+X mistake
+### c20
+**Decisions & Next Steps**
+
+We're moving forward with vendor #2 (Nordlys). Legal review takes about a week. Assuming no red flags, signature by January 22.
+
+Sunniva owns the contract. Abdul prepares the data export. I'll set up a kick-off with Nordlys for the last week of January.
+
+Still need an answer from finance on whether we can pay annually.
+=====
+D nordlys
+D january 22
+T Sunniva||contract
+T Abdul||data export
+T me|2027-01-29|kick-off
+O annually
+### c21
+Class reps – what we want to bring up with the principal
+1. toilets on 2nd floor (Jonah speaks)
+2. longer lunch break?
+3. phones: propose a trial month without phones in class (Amelie writes one page until Thursday)
+Meeting with principal is 13 Jan, 10:15, room 104. Everybody be there 5 min early
+=====
+T Jonah||toilets
+O lunch
+T Amelie|2027-01-07|one page
+D 13 jan
+T everyone||early
+### c22
+Recap of our therapy group organisers' meeting. Room rent rises to 45 per evening, we absorb it this year. New flyer: Solveig has a draft, please send comments to her until the weekend. Starting in March the group begins at 18:30, not 19:00. We'd love to have a guest speaker at some point.
+=====
+D absorb
+T |2027-01-10|comments
+D 18:30
+X speaker
+### c23
+Minutes of the project steering committee
+
+Present: B. Osei, L. Marchetti, T. Virtanen, A. Novak
+1 Status
+The project is two weeks behind schedule. LM explained that the delay is due to late deliveries.
+2 Measures
+The committee approves overtime for the assembly team until the end of February.
+TV will renegotiate delivery dates with the supplier and report back on 12 January.
+3 Risks
+AN sees a risk that the test lab will not be available in March. AN to clarify by next meeting.
+4 Next meeting
+19 January, 14:00
+=====
+D overtime
+T T. Virtanen|2027-01-12|renegotiate
+T A. Novak||clarify
+X behind
+### c24
+things we agreed w the band's landlord:
+- quiet after 10 pm
+- we pay 20 more per month
+- he fixes the door
+- we get a second key (Yannick picks it up wed)
+- no smoking inside!!
+=====
+D quiet
+D 20 more
+T landlord||door
+T Yannick|2027-01-06|key
+D smoking
+### c25
+Key discussion points
+• Volunteers feel uninformed. Suggestion: monthly newsletter.
+• Rosa could imagine writing it but needs access to the mailing list.
+• The van's inspection is due in February.
+
+Results
+• We try the newsletter for three months. Rosa writes, Emil proofreads.
+• Emil gives Rosa access to the mailing list.
+• Van: Emil makes an appointment at the garage before 15 February.
+=====
+D newsletter
+T Rosa||write
+T Emil||proofread
+T Emil||access
+T Emil|2027-02-14|garage
+### c26
+Ok so summary for me: Hansson wants the kitchen in oak, not walnut. Measurements on Friday 9 am, I go with Deniz. Sink stays where it is. They still have to choose the handles. I order the hinges once we have measured. He pays 30% upfront.
+=====
+D oak
+T me,Deniz|2027-01-08|measurements
+D sink
+O handles
+T me||hinges
+D 30%
+### c27
+Q: Do we extend the pilot? A: Yes, until end of June.
+Q: Who pays for the extra licences? A: Each department for itself.
+Q: Can partners join? A: Not decided, Mireille asks the data protection officer.
+=====
+D june
+D department
+O partners
+T Mireille||data protection
+### c28
+Meeting: Library reading night
+Date: 05.01.2027
+Taken by: Gudrun
+
+- 5 March, 6 to 10 pm, ages 8-12
+- max 30 kids
+- Gudrun: books + programme
+- Falk: snacks (allergies!!)
+- Ngozi asks the fire brigade if sleeping bags in the aisle are ok
+- registration opens 1 Feb online
+- pyjamas yes or no? -> kids decide :)
+=====
+D 5 march
+D 30 kids
+T Gudrun||books
+T Falk||snacks
+T Ngozi||fire brigade
+D registration
+D pyjamas
+### c29
+Retrospective actions (owner in brackets)
+1. Write down how we do releases [Milosz]
+2. Rotate the on-call phone weekly [team]
+3. Stop inviting everyone to the Monday sync [Agathe]
+4. Buy a proper microphone [?]
+=====
+T Milosz||releases
+T everyone||on-call
+T Agathe||monday
+T ||microphone
+### c30
+Conclusion after a long talk: we do not merge the two clubs. Both boards keep talking, next time in May. The joint summer camp happens anyway. Ilse and Rudi from our side organise it together with their coach. Costs are split by number of kids.
+=====
+D merge
+D camp
+T Ilse,Rudi||organise
+D costs

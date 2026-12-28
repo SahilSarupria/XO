@@ -17,6 +17,7 @@ import { Plans, usePlacings } from '../placing/PlacingCard';
 import { Roads, useRoads } from '../roads/RoadCard';
 import { Choices, useOpenChoices } from '../choices/ChoiceCard';
 import { Sums, useSums } from '../sums/SumCard';
+import { Meetings, useMeetings } from '../meetings/MeetingCard';
 import '../../styles/ways.css';
 
 const FINE = new Set(['completed', 'succeeded']);
@@ -44,12 +45,14 @@ export function GoingCard(props: { see: SeeActions }) {
   const roads = useRoads(ws);
   const choices = useOpenChoices(ws);
   const sums = useSums(ws);
+  const meetings = useMeetings(ws);
   if (flows.state.phase === 'loading') return <Spinner label="Looking at what is going on" />;
   const on = (loadedValue(flows.state) ?? []).filter((w) => w.replacedBy === undefined && w.partOf === undefined);
   const open = goals.filter((g) => g.open);
   const waiting = see.plans.length;
   if (
     sums.length +
+      meetings.length +
       choices.length +
       roads.length +
       plans.length +
@@ -77,6 +80,7 @@ export function GoingCard(props: { see: SeeActions }) {
             ['tasks', plans.length + roads.length, 'plan', 'plans'],
             ['split', choices.length, 'choice', 'choices'],
             ['chart', sums.length, 'calculator', 'calculators'],
+            ['inbox', meetings.length, 'meeting', 'meetings'],
             [
               'user',
               asked.reduce((k, g) => k + (g.mode === 'list' ? g.count.people - g.count.done - g.count.off : 0), 0),
@@ -111,6 +115,7 @@ export function GoingCard(props: { see: SeeActions }) {
       ) : null}
       {roads.length > 0 ? <Roads all={roads} see={see} /> : null}
       {choices.length > 0 ? <Choices all={choices} see={see} /> : null}
+      {meetings.length > 0 ? <Meetings all={meetings} see={see} /> : null}
       {sums.length > 0 ? <Sums all={sums} see={see} /> : null}
       {plans.length > 0 ? <Plans all={plans} see={see} /> : null}
       {asked.length > 0 ? <Gatherings all={asked} see={see} /> : null}

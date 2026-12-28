@@ -42,6 +42,16 @@ import {
   type ChoiceWire,
 } from './wire-choices';
 import {
+  parseMeeting,
+  parseMeetingChanged,
+  parseMeetingLetter,
+  parseMeetings,
+  type MeetingChangedWire,
+  type MeetingLetterWire,
+  type MeetingLineWire,
+  type MeetingWire,
+} from './wire-meetings';
+import {
   parseFigures,
   parseSum,
   parseSumChanged,
@@ -2885,6 +2895,30 @@ export class XoClient {
       (b) => ({ sum: parseSum(obj(b, 'body')['sum']), draft: parseDraftReply(b) }),
       this.json({ write: true }),
     );
+  }
+  // ---- ADR 0164 to 0167: what was agreed in a meeting
+  meetings(ws: string): Promise<Result<readonly MeetingLineWire[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/meetings`, parseMeetings);
+  }
+  meeting(ws: string, id: string): Promise<Result<MeetingWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/meetings/${enc(id)}`, (b) => parseMeeting(obj(b, 'body')['meeting']));
+  }
+  /** `say`, `do`, `next`, `keep`, `seen`, `end`: the meeting as it is after it, and what it did in words. */
+  meetingDo(ws: string, id: string, what: string, b: Readonly<Record<string, unknown>> = {}): Promise<Result<MeetingChangedWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/meetings/${enc(id)}/${enc(what)}`, parseMeetingChanged, this.json(b));
+  }
+  meetingLetter(ws: string, id: string): Promise<Result<MeetingLetterWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/meetings/${enc(id)}/letter`, parseMeetingLetter);
+  }
+  sendMeeting(
+    ws: string,
+    id: string,
+    b: { readonly sendFrom?: string; readonly message?: MessageWire; readonly to?: readonly string[] },
+  ): Promise<Result<MeetingChangedWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/meetings/${enc(id)}/send`, parseMeetingChanged, this.json(b));
+  }
+  removeMeeting(ws: string, id: string): Promise<Result<void>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/meetings/${enc(id)}`, () => undefined);
   }
   removeSum(ws: string, id: string): Promise<Result<void>> {
     return this.call('DELETE', `/workspaces/${enc(ws)}/sums/${enc(id)}`, () => undefined);

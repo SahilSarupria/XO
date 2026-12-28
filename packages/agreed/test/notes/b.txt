@@ -1,0 +1,473 @@
+### b01
+**Weekly sync, Jan 5**
+
+*Hiring*
+We have interviewed five people for the front desk role. Everybody preferred Ingrid, so she gets the offer. Femi sends it out tomorrow. The night shift position stays unfilled for now.
+
+*Money*
+December was 4% below plan. We freeze travel until March. Lotte wants to look at the phone contracts because they seem too expensive, and will report back in two weeks.
+
+*Other*
+Birthday cake for Raj on Thursday (Femi).
+=====
+D offer
+T Femi|2027-01-06|send
+D travel
+T Lotte|2027-01-19|phone contracts
+T Femi|2027-01-07|cake
+X december
+### b02
+Summary
+
+The meeting focused on the upcoming audit. Participants went through the list of missing documents and discussed how to split the work.
+
+Decisions
+1. The audit takes place on 9 and 10 February.
+2. External consultants will not be used.
+
+Action items
+1. Missing fire safety certificates — request copies from the building owner. Owner: Dalia. Deadline: 15 January.
+2. Training records — bring up to date. Owner: Viktor. Deadline: end of January.
+3. Schedule a rehearsal in the week of 1 February. Owner: Dalia.
+
+Open points
+1. Whether the second site is included in the audit.
+=====
+D february
+D consultants
+T Dalia|2027-01-15|fire safety
+T Viktor|2027-01-31|training records
+T Dalia|2027-02-05|rehearsal
+O second site
+### b03
+so today:
+1) moving to the new office on 1 april - fixed
+2) mei gets quotes from movers, at least 3
+3) kitchen stuff goes to charity
+4) who takes the big plant??
+5) everyone packs own desk until 26 march
+6) internet!! theo calls provider asap
+=====
+D april
+T Mei||movers
+D charity
+O plant
+T everyone|2027-03-26|desk
+T Theo||provider
+### b04
+Hi team, short summary of our call:
+
+• New logo: we picked version B. Agnieszka will ask the designer for the final files.
+• Business cards: hold off until the address is confirmed.
+• The brochure needs new photos. Samuel, please book the studio for the last week of January.
+• We couldn't agree on the slogan, so let's each bring two ideas next Tuesday.
+
+Thanks all!
+Yusra
+=====
+D version b
+T Agnieszka||files
+D business cards
+T Samuel|2027-01-29|studio
+O slogan
+T everyone|2027-01-12|ideas
+### b05
+Retro sprint 41
+
+Went well: fast reviews, no weekend work
+Went badly: tests flaky, unclear tickets
+Ideas: pair on tickets, shorter standup, new test runner
+
+Agreed actions
+- Standup max 10 min, starting tomorrow
+- Ivo fixes the three flakiest tests this week
+- Zara writes a ticket template
+=====
+D standup
+T Ivo|2027-01-08|tests
+T Zara||template
+X fast reviews
+X pair
+### b06
+Sarah: Morning everyone. First thing, the Kellerman order.
+Dominik: It's ready but the labels are wrong.
+Sarah: How long to reprint?
+Dominik: Two hours. I'll have them done by noon.
+Sarah: Perfect. Then Lucia, you can ship it this afternoon?
+Lucia: Only if the courier still comes at four. I'll check.
+Sarah: Okay. Second, the stock count. We always do it in January. Do we want to do it on a Sunday again?
+Dominik: Please no.
+Lucia: What about the evening of the 14th?
+Sarah: Works for me.
+Dominik: Fine with me.
+Sarah: Good, the 14th in the evening then. I'll order pizza.
+Lucia: Should we also throw out the old displays?
+Sarah: Let's look at that after the count.
+=====
+T Dominik|2027-01-05|labels
+T Lucia|2027-01-05|ship
+T Lucia||courier
+D 14th
+T Sarah||pizza
+O displays
+### b07
+MEETING NOTES
+Date: 4 January 2027
+Attendees: Gunnar, Thandi, Mei-Ling, Oskar
+
+Agenda item 1: Lift maintenance
+Discussion: The lift stopped twice in December. Oskar explained that the contract covers only one visit a year.
+Conclusion: Change to the contract with four visits a year.
+Action: Oskar to sign the new contract. Due: 11 January.
+
+Agenda item 2: Bicycle room
+Discussion: Residents complain about old bikes. Thandi would like to clear the room, Gunnar thinks people need a warning first.
+Conclusion: Put up a notice now, clear the room on 1 March.
+Action: Thandi to write the notice. Due: this week.
+Action: Gunnar to find someone who collects the bikes. Due: mid February.
+
+Agenda item 3: Heating
+Discussion: No news.
+=====
+D four visits
+T Oskar|2027-01-11|contract
+D 1 march
+T Thandi|2027-01-08|notice
+T Gunnar|2027-02-20|bikes
+X warning
+### b08
+Notes: call with architect
+
+She sends revised drawings by Wednesday
+We need to tell her the final number of seats (Nadia, before Monday)
+Budget max 45k incl. furniture
+Permit takes ~6 weeks, she hands it in as soon as drawings are ok
+Idea: skylight, but probably too expensive
+Paul + Nadia visit reference restaurant on Sat
+=====
+T Architect|2027-01-06|drawings
+T Nadia|2027-01-10|seats
+D 45k
+T Architect||drawings
+T Paul,Nadia|2027-01-09|restaurant
+X skylight
+### b09
+📌 Action items
+✅ Sent the offer to Lindholm – Petra
+⬜ Follow up with Lindholm if no answer by the 12th – Petra
+⬜ Update price list – Jussi (this week)
+⬜ Collect three customer stories for the website – Petra, Jussi
+⬜ Decide who goes to the Oslo fair – all, next meeting
+=====
+T Petra|2027-01-12|lindholm
+T Jussi|2027-01-08|price list
+T Petra,Jussi||stories
+O oslo
+X sent the offer
+### b10
+Dear parents,
+
+at yesterday's evening we talked about the class trip in May. A majority voted for the seaside over the mountains. The price must stay under 180 euros per child. Mrs. Halvorsen will book the hostel once we have 20 firm yeses, so please return the slip by 22 January. Two parents are needed as drivers for the luggage, please tell me if you can help. Whether phones are allowed will be decided by the class itself.
+
+Kind regards
+Ole Brandt
+=====
+D seaside
+D 180
+T Mrs. Halvorsen||hostel
+T everyone|2027-01-22|slip
+T ||drivers
+O phones
+### b11
+Q1 planning // 5 Jan
+
+Priorities (agreed):
+1. Finish the booking app
+2. Get the certification
+3. Everything else waits
+
+Owners:
+Booking app → Hyun-woo
+Certification → Marta
+
+Risks: Hyun-woo on leave in February
+
+Next check: 2 Feb
+=====
+D booking app
+D certification
+D waits
+T Hyun-woo||booking app
+T Marta||certification
+X leave
+### b12
+Kurt will nicht... just kidding. Real notes:
+- Printer in room 2 broken since Monday, Alma called the service, they come Thursday
+- From next week lunch is at 12:30 instead of 12:00
+- Alma collects money for Rina's present, 5 each
+- We don't need the extra storage anymore, Kurt cancels it by the end of the month
+=====
+D 12:30
+T Alma||present
+D storage
+T Kurt|2027-01-31|cancel
+X printer
+### b13
+The team decided not to renew the lease for the second van. Instead, a cargo bike will be tested for four weeks starting on 18 January. Matthias is responsible for organising the bike. Everyone who wants to ride it needs a short introduction, which Matthias offers on 15 January at 3 pm. The question of insurance could not be answered; Leonie asks the broker.
+=====
+D van
+D cargo bike
+T Matthias||bike
+T Matthias|2027-01-15|introduction
+O insurance
+T Leonie||broker
+### b14
+# Kick-off: community garden
+
+## Who was there
+Sipho, Annika, Mr Delacroix, two people from the city
+
+## What we decided
+We start with eight raised beds, not twelve. Water comes from the school until we have our own connection. The city pays for the soil.
+
+## To-dos
+Sipho → draw a plan with the beds (Fri)
+Annika → list of plants, ask at the nursery
+Mr Delacroix → keys for the water tap
+City → soil delivery, date tbc
+
+## Not clear yet
+How we lock the tool shed. What happens in the summer holidays.
+=====
+D eight
+D water comes
+D soil
+T Sipho|2027-01-08|plan
+T Annika||plants
+T Mr Delacroix||keys
+T City||soil
+O shed
+O holidays
+### b15
+[10:02] Bea: can we talk about friday
+[10:03] Bea: 14 people have signed up, room only takes 12
+[10:04] Haruto: bigger room?
+[10:05] Bea: is booked by yoga
+[10:06] Haruto: then two groups, 5pm and 7pm
+[10:07] Bea: ok good let's do two groups
+[10:08] Bea: haruto can u write to the people?
+[10:09] Haruto: yes will do it now
+[10:11] Bea: and i need someone for the bar
+[10:12] Haruto: ask clément
+[10:13] Bea: ok i'll ask him
+=====
+D two groups
+T Haruto||people
+T Bea||clément
+### b16
+Standup notes 05/01
+Yesterday: Mina finished the import. Today: Mina works on the filters. Blocker: no access to the test server, Dorian sorts it out by lunch.
+Dorian: release moves from Thursday to Friday because of the bug in the calendar.
+=====
+T Mina||filters
+T Dorian|2027-01-05|test server
+D friday
+X import
+### b17
+Minutes (short)
+
+We looked at three caterers. The cheapest one cannot do vegan food. Tomoko will call the second one again and ask for a better price; if they go below 22 per person, we take them. Otherwise the third.
+Drinks: Ravi buys them himself at the wholesaler, the week before.
+Music is off the table, the venue does not allow it.
+We still have no photographer.
+=====
+T Tomoko||price
+D 22
+T Ravi||drinks
+D music
+O photographer
+### b18
+AI-generated notes
+
+Overview
+The conversation covered onboarding for the two new trainees, the broken coffee machine, and holiday planning for the summer.
+
+Next steps
+Speaker 1 will prepare the desks and laptops for the trainees before they start on 1 February.
+Speaker 2 to get a quote for repairing the coffee machine.
+All employees should submit their summer holiday requests by March 31.
+
+Decisions
+Trainees spend the first week in the workshop and the second in the office.
+If the repair costs more than 300 euros, a new machine will be bought.
+=====
+T Speaker 1|2027-02-01|laptops
+T Speaker 2||coffee machine
+T everyone|2027-03-31|holiday
+D workshop
+D 300
+### b19
+Personal notes 1:1 with my manager
+- I take over the Brennan account from Feb 1
+- she wants a short status mail every Friday
+- salary: she'll talk to HR, answer by end of Jan
+- course on negotiation: yes, I should find one and send her the link
+- not happy with how the last project ended, talk about it next time
+=====
+T me|2027-02-01|brennan
+D status mail
+T manager|2027-01-31|HR
+T me||course
+O project
+### b20
+Decisions
+- None today
+
+Action items
+- Beatriz: circulate the draft policy to all staff for comments, comments due 20 January
+- Beatriz: consolidate comments and present the final version on 2 February
+- Everyone: read the draft before commenting :)
+
+Questions raised
+- Does the policy apply to freelancers? (Beatriz to check with legal)
+=====
+T Beatriz||circulate
+T Beatriz|2027-02-02|consolidate
+T everyone||read
+O freelancers
+T Beatriz||legal
+### b21
+Band rehearsal 5 Jan
+setlist: drop song 4, add the new one at the end
+gig on 13 Feb confirmed!! load in 5pm
+Nils brings PA, Ayo drums + rug
+who drives? Nils can't
+t-shirts: 50 pcs black, Ayo orders by sunday
+next rehearsal thu 14th
+=====
+D song 4
+D gig
+T Nils||pa
+T Ayo||drums
+O drives
+T Ayo|2027-01-10|shirts
+### b22
+Protocol of the supervisory meeting
+
+Topic: Delivery times
+Result: From February, standard delivery is 5 days instead of 7.
+Responsible: Mr. Anders (logistics)
+Deadline: 1 February
+
+Topic: Complaint handling
+Result: Complaints are answered within 24 hours.
+Responsible: Ms. Ferreira
+Deadline: immediately
+
+Topic: Price increase
+Result: Postponed to the next meeting.
+=====
+D 5 days
+D 24 hours
+O price increase
+### b23
+Sync w Pilar re: newsletter
+she does text, i do pictures
+send out on 19th
+subject line still open (3 variants, test with friends?)
+she'll clean the address list first
+=====
+T Pilar||text
+T me||pictures
+D 19th
+O subject line
+T Pilar||address list
+### b24
+Key points
+* Attendance at the Saturday courses is falling (from 18 to 11 on average)
+* Henrike suggested moving them to Wednesday evening; Bo is against it because the hall is loud then
+* The group agreed to run one trial course on a Wednesday in February and then decide
+
+Follow-ups
+* Henrike to pick a date and tell the hall manager
+* Bo to ask participants why they stopped coming, with a short survey (deadline: 20 Jan)
+* Possibly offer a free first class
+=====
+D trial
+T Henrike||date
+T Bo|2027-01-20|participants
+X free first
+### b25
+What we said on the phone:
+You send me the signed contract back this week. I transfer the first half as soon as it's here. The rest after delivery. Colour is grey, not blue. If something changes with the date you tell me at least 10 days before.
+=====
+T you|2027-01-08|contract
+T me||first half
+D delivery
+D grey
+D 10 days
+### b26
+Shift lead meeting
+
+Keys: from now on only shift leads have keys. Collect the others -> Joanna
+Tips: shared equally, also with kitchen. Starts this month.
+Uniforms: Malik orders 10 new shirts, sizes until Friday to him!
+Hygiene training: certificates run out in March, Joanna books a date
+Complaints about noise from neighbours - terrace closes at 22:00 now
+=====
+D keys
+T Joanna||collect
+D tips
+T Malik||shirts
+T ||sizes
+T Joanna||hygiene
+D 22:00
+### b27
+Meeting 5/1 w/ Tobias, Chioma
+
+Chioma presented the numbers for the pop-up store. Rent would be 3,200 for two months. Tobias is in favour, Chioma sceptical. We agreed to sleep on it and vote on Friday.
+Chioma will ask the landlord if one month is possible.
+Tobias: check insurance.
+=====
+O store
+T Chioma||landlord
+T Tobias||insurance
+### b28
+RAID log
+| Type | Description | Owner | Date |
+| Action | Order spare parts for line 2 | Szymon | 12/01 |
+| Decision | Line 1 runs two shifts from February | – | – |
+| Issue | Forklift battery is failing | Szymon | |
+| Question | Can the night shift start earlier? | Leila | 19/01 |
+| Action | Check forklift lease terms | Leila | ASAP |
+=====
+T Szymon|2027-01-12|spare parts
+D two shifts
+O battery
+O night shift
+T Leila||lease
+### b29
+Notes from today with the volunteers. We're going to open the soup kitchen on Mondays too, starting in February. Ruth has the keys and opens up. Gerald and Amina cook, but Amina only every other week, so we need one more cook. I'll put up a notice at the library. Donations: the bakery gives us bread on Mondays, which is great. Amina knows somebody at the supermarket and will ask about vegetables.
+=====
+D mondays
+T Ruth||open
+T Gerald,Amina||cook
+O cook
+T me||notice
+T Amina||vegetables
+X bakery
+### b30
+Outcome of the discussion on remote work
+
+Two days per week from home are possible for everyone, provided the core hours 10–15 are kept.
+Managers may allow a third day in special cases.
+HR prepares an agreement text until 31.1.
+Employees with children under 3 can ask for more flexibility; details to follow.
+The rule will be evaluated after six months.
+=====
+D two days
+D managers
+T HR|2027-01-31|agreement
+D children
+D six months
+O details

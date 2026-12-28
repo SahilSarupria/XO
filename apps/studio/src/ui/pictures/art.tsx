@@ -170,6 +170,22 @@ export const ART = {
       ))}
     </S>
   ),
+  table: (
+    <S>
+      <ellipse className="art-card" cx="58" cy="34" rx="28" ry="15" />
+      {[
+        [58, 9, 'art-1'],
+        [98, 28, 'art-2'],
+        [82, 57, 'art-1'],
+        [34, 57, 'art-3'],
+        [18, 28, 'art-1'],
+      ].map(([x, y, c]) => (
+        <circle key={`${x}`} className={String(c)} cx={Number(x)} cy={Number(y)} r="6.5" />
+      ))}
+      <path className="art-line-2" d="M54 24h8v7h-8zM76 32h7v6h-7zM33 32h7v6h-7z" />
+      <path className="art-line" d="M54 38l3 3 6-7" />
+    </S>
+  ),
   follow: (
     <S>
       {card(20, 18, 46, 32)}

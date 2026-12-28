@@ -1,0 +1,195 @@
+### f01
+# Operations Review — January 5, 2027
+
+## Attendees
+Marguerite Dubois, Sanjay Patel, Tomás Ruiz, Hilde Brandvold
+
+## Discussion Summary
+The team looked at the backlog, which has grown to 64 open orders. Sanjay explained that two packing stations were down for a week. Hilde suggested weekend shifts, but the team preferred extending weekday hours first.
+
+## Decisions
+1. Weekday hours extended until 7 pm through January 29
+2. No weekend shifts for now
+3. Orders older than 10 days are packed first
+
+## Action Items
+| Action | Owner | Due |
+|---|---|---|
+| Publish the new shift plan | Hilde Brandvold | January 6 |
+| Get both packing stations serviced | Sanjay Patel | January 12 |
+| Email customers with orders older than 10 days | Tomás Ruiz | January 7 |
+| Report backlog figure weekly | Marguerite Dubois | Every Friday |
+
+## Open Questions
+- Is there budget for temporary staff?
+=====
+D 7 pm
+D weekend
+D 10 days
+T Hilde Brandvold|2027-01-06|shift plan
+T Sanjay Patel|2027-01-12|packing stations
+T Tomás Ruiz|2027-01-07|email customers
+T Marguerite Dubois||backlog figure
+O temporary staff
+### f02
+**Meeting notes – Website content**
+
+**Key takeaways**
+- The FAQ page gets the most visits but has the oldest texts
+- Nobody owns the blog at the moment
+
+**Decisions**
+- FAQ gets rewritten before anything else
+- Blog posts older than 2023 are deleted
+
+**Action items**
+- [ ] Yusuf – rewrite the FAQ page – by Jan 22
+- [ ] Clara – list all blog posts older than 2023 – by Jan 11
+- [ ] Yusuf and Clara – agree on a tone of voice guide
+- [ ] Find an owner for the blog
+
+**Follow-up**
+Next sync on January 19 at 10:00
+=====
+D faq
+D 2023
+T Yusuf|2027-01-22|faq
+T Clara|2027-01-11|blog posts
+T Yusuf,Clara||tone
+T ||owner
+### f03
+Summary
+Rashida, Colm and Birgitta met to prepare the open day on March 6.
+
+Decisions Made
+Open day runs from 11:00 to 16:00.
+The bouncy castle is dropped because of the insurance.
+
+Action Items
+Colm
+Order 200 paper cups and napkins by February 20
+Ask the brass band if they are free on March 6
+Birgitta
+Design the flyer, first draft by January 20
+Rashida
+Apply for the street sign permit this week
+Collect names of helpers
+
+Open Items
+Parking for visitors
+Rain plan
+=====
+D 11:00
+D bouncy
+T Colm|2027-02-20|cups
+T Colm||brass band
+T Birgitta|2027-01-20|flyer
+T Rashida|2027-01-08|permit
+T Rashida||helpers
+O parking
+O rain
+### f04
+## 📝 Notes: Pricing call with Delphine
+
+### 🎯 Outcome
+Agreed to raise the workshop price to €95 from March and keep the early-bird price at €79.
+
+### ✅ Next steps
+- **Me:** update the price on the booking page before March 1
+- **Delphine:** tell the three partner studios by Friday
+- **Delphine:** send me the numbers from last autumn
+
+### ❓ To be decided
+- Group discount: yes or no, and from how many people?
+=====
+D €95
+T me|2027-02-28|booking page
+T Delphine|2027-01-08|partner studios
+T Delphine||numbers
+O group discount
+### f05
+Meeting recap (AI generated)
+
+Purpose: plan the move of the archive to the new building.
+
+Discussion highlights:
+• Current archive holds around 1,900 boxes; roughly a third could be destroyed.
+• Moving company quoted €3,400; a second quote is outstanding.
+• Vasilis raised concerns about humidity in the new basement.
+
+Action items:
+• Vasilis to measure humidity in the basement over two weeks and share the results by January 20.
+• Noor to chase the second quote from the moving company.
+• Noor to draft rules for which boxes can be destroyed; legal to review.
+• All departments to mark their boxes by the end of February.
+
+Decisions:
+• The move will take place in the week of March 15.
+• Boxes older than ten years will be destroyed unless a department objects.
+=====
+T Vasilis|2027-01-20|humidity
+T Noor||second quote
+T Noor||rules
+T everyone|2027-02-28|mark
+D march 15
+D ten years
+X two weeks
+### f06
+Protokoll / Minutes 5 Jan
+
+TOP 1 Budget
+Decision: 1,200 for new chairs approved
+TOP 2 Events
+Decision: reading evening on 18 March
+Action: Mirjana invites the author (15 Jan)
+Action: Oke books the room
+TOP 3 Website
+Open: who writes the news?
+Action: Oke sends the login to Mirjana today
+=====
+D 1,200
+D 18 march
+T Mirjana|2027-01-15|author
+T Oke||room
+T Oke|2027-01-05|login
+O news
+### f07
+Q1 kick-off notes
+
+What we decided
+- One newsletter per month instead of two
+- Trade fair in Basel: we go, with a small stand
+
+Who does what
+- Ingeborg: newsletter plan for the quarter (end of January)
+- Matteo: stand booking, deadline 15 January!
+- Matteo + Ingeborg: giveaways
+- Tuija: check visa rules for Switzerland
+
+What is still open
+- Hotel or commute?
+=====
+D newsletter
+D basel
+T Ingeborg|2027-01-31|newsletter plan
+T Matteo|2027-01-15|stand
+T Matteo,Ingeborg||giveaways
+T Tuija||visa
+O hotel
+### f08
+Action items from "Safety walk", 5 January 2027
+
+1. Replace the emergency light in stairwell B. Owner: Facilities. Due: 8 January.
+2. Clear boxes from the fire exit. Owner: Ruben. Due: today.
+3. Put up a sign at the ramp. Owner: Ruben. Due: 15 January.
+4. Check first-aid kits on all floors. Owner: Saoirse. Due: 12 January.
+
+Decision: safety walk happens every first Tuesday of the month.
+Not decided: whether visitors need a safety briefing.
+=====
+T Facilities|2027-01-08|emergency light
+T Ruben|2027-01-05|fire exit
+T Ruben|2027-01-15|sign
+T Saoirse|2027-01-12|first-aid
+D first tuesday
+O visitors

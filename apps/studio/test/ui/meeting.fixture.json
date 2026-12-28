@@ -1,0 +1,2999 @@
+{
+  "first": {
+    "answer": {
+      "kind": "meeting",
+      "meetingId": "mt_08307d82c2ea46cf5d58",
+      "name": "Team Meeting",
+      "meeting": {
+        "meetingId": "mt_08307d82c2ea46cf5d58",
+        "name": "Team Meeting",
+        "day": "2026-12-21",
+        "dayWords": "Mon 21 Dec",
+        "today": "2026-12-28",
+        "no": 1,
+        "days": ["2026-12-21"],
+        "kept": false,
+        "ended": false,
+        "says": "2 decided, 5 to do and 2 open",
+        "people": [
+          {
+            "name": "Anna",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Ben",
+            "open": 1,
+            "done": 0,
+            "late": 1,
+            "mail": true
+          },
+          {
+            "name": "Carla",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Dev",
+            "open": 1,
+            "done": 0,
+            "late": 0,
+            "mail": true
+          }
+        ],
+        "team": ["Asha Ward", "Cleo Dahl", "Elin Moss", "Finn Oke", "Grace Lund", "Hugo Bell", "Iris Frost"],
+        "items": [
+          {
+            "id": "i1",
+            "kind": "decision",
+            "text": "Open on Sundays from 1 February",
+            "who": [],
+            "stand": "none",
+            "line": "Open on Sundays from 1 February",
+            "times": 1
+          },
+          {
+            "id": "i2",
+            "kind": "decision",
+            "text": "Go with the Mahlkönig grinder rather than the Ditting",
+            "who": [],
+            "stand": "none",
+            "line": "Go with the Mahlkönig grinder rather than the Ditting",
+            "times": 1
+          },
+          {
+            "id": "i3",
+            "kind": "task",
+            "text": "Order the grinder",
+            "who": ["Ben"],
+            "by": "2026-12-25",
+            "when": "Fri 25 Dec",
+            "stand": "late",
+            "line": "Ben: Order the grinder by Friday",
+            "times": 1
+          },
+          {
+            "id": "i4",
+            "kind": "task",
+            "text": "Ask the landlord about the outside sign",
+            "who": ["Carla"],
+            "stand": "none",
+            "line": "Carla: Ask the landlord about the outside sign",
+            "times": 1
+          },
+          {
+            "id": "i5",
+            "kind": "task",
+            "text": "Draft the Sunday rota",
+            "who": ["Anna"],
+            "by": "2027-01-12",
+            "when": "Tue 12 Jan",
+            "stand": "ahead",
+            "line": "Anna: Draft the Sunday rota (due 12 January)",
+            "times": 1
+          },
+          {
+            "id": "i6",
+            "kind": "task",
+            "text": "Update the website with Sunday hours",
+            "who": ["Dev"],
+            "by": "2027-01-25",
+            "when": "Mon 25 Jan",
+            "stand": "ahead",
+            "line": "Dev: Update the website with Sunday hours by 25 January",
+            "times": 1
+          },
+          {
+            "id": "i7",
+            "kind": "task",
+            "text": "Find somebody for the posters",
+            "who": [],
+            "stand": "none",
+            "line": "Find somebody for the posters",
+            "times": 1
+          },
+          {
+            "id": "i10",
+            "kind": "task",
+            "text": "The dishwasher needs to be looked at",
+            "who": [],
+            "when": "soon",
+            "stand": "none",
+            "line": "The dishwasher needs to be looked at soon.",
+            "ask": "kind",
+            "times": 1
+          },
+          {
+            "id": "i8",
+            "kind": "open",
+            "text": "Do we need a permit for the sign?",
+            "who": [],
+            "stand": "none",
+            "line": "Do we need a permit for the sign?",
+            "times": 1
+          },
+          {
+            "id": "i9",
+            "kind": "open",
+            "text": "Who covers the first two Sundays?",
+            "who": [],
+            "stand": "none",
+            "line": "Who covers the first two Sundays?",
+            "times": 1
+          }
+        ],
+        "asks": ["i10"],
+        "left": [
+          {
+            "line": "Tea could go up by 20 cents some day.",
+            "why": "maybe"
+          }
+        ],
+        "agenda": {
+          "questions": ["i8", "i9"],
+          "waiting": ["i3", "i4", "i7"],
+          "due": ["i5", "i6"],
+          "later": [],
+          "text": "Team Meeting\n\nTo decide\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?\n\nNot done yet\n- Order the grinder (Ben), was due Fri 25 Dec\n- Ask the landlord about the outside sign (Carla)\n- Find somebody for the posters\n\nUnder way\n- Draft the Sunday rota (Anna), due Tue 12 Jan\n- Update the website with Sunday hours (Dev), due Mon 25 Jan\n\nAnything new\n- "
+        },
+        "text": "Team Meeting, Mon 21 Dec\n\nDecided\n- Open on Sundays from 1 February\n- Go with the Mahlkönig grinder rather than the Ditting\n\nTo do\n- Order the grinder: Ben, by Fri 25 Dec\n- Ask the landlord about the outside sign: Carla\n- Draft the Sunday rota: Anna, by Tue 12 Jan\n- Update the website with Sunday hours: Dev, by Mon 25 Jan\n- Find somebody for the posters: nobody yet\n\nStill open\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?",
+        "undo": false,
+        "news": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "settled": {
+    "meeting": {
+      "meetingId": "mt_08307d82c2ea46cf5d58",
+      "name": "Team Meeting",
+      "day": "2026-12-21",
+      "dayWords": "Mon 21 Dec",
+      "today": "2026-12-28",
+      "no": 1,
+      "days": ["2026-12-21"],
+      "kept": false,
+      "ended": false,
+      "says": "2 decided, 6 to do and 2 open",
+      "people": [
+        {
+          "name": "Anna",
+          "open": 1,
+          "done": 0,
+          "late": 0
+        },
+        {
+          "name": "Ben",
+          "open": 1,
+          "done": 0,
+          "late": 1,
+          "mail": true
+        },
+        {
+          "name": "Carla",
+          "open": 1,
+          "done": 0,
+          "late": 0
+        },
+        {
+          "name": "Dev",
+          "open": 1,
+          "done": 0,
+          "late": 0,
+          "mail": true
+        }
+      ],
+      "team": ["Asha Ward", "Cleo Dahl", "Elin Moss", "Finn Oke", "Grace Lund", "Hugo Bell", "Iris Frost"],
+      "items": [
+        {
+          "id": "i1",
+          "kind": "decision",
+          "text": "Open on Sundays from 1 February",
+          "who": [],
+          "stand": "none",
+          "line": "Open on Sundays from 1 February",
+          "times": 1
+        },
+        {
+          "id": "i2",
+          "kind": "decision",
+          "text": "Go with the Mahlkönig grinder rather than the Ditting",
+          "who": [],
+          "stand": "none",
+          "line": "Go with the Mahlkönig grinder rather than the Ditting",
+          "times": 1
+        },
+        {
+          "id": "i3",
+          "kind": "task",
+          "text": "Order the grinder",
+          "who": ["Ben"],
+          "by": "2026-12-25",
+          "when": "Fri 25 Dec",
+          "stand": "late",
+          "line": "Ben: Order the grinder by Friday",
+          "times": 1
+        },
+        {
+          "id": "i4",
+          "kind": "task",
+          "text": "Ask the landlord about the outside sign",
+          "who": ["Carla"],
+          "stand": "none",
+          "line": "Carla: Ask the landlord about the outside sign",
+          "times": 1
+        },
+        {
+          "id": "i5",
+          "kind": "task",
+          "text": "Draft the Sunday rota",
+          "who": ["Anna"],
+          "by": "2027-01-12",
+          "when": "Tue 12 Jan",
+          "stand": "ahead",
+          "line": "Anna: Draft the Sunday rota (due 12 January)",
+          "times": 1
+        },
+        {
+          "id": "i6",
+          "kind": "task",
+          "text": "Update the website with Sunday hours",
+          "who": ["Dev"],
+          "by": "2027-01-25",
+          "when": "Mon 25 Jan",
+          "stand": "ahead",
+          "line": "Dev: Update the website with Sunday hours by 25 January",
+          "times": 1
+        },
+        {
+          "id": "i7",
+          "kind": "task",
+          "text": "Find somebody for the posters",
+          "who": [],
+          "stand": "none",
+          "line": "Find somebody for the posters",
+          "times": 1
+        },
+        {
+          "id": "i10",
+          "kind": "task",
+          "text": "The dishwasher needs to be looked at",
+          "who": [],
+          "when": "soon",
+          "stand": "none",
+          "line": "The dishwasher needs to be looked at soon.",
+          "times": 1
+        },
+        {
+          "id": "i8",
+          "kind": "open",
+          "text": "Do we need a permit for the sign?",
+          "who": [],
+          "stand": "none",
+          "line": "Do we need a permit for the sign?",
+          "times": 1
+        },
+        {
+          "id": "i9",
+          "kind": "open",
+          "text": "Who covers the first two Sundays?",
+          "who": [],
+          "stand": "none",
+          "line": "Who covers the first two Sundays?",
+          "times": 1
+        }
+      ],
+      "asks": [],
+      "left": [
+        {
+          "line": "Tea could go up by 20 cents some day.",
+          "why": "maybe"
+        }
+      ],
+      "agenda": {
+        "questions": ["i8", "i9"],
+        "waiting": ["i3", "i4", "i7", "i10"],
+        "due": ["i5", "i6"],
+        "later": [],
+        "text": "Team Meeting\n\nTo decide\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?\n\nNot done yet\n- Order the grinder (Ben), was due Fri 25 Dec\n- Ask the landlord about the outside sign (Carla)\n- Find somebody for the posters\n- The dishwasher needs to be looked at\n\nUnder way\n- Draft the Sunday rota (Anna), due Tue 12 Jan\n- Update the website with Sunday hours (Dev), due Mon 25 Jan\n\nAnything new\n- "
+      },
+      "text": "Team Meeting, Mon 21 Dec\n\nDecided\n- Open on Sundays from 1 February\n- Go with the Mahlkönig grinder rather than the Ditting\n\nTo do\n- Order the grinder: Ben, by Fri 25 Dec\n- Ask the landlord about the outside sign: Carla\n- Draft the Sunday rota: Anna, by Tue 12 Jan\n- Update the website with Sunday hours: Dev, by Mon 25 Jan\n- Find somebody for the posters: nobody yet\n- The dishwasher needs to be looked at: nobody yet, soon\n\nStill open\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?",
+      "undo": true,
+      "news": []
+    },
+    "said": "“The dishwasher needs to be looked at” is to do.",
+    "item": "i10"
+  },
+  "given": {
+    "meeting": {
+      "meetingId": "mt_08307d82c2ea46cf5d58",
+      "name": "Team Meeting",
+      "day": "2026-12-21",
+      "dayWords": "Mon 21 Dec",
+      "today": "2026-12-28",
+      "no": 1,
+      "days": ["2026-12-21"],
+      "kept": false,
+      "ended": false,
+      "says": "2 decided, 6 to do and 2 open",
+      "people": [
+        {
+          "name": "Anna",
+          "open": 1,
+          "done": 0,
+          "late": 0
+        },
+        {
+          "name": "Ben",
+          "open": 1,
+          "done": 0,
+          "late": 1,
+          "mail": true
+        },
+        {
+          "name": "Carla",
+          "open": 1,
+          "done": 0,
+          "late": 0
+        },
+        {
+          "name": "Dev",
+          "open": 2,
+          "done": 0,
+          "late": 0,
+          "mail": true
+        }
+      ],
+      "team": ["Asha Ward", "Cleo Dahl", "Elin Moss", "Finn Oke", "Grace Lund", "Hugo Bell", "Iris Frost"],
+      "items": [
+        {
+          "id": "i1",
+          "kind": "decision",
+          "text": "Open on Sundays from 1 February",
+          "who": [],
+          "stand": "none",
+          "line": "Open on Sundays from 1 February",
+          "times": 1
+        },
+        {
+          "id": "i2",
+          "kind": "decision",
+          "text": "Go with the Mahlkönig grinder rather than the Ditting",
+          "who": [],
+          "stand": "none",
+          "line": "Go with the Mahlkönig grinder rather than the Ditting",
+          "times": 1
+        },
+        {
+          "id": "i3",
+          "kind": "task",
+          "text": "Order the grinder",
+          "who": ["Ben"],
+          "by": "2026-12-25",
+          "when": "Fri 25 Dec",
+          "stand": "late",
+          "line": "Ben: Order the grinder by Friday",
+          "times": 1
+        },
+        {
+          "id": "i4",
+          "kind": "task",
+          "text": "Ask the landlord about the outside sign",
+          "who": ["Carla"],
+          "stand": "none",
+          "line": "Carla: Ask the landlord about the outside sign",
+          "times": 1
+        },
+        {
+          "id": "i5",
+          "kind": "task",
+          "text": "Draft the Sunday rota",
+          "who": ["Anna"],
+          "by": "2027-01-12",
+          "when": "Tue 12 Jan",
+          "stand": "ahead",
+          "line": "Anna: Draft the Sunday rota (due 12 January)",
+          "times": 1
+        },
+        {
+          "id": "i6",
+          "kind": "task",
+          "text": "Update the website with Sunday hours",
+          "who": ["Dev"],
+          "by": "2027-01-25",
+          "when": "Mon 25 Jan",
+          "stand": "ahead",
+          "line": "Dev: Update the website with Sunday hours by 25 January",
+          "times": 1
+        },
+        {
+          "id": "i7",
+          "kind": "task",
+          "text": "Find somebody for the posters",
+          "who": [],
+          "stand": "none",
+          "line": "Find somebody for the posters",
+          "times": 1
+        },
+        {
+          "id": "i10",
+          "kind": "task",
+          "text": "The dishwasher needs to be looked at",
+          "who": ["Dev"],
+          "when": "soon",
+          "stand": "none",
+          "line": "The dishwasher needs to be looked at soon.",
+          "times": 1
+        },
+        {
+          "id": "i8",
+          "kind": "open",
+          "text": "Do we need a permit for the sign?",
+          "who": [],
+          "stand": "none",
+          "line": "Do we need a permit for the sign?",
+          "times": 1
+        },
+        {
+          "id": "i9",
+          "kind": "open",
+          "text": "Who covers the first two Sundays?",
+          "who": [],
+          "stand": "none",
+          "line": "Who covers the first two Sundays?",
+          "times": 1
+        }
+      ],
+      "asks": [],
+      "left": [
+        {
+          "line": "Tea could go up by 20 cents some day.",
+          "why": "maybe"
+        }
+      ],
+      "agenda": {
+        "questions": ["i8", "i9"],
+        "waiting": ["i3", "i4", "i7", "i10"],
+        "due": ["i5", "i6"],
+        "later": [],
+        "text": "Team Meeting\n\nTo decide\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?\n\nNot done yet\n- Order the grinder (Ben), was due Fri 25 Dec\n- Ask the landlord about the outside sign (Carla)\n- Find somebody for the posters\n- The dishwasher needs to be looked at (Dev)\n\nUnder way\n- Draft the Sunday rota (Anna), due Tue 12 Jan\n- Update the website with Sunday hours (Dev), due Mon 25 Jan\n\nAnything new\n- "
+      },
+      "text": "Team Meeting, Mon 21 Dec\n\nDecided\n- Open on Sundays from 1 February\n- Go with the Mahlkönig grinder rather than the Ditting\n\nTo do\n- Order the grinder: Ben, by Fri 25 Dec\n- Ask the landlord about the outside sign: Carla\n- Draft the Sunday rota: Anna, by Tue 12 Jan\n- Update the website with Sunday hours: Dev, by Mon 25 Jan\n- Find somebody for the posters: nobody yet\n- The dishwasher needs to be looked at: Dev, soon\n\nStill open\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?",
+      "undo": true,
+      "news": []
+    },
+    "said": "Dev has “The dishwasher needs to be looked at” now.",
+    "item": "i10"
+  },
+  "kept": {
+    "meeting": {
+      "meetingId": "mt_08307d82c2ea46cf5d58",
+      "name": "Team Meeting",
+      "day": "2026-12-21",
+      "dayWords": "Mon 21 Dec",
+      "today": "2026-12-28",
+      "no": 1,
+      "days": ["2026-12-21"],
+      "kept": true,
+      "ended": false,
+      "says": "2 decided, 6 to do and 2 open",
+      "people": [
+        {
+          "name": "Anna",
+          "open": 1,
+          "done": 0,
+          "late": 0
+        },
+        {
+          "name": "Ben",
+          "open": 1,
+          "done": 0,
+          "late": 1,
+          "mail": true
+        },
+        {
+          "name": "Carla",
+          "open": 1,
+          "done": 0,
+          "late": 0
+        },
+        {
+          "name": "Dev",
+          "open": 2,
+          "done": 0,
+          "late": 0,
+          "mail": true
+        }
+      ],
+      "team": ["Asha Ward", "Cleo Dahl", "Elin Moss", "Finn Oke", "Grace Lund", "Hugo Bell", "Iris Frost"],
+      "items": [
+        {
+          "id": "i1",
+          "kind": "decision",
+          "text": "Open on Sundays from 1 February",
+          "who": [],
+          "stand": "none",
+          "line": "Open on Sundays from 1 February",
+          "times": 1
+        },
+        {
+          "id": "i2",
+          "kind": "decision",
+          "text": "Go with the Mahlkönig grinder rather than the Ditting",
+          "who": [],
+          "stand": "none",
+          "line": "Go with the Mahlkönig grinder rather than the Ditting",
+          "times": 1
+        },
+        {
+          "id": "i3",
+          "kind": "task",
+          "text": "Order the grinder",
+          "who": ["Ben"],
+          "by": "2026-12-25",
+          "when": "Fri 25 Dec",
+          "stand": "late",
+          "line": "Ben: Order the grinder by Friday",
+          "times": 1
+        },
+        {
+          "id": "i4",
+          "kind": "task",
+          "text": "Ask the landlord about the outside sign",
+          "who": ["Carla"],
+          "stand": "none",
+          "line": "Carla: Ask the landlord about the outside sign",
+          "times": 1
+        },
+        {
+          "id": "i5",
+          "kind": "task",
+          "text": "Draft the Sunday rota",
+          "who": ["Anna"],
+          "by": "2027-01-12",
+          "when": "Tue 12 Jan",
+          "stand": "ahead",
+          "line": "Anna: Draft the Sunday rota (due 12 January)",
+          "times": 1
+        },
+        {
+          "id": "i6",
+          "kind": "task",
+          "text": "Update the website with Sunday hours",
+          "who": ["Dev"],
+          "by": "2027-01-25",
+          "when": "Mon 25 Jan",
+          "stand": "ahead",
+          "line": "Dev: Update the website with Sunday hours by 25 January",
+          "times": 1
+        },
+        {
+          "id": "i7",
+          "kind": "task",
+          "text": "Find somebody for the posters",
+          "who": [],
+          "stand": "none",
+          "line": "Find somebody for the posters",
+          "times": 1
+        },
+        {
+          "id": "i10",
+          "kind": "task",
+          "text": "The dishwasher needs to be looked at",
+          "who": ["Dev"],
+          "when": "soon",
+          "stand": "none",
+          "line": "The dishwasher needs to be looked at soon.",
+          "times": 1
+        },
+        {
+          "id": "i8",
+          "kind": "open",
+          "text": "Do we need a permit for the sign?",
+          "who": [],
+          "stand": "none",
+          "line": "Do we need a permit for the sign?",
+          "times": 1
+        },
+        {
+          "id": "i9",
+          "kind": "open",
+          "text": "Who covers the first two Sundays?",
+          "who": [],
+          "stand": "none",
+          "line": "Who covers the first two Sundays?",
+          "times": 1
+        }
+      ],
+      "asks": [],
+      "left": [
+        {
+          "line": "Tea could go up by 20 cents some day.",
+          "why": "maybe"
+        }
+      ],
+      "agenda": {
+        "questions": ["i8", "i9"],
+        "waiting": ["i3", "i4", "i7", "i10"],
+        "due": ["i5", "i6"],
+        "later": [],
+        "text": "Team Meeting\n\nTo decide\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?\n\nNot done yet\n- Order the grinder (Ben), was due Fri 25 Dec\n- Ask the landlord about the outside sign (Carla)\n- Find somebody for the posters\n- The dishwasher needs to be looked at (Dev)\n\nUnder way\n- Draft the Sunday rota (Anna), due Tue 12 Jan\n- Update the website with Sunday hours (Dev), due Mon 25 Jan\n\nAnything new\n- "
+      },
+      "text": "Team Meeting, Mon 21 Dec\n\nDecided\n- Open on Sundays from 1 February\n- Go with the Mahlkönig grinder rather than the Ditting\n\nTo do\n- Order the grinder: Ben, by Fri 25 Dec\n- Ask the landlord about the outside sign: Carla\n- Draft the Sunday rota: Anna, by Tue 12 Jan\n- Update the website with Sunday hours: Dev, by Mon 25 Jan\n- Find somebody for the posters: nobody yet\n- The dishwasher needs to be looked at: Dev, soon\n\nStill open\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?",
+      "undo": true,
+      "news": []
+    },
+    "said": ""
+  },
+  "open": {
+    "answer": {
+      "kind": "meeting",
+      "meetingId": "mt_08307d82c2ea46cf5d58",
+      "name": "Team Meeting",
+      "said": "8 things are open.",
+      "quiet": true,
+      "open": "open",
+      "lit": ["i3", "i4", "i5", "i6", "i7", "i8", "i9", "i10"],
+      "meeting": {
+        "meetingId": "mt_08307d82c2ea46cf5d58",
+        "name": "Team Meeting",
+        "day": "2026-12-21",
+        "dayWords": "Mon 21 Dec",
+        "today": "2026-12-28",
+        "no": 1,
+        "days": ["2026-12-21"],
+        "kept": true,
+        "ended": false,
+        "says": "2 decided, 6 to do and 2 open",
+        "people": [
+          {
+            "name": "Anna",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Ben",
+            "open": 1,
+            "done": 0,
+            "late": 1,
+            "mail": true
+          },
+          {
+            "name": "Carla",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Dev",
+            "open": 2,
+            "done": 0,
+            "late": 0,
+            "mail": true
+          }
+        ],
+        "team": ["Asha Ward", "Cleo Dahl", "Elin Moss", "Finn Oke", "Grace Lund", "Hugo Bell", "Iris Frost"],
+        "items": [
+          {
+            "id": "i1",
+            "kind": "decision",
+            "text": "Open on Sundays from 1 February",
+            "who": [],
+            "stand": "none",
+            "line": "Open on Sundays from 1 February",
+            "times": 1
+          },
+          {
+            "id": "i2",
+            "kind": "decision",
+            "text": "Go with the Mahlkönig grinder rather than the Ditting",
+            "who": [],
+            "stand": "none",
+            "line": "Go with the Mahlkönig grinder rather than the Ditting",
+            "times": 1
+          },
+          {
+            "id": "i3",
+            "kind": "task",
+            "text": "Order the grinder",
+            "who": ["Ben"],
+            "by": "2026-12-25",
+            "when": "Fri 25 Dec",
+            "stand": "late",
+            "line": "Ben: Order the grinder by Friday",
+            "times": 1
+          },
+          {
+            "id": "i4",
+            "kind": "task",
+            "text": "Ask the landlord about the outside sign",
+            "who": ["Carla"],
+            "stand": "none",
+            "line": "Carla: Ask the landlord about the outside sign",
+            "times": 1
+          },
+          {
+            "id": "i5",
+            "kind": "task",
+            "text": "Draft the Sunday rota",
+            "who": ["Anna"],
+            "by": "2027-01-12",
+            "when": "Tue 12 Jan",
+            "stand": "ahead",
+            "line": "Anna: Draft the Sunday rota (due 12 January)",
+            "times": 1
+          },
+          {
+            "id": "i6",
+            "kind": "task",
+            "text": "Update the website with Sunday hours",
+            "who": ["Dev"],
+            "by": "2027-01-25",
+            "when": "Mon 25 Jan",
+            "stand": "ahead",
+            "line": "Dev: Update the website with Sunday hours by 25 January",
+            "times": 1
+          },
+          {
+            "id": "i7",
+            "kind": "task",
+            "text": "Find somebody for the posters",
+            "who": [],
+            "stand": "none",
+            "line": "Find somebody for the posters",
+            "times": 1
+          },
+          {
+            "id": "i10",
+            "kind": "task",
+            "text": "The dishwasher needs to be looked at",
+            "who": ["Dev"],
+            "when": "soon",
+            "stand": "none",
+            "line": "The dishwasher needs to be looked at soon.",
+            "times": 1
+          },
+          {
+            "id": "i8",
+            "kind": "open",
+            "text": "Do we need a permit for the sign?",
+            "who": [],
+            "stand": "none",
+            "line": "Do we need a permit for the sign?",
+            "times": 1
+          },
+          {
+            "id": "i9",
+            "kind": "open",
+            "text": "Who covers the first two Sundays?",
+            "who": [],
+            "stand": "none",
+            "line": "Who covers the first two Sundays?",
+            "times": 1
+          }
+        ],
+        "asks": [],
+        "left": [
+          {
+            "line": "Tea could go up by 20 cents some day.",
+            "why": "maybe"
+          }
+        ],
+        "agenda": {
+          "questions": ["i8", "i9"],
+          "waiting": ["i3", "i4", "i7", "i10"],
+          "due": ["i5", "i6"],
+          "later": [],
+          "text": "Team Meeting\n\nTo decide\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?\n\nNot done yet\n- Order the grinder (Ben), was due Fri 25 Dec\n- Ask the landlord about the outside sign (Carla)\n- Find somebody for the posters\n- The dishwasher needs to be looked at (Dev)\n\nUnder way\n- Draft the Sunday rota (Anna), due Tue 12 Jan\n- Update the website with Sunday hours (Dev), due Mon 25 Jan\n\nAnything new\n- "
+        },
+        "text": "Team Meeting, Mon 21 Dec\n\nDecided\n- Open on Sundays from 1 February\n- Go with the Mahlkönig grinder rather than the Ditting\n\nTo do\n- Order the grinder: Ben, by Fri 25 Dec\n- Ask the landlord about the outside sign: Carla\n- Draft the Sunday rota: Anna, by Tue 12 Jan\n- Update the website with Sunday hours: Dev, by Mon 25 Jan\n- Find somebody for the posters: nobody yet\n- The dishwasher needs to be looked at: Dev, soon\n\nStill open\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?",
+        "undo": true,
+        "news": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "has": {
+    "answer": {
+      "kind": "meeting",
+      "meetingId": "mt_08307d82c2ea46cf5d58",
+      "name": "Team Meeting",
+      "said": "Carla has 1 thing to do: “Ask the landlord about the outside sign”.",
+      "quiet": true,
+      "who": "Carla",
+      "lit": ["i4"],
+      "meeting": {
+        "meetingId": "mt_08307d82c2ea46cf5d58",
+        "name": "Team Meeting",
+        "day": "2026-12-21",
+        "dayWords": "Mon 21 Dec",
+        "today": "2026-12-28",
+        "no": 1,
+        "days": ["2026-12-21"],
+        "kept": true,
+        "ended": false,
+        "says": "2 decided, 6 to do and 2 open",
+        "people": [
+          {
+            "name": "Anna",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Ben",
+            "open": 1,
+            "done": 0,
+            "late": 1,
+            "mail": true
+          },
+          {
+            "name": "Carla",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Dev",
+            "open": 2,
+            "done": 0,
+            "late": 0,
+            "mail": true
+          }
+        ],
+        "team": ["Asha Ward", "Cleo Dahl", "Elin Moss", "Finn Oke", "Grace Lund", "Hugo Bell", "Iris Frost"],
+        "items": [
+          {
+            "id": "i1",
+            "kind": "decision",
+            "text": "Open on Sundays from 1 February",
+            "who": [],
+            "stand": "none",
+            "line": "Open on Sundays from 1 February",
+            "times": 1
+          },
+          {
+            "id": "i2",
+            "kind": "decision",
+            "text": "Go with the Mahlkönig grinder rather than the Ditting",
+            "who": [],
+            "stand": "none",
+            "line": "Go with the Mahlkönig grinder rather than the Ditting",
+            "times": 1
+          },
+          {
+            "id": "i3",
+            "kind": "task",
+            "text": "Order the grinder",
+            "who": ["Ben"],
+            "by": "2026-12-25",
+            "when": "Fri 25 Dec",
+            "stand": "late",
+            "line": "Ben: Order the grinder by Friday",
+            "times": 1
+          },
+          {
+            "id": "i4",
+            "kind": "task",
+            "text": "Ask the landlord about the outside sign",
+            "who": ["Carla"],
+            "stand": "none",
+            "line": "Carla: Ask the landlord about the outside sign",
+            "times": 1
+          },
+          {
+            "id": "i5",
+            "kind": "task",
+            "text": "Draft the Sunday rota",
+            "who": ["Anna"],
+            "by": "2027-01-12",
+            "when": "Tue 12 Jan",
+            "stand": "ahead",
+            "line": "Anna: Draft the Sunday rota (due 12 January)",
+            "times": 1
+          },
+          {
+            "id": "i6",
+            "kind": "task",
+            "text": "Update the website with Sunday hours",
+            "who": ["Dev"],
+            "by": "2027-01-25",
+            "when": "Mon 25 Jan",
+            "stand": "ahead",
+            "line": "Dev: Update the website with Sunday hours by 25 January",
+            "times": 1
+          },
+          {
+            "id": "i7",
+            "kind": "task",
+            "text": "Find somebody for the posters",
+            "who": [],
+            "stand": "none",
+            "line": "Find somebody for the posters",
+            "times": 1
+          },
+          {
+            "id": "i10",
+            "kind": "task",
+            "text": "The dishwasher needs to be looked at",
+            "who": ["Dev"],
+            "when": "soon",
+            "stand": "none",
+            "line": "The dishwasher needs to be looked at soon.",
+            "times": 1
+          },
+          {
+            "id": "i8",
+            "kind": "open",
+            "text": "Do we need a permit for the sign?",
+            "who": [],
+            "stand": "none",
+            "line": "Do we need a permit for the sign?",
+            "times": 1
+          },
+          {
+            "id": "i9",
+            "kind": "open",
+            "text": "Who covers the first two Sundays?",
+            "who": [],
+            "stand": "none",
+            "line": "Who covers the first two Sundays?",
+            "times": 1
+          }
+        ],
+        "asks": [],
+        "left": [
+          {
+            "line": "Tea could go up by 20 cents some day.",
+            "why": "maybe"
+          }
+        ],
+        "agenda": {
+          "questions": ["i8", "i9"],
+          "waiting": ["i3", "i4", "i7", "i10"],
+          "due": ["i5", "i6"],
+          "later": [],
+          "text": "Team Meeting\n\nTo decide\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?\n\nNot done yet\n- Order the grinder (Ben), was due Fri 25 Dec\n- Ask the landlord about the outside sign (Carla)\n- Find somebody for the posters\n- The dishwasher needs to be looked at (Dev)\n\nUnder way\n- Draft the Sunday rota (Anna), due Tue 12 Jan\n- Update the website with Sunday hours (Dev), due Mon 25 Jan\n\nAnything new\n- "
+        },
+        "text": "Team Meeting, Mon 21 Dec\n\nDecided\n- Open on Sundays from 1 February\n- Go with the Mahlkönig grinder rather than the Ditting\n\nTo do\n- Order the grinder: Ben, by Fri 25 Dec\n- Ask the landlord about the outside sign: Carla\n- Draft the Sunday rota: Anna, by Tue 12 Jan\n- Update the website with Sunday hours: Dev, by Mon 25 Jan\n- Find somebody for the posters: nobody yet\n- The dishwasher needs to be looked at: Dev, soon\n\nStill open\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?",
+        "undo": true,
+        "news": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "agenda": {
+    "answer": {
+      "kind": "meeting",
+      "meetingId": "mt_08307d82c2ea46cf5d58",
+      "name": "Team Meeting",
+      "said": "8 things from last time to begin with.",
+      "quiet": true,
+      "open": "agenda",
+      "meeting": {
+        "meetingId": "mt_08307d82c2ea46cf5d58",
+        "name": "Team Meeting",
+        "day": "2026-12-21",
+        "dayWords": "Mon 21 Dec",
+        "today": "2026-12-28",
+        "no": 1,
+        "days": ["2026-12-21"],
+        "kept": true,
+        "ended": false,
+        "says": "2 decided, 6 to do and 2 open",
+        "people": [
+          {
+            "name": "Anna",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Ben",
+            "open": 1,
+            "done": 0,
+            "late": 1,
+            "mail": true
+          },
+          {
+            "name": "Carla",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Dev",
+            "open": 2,
+            "done": 0,
+            "late": 0,
+            "mail": true
+          }
+        ],
+        "team": ["Asha Ward", "Cleo Dahl", "Elin Moss", "Finn Oke", "Grace Lund", "Hugo Bell", "Iris Frost"],
+        "items": [
+          {
+            "id": "i1",
+            "kind": "decision",
+            "text": "Open on Sundays from 1 February",
+            "who": [],
+            "stand": "none",
+            "line": "Open on Sundays from 1 February",
+            "times": 1
+          },
+          {
+            "id": "i2",
+            "kind": "decision",
+            "text": "Go with the Mahlkönig grinder rather than the Ditting",
+            "who": [],
+            "stand": "none",
+            "line": "Go with the Mahlkönig grinder rather than the Ditting",
+            "times": 1
+          },
+          {
+            "id": "i3",
+            "kind": "task",
+            "text": "Order the grinder",
+            "who": ["Ben"],
+            "by": "2026-12-25",
+            "when": "Fri 25 Dec",
+            "stand": "late",
+            "line": "Ben: Order the grinder by Friday",
+            "times": 1
+          },
+          {
+            "id": "i4",
+            "kind": "task",
+            "text": "Ask the landlord about the outside sign",
+            "who": ["Carla"],
+            "stand": "none",
+            "line": "Carla: Ask the landlord about the outside sign",
+            "times": 1
+          },
+          {
+            "id": "i5",
+            "kind": "task",
+            "text": "Draft the Sunday rota",
+            "who": ["Anna"],
+            "by": "2027-01-12",
+            "when": "Tue 12 Jan",
+            "stand": "ahead",
+            "line": "Anna: Draft the Sunday rota (due 12 January)",
+            "times": 1
+          },
+          {
+            "id": "i6",
+            "kind": "task",
+            "text": "Update the website with Sunday hours",
+            "who": ["Dev"],
+            "by": "2027-01-25",
+            "when": "Mon 25 Jan",
+            "stand": "ahead",
+            "line": "Dev: Update the website with Sunday hours by 25 January",
+            "times": 1
+          },
+          {
+            "id": "i7",
+            "kind": "task",
+            "text": "Find somebody for the posters",
+            "who": [],
+            "stand": "none",
+            "line": "Find somebody for the posters",
+            "times": 1
+          },
+          {
+            "id": "i10",
+            "kind": "task",
+            "text": "The dishwasher needs to be looked at",
+            "who": ["Dev"],
+            "when": "soon",
+            "stand": "none",
+            "line": "The dishwasher needs to be looked at soon.",
+            "times": 1
+          },
+          {
+            "id": "i8",
+            "kind": "open",
+            "text": "Do we need a permit for the sign?",
+            "who": [],
+            "stand": "none",
+            "line": "Do we need a permit for the sign?",
+            "times": 1
+          },
+          {
+            "id": "i9",
+            "kind": "open",
+            "text": "Who covers the first two Sundays?",
+            "who": [],
+            "stand": "none",
+            "line": "Who covers the first two Sundays?",
+            "times": 1
+          }
+        ],
+        "asks": [],
+        "left": [
+          {
+            "line": "Tea could go up by 20 cents some day.",
+            "why": "maybe"
+          }
+        ],
+        "agenda": {
+          "questions": ["i8", "i9"],
+          "waiting": ["i3", "i4", "i7", "i10"],
+          "due": ["i5", "i6"],
+          "later": [],
+          "text": "Team Meeting\n\nTo decide\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?\n\nNot done yet\n- Order the grinder (Ben), was due Fri 25 Dec\n- Ask the landlord about the outside sign (Carla)\n- Find somebody for the posters\n- The dishwasher needs to be looked at (Dev)\n\nUnder way\n- Draft the Sunday rota (Anna), due Tue 12 Jan\n- Update the website with Sunday hours (Dev), due Mon 25 Jan\n\nAnything new\n- "
+        },
+        "text": "Team Meeting, Mon 21 Dec\n\nDecided\n- Open on Sundays from 1 February\n- Go with the Mahlkönig grinder rather than the Ditting\n\nTo do\n- Order the grinder: Ben, by Fri 25 Dec\n- Ask the landlord about the outside sign: Carla\n- Draft the Sunday rota: Anna, by Tue 12 Jan\n- Update the website with Sunday hours: Dev, by Mon 25 Jan\n- Find somebody for the posters: nobody yet\n- The dishwasher needs to be looked at: Dev, soon\n\nStill open\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?",
+        "undo": true,
+        "news": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "done": {
+    "answer": {
+      "kind": "meeting",
+      "meetingId": "mt_08307d82c2ea46cf5d58",
+      "name": "Team Meeting",
+      "said": "“Order the grinder” is done. 5 still to do.",
+      "item": "i3",
+      "meeting": {
+        "meetingId": "mt_08307d82c2ea46cf5d58",
+        "name": "Team Meeting",
+        "day": "2026-12-21",
+        "dayWords": "Mon 21 Dec",
+        "today": "2026-12-28",
+        "no": 1,
+        "days": ["2026-12-21"],
+        "kept": true,
+        "ended": false,
+        "says": "2 decided, 5 to do, 1 done and 2 open",
+        "people": [
+          {
+            "name": "Anna",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Ben",
+            "open": 0,
+            "done": 1,
+            "late": 0,
+            "mail": true
+          },
+          {
+            "name": "Carla",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Dev",
+            "open": 2,
+            "done": 0,
+            "late": 0,
+            "mail": true
+          }
+        ],
+        "team": ["Asha Ward", "Cleo Dahl", "Elin Moss", "Finn Oke", "Grace Lund", "Hugo Bell", "Iris Frost"],
+        "items": [
+          {
+            "id": "i1",
+            "kind": "decision",
+            "text": "Open on Sundays from 1 February",
+            "who": [],
+            "stand": "none",
+            "line": "Open on Sundays from 1 February",
+            "times": 1
+          },
+          {
+            "id": "i2",
+            "kind": "decision",
+            "text": "Go with the Mahlkönig grinder rather than the Ditting",
+            "who": [],
+            "stand": "none",
+            "line": "Go with the Mahlkönig grinder rather than the Ditting",
+            "times": 1
+          },
+          {
+            "id": "i3",
+            "kind": "task",
+            "text": "Order the grinder",
+            "who": ["Ben"],
+            "by": "2026-12-25",
+            "when": "Fri 25 Dec",
+            "stand": "done",
+            "line": "Ben: Order the grinder by Friday",
+            "done": "2026-12-28",
+            "times": 1
+          },
+          {
+            "id": "i4",
+            "kind": "task",
+            "text": "Ask the landlord about the outside sign",
+            "who": ["Carla"],
+            "stand": "none",
+            "line": "Carla: Ask the landlord about the outside sign",
+            "times": 1
+          },
+          {
+            "id": "i5",
+            "kind": "task",
+            "text": "Draft the Sunday rota",
+            "who": ["Anna"],
+            "by": "2027-01-12",
+            "when": "Tue 12 Jan",
+            "stand": "ahead",
+            "line": "Anna: Draft the Sunday rota (due 12 January)",
+            "times": 1
+          },
+          {
+            "id": "i6",
+            "kind": "task",
+            "text": "Update the website with Sunday hours",
+            "who": ["Dev"],
+            "by": "2027-01-25",
+            "when": "Mon 25 Jan",
+            "stand": "ahead",
+            "line": "Dev: Update the website with Sunday hours by 25 January",
+            "times": 1
+          },
+          {
+            "id": "i7",
+            "kind": "task",
+            "text": "Find somebody for the posters",
+            "who": [],
+            "stand": "none",
+            "line": "Find somebody for the posters",
+            "times": 1
+          },
+          {
+            "id": "i10",
+            "kind": "task",
+            "text": "The dishwasher needs to be looked at",
+            "who": ["Dev"],
+            "when": "soon",
+            "stand": "none",
+            "line": "The dishwasher needs to be looked at soon.",
+            "times": 1
+          },
+          {
+            "id": "i8",
+            "kind": "open",
+            "text": "Do we need a permit for the sign?",
+            "who": [],
+            "stand": "none",
+            "line": "Do we need a permit for the sign?",
+            "times": 1
+          },
+          {
+            "id": "i9",
+            "kind": "open",
+            "text": "Who covers the first two Sundays?",
+            "who": [],
+            "stand": "none",
+            "line": "Who covers the first two Sundays?",
+            "times": 1
+          }
+        ],
+        "asks": [],
+        "left": [
+          {
+            "line": "Tea could go up by 20 cents some day.",
+            "why": "maybe"
+          }
+        ],
+        "agenda": {
+          "questions": ["i8", "i9"],
+          "waiting": ["i4", "i7", "i10"],
+          "due": ["i5", "i6"],
+          "later": [],
+          "text": "Team Meeting\n\nTo decide\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?\n\nNot done yet\n- Ask the landlord about the outside sign (Carla)\n- Find somebody for the posters\n- The dishwasher needs to be looked at (Dev)\n\nUnder way\n- Draft the Sunday rota (Anna), due Tue 12 Jan\n- Update the website with Sunday hours (Dev), due Mon 25 Jan\n\nAnything new\n- "
+        },
+        "text": "Team Meeting, Mon 21 Dec\n\nDecided\n- Open on Sundays from 1 February\n- Go with the Mahlkönig grinder rather than the Ditting\n\nTo do\n- Order the grinder: Ben, by Fri 25 Dec (done)\n- Ask the landlord about the outside sign: Carla\n- Draft the Sunday rota: Anna, by Tue 12 Jan\n- Update the website with Sunday hours: Dev, by Mon 25 Jan\n- Find somebody for the posters: nobody yet\n- The dishwasher needs to be looked at: Dev, soon\n\nStill open\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?",
+        "undo": true,
+        "news": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "tell": {
+    "answer": {
+      "kind": "meeting",
+      "meetingId": "mt_08307d82c2ea46cf5d58",
+      "name": "Team Meeting",
+      "quiet": true,
+      "open": "letters",
+      "meeting": {
+        "meetingId": "mt_08307d82c2ea46cf5d58",
+        "name": "Team Meeting",
+        "day": "2026-12-21",
+        "dayWords": "Mon 21 Dec",
+        "today": "2026-12-28",
+        "no": 1,
+        "days": ["2026-12-21"],
+        "kept": true,
+        "ended": false,
+        "says": "2 decided, 5 to do, 1 done and 2 open",
+        "people": [
+          {
+            "name": "Anna",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Ben",
+            "open": 0,
+            "done": 1,
+            "late": 0,
+            "mail": true
+          },
+          {
+            "name": "Carla",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Dev",
+            "open": 2,
+            "done": 0,
+            "late": 0,
+            "mail": true
+          }
+        ],
+        "team": ["Asha Ward", "Cleo Dahl", "Elin Moss", "Finn Oke", "Grace Lund", "Hugo Bell", "Iris Frost"],
+        "items": [
+          {
+            "id": "i1",
+            "kind": "decision",
+            "text": "Open on Sundays from 1 February",
+            "who": [],
+            "stand": "none",
+            "line": "Open on Sundays from 1 February",
+            "times": 1
+          },
+          {
+            "id": "i2",
+            "kind": "decision",
+            "text": "Go with the Mahlkönig grinder rather than the Ditting",
+            "who": [],
+            "stand": "none",
+            "line": "Go with the Mahlkönig grinder rather than the Ditting",
+            "times": 1
+          },
+          {
+            "id": "i3",
+            "kind": "task",
+            "text": "Order the grinder",
+            "who": ["Ben"],
+            "by": "2026-12-25",
+            "when": "Fri 25 Dec",
+            "stand": "done",
+            "line": "Ben: Order the grinder by Friday",
+            "done": "2026-12-28",
+            "times": 1
+          },
+          {
+            "id": "i4",
+            "kind": "task",
+            "text": "Ask the landlord about the outside sign",
+            "who": ["Carla"],
+            "stand": "none",
+            "line": "Carla: Ask the landlord about the outside sign",
+            "times": 1
+          },
+          {
+            "id": "i5",
+            "kind": "task",
+            "text": "Draft the Sunday rota",
+            "who": ["Anna"],
+            "by": "2027-01-12",
+            "when": "Tue 12 Jan",
+            "stand": "ahead",
+            "line": "Anna: Draft the Sunday rota (due 12 January)",
+            "times": 1
+          },
+          {
+            "id": "i6",
+            "kind": "task",
+            "text": "Update the website with Sunday hours",
+            "who": ["Dev"],
+            "by": "2027-01-25",
+            "when": "Mon 25 Jan",
+            "stand": "ahead",
+            "line": "Dev: Update the website with Sunday hours by 25 January",
+            "times": 1
+          },
+          {
+            "id": "i7",
+            "kind": "task",
+            "text": "Find somebody for the posters",
+            "who": [],
+            "stand": "none",
+            "line": "Find somebody for the posters",
+            "times": 1
+          },
+          {
+            "id": "i10",
+            "kind": "task",
+            "text": "The dishwasher needs to be looked at",
+            "who": ["Dev"],
+            "when": "soon",
+            "stand": "none",
+            "line": "The dishwasher needs to be looked at soon.",
+            "times": 1
+          },
+          {
+            "id": "i8",
+            "kind": "open",
+            "text": "Do we need a permit for the sign?",
+            "who": [],
+            "stand": "none",
+            "line": "Do we need a permit for the sign?",
+            "times": 1
+          },
+          {
+            "id": "i9",
+            "kind": "open",
+            "text": "Who covers the first two Sundays?",
+            "who": [],
+            "stand": "none",
+            "line": "Who covers the first two Sundays?",
+            "times": 1
+          }
+        ],
+        "asks": [],
+        "left": [
+          {
+            "line": "Tea could go up by 20 cents some day.",
+            "why": "maybe"
+          }
+        ],
+        "agenda": {
+          "questions": ["i8", "i9"],
+          "waiting": ["i4", "i7", "i10"],
+          "due": ["i5", "i6"],
+          "later": [],
+          "text": "Team Meeting\n\nTo decide\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?\n\nNot done yet\n- Ask the landlord about the outside sign (Carla)\n- Find somebody for the posters\n- The dishwasher needs to be looked at (Dev)\n\nUnder way\n- Draft the Sunday rota (Anna), due Tue 12 Jan\n- Update the website with Sunday hours (Dev), due Mon 25 Jan\n\nAnything new\n- "
+        },
+        "text": "Team Meeting, Mon 21 Dec\n\nDecided\n- Open on Sundays from 1 February\n- Go with the Mahlkönig grinder rather than the Ditting\n\nTo do\n- Order the grinder: Ben, by Fri 25 Dec (done)\n- Ask the landlord about the outside sign: Carla\n- Draft the Sunday rota: Anna, by Tue 12 Jan\n- Update the website with Sunday hours: Dev, by Mon 25 Jan\n- Find somebody for the posters: nobody yet\n- The dishwasher needs to be looked at: Dev, soon\n\nStill open\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?",
+        "undo": true,
+        "news": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "letter": {
+    "letter": {
+      "message": {
+        "subject": "Team Meeting, Mon 21 Dec: what you said you would do",
+        "body": "Hello {Name|there},\n\nthis is yours from “Team Meeting” on Mon 21 Dec:\n\n{What you said you would do}\n\nThis was decided:\n\n{What was decided}\n\nWhen something is done, or needs longer, one tap here is enough. You need no account:\n{Your page}\n\nThank you,\nHarbour Café"
+      },
+      "like": {
+        "name": "Dev Shah",
+        "headers": ["What you said you would do", "What was decided", "Your page", "Name"],
+        "row": [
+          "Update the website with Sunday hours, by Mon 25 Jan\nThe dishwasher needs to be looked at, soon",
+          "Open on Sundays from 1 February\nGo with the Mahlkönig grinder rather than the Ditting",
+          "https://xo.example/api/agreed/link1",
+          "Dev Shah"
+        ]
+      },
+      "to": [
+        {
+          "id": "f58f7f420ee9c4c9",
+          "label": "Dev Shah",
+          "name": "Dev"
+        }
+      ],
+      "without": ["Carla", "Anna"]
+    },
+    "links": [
+      {
+        "name": "Ben",
+        "url": "https://xo.example/api/agreed/link2"
+      },
+      {
+        "name": "Carla",
+        "url": "https://xo.example/api/agreed/link3"
+      },
+      {
+        "name": "Anna",
+        "url": "https://xo.example/api/agreed/link4"
+      },
+      {
+        "name": "Dev",
+        "url": "https://xo.example/api/agreed/link1"
+      }
+    ],
+    "page": {
+      "who": "Dev",
+      "html": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><meta name=\"format-detection\" content=\"telephone=no\"><title>Team Meeting: what you said you would do</title><style>\n:root{color-scheme:light dark;--bg:#f4f3ef;--card:#fff;--ink:#1b1c1f;--soft:#5f626b;--line:#d8d6cf;--act:#1f5f4a;--on:#fff;--warm:#8a4b08;--warmbg:#fdf3e2}\n@media (prefers-color-scheme:dark){:root{--bg:#151617;--card:#1f2123;--ink:#f1f0ec;--soft:#a9acb3;--line:#3a3d41;--act:#6fcaa8;--on:#10221b;--warm:#f0b66b;--warmbg:#2c2417}}\n*{box-sizing:border-box}\nhtml{-webkit-text-size-adjust:100%}\nbody{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif}\nmain{max-width:30rem;min-height:100vh;min-height:100svh;margin:0 auto;padding:1.1rem 1.1rem 2rem;display:flex;flex-direction:column}\n.top{display:flex;align-items:center;gap:.8rem;margin:0 0 1.6rem}\n.top b{display:block;font-size:1rem;line-height:1.25;overflow-wrap:anywhere}.top span{color:var(--soft);font-size:.9rem;overflow-wrap:anywhere}\n.top svg{flex:none}\n.r0{stroke:var(--line)}.r1{stroke:var(--act)}.r2{stroke:var(--ink)}.tick{stroke:var(--act)}\nh1{font-size:1.65rem;line-height:1.2;letter-spacing:-.01em;margin:0 0 .4rem;text-wrap:balance;overflow-wrap:anywhere}\n.of{margin:0 0 .3rem;font-weight:600;color:var(--act);overflow-wrap:anywhere}\n.hint{color:var(--soft);margin:0 0 1rem}\nform{margin:1rem 0 0}\ninput[type=text],input[type=email],input[type=tel],input[type=date],input[type=time],textarea{font:inherit;font-size:1.15rem;color:var(--ink);background:var(--card);width:100%;padding:.85rem .9rem;border:1.5px solid var(--line);border-radius:12px;-webkit-appearance:none;appearance:none}\ninput[type=date],input[type=time]{min-height:3.4rem}\ntextarea{min-height:8rem;resize:vertical}\n.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:.6rem}\nbutton,.b{display:block;width:100%;font:inherit;font-weight:600;text-align:center;text-decoration:none;border-radius:12px;padding:.9rem 1rem;min-height:3.2rem;cursor:pointer;border:1.5px solid var(--act);background:var(--act);color:var(--on)}\n.pick button,.quiet{background:var(--card);color:var(--ink);border-color:var(--line)}\n.pick button:hover,.quiet:hover{border-color:var(--act)}\n.pick button.was{border-color:var(--act);box-shadow:inset 0 0 0 1.5px var(--act)}\n.many{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.6rem,1fr));gap:.6rem}\n.many label{position:relative;display:block}.many input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}\n.many span{display:flex;align-items:center;justify-content:center;min-height:4rem;padding:.5rem;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;text-align:center;overflow-wrap:anywhere}\n.many input:checked+span{background:var(--act);border-color:var(--act);color:var(--on)}\n.many input:focus-visible+span{outline:3px solid var(--act);outline-offset:3px}\n.go{margin-top:.8rem}\n.drop{display:block;border:2px dashed var(--line);border-radius:14px;background:var(--card);padding:1.2rem 1rem;text-align:center}\n.drop b{display:block;margin:.5rem 0 .8rem}\n.drop input{font:inherit;font-size:.95rem;max-width:100%;color:var(--soft)}\n.have{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:1rem;margin:1rem 0 0;font-size:1.2rem;overflow-wrap:anywhere;white-space:pre-line}\n.box{background:var(--warmbg);color:var(--ink);border-left:4px solid var(--warm);border-radius:0 12px 12px 0;padding:.8rem .9rem;margin:1rem 0 0}\n.other{margin-top:1rem;border-top:1px solid var(--line);padding-top:1rem}\n.else{margin:1.8rem 0 0;display:flex;flex-wrap:wrap;gap:.4rem 1.2rem}\na{color:var(--act)}\n.else a{padding:.45rem 0}\n.list{list-style:none;margin:1.2rem 0 0;padding:0;background:var(--card);border-radius:14px;border:1.5px solid var(--line)}\n.list li{display:flex;gap:.8rem;justify-content:space-between;align-items:baseline;padding:.75rem 1rem;border-top:1px solid var(--line)}\n.list li:first-child{border-top:0}\n.list div{min-width:0;overflow-wrap:anywhere}.list small{display:block;color:var(--soft)}\n.end{text-align:center;padding:1.5rem 0 .5rem}.end svg{display:block;margin:0 auto 1.2rem}\nfooter{margin-top:auto;padding-top:2.4rem;color:var(--soft);font-size:.85rem}\n.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}\n.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}\n:focus-visible{outline:3px solid var(--act);outline-offset:3px}\n.day{margin:0 0 1.4rem;color:var(--soft)}.day b{color:var(--ink)}\n.st{list-style:none;margin:0;padding:0;display:grid;gap:.9rem}\n.st>li{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:1rem}\n.st h2{font-size:1.2rem;line-height:1.25;margin:0;overflow-wrap:anywhere}\n.when{margin:.25rem 0 0;color:var(--soft)}.when.now{color:var(--warm);font-weight:600}\n.note{margin:.5rem 0 0;color:var(--soft);font-size:.95rem;overflow-wrap:anywhere}\n.said{margin:.7rem 0 0;display:flex;gap:.5rem;align-items:center;font-weight:600;color:var(--act)}\n.st form{margin:.9rem 0 0;display:grid;grid-template-columns:1fr 1fr;gap:.6rem}\n.st form button{min-height:3rem;padding:.7rem .6rem}\n.st form button.wide{grid-column:1/-1}\n.had{list-style:none;margin:1.4rem 0 0;padding:0}.had li{display:flex;gap:.8rem;align-items:center;justify-content:space-between;padding:.6rem 0;border-top:1px solid var(--line);color:var(--soft);overflow-wrap:anywhere}\n.had form{margin:0;flex:none}.had button{width:auto;min-height:2.75rem;padding:.4rem .9rem;background:none;color:var(--act);border-color:transparent;font-weight:500}\n.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.6rem}\n.days button{background:var(--card);color:var(--ink);border-color:var(--line)}.days small{display:block;font-weight:400;color:var(--soft)}\n.or{margin:1.2rem 0 .5rem;color:var(--soft)}\n.st form.three{grid-template-columns:1fr 1fr}.st form.three button:first-of-type{grid-column:1/-1}\n.dec{margin:1.8rem 0 0;padding:1rem;border-radius:14px;background:var(--card);border:1.5px solid var(--line)}\n.dec h2{font-size:1rem;margin:0 0 .5rem;color:var(--soft);font-weight:600}.dec ul{margin:0;padding:0;list-style:none;display:grid;gap:.5rem}\n.dec li{padding-left:1.6rem;position:relative;overflow-wrap:anywhere}.dec li::before{content:\"\";position:absolute;left:.1rem;top:.35em;width:.8rem;height:.8rem;border-radius:50%;background:var(--act)}</style></head><body><main><div class=\"top\"><svg width=\"40\" height=\"40\" viewBox=\"0 0 40 40\" aria-hidden=\"true\"><circle class=\"r0\" cx=\"20\" cy=\"20\" r=\"17.77777777777778\" fill=\"none\" stroke-width=\"4.444444444444445\" stroke-linecap=\"butt\" stroke-dasharray=\"50.96164717492965 60.73942495270744\" stroke-dashoffset=\"-2.4444444444444446\" transform=\"rotate(-90 20 20)\"/><circle class=\"r0\" cx=\"20\" cy=\"20\" r=\"17.77777777777778\" fill=\"none\" stroke-width=\"4.444444444444445\" stroke-linecap=\"butt\" stroke-dasharray=\"50.96164717492965 60.73942495270744\" stroke-dashoffset=\"-58.29498050826298\" transform=\"rotate(-90 20 20)\"/></svg><div><b>Harbour Café</b><span>For Dev · 0 of 2 done</span></div></div><h1>What you said you would do</h1><p class=\"day\"><b>Team Meeting</b>, Monday 21 December</p><ul class=\"st\"><li><h2>Update the website with Sunday hours</h2><p class=\"when\">by Monday 25 January</p><form class=\"three\" method=\"post\" action=\"?\"><input type=\"hidden\" name=\"s\" value=\"i6\"><button name=\"do\" value=\"done\" aria-label=\"Done: Update the website with Sunday hours\">Done</button><button class=\"quiet\" name=\"do\" value=\"longer\" aria-label=\"Needs longer: Update the website with Sunday hours\">Needs longer</button><button class=\"quiet\" name=\"do\" value=\"stuck\" aria-label=\"Stuck: Update the website with Sunday hours\">Stuck</button></form></li><li><h2>The dishwasher needs to be looked at</h2><p class=\"when\">soon</p><form class=\"three\" method=\"post\" action=\"?\"><input type=\"hidden\" name=\"s\" value=\"i10\"><button name=\"do\" value=\"done\" aria-label=\"Done: The dishwasher needs to be looked at\">Done</button><button class=\"quiet\" name=\"do\" value=\"longer\" aria-label=\"Needs longer: The dishwasher needs to be looked at\">Needs longer</button><button class=\"quiet\" name=\"do\" value=\"stuck\" aria-label=\"Stuck: The dishwasher needs to be looked at\">Stuck</button></form></li></ul><section class=\"dec\"><h2>What was decided</h2><ul><li>Open on Sundays from 1 February</li><li>Go with the Mahlkönig grinder rather than the Ditting</li></ul></section><footer>Only Harbour Café sees what you say here. Never write a password or bank details. You can come back with the same link at any time.</footer></main></body></html>"
+    }
+  },
+  "news": {
+    "meeting": {
+      "meetingId": "mt_08307d82c2ea46cf5d58",
+      "name": "Team Meeting",
+      "day": "2026-12-21",
+      "dayWords": "Mon 21 Dec",
+      "today": "2026-12-28",
+      "no": 1,
+      "days": ["2026-12-21"],
+      "kept": true,
+      "ended": false,
+      "says": "2 decided, 4 to do, 2 done and 2 open",
+      "people": [
+        {
+          "name": "Anna",
+          "open": 1,
+          "done": 0,
+          "late": 0
+        },
+        {
+          "name": "Ben",
+          "open": 0,
+          "done": 1,
+          "late": 0,
+          "mail": true
+        },
+        {
+          "name": "Carla",
+          "open": 1,
+          "done": 0,
+          "late": 0
+        },
+        {
+          "name": "Dev",
+          "open": 1,
+          "done": 1,
+          "late": 0,
+          "mail": true
+        }
+      ],
+      "team": ["Asha Ward", "Cleo Dahl", "Elin Moss", "Finn Oke", "Grace Lund", "Hugo Bell", "Iris Frost"],
+      "items": [
+        {
+          "id": "i1",
+          "kind": "decision",
+          "text": "Open on Sundays from 1 February",
+          "who": [],
+          "stand": "none",
+          "line": "Open on Sundays from 1 February",
+          "times": 1
+        },
+        {
+          "id": "i2",
+          "kind": "decision",
+          "text": "Go with the Mahlkönig grinder rather than the Ditting",
+          "who": [],
+          "stand": "none",
+          "line": "Go with the Mahlkönig grinder rather than the Ditting",
+          "times": 1
+        },
+        {
+          "id": "i3",
+          "kind": "task",
+          "text": "Order the grinder",
+          "who": ["Ben"],
+          "by": "2026-12-25",
+          "when": "Fri 25 Dec",
+          "stand": "done",
+          "line": "Ben: Order the grinder by Friday",
+          "done": "2026-12-28",
+          "times": 1
+        },
+        {
+          "id": "i4",
+          "kind": "task",
+          "text": "Ask the landlord about the outside sign",
+          "who": ["Carla"],
+          "stand": "none",
+          "line": "Carla: Ask the landlord about the outside sign",
+          "times": 1
+        },
+        {
+          "id": "i5",
+          "kind": "task",
+          "text": "Draft the Sunday rota",
+          "who": ["Anna"],
+          "by": "2027-01-12",
+          "when": "Tue 12 Jan",
+          "stand": "ahead",
+          "line": "Anna: Draft the Sunday rota (due 12 January)",
+          "times": 1
+        },
+        {
+          "id": "i6",
+          "kind": "task",
+          "text": "Update the website with Sunday hours",
+          "who": ["Dev"],
+          "by": "2027-01-25",
+          "when": "Mon 25 Jan",
+          "stand": "done",
+          "line": "Dev: Update the website with Sunday hours by 25 January",
+          "done": "2026-12-28",
+          "times": 1,
+          "heard": {
+            "at": "2026-12-28T22:22:09.904Z",
+            "by": "Dev"
+          }
+        },
+        {
+          "id": "i7",
+          "kind": "task",
+          "text": "Find somebody for the posters",
+          "who": [],
+          "stand": "none",
+          "line": "Find somebody for the posters",
+          "times": 1
+        },
+        {
+          "id": "i10",
+          "kind": "task",
+          "text": "The dishwasher needs to be looked at",
+          "who": ["Dev"],
+          "when": "soon",
+          "stand": "none",
+          "line": "The dishwasher needs to be looked at soon.",
+          "times": 1
+        },
+        {
+          "id": "i8",
+          "kind": "open",
+          "text": "Do we need a permit for the sign?",
+          "who": [],
+          "stand": "none",
+          "line": "Do we need a permit for the sign?",
+          "times": 1
+        },
+        {
+          "id": "i9",
+          "kind": "open",
+          "text": "Who covers the first two Sundays?",
+          "who": [],
+          "stand": "none",
+          "line": "Who covers the first two Sundays?",
+          "times": 1
+        }
+      ],
+      "asks": [],
+      "left": [
+        {
+          "line": "Tea could go up by 20 cents some day.",
+          "why": "maybe"
+        }
+      ],
+      "agenda": {
+        "questions": ["i8", "i9"],
+        "waiting": ["i4", "i7", "i10"],
+        "due": ["i5"],
+        "later": [],
+        "text": "Team Meeting\n\nTo decide\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?\n\nNot done yet\n- Ask the landlord about the outside sign (Carla)\n- Find somebody for the posters\n- The dishwasher needs to be looked at (Dev)\n\nUnder way\n- Draft the Sunday rota (Anna), due Tue 12 Jan\n\nAnything new\n- "
+      },
+      "text": "Team Meeting, Mon 21 Dec\n\nDecided\n- Open on Sundays from 1 February\n- Go with the Mahlkönig grinder rather than the Ditting\n\nTo do\n- Order the grinder: Ben, by Fri 25 Dec (done)\n- Ask the landlord about the outside sign: Carla\n- Draft the Sunday rota: Anna, by Tue 12 Jan\n- Update the website with Sunday hours: Dev, by Mon 25 Jan (done)\n- Find somebody for the posters: nobody yet\n- The dishwasher needs to be looked at: Dev, soon\n\nStill open\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?",
+      "undo": true,
+      "news": [
+        {
+          "at": "2026-12-28T22:22:09.904Z",
+          "who": "Dev",
+          "item": "i6",
+          "did": "done",
+          "text": "Update the website with Sunday hours",
+          "fresh": true
+        }
+      ]
+    },
+    "said": ""
+  },
+  "lines": {
+    "meetings": [
+      {
+        "meetingId": "mt_08307d82c2ea46cf5d58",
+        "name": "Team Meeting",
+        "day": "2026-12-21",
+        "today": "2026-12-28",
+        "kept": true,
+        "says": "2 decided, 4 to do, 2 done and 2 open",
+        "open": 4,
+        "late": 0,
+        "questions": 2,
+        "done": 2,
+        "first": {
+          "text": "Draft the Sunday rota",
+          "by": "2027-01-12",
+          "who": ["Anna"],
+          "late": false
+        }
+      }
+    ]
+  },
+  "second": {
+    "answer": {
+      "kind": "meeting",
+      "meetingId": "mt_58ca6c9147d486a141cf",
+      "name": "Team meeting",
+      "meeting": {
+        "meetingId": "mt_58ca6c9147d486a141cf",
+        "name": "Team meeting",
+        "day": "2026-12-28",
+        "dayWords": "Mon 28 Dec",
+        "today": "2026-12-28",
+        "no": 1,
+        "days": ["2026-12-28"],
+        "kept": false,
+        "ended": false,
+        "says": "1 decided and 3 to do",
+        "people": [
+          {
+            "name": "Anna",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Carla",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Dev",
+            "open": 1,
+            "done": 0,
+            "late": 0,
+            "mail": true
+          }
+        ],
+        "team": ["Asha Ward", "Ben Rao", "Cleo Dahl", "Elin Moss", "Finn Oke", "Grace Lund", "Hugo Bell", "Iris Frost"],
+        "items": [
+          {
+            "id": "i1",
+            "kind": "decision",
+            "text": "Open on Saturdays instead of Sundays from 1 February",
+            "who": [],
+            "stand": "none",
+            "line": "Open on Saturdays instead of Sundays from 1 February",
+            "times": 1
+          },
+          {
+            "id": "i2",
+            "kind": "task",
+            "text": "Cover the first two weekends",
+            "who": ["Anna", "Dev"],
+            "stand": "none",
+            "line": "Anna and Dev cover the first two weekends",
+            "ask": "kind",
+            "times": 1
+          },
+          {
+            "id": "i3",
+            "kind": "task",
+            "text": "Draft the Sunday rota",
+            "who": ["Anna"],
+            "by": "2027-01-19",
+            "when": "Tue 19 Jan",
+            "stand": "ahead",
+            "line": "Anna: draft the Sunday rota by 19 January",
+            "times": 1
+          },
+          {
+            "id": "i4",
+            "kind": "task",
+            "text": "Ask the landlord about the outside sign",
+            "who": ["Carla"],
+            "stand": "none",
+            "line": "Carla: ask the landlord about the outside sign",
+            "times": 1
+          },
+          {
+            "id": "i5",
+            "kind": "task",
+            "text": "Print new opening hours",
+            "who": ["Dev"],
+            "stand": "none",
+            "line": "Dev: print new opening hours",
+            "times": 1
+          }
+        ],
+        "asks": ["i2"],
+        "left": [
+          {
+            "line": "Grinder ordered",
+            "why": "done"
+          }
+        ],
+        "maybe": {
+          "meetingId": "mt_08307d82c2ea46cf5d58",
+          "name": "Team Meeting",
+          "day": "2026-12-21",
+          "open": 6
+        },
+        "agenda": {
+          "questions": [],
+          "waiting": ["i4", "i5"],
+          "due": ["i3"],
+          "later": [],
+          "text": "Team meeting\n\nNot done yet\n- Ask the landlord about the outside sign (Carla)\n- Print new opening hours (Dev)\n\nUnder way\n- Draft the Sunday rota (Anna), due Tue 19 Jan\n\nAnything new\n- "
+        },
+        "text": "Team meeting, Mon 28 Dec\n\nDecided\n- Open on Saturdays instead of Sundays from 1 February\n\nTo do\n- Draft the Sunday rota: Anna, by Tue 19 Jan\n- Ask the landlord about the outside sign: Carla\n- Print new opening hours: Dev",
+        "undo": false,
+        "news": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "joined": {
+    "meeting": {
+      "meetingId": "mt_08307d82c2ea46cf5d58",
+      "name": "Team Meeting",
+      "day": "2026-12-28",
+      "dayWords": "Mon 28 Dec",
+      "today": "2026-12-28",
+      "no": 2,
+      "days": ["2026-12-21", "2026-12-28"],
+      "kept": true,
+      "ended": false,
+      "says": "2 decided, 5 to do, 2 done and 2 open",
+      "people": [
+        {
+          "name": "Ben",
+          "open": 0,
+          "done": 1,
+          "late": 0,
+          "mail": true
+        },
+        {
+          "name": "Carla",
+          "open": 1,
+          "done": 0,
+          "late": 0
+        },
+        {
+          "name": "Anna",
+          "open": 1,
+          "done": 0,
+          "late": 0
+        },
+        {
+          "name": "Dev",
+          "open": 2,
+          "done": 1,
+          "late": 0,
+          "mail": true
+        }
+      ],
+      "team": ["Asha Ward", "Cleo Dahl", "Elin Moss", "Finn Oke", "Grace Lund", "Hugo Bell", "Iris Frost"],
+      "items": [
+        {
+          "id": "i1",
+          "kind": "decision",
+          "text": "Open on Sundays from 1 February",
+          "who": [],
+          "stand": "none",
+          "line": "Open on Sundays from 1 February",
+          "times": 2,
+          "now": "Open on Saturdays instead of Sundays from 1 February"
+        },
+        {
+          "id": "i2",
+          "kind": "decision",
+          "text": "Go with the Mahlkönig grinder rather than the Ditting",
+          "who": [],
+          "stand": "none",
+          "line": "Go with the Mahlkönig grinder rather than the Ditting",
+          "times": 2
+        },
+        {
+          "id": "i11",
+          "kind": "decision",
+          "text": "Open on Saturdays instead of Sundays from 1 February",
+          "who": [],
+          "stand": "none",
+          "line": "Open on Saturdays instead of Sundays from 1 February",
+          "times": 1,
+          "fresh": true
+        },
+        {
+          "id": "i3",
+          "kind": "task",
+          "text": "Order the grinder",
+          "who": ["Ben"],
+          "by": "2026-12-25",
+          "when": "Fri 25 Dec",
+          "stand": "done",
+          "line": "Ben: Order the grinder by Friday",
+          "done": "2026-12-28",
+          "times": 2
+        },
+        {
+          "id": "i4",
+          "kind": "task",
+          "text": "Ask the landlord about the outside sign",
+          "who": ["Carla"],
+          "stand": "none",
+          "line": "Carla: Ask the landlord about the outside sign",
+          "times": 2
+        },
+        {
+          "id": "i5",
+          "kind": "task",
+          "text": "Draft the Sunday rota",
+          "who": ["Anna"],
+          "by": "2027-01-19",
+          "when": "Tue 19 Jan",
+          "stand": "ahead",
+          "line": "Anna: Draft the Sunday rota (due 12 January)",
+          "first": "Tue 12 Jan",
+          "times": 2
+        },
+        {
+          "id": "i6",
+          "kind": "task",
+          "text": "Update the website with Sunday hours",
+          "who": ["Dev"],
+          "by": "2027-01-25",
+          "when": "Mon 25 Jan",
+          "stand": "done",
+          "line": "Dev: Update the website with Sunday hours by 25 January",
+          "done": "2026-12-28",
+          "times": 2,
+          "heard": {
+            "at": "2026-12-28T22:22:09.904Z",
+            "by": "Dev"
+          }
+        },
+        {
+          "id": "i7",
+          "kind": "task",
+          "text": "Find somebody for the posters",
+          "who": [],
+          "stand": "none",
+          "line": "Find somebody for the posters",
+          "times": 2
+        },
+        {
+          "id": "i10",
+          "kind": "task",
+          "text": "The dishwasher needs to be looked at",
+          "who": ["Dev"],
+          "when": "soon",
+          "stand": "none",
+          "line": "The dishwasher needs to be looked at soon.",
+          "times": 2
+        },
+        {
+          "id": "i12",
+          "kind": "task",
+          "text": "Cover the first two weekends",
+          "who": ["Anna", "Dev"],
+          "stand": "none",
+          "line": "Anna and Dev cover the first two weekends",
+          "ask": "kind",
+          "times": 1,
+          "fresh": true
+        },
+        {
+          "id": "i13",
+          "kind": "task",
+          "text": "Print new opening hours",
+          "who": ["Dev"],
+          "stand": "none",
+          "line": "Dev: print new opening hours",
+          "times": 1,
+          "fresh": true
+        },
+        {
+          "id": "i8",
+          "kind": "open",
+          "text": "Do we need a permit for the sign?",
+          "who": [],
+          "stand": "none",
+          "line": "Do we need a permit for the sign?",
+          "times": 2
+        },
+        {
+          "id": "i9",
+          "kind": "open",
+          "text": "Who covers the first two Sundays?",
+          "who": [],
+          "stand": "none",
+          "line": "Who covers the first two Sundays?",
+          "times": 2
+        }
+      ],
+      "asks": ["i12"],
+      "left": [
+        {
+          "line": "Grinder ordered",
+          "why": "done"
+        }
+      ],
+      "since": {
+        "no": 2,
+        "words": "Since last time: 2 things done, 1 moved to another day, 1 thing decided differently and 4 still open.",
+        "done": ["i3", "i6"],
+        "still": 4,
+        "matches": [
+          {
+            "at": 0,
+            "what": "instead",
+            "item": "i1",
+            "text": "Open on Sundays from 1 February",
+            "words": "Now: Open on Saturdays instead of Sundays from 1 February"
+          },
+          {
+            "at": 1,
+            "what": "moved",
+            "item": "i5",
+            "text": "Draft the Sunday rota",
+            "words": "Moved from Tue 12 Jan to Tue 19 Jan"
+          },
+          {
+            "at": 2,
+            "what": "again",
+            "item": "i4",
+            "text": "Ask the landlord about the outside sign",
+            "words": "Came up again"
+          }
+        ]
+      },
+      "agenda": {
+        "questions": ["i8", "i9"],
+        "waiting": ["i5", "i4", "i7", "i10", "i13"],
+        "due": [],
+        "later": [],
+        "text": "Team Meeting\n\nTo decide\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?\n\nNot done yet\n- Draft the Sunday rota (Anna), due Tue 19 Jan\n- Ask the landlord about the outside sign (Carla)\n- Find somebody for the posters\n- The dishwasher needs to be looked at (Dev)\n- Print new opening hours (Dev)\n\nAnything new\n- "
+      },
+      "text": "Team Meeting, Mon 28 Dec\n\nDecided\n- Go with the Mahlkönig grinder rather than the Ditting\n- Open on Saturdays instead of Sundays from 1 February\n\nTo do\n- Order the grinder: Ben, by Fri 25 Dec (done)\n- Ask the landlord about the outside sign: Carla\n- Draft the Sunday rota: Anna, by Tue 19 Jan\n- Update the website with Sunday hours: Dev, by Mon 25 Jan (done)\n- Find somebody for the posters: nobody yet\n- The dishwasher needs to be looked at: Dev, soon\n- Print new opening hours: Dev\n\nStill open\n- Do we need a permit for the sign?\n- Who covers the first two Sundays?",
+      "undo": true,
+      "news": [
+        {
+          "at": "2026-12-28T22:22:09.904Z",
+          "who": "Dev",
+          "item": "i6",
+          "did": "done",
+          "text": "Update the website with Sunday hours",
+          "fresh": true
+        }
+      ]
+    },
+    "said": "The notes of Mon 28 Dec go on from Mon 21 Dec."
+  },
+  "after": {
+    "meeting": {
+      "meetingId": "mt_08307d82c2ea46cf5d58",
+      "name": "Team Meeting",
+      "day": "2026-12-28",
+      "dayWords": "Mon 28 Dec",
+      "today": "2026-12-28",
+      "no": 2,
+      "days": ["2026-12-21", "2026-12-28"],
+      "kept": true,
+      "ended": false,
+      "says": "2 decided, 6 to do, 2 done and 1 open",
+      "people": [
+        {
+          "name": "Ben",
+          "open": 0,
+          "done": 1,
+          "late": 0,
+          "mail": true
+        },
+        {
+          "name": "Carla",
+          "open": 1,
+          "done": 0,
+          "late": 0
+        },
+        {
+          "name": "Anna",
+          "open": 2,
+          "done": 0,
+          "late": 0
+        },
+        {
+          "name": "Dev",
+          "open": 3,
+          "done": 1,
+          "late": 0,
+          "mail": true
+        }
+      ],
+      "team": ["Asha Ward", "Cleo Dahl", "Elin Moss", "Finn Oke", "Grace Lund", "Hugo Bell", "Iris Frost"],
+      "items": [
+        {
+          "id": "i1",
+          "kind": "decision",
+          "text": "Open on Sundays from 1 February",
+          "who": [],
+          "stand": "none",
+          "line": "Open on Sundays from 1 February",
+          "times": 2,
+          "now": "Open on Saturdays instead of Sundays from 1 February"
+        },
+        {
+          "id": "i2",
+          "kind": "decision",
+          "text": "Go with the Mahlkönig grinder rather than the Ditting",
+          "who": [],
+          "stand": "none",
+          "line": "Go with the Mahlkönig grinder rather than the Ditting",
+          "times": 2
+        },
+        {
+          "id": "i11",
+          "kind": "decision",
+          "text": "Open on Saturdays instead of Sundays from 1 February",
+          "who": [],
+          "stand": "none",
+          "line": "Open on Saturdays instead of Sundays from 1 February",
+          "times": 1,
+          "fresh": true
+        },
+        {
+          "id": "i3",
+          "kind": "task",
+          "text": "Order the grinder",
+          "who": ["Ben"],
+          "by": "2026-12-25",
+          "when": "Fri 25 Dec",
+          "stand": "done",
+          "line": "Ben: Order the grinder by Friday",
+          "done": "2026-12-28",
+          "times": 2
+        },
+        {
+          "id": "i4",
+          "kind": "task",
+          "text": "Ask the landlord about the outside sign",
+          "who": ["Carla"],
+          "stand": "none",
+          "line": "Carla: Ask the landlord about the outside sign",
+          "times": 2
+        },
+        {
+          "id": "i5",
+          "kind": "task",
+          "text": "Draft the Sunday rota",
+          "who": ["Anna"],
+          "by": "2027-01-19",
+          "when": "Tue 19 Jan",
+          "stand": "ahead",
+          "line": "Anna: Draft the Sunday rota (due 12 January)",
+          "first": "Tue 12 Jan",
+          "times": 2
+        },
+        {
+          "id": "i6",
+          "kind": "task",
+          "text": "Update the website with Sunday hours",
+          "who": ["Dev"],
+          "by": "2027-01-25",
+          "when": "Mon 25 Jan",
+          "stand": "done",
+          "line": "Dev: Update the website with Sunday hours by 25 January",
+          "done": "2026-12-28",
+          "times": 2,
+          "heard": {
+            "at": "2026-12-28T22:22:09.904Z",
+            "by": "Dev"
+          }
+        },
+        {
+          "id": "i7",
+          "kind": "task",
+          "text": "Find somebody for the posters",
+          "who": [],
+          "stand": "none",
+          "line": "Find somebody for the posters",
+          "times": 2
+        },
+        {
+          "id": "i10",
+          "kind": "task",
+          "text": "The dishwasher needs to be looked at",
+          "who": ["Dev"],
+          "when": "soon",
+          "stand": "none",
+          "line": "The dishwasher needs to be looked at soon.",
+          "times": 2
+        },
+        {
+          "id": "i12",
+          "kind": "task",
+          "text": "Cover the first two weekends",
+          "who": ["Anna", "Dev"],
+          "stand": "none",
+          "line": "Anna and Dev cover the first two weekends",
+          "times": 1,
+          "fresh": true
+        },
+        {
+          "id": "i13",
+          "kind": "task",
+          "text": "Print new opening hours",
+          "who": ["Dev"],
+          "stand": "none",
+          "line": "Dev: print new opening hours",
+          "times": 1,
+          "fresh": true
+        },
+        {
+          "id": "i8",
+          "kind": "open",
+          "text": "Do we need a permit for the sign?",
+          "who": [],
+          "stand": "none",
+          "line": "Do we need a permit for the sign?",
+          "times": 2
+        },
+        {
+          "id": "i9",
+          "kind": "open",
+          "text": "Who covers the first two Sundays?",
+          "who": [],
+          "stand": "none",
+          "line": "Who covers the first two Sundays?",
+          "times": 2,
+          "now": "Cover the first two weekends"
+        }
+      ],
+      "asks": [],
+      "left": [
+        {
+          "line": "Grinder ordered",
+          "why": "done"
+        }
+      ],
+      "since": {
+        "no": 2,
+        "words": "Since last time: 2 things done, 1 moved to another day, 1 thing decided differently, 1 question answered and 4 still open.",
+        "done": ["i3", "i6"],
+        "still": 4,
+        "matches": [
+          {
+            "at": 0,
+            "what": "instead",
+            "item": "i1",
+            "text": "Open on Sundays from 1 February",
+            "words": "Now: Open on Saturdays instead of Sundays from 1 February"
+          },
+          {
+            "at": 1,
+            "what": "moved",
+            "item": "i5",
+            "text": "Draft the Sunday rota",
+            "words": "Moved from Tue 12 Jan to Tue 19 Jan"
+          },
+          {
+            "at": 2,
+            "what": "again",
+            "item": "i4",
+            "text": "Ask the landlord about the outside sign",
+            "words": "Came up again"
+          },
+          {
+            "at": 3,
+            "what": "answer",
+            "item": "i9",
+            "text": "Who covers the first two Sundays?",
+            "words": "Answered: Cover the first two weekends"
+          }
+        ]
+      },
+      "agenda": {
+        "questions": ["i8"],
+        "waiting": ["i5", "i4", "i7", "i10", "i12", "i13"],
+        "due": [],
+        "later": [],
+        "text": "Team Meeting\n\nTo decide\n- Do we need a permit for the sign?\n\nNot done yet\n- Draft the Sunday rota (Anna), due Tue 19 Jan\n- Ask the landlord about the outside sign (Carla)\n- Find somebody for the posters\n- The dishwasher needs to be looked at (Dev)\n- Cover the first two weekends (Anna and Dev)\n- Print new opening hours (Dev)\n\nAnything new\n- "
+      },
+      "text": "Team Meeting, Mon 28 Dec\n\nDecided\n- Go with the Mahlkönig grinder rather than the Ditting\n- Open on Saturdays instead of Sundays from 1 February\n\nTo do\n- Order the grinder: Ben, by Fri 25 Dec (done)\n- Ask the landlord about the outside sign: Carla\n- Draft the Sunday rota: Anna, by Tue 19 Jan\n- Update the website with Sunday hours: Dev, by Mon 25 Jan (done)\n- Find somebody for the posters: nobody yet\n- The dishwasher needs to be looked at: Dev, soon\n- Cover the first two weekends: Anna and Dev\n- Print new opening hours: Dev\n\nStill open\n- Do we need a permit for the sign?",
+      "undo": true,
+      "news": [
+        {
+          "at": "2026-12-28T22:22:09.904Z",
+          "who": "Dev",
+          "item": "i6",
+          "did": "done",
+          "text": "Update the website with Sunday hours",
+          "fresh": true
+        }
+      ]
+    },
+    "said": "1 line taken as shown. That answers “Who covers the first two Sundays?”."
+  },
+  "decided": {
+    "answer": {
+      "kind": "meeting",
+      "meetingId": "mt_08307d82c2ea46cf5d58",
+      "name": "Team Meeting",
+      "said": "“Open on Saturdays instead of Sundays from 1 February”.",
+      "quiet": true,
+      "open": "decided",
+      "lit": ["i11"],
+      "meeting": {
+        "meetingId": "mt_08307d82c2ea46cf5d58",
+        "name": "Team Meeting",
+        "day": "2026-12-28",
+        "dayWords": "Mon 28 Dec",
+        "today": "2026-12-28",
+        "no": 2,
+        "days": ["2026-12-21", "2026-12-28"],
+        "kept": true,
+        "ended": false,
+        "says": "2 decided, 6 to do, 2 done and 1 open",
+        "people": [
+          {
+            "name": "Ben",
+            "open": 0,
+            "done": 1,
+            "late": 0,
+            "mail": true
+          },
+          {
+            "name": "Carla",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Anna",
+            "open": 2,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Dev",
+            "open": 3,
+            "done": 1,
+            "late": 0,
+            "mail": true
+          }
+        ],
+        "team": ["Asha Ward", "Cleo Dahl", "Elin Moss", "Finn Oke", "Grace Lund", "Hugo Bell", "Iris Frost"],
+        "items": [
+          {
+            "id": "i1",
+            "kind": "decision",
+            "text": "Open on Sundays from 1 February",
+            "who": [],
+            "stand": "none",
+            "line": "Open on Sundays from 1 February",
+            "times": 2,
+            "now": "Open on Saturdays instead of Sundays from 1 February"
+          },
+          {
+            "id": "i2",
+            "kind": "decision",
+            "text": "Go with the Mahlkönig grinder rather than the Ditting",
+            "who": [],
+            "stand": "none",
+            "line": "Go with the Mahlkönig grinder rather than the Ditting",
+            "times": 2
+          },
+          {
+            "id": "i11",
+            "kind": "decision",
+            "text": "Open on Saturdays instead of Sundays from 1 February",
+            "who": [],
+            "stand": "none",
+            "line": "Open on Saturdays instead of Sundays from 1 February",
+            "times": 1,
+            "fresh": true
+          },
+          {
+            "id": "i3",
+            "kind": "task",
+            "text": "Order the grinder",
+            "who": ["Ben"],
+            "by": "2026-12-25",
+            "when": "Fri 25 Dec",
+            "stand": "done",
+            "line": "Ben: Order the grinder by Friday",
+            "done": "2026-12-28",
+            "times": 2
+          },
+          {
+            "id": "i4",
+            "kind": "task",
+            "text": "Ask the landlord about the outside sign",
+            "who": ["Carla"],
+            "stand": "none",
+            "line": "Carla: Ask the landlord about the outside sign",
+            "times": 2
+          },
+          {
+            "id": "i5",
+            "kind": "task",
+            "text": "Draft the Sunday rota",
+            "who": ["Anna"],
+            "by": "2027-01-19",
+            "when": "Tue 19 Jan",
+            "stand": "ahead",
+            "line": "Anna: Draft the Sunday rota (due 12 January)",
+            "first": "Tue 12 Jan",
+            "times": 2
+          },
+          {
+            "id": "i6",
+            "kind": "task",
+            "text": "Update the website with Sunday hours",
+            "who": ["Dev"],
+            "by": "2027-01-25",
+            "when": "Mon 25 Jan",
+            "stand": "done",
+            "line": "Dev: Update the website with Sunday hours by 25 January",
+            "done": "2026-12-28",
+            "times": 2,
+            "heard": {
+              "at": "2026-12-28T22:22:09.904Z",
+              "by": "Dev"
+            }
+          },
+          {
+            "id": "i7",
+            "kind": "task",
+            "text": "Find somebody for the posters",
+            "who": [],
+            "stand": "none",
+            "line": "Find somebody for the posters",
+            "times": 2
+          },
+          {
+            "id": "i10",
+            "kind": "task",
+            "text": "The dishwasher needs to be looked at",
+            "who": ["Dev"],
+            "when": "soon",
+            "stand": "none",
+            "line": "The dishwasher needs to be looked at soon.",
+            "times": 2
+          },
+          {
+            "id": "i12",
+            "kind": "task",
+            "text": "Cover the first two weekends",
+            "who": ["Anna", "Dev"],
+            "stand": "none",
+            "line": "Anna and Dev cover the first two weekends",
+            "times": 1,
+            "fresh": true
+          },
+          {
+            "id": "i13",
+            "kind": "task",
+            "text": "Print new opening hours",
+            "who": ["Dev"],
+            "stand": "none",
+            "line": "Dev: print new opening hours",
+            "times": 1,
+            "fresh": true
+          },
+          {
+            "id": "i8",
+            "kind": "open",
+            "text": "Do we need a permit for the sign?",
+            "who": [],
+            "stand": "none",
+            "line": "Do we need a permit for the sign?",
+            "times": 2
+          },
+          {
+            "id": "i9",
+            "kind": "open",
+            "text": "Who covers the first two Sundays?",
+            "who": [],
+            "stand": "none",
+            "line": "Who covers the first two Sundays?",
+            "times": 2,
+            "now": "Cover the first two weekends"
+          }
+        ],
+        "asks": [],
+        "left": [
+          {
+            "line": "Grinder ordered",
+            "why": "done"
+          }
+        ],
+        "since": {
+          "no": 2,
+          "words": "Since last time: 2 things done, 1 moved to another day, 1 thing decided differently, 1 question answered and 4 still open.",
+          "done": ["i3", "i6"],
+          "still": 4,
+          "matches": [
+            {
+              "at": 0,
+              "what": "instead",
+              "item": "i1",
+              "text": "Open on Sundays from 1 February",
+              "words": "Now: Open on Saturdays instead of Sundays from 1 February"
+            },
+            {
+              "at": 1,
+              "what": "moved",
+              "item": "i5",
+              "text": "Draft the Sunday rota",
+              "words": "Moved from Tue 12 Jan to Tue 19 Jan"
+            },
+            {
+              "at": 2,
+              "what": "again",
+              "item": "i4",
+              "text": "Ask the landlord about the outside sign",
+              "words": "Came up again"
+            },
+            {
+              "at": 3,
+              "what": "answer",
+              "item": "i9",
+              "text": "Who covers the first two Sundays?",
+              "words": "Answered: Cover the first two weekends"
+            }
+          ]
+        },
+        "agenda": {
+          "questions": ["i8"],
+          "waiting": ["i5", "i4", "i7", "i10", "i12", "i13"],
+          "due": [],
+          "later": [],
+          "text": "Team Meeting\n\nTo decide\n- Do we need a permit for the sign?\n\nNot done yet\n- Draft the Sunday rota (Anna), due Tue 19 Jan\n- Ask the landlord about the outside sign (Carla)\n- Find somebody for the posters\n- The dishwasher needs to be looked at (Dev)\n- Cover the first two weekends (Anna and Dev)\n- Print new opening hours (Dev)\n\nAnything new\n- "
+        },
+        "text": "Team Meeting, Mon 28 Dec\n\nDecided\n- Go with the Mahlkönig grinder rather than the Ditting\n- Open on Saturdays instead of Sundays from 1 February\n\nTo do\n- Order the grinder: Ben, by Fri 25 Dec (done)\n- Ask the landlord about the outside sign: Carla\n- Draft the Sunday rota: Anna, by Tue 19 Jan\n- Update the website with Sunday hours: Dev, by Mon 25 Jan (done)\n- Find somebody for the posters: nobody yet\n- The dishwasher needs to be looked at: Dev, soon\n- Cover the first two weekends: Anna and Dev\n- Print new opening hours: Dev\n\nStill open\n- Do we need a permit for the sign?",
+        "undo": true,
+        "news": [
+          {
+            "at": "2026-12-28T22:22:09.904Z",
+            "who": "Dev",
+            "item": "i6",
+            "did": "done",
+            "text": "Update the website with Sunday hours",
+            "fresh": true
+          }
+        ]
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "big": {
+    "answer": {
+      "kind": "meeting",
+      "meetingId": "mt_3075d9b4ba37d8ca0f00",
+      "name": "Club committee",
+      "meeting": {
+        "meetingId": "mt_3075d9b4ba37d8ca0f00",
+        "name": "Club committee",
+        "day": "2026-12-28",
+        "dayWords": "Mon 28 Dec",
+        "today": "2026-12-28",
+        "no": 1,
+        "days": ["2026-12-28"],
+        "kept": false,
+        "ended": false,
+        "says": "2 decided, 7 to do and 1 open",
+        "people": [
+          {
+            "name": "Ada",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Bruno",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Celine",
+            "open": 0,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Dario",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Edda",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Farid",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Greta",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Hugo",
+            "open": 1,
+            "done": 0,
+            "late": 0,
+            "mail": true
+          },
+          {
+            "name": "Ines",
+            "open": 1,
+            "done": 0,
+            "late": 0
+          }
+        ],
+        "team": ["Asha Ward", "Ben Rao", "Cleo Dahl", "Dev Shah", "Elin Moss", "Finn Oke", "Grace Lund", "Iris Frost"],
+        "items": [
+          {
+            "id": "i9",
+            "kind": "decision",
+            "text": "Entry stays free",
+            "who": [],
+            "stand": "none",
+            "line": "We agreed that entry stays free.",
+            "times": 1
+          },
+          {
+            "id": "i10",
+            "kind": "decision",
+            "text": "No raffle this year",
+            "about": "We agreed that entry stays free",
+            "who": [],
+            "stand": "none",
+            "line": "No raffle this year.",
+            "times": 1
+          },
+          {
+            "id": "i1",
+            "kind": "task",
+            "text": "Book the hall",
+            "who": ["Bruno"],
+            "by": "2027-01-08",
+            "when": "Fri 8 Jan",
+            "stand": "ahead",
+            "line": "Bruno books the hall until 8 January",
+            "times": 1
+          },
+          {
+            "id": "i2",
+            "kind": "task",
+            "text": "Posters",
+            "who": ["Celine"],
+            "by": "2027-01-15",
+            "when": "Fri 15 Jan",
+            "stand": "ahead",
+            "line": "Celine: posters, by 15 January",
+            "ask": "kind",
+            "times": 1
+          },
+          {
+            "id": "i3",
+            "kind": "task",
+            "text": "Take care of the drinks",
+            "who": ["Dario", "Edda"],
+            "stand": "none",
+            "line": "Dario and Edda look after the drinks",
+            "times": 1
+          },
+          {
+            "id": "i4",
+            "kind": "task",
+            "text": "Ask the band",
+            "who": ["Farid"],
+            "stand": "none",
+            "line": "Farid asks the band",
+            "times": 1
+          },
+          {
+            "id": "i5",
+            "kind": "task",
+            "text": "Make the list of helpers",
+            "who": ["Greta"],
+            "by": "2027-01-12",
+            "when": "Tue 12 Jan",
+            "stand": "ahead",
+            "line": "Greta makes the list of helpers by 12 January",
+            "times": 1
+          },
+          {
+            "id": "i6",
+            "kind": "task",
+            "text": "Bring the tables",
+            "who": ["Hugo"],
+            "by": "2027-01-30",
+            "when": "Sat 30 Jan",
+            "stand": "ahead",
+            "line": "Hugo brings the tables on 30 January",
+            "times": 1
+          },
+          {
+            "id": "i7",
+            "kind": "task",
+            "text": "Pay the deposit",
+            "who": ["Ines"],
+            "by": "2026-12-30",
+            "when": "Wed 30 Dec",
+            "stand": "soon",
+            "line": "Ines pays the deposit by Wednesday",
+            "times": 1
+          },
+          {
+            "id": "i8",
+            "kind": "task",
+            "text": "Write to the neighbours",
+            "who": ["Ada"],
+            "stand": "none",
+            "line": "Ada writes to the neighbours",
+            "times": 1
+          },
+          {
+            "id": "i11",
+            "kind": "open",
+            "text": "Who opens the hall in the morning is still open",
+            "who": [],
+            "stand": "none",
+            "line": "Who opens the hall in the morning is still open.",
+            "times": 1
+          }
+        ],
+        "asks": ["i2"],
+        "left": [
+          {
+            "line": "Last year the band played too long.",
+            "why": "talk"
+          }
+        ],
+        "agenda": {
+          "questions": ["i11"],
+          "waiting": ["i3", "i4", "i8"],
+          "due": ["i7", "i1", "i5", "i6"],
+          "later": [],
+          "text": "Club committee\n\nTo decide\n- Who opens the hall in the morning is still open\n\nNot done yet\n- Take care of the drinks (Dario and Edda)\n- Ask the band (Farid)\n- Write to the neighbours (Ada)\n\nUnder way\n- Pay the deposit (Ines), due Wed 30 Dec\n- Book the hall (Bruno), due Fri 8 Jan\n- Make the list of helpers (Greta), due Tue 12 Jan\n- Bring the tables (Hugo), due Sat 30 Jan\n\nAnything new\n- "
+        },
+        "text": "Club committee, Mon 28 Dec\n\nDecided\n- Entry stays free\n- No raffle this year\n\nTo do\n- Book the hall: Bruno, by Fri 8 Jan\n- Take care of the drinks: Dario and Edda\n- Ask the band: Farid\n- Make the list of helpers: Greta, by Tue 12 Jan\n- Bring the tables: Hugo, by Sat 30 Jan\n- Pay the deposit: Ines, by Wed 30 Dec\n- Write to the neighbours: Ada\n\nStill open\n- Who opens the hall in the morning is still open",
+        "undo": false,
+        "loose": true,
+        "news": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "talk": {
+    "answer": {
+      "kind": "meeting",
+      "meetingId": "mt_a7c73abf1a8e4201fc8e",
+      "name": "Meeting",
+      "meeting": {
+        "meetingId": "mt_a7c73abf1a8e4201fc8e",
+        "name": "Meeting",
+        "unnamed": true,
+        "day": "2026-12-28",
+        "dayWords": "Mon 28 Dec",
+        "today": "2026-12-28",
+        "no": 1,
+        "days": ["2026-12-28"],
+        "kept": false,
+        "ended": false,
+        "says": "1 decided, 2 to do and 1 open",
+        "people": [
+          {
+            "name": "Mia",
+            "open": 0,
+            "done": 0,
+            "late": 0
+          },
+          {
+            "name": "Leo",
+            "open": 2,
+            "done": 0,
+            "late": 0
+          }
+        ],
+        "team": ["Asha Ward", "Ben Rao", "Cleo Dahl", "Dev Shah", "Elin Moss", "Finn Oke", "Grace Lund", "Hugo Bell", "Iris Frost"],
+        "items": [
+          {
+            "id": "i2",
+            "kind": "decision",
+            "text": "Print 500 flyers",
+            "who": [],
+            "stand": "none",
+            "line": "Mia: Great. We agreed to print 500 flyers.",
+            "times": 1
+          },
+          {
+            "id": "i1",
+            "kind": "task",
+            "text": "Call the printer",
+            "who": ["Leo"],
+            "by": "2026-12-29",
+            "when": "tomorrow",
+            "stand": "soon",
+            "line": "Leo: I will call the printer tomorrow.",
+            "times": 1
+          },
+          {
+            "id": "i4",
+            "kind": "task",
+            "text": "Send Mia the text",
+            "who": ["Leo"],
+            "by": "2026-12-31",
+            "when": "Thu 31 Dec",
+            "stand": "soon",
+            "line": "Mia: Let's decide that next week. Can you send me the text by Thursday?",
+            "times": 1
+          },
+          {
+            "id": "i3",
+            "kind": "open",
+            "text": "Let's decide that next week",
+            "who": [],
+            "stand": "none",
+            "line": "Mia: Let's decide that next week. Can you send me the text by Thursday?",
+            "times": 1
+          }
+        ],
+        "asks": [],
+        "left": [
+          {
+            "line": "Mia: Who can call the printer?",
+            "why": "talk"
+          },
+          {
+            "line": "Leo: Maybe we need posters too, no idea.",
+            "why": "look"
+          },
+          {
+            "line": "Leo: Sure.",
+            "why": "talk"
+          }
+        ],
+        "agenda": {
+          "questions": ["i3"],
+          "waiting": [],
+          "due": ["i1", "i4"],
+          "later": [],
+          "text": "Meeting\n\nTo decide\n- Let's decide that next week\n\nUnder way\n- Call the printer (Leo), due Tue 29 Dec\n- Send Mia the text (Leo), due Thu 31 Dec\n\nAnything new\n- "
+        },
+        "text": "Meeting, Mon 28 Dec\n\nDecided\n- Print 500 flyers\n\nTo do\n- Call the printer: Leo, by Tue 29 Dec\n- Send Mia the text: Leo, by Thu 31 Dec\n\nStill open\n- Let's decide that next week",
+        "undo": false,
+        "loose": true,
+        "news": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  }
+}

@@ -123,6 +123,8 @@ test('an assistant signs its person in, asks as them, and what only a person dec
       'weigh_options',
       'work_out',
       'our_calculators',
+      'what_we_agreed',
+      'keep_meeting',
       'remember_for_the_team',
     ]);
 

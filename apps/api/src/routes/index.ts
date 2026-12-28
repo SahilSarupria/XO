@@ -119,6 +119,7 @@ import { registerPlacingRoutes } from './placing-routes.js';
 import { registerRoadRoutes } from './road-routes.js';
 import { registerChoiceRoutes } from './choice-routes.js';
 import { registerSumRoutes } from './sum-routes.js';
+import { registerMeetingRoutes } from './meeting-routes.js';
 import { registerWholeJobRoutes } from './whole-job-routes.js';
 import { registerPlugRoutes } from './plug-routes.js';
 import { registerMovingRoutes } from './moving-routes.js';
@@ -307,6 +308,8 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerChoiceRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   // ADR 0160 to 0163: sums, the team's calculators, and the page where customers see a price
   registerSumRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
+  // ADR 0164 to 0167: what was agreed in a meeting, and whether it happens
+  registerMeetingRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   // ADR 0142, 0143: several steps said in one go, and seen through to the end
   registerWholeJobRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerDraftRoutes(

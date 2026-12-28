@@ -295,6 +295,12 @@ export const EVERYTHING: readonly { readonly want: string; readonly does: readon
     does: [
       { art: 'work', name: 'Say what you want', line: 'See the ways, pick one', fill: 'I want ' },
       {
+        art: 'table',
+        name: 'After a meeting',
+        line: 'Paste the notes. See who has what',
+        fill: 'Notes from our meeting:\n',
+      },
+      {
         art: 'line',
         name: 'A whole job',
         line: 'First step to last, seen through',

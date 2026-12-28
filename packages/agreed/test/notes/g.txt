@@ -1,0 +1,92 @@
+### g01
+Quick notes from the site visit
+kitchen comes on the 20th, needs the floor finished before
+Stanislav does the floor, starts thursday
+sockets: 2 more next to the sink, electrician (Hr. Amsel) quotes
+bathroom tiles - white or grey?? Greet decides this weekend
+we skip the skylight
+=====
+D 20th
+T Stanislav||floor
+T Hr. Amsel||sockets
+O tiles
+T Greet|2027-01-10|tiles
+D skylight
+### g02
+We had a long meeting about the choir trip. In the end we settled on Ghent, two nights, 14 to 16 May. Bram looks for a hostel for 28 people. Every singer pays a deposit of 50 by the end of January. Whether partners may come along we leave open until we know the number of beds. Hanneke has already talked to the bus company, they want 1,150. Eline will compare that with the train.
+=====
+D ghent
+T Bram||hostel
+T everyone|2027-01-31|deposit
+O partners
+T Eline||train
+X bus company
+### g03
+Deniz: Ok the printer contract. It ends in February.
+Astrid: Do we even need a printer?
+Deniz: For the labels, yes.
+Astrid: Then only a label printer. I'll look for one.
+Deniz: Good, let's not renew the big one then. Can you do that by next Monday?
+Astrid: Sure.
+Farid: I need to print the contracts though.
+Deniz: You can use the copy shop.
+Farid: Hmm. Okay.
+Deniz: Farid, please cancel the contract in writing.
+Farid: Will do today.
+Astrid: And the old cartridges?
+Deniz: No idea, let's ask the supplier if they take them back.
+=====
+T Astrid|2027-01-11|label printer
+D renew
+T Farid|2027-01-05|cancel
+O cartridges
+### g04
+Residents meeting last night. The front door will get a new lock, everybody gets two keys. Mr Osei from flat 3 gets a quote for the bike shed. Noise after 10: we'll put up a note, no fines. The laundry room stays closed until the leak is fixed, plumber comes Wednesday. Someone should talk to the new people on the 4th floor, Mrs Lindgren offered.
+=====
+D lock
+T Mr Osei||bike shed
+D note
+D laundry
+T Mrs Lindgren||new people
+### g05
+notes from supervision w/ Prof. Hartog
+- chapter 2 ok, chapter 3 too long, cut to 25 pages
+- new deadline for full draft: 1 April
+- he reads chapter 4 until the 22nd
+- send him the interview list
+- ethics form still missing!!
+- maybe a conference paper in autumn
+=====
+T me||chapter 3
+D 1 april
+T Prof. Hartog|2027-01-22|chapter 4
+T me||interview list
+O ethics
+X conference
+### g06
+Recap for those who weren't there: Anselm steps down as treasurer in March and Josefien takes over. Until then both sign. The club buys six new balls (max 150 euros), Tycho orders them. Training on Thursdays starts half an hour later, at 19:00, from next week. Nobody wants to organise the tournament this year, so it is cancelled.
+=====
+D josefien
+D six new balls
+T Tycho||order
+D 19:00
+D tournament
+### g07
+Phone call with the caterer, 5 Jan: menu B confirmed, 85 guests plus 6 children. She needs the final number by 12 March. Glasses and plates are included, tablecloths not, I have to rent those. Second instalment 900 due 1 February. Vegan option: she sends two suggestions.
+=====
+D menu b
+T me|2027-03-12|final number
+T me||tablecloths
+T me|2027-02-01|900
+T caterer||suggestions
+### g08
+Friday team lunch talk:
+Imke wants fewer meetings. We try: no meetings on Wednesdays, for February.
+Raoul shows everyone the new time sheet on Monday.
+Who feeds the fish when Imke is away (1-12 Feb)? Raoul: I can.
+Printer paper is out, Imke orders.
+=====
+D wednesdays
+T Raoul|2027-01-11|time sheet
+T Raoul||fish
+T Imke||paper

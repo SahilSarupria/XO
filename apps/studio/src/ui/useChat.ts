@@ -23,7 +23,7 @@ export interface ChatController {
   /** Read a document through the Ask box: uploads it, then asks about it. Resolves true when it was read (or refused in words). */
   readonly analyse: (file: File) => Promise<boolean>;
   /** The same for a file already uploaded (attached to the box with no words): what XO found, and whether to use it as a source. */
-  readonly analyseSource: (sourceId: string, fileName: string) => Promise<boolean>;
+  readonly analyseSource: (sourceId: string) => Promise<boolean>;
   readonly list:
     | { readonly phase: 'loading' }
     | { readonly phase: 'ready'; readonly threads: readonly ChatSummary[] }
@@ -160,7 +160,13 @@ export function useChat(
   }, []);
 
   const send = useCallback(
-    async (text: string, attach: readonly string[], documents: readonly string[] = [], more: AskMore = {}): Promise<boolean> => {
+    async (
+      text: string,
+      attach: readonly string[],
+      documents: readonly string[] = [],
+      more: AskMore = {},
+      where: Partial<AskContext> = {},
+    ): Promise<boolean> => {
       typedText.current = text;
       const before = onScreen.current;
       onScreen.current = undefined;
@@ -184,12 +190,17 @@ export function useChat(
       // S1-3b: every question goes through the Ask route with where the person is. An answer that is a chat reply is saved in this
       // conversation by the platform; any other kind comes back as a card.
       const mine = requested.current;
-      const r = await client.ask(workspaceId, text, ctxRef.current, {
-        conversationId: id,
-        attach,
-        documents,
-        more: { ...(before !== undefined ? { before } : {}), ...more },
-      });
+      const r = await client.ask(
+        workspaceId,
+        text,
+        { ...ctxRef.current, ...where },
+        {
+          conversationId: id,
+          attach,
+          documents,
+          more: { ...(before !== undefined ? { before } : {}), ...more },
+        },
+      );
       if (!r.ok) {
         setSending(false);
         setPending(undefined);
@@ -224,24 +235,9 @@ export function useChat(
   );
 
   const analyseSource = useCallback(
-    async (sourceId: string, fileName: string): Promise<boolean> => {
-      setSending(true);
-      setProblem(undefined);
-      const r = await client.ask(workspaceId, '', { ...ctxRef.current, documentId: sourceId });
-      setSending(false);
-      if (!r.ok) {
-        setProblem(r.problem);
-        return false;
-      }
-      if (r.value.kind !== 'answer') {
-        const answer = r.value;
-        const n = ++askedN.current;
-        setAsked((a) => [...a, { id: `asked-${n}`, question: `Read “${fileName}”`, answer }]);
-      }
-      onAnswerRef.current?.(r.value);
-      return true;
-    },
-    [client, workspaceId],
+    // read for what it is, in the conversation like everything else: notes of a meeting are kept as one, any other file is looked at
+    async (sourceId: string): Promise<boolean> => send('', [], [sourceId], {}, { documentId: sourceId }),
+    [send],
   );
 
   const analyse = useCallback(
@@ -254,7 +250,7 @@ export function useChat(
         setProblem(up.problem);
         return false;
       }
-      return analyseSource(up.value.sourceId, file.name);
+      return analyseSource(up.value.sourceId);
     },
     [client, workspaceId, analyseSource],
   );

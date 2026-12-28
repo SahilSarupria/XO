@@ -173,8 +173,9 @@ test('a ledger: documents in, rule matches, statuses with reasons, exceptions fo
       // (it was 100 before the stack review: a chaser could then have asked the payer for tax it was entitled to deduct).
       assert.equal(list.ledgers[0]?.summary.outstanding, 0);
 
-      const audit = await server.request('GET', `${base}/audit?limit=200`);
-      if (audit.status === 200) assert.ok(!audit.bodyText.includes('P-1001') && !audit.bodyText.includes('Alpha'), 'ids and counts only');
+      const audit = await server.request('GET', `${base}/audit/events?limit=200`);
+      assert.equal(audit.status, 200, audit.bodyText);
+      assert.ok(!audit.bodyText.includes('P-1001') && !audit.bodyText.includes('Alpha'), 'ids and counts only');
     } finally {
       await server.stop();
     }
@@ -285,9 +286,9 @@ test('follow-up cases: open per party, draft a chaser, record the send, link the
 
       const resolved = await server.request('POST', `${L}/cases/${alpha.caseId}/decisions`, { kind: 'resolve', why: 'settled by phone' });
       assert.equal(resolved.status, 200, resolved.bodyText);
-      const audit = await server.request('GET', `${base}/audit?limit=200`);
-      if (audit.status === 200)
-        assert.ok(!audit.bodyText.includes('alpha.example') && !audit.bodyText.includes(promisedWords), 'ids and counts only');
+      const audit = await server.request('GET', `${base}/audit/events?limit=200`);
+      assert.equal(audit.status, 200, audit.bodyText);
+      assert.ok(!audit.bodyText.includes('alpha.example') && !audit.bodyText.includes(promisedWords), 'ids and counts only');
     } finally {
       await server.stop();
     }

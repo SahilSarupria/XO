@@ -15,6 +15,7 @@ import { Typed } from './Typed';
 import { PlacingById, PlacingCard } from './placing/PlacingCard';
 import { RoadById, RoadCard } from './roads/RoadCard';
 import { ChoiceById, ChoiceCard } from './choices/ChoiceCard';
+import { MeetingById, MeetingCard } from './meetings/MeetingCard';
 import { SumById, SumCard } from './sums/SumCard';
 import { PlanCard } from './whole/PlanCard';
 import { JobById, JobCard } from './lists/JobCard';
@@ -143,6 +144,16 @@ export function AnswerCard(props: {
         <RoadCard road={road} see={see} {...said} />
       ) : (
         <RoadById roadId={roadId} name={name} see={see} {...said} />
+      );
+    }
+    case 'meeting': {
+      const { kind: _k, meetingId, name, meeting, ...said } = a;
+      return see === undefined ? (
+        <p>{name}</p>
+      ) : meeting !== undefined ? (
+        <MeetingCard meeting={meeting} see={see} {...said} />
+      ) : (
+        <MeetingById meetingId={meetingId} name={name} see={see} {...said} />
       );
     }
     case 'sum': {

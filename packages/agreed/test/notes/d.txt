@@ -1,0 +1,323 @@
+### d01
+**Notes: Ops weekly (Jan 5, 2027)**
+
+Attendees: Callum, Nadia, Wen, Isabel
+
+**What happened**
+- 3 late deliveries last week, all from the same depot
+- New scanner app is live since Monday
+
+**What we agreed**
+- Late deliveries get a call to the customer the same day
+- No overtime on Saturdays in January
+
+**Who does what**
+- Callum speaks to the depot manager and reports back Friday
+- Wen + Isabel: test the scanner app offline, by 14 Jan
+- Nadia writes the call script
+
+**Still open**
+- What do we do with returns that come without a label?
+=====
+D same day
+D overtime
+T Callum|2027-01-08|depot manager
+T Wen,Isabel|2027-01-14|scanner
+T Nadia||script
+O returns
+X scanner app is live
+### d02
+Quick recap from lunch with Patrice: he'll introduce me to the buyer at Northgate. I send him our catalogue and two samples before the weekend. We talked about doing a stand together in Lyon, nothing fixed. He pays the next lunch :)
+=====
+T Patrice||northgate
+T me|2027-01-08|catalogue
+O lyon
+### d03
+School council
+- Bake sale: Friday 22 January in the main hall. Mrs Adeyemi unlocks at 8.
+- everyone brings one cake
+- money goes to the animal shelter (vote: 11 yes, 3 no)
+- posters: Lina and Tomasz, up by Wednesday
+- idea from year 6: outdoor chess. ask the headteacher
+=====
+D 22 january
+T Mrs Adeyemi||unlock
+T everyone||cake
+D animal shelter
+T Lina,Tomasz|2027-01-06|posters
+T ||headteacher
+### d04
+Meeting summary (generated)
+
+Topics covered: warehouse lease, insurance renewal, new hire.
+
+The team reviewed the warehouse lease, which expires on June 30. Bjorn recommended extending it by two years, while Alicia preferred looking for a smaller space. No decision was reached; Alicia will compile a list of alternatives by the end of January.
+
+The insurance renewal was approved with the higher excess of 1,000.
+
+Rahim will start as warehouse assistant on February 1. Bjorn will arrange his induction.
+=====
+O warehouse lease
+T Alicia|2027-01-31|alternatives
+D insurance
+D rahim
+T Bjorn||induction
+### d05
+to do after meeting
+- email Fischer re: broken pallets (me)
+- Greta: new price labels for shelf 4
+- check whether the alarm code was changed ... who?
+- pay parking fine!!!
+- Greta + me: inventory count, sunday 10th
+=====
+T me||fischer
+T Greta||labels
+T ||alarm
+T ||parking
+T Greta,me|2027-01-10|inventory
+### d06
+Anneke: So, item one, the van lease is up in April. Extend or buy?
+Rob: Buy. We've paid enough rent for three vans by now.
+Anneke: Selin, what do the numbers say?
+Selin: Buying is cheaper after 26 months.
+Anneke: Then we buy. Rob, can you find two or three offers?
+Rob: Yes. By the end of next week.
+Selin: Used or new?
+Rob: Used, max four years old.
+Anneke: Fine. Item two. Who can cover the shop on the 23rd?
+Selin: I can't, my sister's wedding.
+Rob: I'll do it.
+Anneke: Thanks Rob. Then I think we're done. Oh, Selin, did you send the VAT form?
+Selin: Sent it this morning.
+=====
+D buy
+T Rob|2027-01-15|offers
+D used
+T Rob|2027-01-23|shop
+X vat
+### d07
+Sitzung/Meeting of the allotment club, 5 Jan 2027
+1. Greeting by the chairman
+2. Report: 48 members, 3 new
+3. Water costs were too high; it was decided to install a meter on each plot
+4. Hedge at the entrance to be cut before the end of February (Gustavsson, Mbeki)
+5. Motion to allow chickens: rejected with 20 to 9 votes
+6. Next meeting 6 April
+=====
+D meter
+T Gustavsson,Mbeki|2027-02-28|hedge
+D chickens
+X members
+### d08
+Product sync ✍️
+We're cutting the "teams" feature from the first release. Simple reason: nobody in the test group used it. Olamide updates the roadmap. Fran tells sales. Release is still planned for 1 March, but design needs another week, so testing moves to 15 Feb. Not sure yet if we charge from day one.
+=====
+D teams
+T Olamide||roadmap
+T Fran||sales
+D 1 march
+D 15 feb
+O charge
+### d09
+Action Items:
+- [ ] Prepare slides for investor update (@Kenji, due Jan 13)
+- [ ] Collect feedback from beta users (@Marisol)
+- [ ] Marisol/Kenji: agree on 3 metrics for the update
+- [ ] Update cap table — @Hugo — before the update
+- [x] Book room
+=====
+T Kenji|2027-01-13|slides
+T Marisol||feedback
+T Marisol,Kenji||metrics
+T Hugo||cap table
+X book room
+### d10
+What came out of the call with the city: we get the permit for the street party if we have a safety plan. Marlon knows how to write one and does it next week. Neighbours must be informed 14 days before in writing. Party is 5 June. The city lends us barriers for free, someone needs to pick them up with a trailer.
+=====
+D permit
+T Marlon|2027-01-15|safety plan
+T ||neighbours
+D 5 june
+T ||barriers
+### d11
+MINUTES – Parish hall working group
+Those present: Fr. Doyle, Imelda, Cathal, Noreen
+Decisions taken:
+(a) The hall will be closed for painting from 8 to 19 February.
+(b) Hire charges increase to £20 per hour from 1 April.
+Tasks:
+(a) Cathal – obtain three quotations for painting – 18 January
+(b) Noreen – inform regular users in writing – 22 January
+(c) Imelda – revise hire form – 1 April
+Matters arising: heating timer is still faulty, Cathal to ask the engineer again.
+=====
+D painting
+D hire charges
+T Cathal|2027-01-18|quotations
+T Noreen|2027-01-22|users
+T Imelda|2027-04-01|form
+T Cathal||engineer
+### d12
+summary for the chat 👇
+✅ we keep the domain
+✅ new hosting from february
+❌ no redesign this year
+👤 Zsofia moves the mailboxes, weekend of 23/24 jan
+👤 Paul cancels old contract (3 months notice!!)
+❓ who gets admin access
+=====
+D domain
+D hosting
+D redesign
+T Zsofia|2027-01-24|mailboxes
+T Paul||contract
+O admin
+### d13
+Dear all,
+Following our discussion this morning I would like to confirm the following: Ms. Tran takes over the Lindqvist file with immediate effect. Mr. Bauer remains responsible for invoicing until the end of the quarter. All open files must be handed over by 15 January at the latest. The question of holiday cover will be raised again next week.
+Best regards
+=====
+T Ms. Tran||lindqvist
+D invoicing
+T everyone|2027-01-15|files
+O holiday
+### d14
+Coaching session notes
+Goal till next time: sleep before midnight on weekdays
+I try the 25 minute timer for writing
+Coach sends article about saying no
+Talk with my boss about the project load – by next Friday!
+What still bugs me: the unfinished application, decide next time if I drop it
+=====
+D midnight
+T me||timer
+T coach||article
+T |2027-01-15|boss
+O application
+### d15
+| Topic | Outcome | Who | Until |
+|---|---|---|---|
+| Fire doors | Replace two doors on floor 1 | Malik | 28 Feb |
+| Key cards | Lost cards are blocked within an hour | Reception | – |
+| Canteen | Trial with vegetarian Mondays | Yvette | from Feb |
+| Smoking area | No agreement, next meeting | – | – |
+=====
+T Malik|2027-02-28|doors
+D blocked
+D vegetarian
+O smoking
+### d16
+[17:31] Tess: so final answer on the present?
+[17:32] Omer: voucher for the climbing hall
+[17:32] Nina: +1
+[17:33] Tess: ok climbing hall it is. 12 euros each, send to me till friday
+[17:34] Omer: who writes the card
+[17:35] Nina: i can
+[17:36] Tess: ❤️ nina card, i get the voucher tomorrow
+=====
+D climbing
+T everyone|2027-01-08|12 euros
+T Nina||card
+T Tess|2027-01-06|voucher
+### d17
+Post-mortem website outage 4 Jan
+Cause: certificate expired, nobody got the reminder
+Fix: Dario renewed it at 9:40
+So it doesn't happen again:
+1) reminders go to the shared inbox, not to one person
+2) Dario sets up automatic renewal by end of week
+3) Karin adds certificates to the monthly checklist
+Open point: do we need to tell customers about the outage?
+=====
+D shared inbox
+T Dario|2027-01-08|automatic
+T Karin||checklist
+O customers
+X renewed
+### d18
+We had the first meeting for the 50th anniversary. It should be in September, exact weekend depends on the venue. Budget around 8,000. Jacek asks three venues. Valerie digs through the archive for photos. A book was suggested but that is probably too much work. Speeches: max two! Next time we meet on 9 February and want to have the venue by then.
+=====
+D september
+D 8,000
+T Jacek||venues
+T Valerie||archive
+D two
+X book
+### d19
+1:1 Hedwig / Tarek
+H: workload fine, wants more contact with customers
+-> T asks sales if she can join two visits in Q1
+H takes the Excel course on 18+19 Jan (approved)
+Home office Wednesdays: ok from now on
+T to give feedback on her draft report by tomorrow
+=====
+T Tarek||sales
+D excel
+D home office
+T Tarek|2027-01-06|draft report
+### d20
+Decisions
+• Keep supplier Varga for another year, renegotiate in autumn
+• Safety shoes: company pays up to 90 euros per pair
+
+Next steps
+• Szabolcs to inform Varga – this week
+• Payroll: add shoe allowance to the January run
+• Line managers to collect shoe sizes by the 13th
+
+Parking lot
+• Second shift on Fridays
+=====
+D varga
+D 90 euros
+T Szabolcs|2027-01-08|varga
+T payroll||allowance
+T line managers|2027-01-13|sizes
+O second shift
+### d21
+Got out of the vet practice team meeting: from Monday phones are answered until 7 pm, Thursdays Oihane, other days whoever has late shift. The old x-ray machine goes, Dr. Laurent asks two dealers what they'd give for it. We need a new cleaning company, ideas to Oihane. Surgery days stay Tue + Thu.
+=====
+D 7 pm
+D x-ray
+T Dr. Laurent||dealers
+O cleaning
+D surgery
+### d22
+Theatre group rehearsal talk
+Premiere 17 April, second show 18 April
+Costumes: Agnes sews, needs measurements from all by sunday
+Lights - we borrow from the youth centre, Pavel organises
+text must be learned by 1 march (all!)
+programme booklet: no one yet
+=====
+D 17 april
+T Agnes||sew
+T everyone|2027-01-10|measurements
+T Pavel||lights
+T everyone|2027-03-01|text
+O booklet
+### d23
+Call notes – landlord
+Discussed the damp wall in the bathroom. She will send a plumber within the next 10 days. I am to send her pictures today. Rent reduction: she said she'd think about it. We both confirm everything in writing.
+=====
+T she|2027-01-15|plumber
+T me|2027-01-05|pictures
+O rent
+### d24
+Hackathon planning – outcomes
+Decided to run it 12–14 March at the uni. Registration form live by 20 Jan → Bilal. Sponsors: Freya contacts the five from last year first. T-shirts yes, stickers no. Whether to allow remote teams: revisit on 19 Jan once we know the room sizes.
+=====
+D march
+T Bilal|2027-01-20|registration
+T Freya||sponsors
+D t-shirts
+O remote
+### d25
+Next steps from our conversation:
+You: share access to the analytics account; confirm the budget (5–7k)
+Us: send a proposal by Tuesday; suggest two dates for a workshop
+=====
+T you||analytics
+T you||budget
+T us|2027-01-12|proposal
+T us||dates

@@ -101,6 +101,16 @@ export class XoClient {
     return this.request<T>('POST', `/agent/v1/snapshot`, query, body);
   }
 
+  /** GET /agreed/{token} — Somebody’s own page: what they said they would do in a meeting, and what was decided (ADR 0166) */
+  getAgreed<T = unknown>(token: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/agreed/${encodeURIComponent(token)}`, query);
+  }
+
+  /** POST /agreed/{token} — Say that something is done, needs until another day, is stuck, or is not done after all (ADR 0166) */
+  postAgreed<T = unknown>(token: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/agreed/${encodeURIComponent(token)}`, query, body);
+  }
+
   /** POST /apps/v1/changed — The application says its manifest changed; XO keeps any change as a proposed upgrade (ADR 0093) */
   postAppsChanged<T = unknown>(query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/apps/v1/changed`, query, body);
@@ -3274,6 +3284,71 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/matching-runs/{runId}/exceptions/{receivedId}/return-draft — A draft of the message returning an exception to its sender, for a person to send themselves (G-8b) */
   postWorkspacesMatchingRunsExceptionsReturnDraft<T = unknown>(workspaceId: string, runId: string, receivedId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/matching-runs/${encodeURIComponent(runId)}/exceptions/${encodeURIComponent(receivedId)}/return-draft`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/meetings — The meetings that are followed, with what is open and late in each */
+  listWorkspacesMeetings<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/meetings`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/meetings — Notes of a meeting, however they were written: what was decided, who does what by when, and what is open (ADR 0164) */
+  postWorkspacesMeetings<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/meetings`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/meetings/agreed — What was decided, or is open, in all meetings that are kept, the newest first; with `about`, only what is about it */
+  listWorkspacesMeetingsAgreed<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/meetings/agreed`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/meetings/{meetingId} — One meeting, as it stands today */
+  getWorkspacesMeetings<T = unknown>(workspaceId: string, meetingId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/meetings/${encodeURIComponent(meetingId)}`, query);
+  }
+
+  /** DELETE /workspaces/{workspaceId}/meetings/{meetingId} — Take a meeting away; the pages of its people open nothing any more */
+  deleteWorkspacesMeetings<T = unknown>(workspaceId: string, meetingId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/meetings/${encodeURIComponent(meetingId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/meetings/{meetingId}/do — One change, or what a line is */
+  postWorkspacesMeetingsDo<T = unknown>(workspaceId: string, meetingId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/meetings/${encodeURIComponent(meetingId)}/do`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/meetings/{meetingId}/end — It is over: the pages of its people close */
+  postWorkspacesMeetingsEnd<T = unknown>(workspaceId: string, meetingId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/meetings/${encodeURIComponent(meetingId)}/end`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/meetings/{meetingId}/keep — This is what was agreed, or is not after all: from now on it is followed */
+  postWorkspacesMeetingsKeep<T = unknown>(workspaceId: string, meetingId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/meetings/${encodeURIComponent(meetingId)}/keep`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/meetings/{meetingId}/letter — What each would be told, who would be, everybody’s own link, and the page as one of them sees it (ADR 0166) */
+  listWorkspacesMeetingsLetter<T = unknown>(workspaceId: string, meetingId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/meetings/${encodeURIComponent(meetingId)}/letter`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/meetings/{meetingId}/next — These are the next notes of the meeting named in `maybe`, or are not: laid against what was open there (ADR 0165) */
+  postWorkspacesMeetingsNext<T = unknown>(workspaceId: string, meetingId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/meetings/${encodeURIComponent(meetingId)}/next`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/meetings/{meetingId}/say — Something said about it: “the grinder is ordered”, “Anna needs until Friday” */
+  postWorkspacesMeetingsSay<T = unknown>(workspaceId: string, meetingId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/meetings/${encodeURIComponent(meetingId)}/say`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/meetings/{meetingId}/seen — What people said on their pages was read */
+  postWorkspacesMeetingsSeen<T = unknown>(workspaceId: string, meetingId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/meetings/${encodeURIComponent(meetingId)}/seen`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/meetings/{meetingId}/send — The letters are got ready and wait for a person’s yes */
+  postWorkspacesMeetingsSend<T = unknown>(workspaceId: string, meetingId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/meetings/${encodeURIComponent(meetingId)}/send`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/members — List members, role counts and the role/permission table */

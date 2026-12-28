@@ -393,6 +393,16 @@ export const AUDIT_EVENTS = [
   'sum.answered',
   'sum.taken',
   'sum.removed',
+  // ADR 0164 to 0167: the notes of a meeting were read, changed, kept or put behind the ones before; people were written to, said how far they are; closed or
+  // taken away (ids and counts only, never a name or a line of the notes)
+  'meeting.made',
+  'meeting.changed',
+  'meeting.joined',
+  'meeting.kept',
+  'meeting.sent',
+  'meeting.heard',
+  'meeting.ended',
+  'meeting.removed',
   /** ADR 0130: apps plugged in by their connector's address: how, and how many look-ups; never the address, a key or an answer. */
   'app.connected',
   'app.signed_in',

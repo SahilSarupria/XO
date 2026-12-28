@@ -89,6 +89,14 @@ class XoClient:
         """POST /agent/v1/snapshot — Tell XO what the agent’s folders hold now (names, sizes, digests; no content)"""
         return self.request("POST", "/agent/v1/snapshot", query, body)
 
+    def get_agreed(self, token: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /agreed/{token} — Somebody’s own page: what they said they would do in a meeting, and what was decided (ADR 0166)"""
+        return self.request("GET", "/agreed/%s" % (urllib.parse.quote(token, safe=""),), query)
+
+    def post_agreed(self, token: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /agreed/{token} — Say that something is done, needs until another day, is stuck, or is not done after all (ADR 0166)"""
+        return self.request("POST", "/agreed/%s" % (urllib.parse.quote(token, safe=""),), query, body)
+
     def post_apps_changed(self, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /apps/v1/changed — The application says its manifest changed; XO keeps any change as a proposed upgrade (ADR 0093)"""
         return self.request("POST", "/apps/v1/changed", query, body)
@@ -2628,6 +2636,58 @@ class XoClient:
     def post_workspaces_matching_runs_exceptions_return_draft(self, workspace_id: str, run_id: str, received_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/matching-runs/{runId}/exceptions/{receivedId}/return-draft — A draft of the message returning an exception to its sender, for a person to send themselves (G-8b)"""
         return self.request("POST", "/workspaces/%s/matching-runs/%s/exceptions/%s/return-draft" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(run_id, safe=""), urllib.parse.quote(received_id, safe="")), query, body)
+
+    def list_workspaces_meetings(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/meetings — The meetings that are followed, with what is open and late in each"""
+        return self.request("GET", "/workspaces/%s/meetings" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_meetings(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/meetings — Notes of a meeting, however they were written: what was decided, who does what by when, and what is open (ADR 0164)"""
+        return self.request("POST", "/workspaces/%s/meetings" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def list_workspaces_meetings_agreed(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/meetings/agreed — What was decided, or is open, in all meetings that are kept, the newest first; with `about`, only what is about it"""
+        return self.request("GET", "/workspaces/%s/meetings/agreed" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def get_workspaces_meetings(self, workspace_id: str, meeting_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/meetings/{meetingId} — One meeting, as it stands today"""
+        return self.request("GET", "/workspaces/%s/meetings/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(meeting_id, safe="")), query)
+
+    def delete_workspaces_meetings(self, workspace_id: str, meeting_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /workspaces/{workspaceId}/meetings/{meetingId} — Take a meeting away; the pages of its people open nothing any more"""
+        return self.request("DELETE", "/workspaces/%s/meetings/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(meeting_id, safe="")), query)
+
+    def post_workspaces_meetings_do(self, workspace_id: str, meeting_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/meetings/{meetingId}/do — One change, or what a line is"""
+        return self.request("POST", "/workspaces/%s/meetings/%s/do" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(meeting_id, safe="")), query, body)
+
+    def post_workspaces_meetings_end(self, workspace_id: str, meeting_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/meetings/{meetingId}/end — It is over: the pages of its people close"""
+        return self.request("POST", "/workspaces/%s/meetings/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(meeting_id, safe="")), query, body)
+
+    def post_workspaces_meetings_keep(self, workspace_id: str, meeting_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/meetings/{meetingId}/keep — This is what was agreed, or is not after all: from now on it is followed"""
+        return self.request("POST", "/workspaces/%s/meetings/%s/keep" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(meeting_id, safe="")), query, body)
+
+    def list_workspaces_meetings_letter(self, workspace_id: str, meeting_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/meetings/{meetingId}/letter — What each would be told, who would be, everybody’s own link, and the page as one of them sees it (ADR 0166)"""
+        return self.request("GET", "/workspaces/%s/meetings/%s/letter" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(meeting_id, safe="")), query)
+
+    def post_workspaces_meetings_next(self, workspace_id: str, meeting_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/meetings/{meetingId}/next — These are the next notes of the meeting named in `maybe`, or are not: laid against what was open there (ADR 0165)"""
+        return self.request("POST", "/workspaces/%s/meetings/%s/next" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(meeting_id, safe="")), query, body)
+
+    def post_workspaces_meetings_say(self, workspace_id: str, meeting_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/meetings/{meetingId}/say — Something said about it: “the grinder is ordered”, “Anna needs until Friday”"""
+        return self.request("POST", "/workspaces/%s/meetings/%s/say" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(meeting_id, safe="")), query, body)
+
+    def post_workspaces_meetings_seen(self, workspace_id: str, meeting_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/meetings/{meetingId}/seen — What people said on their pages was read"""
+        return self.request("POST", "/workspaces/%s/meetings/%s/seen" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(meeting_id, safe="")), query, body)
+
+    def post_workspaces_meetings_send(self, workspace_id: str, meeting_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/meetings/{meetingId}/send — The letters are got ready and wait for a person’s yes"""
+        return self.request("POST", "/workspaces/%s/meetings/%s/send" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(meeting_id, safe="")), query, body)
 
     def list_workspaces_members(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/members — List members, role counts and the role/permission table"""
