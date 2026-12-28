@@ -1,0 +1,2458 @@
+[
+  {
+    "t": "What if we raise the price of a coffee from £3.20 to £3.50 and lose 5% of our customers?",
+    "a": [3.90625]
+  },
+  {
+    "t": "How many tickets do we have to sell to cover the hall at £1,200 and the band at £800 if a ticket is £15?",
+    "a": [134]
+  },
+  {
+    "t": "What should I charge for a job that takes 6 hours at £35 plus £80 of materials, with 20% on top?",
+    "a": [348.0]
+  },
+  {
+    "t": "If we hire one more person at £2,100 a month, how much more do we have to sell when we keep 60% of each sale?",
+    "a": [3500.0]
+  },
+  {
+    "t": "We have £9,000 in the bank and spend £1,400 a month more than comes in. How long does it last?",
+    "a": [6.428571428571429]
+  },
+  {
+    "t": "Split £4,350 between three partners, 50/30/20",
+    "a": [2175, 1305, 870]
+  },
+  {
+    "t": "What does a 15% discount on £89 for 40 pieces cost us?",
+    "a": [534.0]
+  },
+  {
+    "t": "How much paint do we need for 3 walls of 4 by 2.5 metres, two coats, one litre covers 10 m²?",
+    "a": [6.0]
+  },
+  {
+    "t": "A cake costs us £6.40 to make. What do we have to sell it for to keep a 65% margin?",
+    "a": [18.28571428571429]
+  },
+  {
+    "t": "We buy the mugs for £4.20 and add 80%. What is the price?",
+    "a": [7.5600000000000005]
+  },
+  {
+    "t": "The new oven costs £6,800 and saves us £240 a month on gas. When has it paid for itself?",
+    "a": [29]
+  },
+  {
+    "t": "Renting the van is €65 a day, buying one is €9,100. From how many days is buying cheaper?",
+    "a": [140]
+  },
+  {
+    "t": "How much is 8 people for 3 nights at £42 a night each?",
+    "a": [1008]
+  },
+  {
+    "t": "We want to make £3,000 profit from the course. The room is £450, the trainer £900, and lunch is £12 a head. If 40 come, what must a place cost?",
+    "a": [120.75]
+  },
+  {
+    "t": "What percentage is 3.20 to 3.50?",
+    "a": [9.375]
+  },
+  {
+    "t": "Rent goes up from £1,850 to £2,020 a month. How much more is that a year?",
+    "a": [2040]
+  },
+  {
+    "t": "I need to save £5,000 by putting away £350 a month. How long will that take?",
+    "a": [15]
+  },
+  {
+    "t": "If each delivery takes 25 minutes and we have 18 of them, how many hours is that?",
+    "a": [7.5]
+  },
+  {
+    "t": "Our flour is £14 for 16 kg and a loaf takes 500 g. What does the flour in one loaf cost?",
+    "a": [0.4375]
+  },
+  {
+    "t": "A photographer charges $150 an hour for 4 hours and $20 per edited photo, 30 photos. Total?",
+    "a": [1200]
+  },
+  {
+    "t": "How many members do we need at £25 a month to cover £3,400 of costs?",
+    "a": [136]
+  },
+  {
+    "t": "How much is £640 plus 20% VAT?",
+    "a": [768]
+  },
+  {
+    "t": "£1,176 including 20% VAT, what is it without?",
+    "a": [980.0]
+  },
+  {
+    "t": "Divide $1,260 equally among 7 volunteers",
+    "a": [180]
+  },
+  {
+    "t": "We sell 220 lunches a week at £8.50, each costs us £3.10 to make and the kitchen costs £640 a week. What is left?",
+    "a": [548.0]
+  },
+  {
+    "t": "What would be left if we sold 250 lunches at £8.50 with £3.10 of ingredients each and £640 of fixed costs?",
+    "a": [710.0]
+  },
+  {
+    "t": "Can we afford a second cleaner at £12.50 an hour, 15 hours a week, for a year?",
+    "a": [9750.0]
+  },
+  {
+    "t": "Printing costs £180 to set up and £0.35 per flyer. What do 2,000 flyers cost?",
+    "a": [880]
+  },
+  {
+    "t": "What does one flyer cost if setting up is £180 and each is 35p, for 2,000?",
+    "a": [0.44]
+  },
+  {
+    "t": "If 3 people paint the fence in 8 hours, how long do 4 people need?",
+    "a": [6]
+  },
+  {
+    "t": "We charge £45 an hour and pay £28 an hour. How many hours a month to cover £1,900 of rent?",
+    "a": [112]
+  },
+  {
+    "t": "Raise all prices by 4%: what does £18.50 become?",
+    "a": [19.240000000000002]
+  },
+  {
+    "t": "The invoice was £2,350 and they paid £1,900. What percentage is still open?",
+    "a": [19.148936170212767]
+  },
+  {
+    "t": "How much does a meeting with 9 people cost if an hour costs us £38 each and it takes 90 minutes?",
+    "a": [513.0]
+  },
+  {
+    "t": "I'd like to earn €48,000 a year and can bill 1,200 hours. What do I have to charge per hour, with €9,000 of costs?",
+    "a": [47.5]
+  },
+  {
+    "t": "If we give 10% off and sell 30% more, are we better off?",
+    "a": [17.000000000000014]
+  },
+  {
+    "t": "Mix juice 1 part to 4 parts water, how much juice for 15 litres?",
+    "a": [3]
+  },
+  {
+    "t": "What are 12 boxes at $18.90 less 10%?",
+    "a": [204.11999999999998]
+  },
+  {
+    "t": "We lose 8% of 1,450 members a year. How many are left after one year?",
+    "a": [1334.0]
+  },
+  {
+    "t": "How many buses for 134 children if one bus takes 49?",
+    "a": [3]
+  },
+  {
+    "t": "How many haircuts at £32 do I need a day to cover £210 of costs?",
+    "a": [7]
+  },
+  {
+    "t": "we pay 1,350 euros rent, 420 for power and 2,900 wages every month. how much do we have to take in a day if we open 26 days?",
+    "a": [179.6153846153846]
+  },
+  {
+    "t": "The band wants £600, the sound £250 and the licence £90. Tickets are £12 and each guest gets a drink that costs us £1.80. When do we break even?",
+    "a": [93]
+  },
+  {
+    "t": "What if the band wants £700 instead of £600, with the hall at £500 and tickets at £12?",
+    "a": [100]
+  },
+  {
+    "t": "How much is a wedding for 85 guests at £46 a head plus £650 for the room and 10% service?",
+    "a": [5016.0]
+  },
+  {
+    "t": "Buy price 7.80, sell price 12.50. What margin is that?",
+    "a": [37.6]
+  },
+  {
+    "t": "What is our markup if we buy at £7.80 and sell at £12.50?",
+    "a": [60.25641025641026]
+  },
+  {
+    "t": "I want to keep 40% on a jacket I buy for $55. Selling price?",
+    "a": [91.66666666666667]
+  },
+  {
+    "t": "The machine is 12,000 euros. It makes 90 parts a day and we earn 1.60 on each. How many working days until it has paid for itself?",
+    "a": [84]
+  },
+  {
+    "t": "Four of us shared dinner: £138 plus 12.5% service. What does each pay?",
+    "a": [38.8125]
+  },
+  {
+    "t": "We need 340 name badges, they come in packs of 25 at £7.90. How many packs and what does it cost?",
+    "a": [14, 110.60000000000001]
+  },
+  {
+    "t": "Two employees at £13.20 an hour, 6 hours, five days a week. What is that a week?",
+    "a": [791.9999999999999]
+  },
+  {
+    "t": "Membership is £240 a year. What would that be a month with 5% extra for paying monthly?",
+    "a": [21.0]
+  },
+  {
+    "t": "How many subscribers at $9 a month until I can live on $3,200 a month if the platform keeps 10%?",
+    "a": [396]
+  },
+  {
+    "t": "Split the £900 bonus 3:2:1 between Ann, Bo and Cy",
+    "a": [450, 300, 150]
+  },
+  {
+    "t": "If I put the price down from £60 to £54, how many more do I have to sell to earn the same? I sell 200 now and each costs me £30.",
+    "a": [50.0]
+  },
+  {
+    "t": "How much do we lose if 6 of 48 rooms stay empty at £95 a night for a week?",
+    "a": [3990]
+  },
+  {
+    "t": "A litre of stain covers 8 m2. The deck is 6.5 by 4 metres and needs 2 coats. How many litres?",
+    "a": [6.5]
+  },
+  {
+    "t": "Our electricity is 28p per kWh and the freezer uses 1.9 kWh a day. What does it cost a year?",
+    "a": [194.18]
+  },
+  {
+    "t": "Leasing: £289 a month for 36 months and £1,500 up front. What do I pay in all?",
+    "a": [11904]
+  },
+  {
+    "t": "From 14,200 visitors last year to 16,756 this year, how much growth is that?",
+    "a": [17.999999999999993]
+  },
+  {
+    "t": "If the exchange rate is 1.17 dollars to the euro, what is €2,400 in dollars?",
+    "a": [2808.0]
+  },
+  {
+    "t": "How many people can I pay with £11,000 a month if one costs £2,650?",
+    "a": [4]
+  },
+  {
+    "t": "Price a job for me: two people, 7 hours each at £30, £145 materials, £25 travel, 15% margin on top",
+    "a": [678.5]
+  },
+  {
+    "t": "what do 5 days at 480 a day less 8% early payment come to",
+    "a": [2208.0]
+  },
+  {
+    "t": "A class of 14 pays £9 each. The teacher gets £55 and the room is £30. What's left over?",
+    "a": [41]
+  },
+  {
+    "t": "How many sessions with 14 people at £9 do we need to pay for a £1,300 projector, if £85 goes to costs each time?",
+    "a": [32]
+  },
+  {
+    "t": "What happens to profit if ingredient costs go from £2.90 to £3.40, we sell 1,800 meals a month at £9?",
+    "a": [-900.0]
+  },
+  {
+    "t": "We used 640 of 2,000 sheets. How much is left in percent?",
+    "a": [68]
+  },
+  {
+    "t": "If I work 4 days a week instead of 5 on £34,000, what's my salary?",
+    "a": [27200.0]
+  },
+  {
+    "t": "150 g of coffee makes 10 cups. How much for 65 cups?",
+    "a": [975]
+  },
+  {
+    "t": "£3,000 in the pot, £175 comes in and £430 goes out every month. When is it empty?",
+    "a": [11.764705882352942]
+  },
+  {
+    "t": "How much more do 30 chairs at £24 cost than 30 at £19.50?",
+    "a": [135.0]
+  },
+  {
+    "t": "Is it cheaper to pay £1.20 per card up to 400 cards or a flat £390?",
+    "a": [90.0]
+  },
+  {
+    "t": "How long does it take to pack 600 boxes if one person packs 45 an hour and we are three?",
+    "a": [4.444444444444445]
+  },
+  {
+    "t": "What do I have to invoice to have £500 left after 22% tax?",
+    "a": [641.025641025641]
+  },
+  {
+    "t": "40% of the 260 guests ate vegetarian. How many is that?",
+    "a": [104]
+  },
+  {
+    "t": "They offer us 2/10 net 30 on a bill of £4,800. What do we save if we pay early?",
+    "a": [96]
+  },
+  {
+    "t": "A stall costs £75 and I sell soap at £6 that costs £1.75 to make. How many to make £100?",
+    "a": [42]
+  },
+  {
+    "t": "Fuel is 1.62 a litre, the van uses 9 litres per 100 km and we drive 1,400 km a month. What does it cost?",
+    "a": [204.12]
+  },
+  {
+    "t": "How many cups of tea at £2.40 pay for a day's wages of £96?",
+    "a": [40]
+  },
+  {
+    "t": "We're thinking of putting the class up to £14 from £12. We have 18 people. If 3 stop coming, do we still earn more?",
+    "a": [-6]
+  },
+  {
+    "t": "Hall hire £320, insurance £60, prizes £120. Entry is £5. How many entries before we're in profit?",
+    "a": [100]
+  },
+  {
+    "t": "I sell candles for $22, wax and jar are $6.50, the market takes 12%. What do I keep per candle?",
+    "a": [12.86]
+  },
+  {
+    "t": "What must I charge a client for 11 hours if I want £60 an hour and have £48 of expenses?",
+    "a": [708]
+  },
+  {
+    "t": "Each of our 6 drivers does 9 drops a day. How many drops in a 22-day month?",
+    "a": [1188]
+  },
+  {
+    "t": "If we close on Mondays we save £180 a week but lose £240 in sales, of which we keep 55%. Better or worse?",
+    "a": [48.0]
+  },
+  {
+    "t": "250 programmes at 85p each plus £40 design, sold at £3. How many do we have to sell to get our money back?",
+    "a": [85]
+  },
+  {
+    "t": "How much would 4.5% more pay cost us if wages are £18,600 a month?",
+    "a": [837.0]
+  },
+  {
+    "t": "The grant is £12,000 and has to last 8 months. What can we spend a month?",
+    "a": [1500]
+  },
+  {
+    "t": "Our van does 38 miles per gallon and diesel is £6.80 a gallon. What does a 95 mile trip cost?",
+    "a": [17.0]
+  },
+  {
+    "t": "3 for £10 or £3.75 each, what do I save per item?",
+    "a": [0.4166666666666665]
+  },
+  {
+    "t": "I bought 60 shirts for £510 and sold 45 at £16. What did I make so far?",
+    "a": [210]
+  },
+  {
+    "t": "The deposit is 30% of £5,600. How much is that and what is still to pay?",
+    "a": [1680, 3920]
+  },
+  {
+    "t": "A room is 5.2 m x 3.8 m. Flooring comes in packs of 2.2 m² at £34. How many packs?",
+    "a": [9]
+  },
+  {
+    "t": "If a therapist sees 5 clients a day at $90, 4 days a week, 46 weeks, what is the income?",
+    "a": [82800]
+  },
+  {
+    "t": "How much do I need to sell to make $2,000 if I earn 35 cents on every dollar?",
+    "a": [5714.285714285715]
+  },
+  {
+    "t": "Our baker makes 48 rolls in an hour. When are 300 done if he starts at 5:00?",
+    "a": [6.25]
+  },
+  {
+    "t": "Turn £84 an hour into a day rate for 7.5 hours with 10% off",
+    "a": [567.0]
+  },
+  {
+    "t": "We owe £7,200 and can pay £450 a month. How many months?",
+    "a": [16]
+  },
+  {
+    "t": "How much rice for 130 people if I count 75 g each?",
+    "a": [9750]
+  },
+  {
+    "t": "Rent is 22% of our sales of £9,500. How much rent do we pay?",
+    "a": [2090]
+  },
+  {
+    "t": "Two quotes: one is £3,280, the other £2,950 plus 20% VAT. Which is less?",
+    "a": [-260.0]
+  },
+  {
+    "t": "Costs: £90 stand, £45 petrol, £30 food. I sell prints at £15 which cost me £4. I sold 23. Did I make money?",
+    "a": [88]
+  },
+  {
+    "t": "How many hours do I have to work at 19 euros to pay a 646 euro bill?",
+    "a": [34]
+  },
+  {
+    "t": "If sales grow 6% a year from £210,000, what are they in 3 years?",
+    "a": [250113.36000000002]
+  },
+  {
+    "t": "An ad cost £150 and brought 12 customers. What did one customer cost?",
+    "a": [12.5]
+  },
+  {
+    "t": "One litre of soap makes 40 fills. We use 15 fills a day. How long does a 5 litre canister last?",
+    "a": [13.333333333333334]
+  },
+  {
+    "t": "Take 25% off 79.99 and then another 10%",
+    "a": [53.993249999999996]
+  },
+  {
+    "t": "We pay the artist 60% of sales. She sold 14 pictures at £85. How much does she get?",
+    "a": [714.0]
+  },
+  {
+    "t": "5 staff get £250 each for Christmas, plus 13.8% on top for us. What does it cost?",
+    "a": [1422.4999999999998]
+  },
+  {
+    "t": "Should we rent the coffee machine for £55 a month or buy it for £1,190? When does buying win?",
+    "a": [22]
+  },
+  {
+    "t": "What's the average if we took £410, £385, £520 and £465 this week?",
+    "a": [445.0]
+  },
+  {
+    "t": "I have 16 metres of fabric and a bag needs 0.7 m. How many bags?",
+    "a": [22]
+  },
+  {
+    "t": "If 1 in 8 enquiries becomes a booking, how many enquiries for 30 bookings?",
+    "a": [240]
+  },
+  {
+    "t": "A subscription is £11.99 a month or £119 a year. What do I save by paying yearly?",
+    "a": [24.879999999999995]
+  },
+  {
+    "t": "We need £8,400 for the roof. 60 families, how much each if 8 can't pay?",
+    "a": [161.53846153846155]
+  },
+  {
+    "t": "Shipping is $4.50 and $1.20 per extra item. What for 6 items?",
+    "a": [10.5]
+  },
+  {
+    "t": "What is 17.5 percent of 3,640?",
+    "a": [637]
+  },
+  {
+    "t": "If we sell 80 fewer at £14 with £9 cost, how much profit do we lose?",
+    "a": [400]
+  },
+  {
+    "t": "How many pizzas at £11 do we have to sell on Friday to cover two staff at £95 each and £60 of ingredients?",
+    "a": [23]
+  },
+  {
+    "t": "A gardener works 26 hours at £24 and uses £180 of plants. What's the bill with 20% VAT?",
+    "a": [964.8]
+  },
+  {
+    "t": "If I drop my rate from $95 to $85 an hour, how many more hours do I need to work to make the same as now, 30 hours a week?",
+    "a": [4]
+  },
+  {
+    "t": "We raised £4,380 from 146 donors. What is the average donation?",
+    "a": [30]
+  },
+  {
+    "t": "It takes me 12 minutes to wrap a present and there are 75. How many hours is that?",
+    "a": [15]
+  },
+  {
+    "t": "The caterer wants 27.50 a head for 64 people, and the hall is 420. What will it cost?",
+    "a": [2180.0]
+  },
+  {
+    "t": "How much is 12.5% of £2,640?",
+    "a": [330]
+  },
+  {
+    "t": "What margin do I make if I buy at €14 and sell at €35?",
+    "a": [60]
+  },
+  {
+    "t": "With £25,000 in savings and £2,300 going out each month, how many months can we carry on?",
+    "a": [10.869565217391305]
+  },
+  {
+    "t": "Solar panels cost €9,400 and save us €1,250 a year. How many years until they pay for themselves?",
+    "a": [8]
+  },
+  {
+    "t": "My rent went from £920 to £985. How many percent is that?",
+    "a": [7.065217391304346]
+  },
+  {
+    "t": "How many bottles of 0.75 litres do I need for 90 guests if everyone drinks 0.3 litres?",
+    "a": [36]
+  },
+  {
+    "t": "We have 3 vans that each do 120 km a day, 22 days a month. How many km a month?",
+    "a": [7920]
+  },
+  {
+    "t": "What do I pay for 14 metres of fence at £31 a metre and £220 for fitting?",
+    "a": [654]
+  },
+  {
+    "t": "Take 15% off £360",
+    "a": [306]
+  },
+  {
+    "t": "If the shop takes 30% of every sale and my cards cost £0.90 to make, what do I keep of a £3.50 card?",
+    "a": [1.5499999999999998]
+  },
+  {
+    "t": "Selling 400 tickets at £18 with 6% booking fees, what do we get?",
+    "a": [6768.0]
+  },
+  {
+    "t": "5 cooks need 4 hours for the prep. How long would 8 cooks need?",
+    "a": [2.5]
+  },
+  {
+    "t": "A course of 8 evenings costs the college £1,480. With 20 places, what must each place cost to break even?",
+    "a": [74]
+  },
+  {
+    "t": "How much do we save a year if we switch from £86 a month to £59 a month?",
+    "a": [324]
+  },
+  {
+    "t": "Two coats on 48 m² of wall, 1 litre does 12 m². How many litres?",
+    "a": [8]
+  },
+  {
+    "t": "What is £3,600 a year per month?",
+    "a": [300]
+  },
+  {
+    "t": "Dog walking: 6 dogs, £12 a walk each, 5 days a week. What do I earn a week?",
+    "a": [360]
+  },
+  {
+    "t": "Our team of 7 spends 4 hours a week on reports. At £26 an hour, what does that cost a year?",
+    "a": [37856]
+  },
+  {
+    "t": "We need 1,100 napkins, a box holds 250. How many boxes?",
+    "a": [5]
+  },
+  {
+    "t": "If ad costs go from £0.40 to £0.55 a click and I get 3,000 clicks a month, what's the extra cost?",
+    "a": [450]
+  },
+  {
+    "t": "How many lessons at 35 euros cover a 1,190 euro piano?",
+    "a": [34]
+  },
+  {
+    "t": "Share £720 between Kim, Lee and Max in the ratio 4:3:2",
+    "a": [320, 240, 160]
+  },
+  {
+    "t": "Ticket £16, VAT is 20% of that included. How much do we keep without VAT?",
+    "a": [13.333333333333334]
+  },
+  {
+    "t": "A 3 kg bag of coffee costs £42 and one cup uses 18 g. What does the coffee for one cup cost?",
+    "a": [0.252]
+  },
+  {
+    "t": "If 65% of 480 invited people come, how many chairs do I need?",
+    "a": [312]
+  },
+  {
+    "t": "The printer does 40 pages a minute. How long for 2,600 pages?",
+    "a": [65]
+  },
+  {
+    "t": "What must I sell for if the dress costs me £48 and I want to double my money?",
+    "a": [96]
+  },
+  {
+    "t": "How much is left of a £5,000 grant after £1,340 for tools and £2,275 for wages?",
+    "a": [1385]
+  },
+  {
+    "t": "Is 3 for 2 at £4 each better than 30% off?",
+    "a": [-999999]
+  },
+  {
+    "t": "We charge £8 for a child and £14 for an adult. 23 children and 31 adults came. What did we take?",
+    "a": [618]
+  },
+  {
+    "t": "Hiring costs $120 a day plus $0.35 per mile. What is 3 days and 410 miles?",
+    "a": [503.5]
+  },
+  {
+    "t": "How many hours a week can I work if I may earn £538 a month at £12.40 an hour?",
+    "a": [10.012406947890819]
+  },
+  {
+    "t": "The boiler needs replacing in 5 years and will cost £3,300. How much should we put aside a month?",
+    "a": [55]
+  },
+  {
+    "t": "From £2.4k to £3.1k a month, what's the increase in percent?",
+    "a": [29.166666666666675]
+  },
+  {
+    "t": "How many coffees at £2.90 cover a barista who costs £105 a day?",
+    "a": [37]
+  },
+  {
+    "t": "Our choir needs €1,850 for a trip and has €610 already. We sell calendars that earn €4 each. How many do we need to sell?",
+    "a": [310]
+  },
+  {
+    "t": "A plumber's call-out is £55 and then £48 an hour. What do I pay for 3.5 hours?",
+    "a": [223.0]
+  },
+  {
+    "t": "How much would 180 name tags cost at 42p each plus £15 delivery?",
+    "a": [90.6]
+  },
+  {
+    "t": "If I raise my prices by 8% and lose 1 in 20 customers, do I earn more?",
+    "a": [2.6000000000000023]
+  },
+  {
+    "t": "The team lunch was £214.50 for 11 people. What is that per person?",
+    "a": [19.5]
+  },
+  {
+    "t": "We drive 240 km, the car uses 6.5 litres per 100 km and petrol is 1.75 a litre. What does the trip cost?",
+    "a": [27.3]
+  },
+  {
+    "t": "How long until a £2,400 bike has paid for itself if it saves me £95 a month in bus fares?",
+    "a": [26]
+  },
+  {
+    "t": "I buy plants for £3.20 and sell them for £7.50. How many do I have to sell to pay £430 rent for the stand?",
+    "a": [100]
+  },
+  {
+    "t": "What's 7% of 3,450?",
+    "a": [241.5]
+  },
+  {
+    "t": "From 1,240 followers to 1,612, how much growth is that?",
+    "a": [30]
+  },
+  {
+    "t": "Rent £780, power £95, phone £30. What does that come to a year?",
+    "a": [10860]
+  },
+  {
+    "t": "A bottle holds 750 ml and a glass takes 125 ml. How many bottles for 160 glasses?",
+    "a": [27]
+  },
+  {
+    "t": "What should I charge per workshop place if the trainer costs £640, the room £160 and I want to earn £400 with 24 people?",
+    "a": [50]
+  },
+  {
+    "t": "3 painters at £190 a day for 4 days and £420 of paint, what will that cost?",
+    "a": [2700]
+  },
+  {
+    "t": "If we cut the price from $40 to $34 how many more do we need to sell to make the same profit? We sell 90 at the moment and one costs us $16.",
+    "a": [30.0]
+  },
+  {
+    "t": "Our savings are £6,500 and we put in £150 a month. When do we have £10,000?",
+    "a": [24]
+  },
+  {
+    "t": "How much do 12 chairs at £38.50 cost with a 10% discount and 20% VAT?",
+    "a": [498.96]
+  },
+  {
+    "t": "How many kilos of potatoes for 85 people at 250 g each?",
+    "a": [21.25]
+  },
+  {
+    "t": "If a machine makes 300 cans an hour, how many in an 8 hour shift?",
+    "a": [2400]
+  },
+  {
+    "t": "What did we make on 64 candles sold at £9 that cost us £2.75 each and a £50 stall?",
+    "a": [350.0]
+  },
+  {
+    "t": "Hiring a carpet cleaner is £28 a day, buying one £320. After how many days does buying pay off?",
+    "a": [12]
+  },
+  {
+    "t": "I earn £17.50 an hour. What is that a year if I work 30 hours a week?",
+    "a": [27300.0]
+  },
+  {
+    "t": "The builder wants a 25% deposit on £14,800. How much is that?",
+    "a": [3700]
+  },
+  {
+    "t": "How much do I have left from £900 after 3 nights at £110 and £240 for trains?",
+    "a": [330]
+  },
+  {
+    "t": "Which is cheaper, 500 leaflets at 9p each or a flat £50?",
+    "a": [-5]
+  },
+  {
+    "t": "We have to raise £20,000 in 16 weeks. How much a week?",
+    "a": [1250]
+  },
+  {
+    "t": "If 4 pickers fill 90 crates a day, how many do 7 pickers fill?",
+    "a": [157.5]
+  },
+  {
+    "t": "A loan of £8,000 is paid back at £215 a month. How many months?",
+    "a": [38]
+  },
+  {
+    "t": "Our shop makes 38% on every sale. How much must we sell to pay £2,750 rent and wages?",
+    "a": [7236.8421052631575]
+  },
+  {
+    "t": "The hall takes 180. We want 90% full at £14 a ticket. What do we take?",
+    "a": [2268.0]
+  },
+  {
+    "t": "What is the price per kg if 350 g cost £4.90?",
+    "a": [14]
+  },
+  {
+    "t": "If we need 8 stewards for every 250 guests, how many for 1,100?",
+    "a": [36]
+  },
+  {
+    "t": "Two trainers at £320 a day and lunch at £9 for 30 people, what does the day cost?",
+    "a": [910]
+  },
+  {
+    "t": "How much more is £34 an hour than £27.50 for 25 hours?",
+    "a": [162.5]
+  },
+  {
+    "t": "A tank of 900 litres loses 35 litres a day. How many days until it's empty?",
+    "a": [25.714285714285715]
+  },
+  {
+    "t": "If wages go up 6%, what does the £4,300 payroll become?",
+    "a": [4558.0]
+  },
+  {
+    "t": "Split a £96 taxi between 5 of us and one who pays double",
+    "a": [-999999]
+  },
+  {
+    "t": "What did we earn per hour if the job paid £1,350 and took 45 hours?",
+    "a": [30]
+  },
+  {
+    "t": "I have £500 for prizes at £12.50 each. How many can I buy?",
+    "a": [40]
+  },
+  {
+    "t": "How many raffle tickets at £2 cover prizes worth £340 and £45 for printing?",
+    "a": [193]
+  },
+  {
+    "t": "Our boat trip costs €680 to run and a seat is €32. How many passengers do we need?",
+    "a": [22]
+  },
+  {
+    "t": "What does it cost to feed 42 children at £2.85 a meal, five days a week?",
+    "a": [598.5]
+  },
+  {
+    "t": "I charge £38 for a massage and pay £11 for the room each time. What's left after 26 massages?",
+    "a": [702]
+  },
+  {
+    "t": "A roll of wallpaper covers 5 m² and costs £23. The wall is 7 by 2.4 metres. How many rolls and what do they cost?",
+    "a": [4, 92]
+  },
+  {
+    "t": "Is £1,440 a year cheaper than £135 a month?",
+    "a": [-180]
+  },
+  {
+    "t": "What's the total for 3 hours at £65, 2 hours at £45 and £30 of parts?",
+    "a": [315]
+  },
+  {
+    "t": "How many weeks to earn £2,000 if I make £180 a week?",
+    "a": [12]
+  },
+  {
+    "t": "If 15% of 220 members don't renew, how many members stay?",
+    "a": [187]
+  },
+  {
+    "t": "What do I need to charge for 40 scarves if the wool cost £320, I spent £80 on labels and want £600 for myself?",
+    "a": [25]
+  },
+  {
+    "t": "Bread sells for £3.60 and costs £1.35 to bake. What is the margin?",
+    "a": [62.5]
+  },
+  {
+    "t": "Three friends rent a cabin for 4 nights at $165 a night plus a $90 cleaning fee. How much each?",
+    "a": [250.0]
+  },
+  {
+    "t": "Our printer lease is £74 a month. Buying it costs £1,650. When is buying cheaper?",
+    "a": [23]
+  },
+  {
+    "t": "The club has 84 members who pay £12 a month. What comes in over a year?",
+    "a": [12096]
+  },
+  {
+    "t": "How much VAT is in £540 if the rate is 20%?",
+    "a": [90]
+  },
+  {
+    "t": "I need 3 cleaners for 5 hours at £13.80 an hour. How much is that with 12% agency fee?",
+    "a": [231.84000000000003]
+  },
+  {
+    "t": "If we sell 15% more at the same price, what do sales of £24,000 become?",
+    "a": [27600]
+  },
+  {
+    "t": "How long to drive 312 km at 80 km an hour?",
+    "a": [3.9]
+  },
+  {
+    "t": "A crate of 24 bottles costs £31.20. What does one bottle cost?",
+    "a": [1.3]
+  },
+  {
+    "t": "How many portions of 180 g do I get out of 4.5 kg?",
+    "a": [25]
+  },
+  {
+    "t": "We spent £2,860 of our £4,400. What percent is left?",
+    "a": [35]
+  },
+  {
+    "t": "What would I save with 20% off a £245 jacket?",
+    "a": [49]
+  },
+  {
+    "t": "If I work 22 days a month and want £3,300, what must I make a day?",
+    "a": [150]
+  },
+  {
+    "t": "Entrance is £7, we had 214 visitors and paid £650 for the band. What did we make?",
+    "a": [848]
+  },
+  {
+    "t": "Boxes hold 12 jars. How many boxes for 500 jars?",
+    "a": [42]
+  },
+  {
+    "t": "How much is 60 hours at £22 less 18% for tax?",
+    "a": [1082.3999999999999]
+  },
+  {
+    "t": "The price went down from €890 to €745. How much is that in percent?",
+    "a": [-16.292134831460668]
+  },
+  {
+    "t": "A dog eats 320 g a day. How long does a 12 kg bag last?",
+    "a": [37.5]
+  },
+  {
+    "t": "What's the cost per person for a £1,150 coach with 46 people?",
+    "a": [25]
+  },
+  {
+    "t": "How many more members at £20 a month do we need if costs rise by £900 a month?",
+    "a": [45]
+  },
+  {
+    "t": "Paint costs £26 a tin, we need 7 tins, and brushes are £34 altogether. What will I spend?",
+    "a": [216]
+  },
+  {
+    "t": "If £1 is $1.27, how much is £850 in dollars?",
+    "a": [1079.5]
+  },
+  {
+    "t": "I sold my bike for £430 after buying it for £380 and spending £35 on tyres. Profit?",
+    "a": [15]
+  },
+  {
+    "t": "How many hours at £18 to buy a £1,170 laptop?",
+    "a": [65]
+  },
+  {
+    "t": "Two thirds of the 96 seats are taken. How many are free?",
+    "a": [32]
+  },
+  {
+    "t": "The hotel gives us 1 free room for every 10 paid. We need 33 rooms at £80. What do we pay?",
+    "a": [2400]
+  },
+  {
+    "t": "If each of us 9 puts in £35, do we have enough for the £290 gift?",
+    "a": [25]
+  },
+  {
+    "t": "Lunch at £11.50 for 26 people and a £150 deposit already paid. What is still to pay?",
+    "a": [149.0]
+  },
+  {
+    "t": "What should a 2 kg jar cost if 500 g is £4.20?",
+    "a": [16.8]
+  },
+  {
+    "t": "What is £2,350 plus 6% interest for a year?",
+    "a": [2491]
+  },
+  {
+    "t": "We are putting on a quiz night. Room hire is £75, the quizmaster wants £60 and entry is £4 a head. How many people until we are in the black?",
+    "a": [34]
+  },
+  {
+    "t": "Six of us bought pizza for €74.40 and one can't pay. How much for each of the others?",
+    "a": [14.88]
+  },
+  {
+    "t": "What will 18 metres of fencing cost at £42 a metre with 5% discount?",
+    "a": [718.1999999999999]
+  },
+  {
+    "t": "My van costs £310 a month plus 17p a mile. I drive 900 miles a month. What is that in a year?",
+    "a": [5556]
+  },
+  {
+    "t": "How much more do we earn if we raise the fee from £45 to £49 for 60 members?",
+    "a": [240]
+  },
+  {
+    "t": "I make candles for £3.40 and sell them for £11. The market takes 12%. What's left per candle?",
+    "a": [6.279999999999999]
+  },
+  {
+    "t": "How many days does it take 3 people to pack 1,800 boxes if each packs 150 a day?",
+    "a": [4]
+  },
+  {
+    "t": "A trainer costs $900 a day and we have 12 participants. What do we have to charge each if we want 35% margin?",
+    "a": [115.38461538461539]
+  },
+  {
+    "t": "The bakery gives us 15% off if we order 200 rolls at 48p. What do we pay?",
+    "a": [81.6]
+  },
+  {
+    "t": "How much does a 45 minute call cost at £80 an hour?",
+    "a": [60]
+  },
+  {
+    "t": "Our sales were £52,000 last year and £58,500 this year. By how many percent did we grow?",
+    "a": [12.5]
+  },
+  {
+    "t": "Can we pay a cleaner £15 an hour for 6 hours a week on £400 a month?",
+    "a": [10.0]
+  },
+  {
+    "t": "What does one kilo of coffee cost if 250 g is £6.40?",
+    "a": [25.6]
+  },
+  {
+    "t": "How many cars do we need for 23 people if 5 fit in one car?",
+    "a": [5]
+  },
+  {
+    "t": "I get 8% commission on sales. How much do I have to sell to earn £2,400?",
+    "a": [30000]
+  },
+  {
+    "t": "Rent £1,100, heating £140, phone £35. What's that together per year?",
+    "a": [15300]
+  },
+  {
+    "t": "12 people want to share the £264 bill, what's that per person with a 10% tip?",
+    "a": [24.2]
+  },
+  {
+    "t": "What's cheaper, 5 tickets at £18 or a group ticket for £80?",
+    "a": [10]
+  },
+  {
+    "t": "Our stock of 640 masks goes down by 45 a day. When is it gone?",
+    "a": [14.222222222222221]
+  },
+  {
+    "t": "How much paint do I need for 60 m² if 1 litre covers 8 m² and I paint it twice?",
+    "a": [15]
+  },
+  {
+    "t": "I want to give everyone in our team of 14 a gift for £12.50 and wrapping costs £9 in total. How much is that?",
+    "a": [184.0]
+  },
+  {
+    "t": "What must our hourly rate be if we want £5,200 a month and can bill 104 hours?",
+    "a": [50]
+  },
+  {
+    "t": "We sold 340 cups of coffee at £2.80 today. Milk and beans cost 70p per cup. What did we make?",
+    "a": [714.0]
+  },
+  {
+    "t": "A flight is 1,240 km and the plane does 780 km an hour. How long does it take?",
+    "a": [1.5897435897435896]
+  },
+  {
+    "t": "If a machine costs £9,600 and saves us 4 hours a week at £25, how many weeks until it pays off?",
+    "a": [96]
+  },
+  {
+    "t": "How much is £1,890 a month in a week?",
+    "a": [436.15384615384613]
+  },
+  {
+    "t": "What do 3 nights in a double room at €128 plus €9 breakfast per person per day cost for 2 people?",
+    "a": [438]
+  },
+  {
+    "t": "The course fee is £240 with an early bird discount of 25%. How much is the early bird price?",
+    "a": [180]
+  },
+  {
+    "t": "One in four parcels comes back and each return costs £3.50. What do returns cost for 1,200 parcels?",
+    "a": [1050.0]
+  },
+  {
+    "t": "How many 330 ml bottles can I fill from a 20 litre keg?",
+    "a": [60]
+  },
+  {
+    "t": "We need £900 for the trip. 25 kids sell biscuits at £1.50 a pack. How many packs does each kid have to sell?",
+    "a": [24]
+  },
+  {
+    "t": "A jacket costs £60 to make. At what price do we have to sell it for a 40% margin?",
+    "a": [100]
+  },
+  {
+    "t": "If the deposit is 30% of £2,150, how much is still to pay afterwards?",
+    "a": [1505]
+  },
+  {
+    "t": "My salary is £2,650 a month and goes up by 3.5%. What will I have more per year?",
+    "a": [1113.0000000000002]
+  },
+  {
+    "t": "Four painters charge £180 a day each and need 3 days. Paint is £420. Total?",
+    "a": [2580]
+  },
+  {
+    "t": "Lisa works 32 hours at £17.40 and Tom 20 hours at £15. What are the wages for the week?",
+    "a": [856.8]
+  },
+  {
+    "t": "How many leaflets do we need if 2% of people reply and we want 50 replies?",
+    "a": [2500]
+  },
+  {
+    "t": "Half of our 86 members paid the £25 fee. How much came in?",
+    "a": [1075]
+  },
+  {
+    "t": "How much does the shop lose if it closes for 3 days and usually takes £1,350 a day?",
+    "a": [4050]
+  },
+  {
+    "t": "Each table seats 8. How many tables for 130 guests and what does it cost at £14 a table?",
+    "a": [17, 238]
+  },
+  {
+    "t": "How many T-shirts at $19 do we have to sell to pay for a $1,050 print run and a $75 stand?",
+    "a": [60]
+  },
+  {
+    "t": "What does a 6 week course with 2 lessons a week at £35 come to?",
+    "a": [420]
+  },
+  {
+    "t": "I rent out a room for £55 a night and pay £12 for cleaning each time. How much is left after 18 nights?",
+    "a": [774]
+  },
+  {
+    "t": "We drive 640 km, the car uses 7 litres per 100 km and petrol is £1.52 a litre. What does the petrol cost?",
+    "a": [68.096]
+  },
+  {
+    "t": "Our shop earns 42% margin. How much do we need to sell to cover £8,400 of costs?",
+    "a": [20000]
+  },
+  {
+    "t": "What do 26 lunches at £9.80 with 12.5% service come to?",
+    "a": [286.65000000000003]
+  },
+  {
+    "t": "How long until we have saved £3,600 if we put away £240 a month?",
+    "a": [15]
+  },
+  {
+    "t": "If I give 15% off my £120 price, what do I get?",
+    "a": [102]
+  },
+  {
+    "t": "Split £900 between Mara, Jon and Lee 2:2:1",
+    "a": [360]
+  },
+  {
+    "t": "The kitchen makes 85 meals an hour. How long for 510 meals?",
+    "a": [6]
+  },
+  {
+    "t": "What is the profit on 75 cakes sold at £22 if each costs £8.40 to make?",
+    "a": [1020.0]
+  },
+  {
+    "t": "We have $2,000 for flyers at $0.16 each. How many can we order?",
+    "a": [12500]
+  },
+  {
+    "t": "What must a seat cost if the show costs £2,730 and 105 people come?",
+    "a": [26]
+  },
+  {
+    "t": "Which is cheaper: £35 a month or £380 a year?",
+    "a": [40]
+  },
+  {
+    "t": "My supplier raised the price from £8.20 to £8.90. What percentage is that?",
+    "a": [8.536585365853666]
+  },
+  {
+    "t": "How much flour do I need for 9 loaves at 500 g each?",
+    "a": [4500]
+  },
+  {
+    "t": "A plumber charges £50 to come out and £42 an hour. What does a 3 hour job cost?",
+    "a": [176]
+  },
+  {
+    "t": "How many shifts of 6 hours do I need to earn £720 at £12 an hour?",
+    "a": [10]
+  },
+  {
+    "t": "We expect 300 visitors, 60% buy a drink at £3. What do we take in?",
+    "a": [540]
+  },
+  {
+    "t": "What is £68 plus 20% VAT?",
+    "a": [81.6]
+  },
+  {
+    "t": "Our electricity went from 410 kWh to 365 kWh. How much less is that in percent?",
+    "a": [-10.97560975609756]
+  },
+  {
+    "t": "I need 12 chairs at £34 and 3 tables at £95. Delivery is £40. What's the total?",
+    "a": [733]
+  },
+  {
+    "t": "How many hours a week do I have to work at £21 to earn £630 a week?",
+    "a": [30]
+  },
+  {
+    "t": "If 8 people pay £45 each and the coach costs £290, what's left over?",
+    "a": [70]
+  },
+  {
+    "t": "How many bottles of 0.75 litres do I need for 40 people if everyone drinks 0.3 litres?",
+    "a": [16]
+  },
+  {
+    "t": "What do we save a year if we cancel a £29 a month subscription?",
+    "a": [348]
+  },
+  {
+    "t": "A recipe for 4 needs 320 g of rice. How much for 14?",
+    "a": [1120]
+  },
+  {
+    "t": "The hall is £220, band £450, food £11 per guest. We charge £21 per ticket. What is left with 90 guests?",
+    "a": [230]
+  },
+  {
+    "t": "How much is 7.5% of £4,280?",
+    "a": [321]
+  },
+  {
+    "t": "If we hire a second person at £1,900 a month, how much more do we have to sell at 38% margin?",
+    "a": [5000]
+  },
+  {
+    "t": "What do I charge per hour to get £48,000 a year if I bill 1,200 hours?",
+    "a": [40]
+  },
+  {
+    "t": "30 kids share 8 pizzas at £9.50. What does each kid pay?",
+    "a": [2.533333333333333]
+  },
+  {
+    "t": "How many weeks does 4.2 kg of coffee last if we use 350 g a week?",
+    "a": [12]
+  },
+  {
+    "t": "What's 3 days at £280 minus a £150 deposit?",
+    "a": [690]
+  },
+  {
+    "t": "Ticket sales were £1,840 and costs £1,275. What did we make?",
+    "a": [565]
+  },
+  {
+    "t": "How much does it cost to print 5,000 leaflets at 4p each plus £35 set-up?",
+    "a": [235]
+  },
+  {
+    "t": "If the price goes up 10% and we lose 5% of customers, what happens to our takings?",
+    "a": [4.5]
+  },
+  {
+    "t": "Can we break even with 40 guests at £18 if the costs are £650?",
+    "a": [70]
+  },
+  {
+    "t": "What does 1 m² cost if a 12 m² carpet is £306?",
+    "a": [25.5]
+  },
+  {
+    "t": "We need 250 programmes, a pack of 20 is £6.40. How many packs and what do they cost?",
+    "a": [13, 83.2]
+  },
+  {
+    "t": "Room hire £180, food £9.50 a head, tickets £16. How many people to break even?",
+    "a": [28]
+  },
+  {
+    "t": "We sell pies for £4.50. Each costs £1.60 to make and the pitch is £95 a day. How many pies a day to break even?",
+    "a": [33]
+  },
+  {
+    "t": "I charge £40 an hour, rent is £640 a month and insurance £55. How many hours to cover it?",
+    "a": [18]
+  },
+  {
+    "t": "A coach costs £420 and we ask £15 a seat. How many seats must we sell?",
+    "a": [28]
+  },
+  {
+    "t": "Yoga class: room £35, I want £60 for me, 12 people. What do I charge each?",
+    "a": [7.916666666666667]
+  },
+  {
+    "t": "What should a ticket cost if we expect 80 people, the hall is £300, the band £500 and food is £6 each?",
+    "a": [16]
+  },
+  {
+    "t": "How many boxes at £22 to make £1,000 profit if a box costs me £9 and the stall is £120?",
+    "a": [87]
+  },
+  {
+    "t": "Our costs are £2,400 a month. Each customer pays £35 a month. How many customers do we need?",
+    "a": [69]
+  },
+  {
+    "t": "If I raise my price from £30 to £33 and lose 2 of my 24 clients, am I better off?",
+    "a": [6]
+  },
+  {
+    "t": "I sell 200 candles a month at £14, they cost £5 to make and I pay £450 rent. What's left?",
+    "a": [1350]
+  },
+  {
+    "t": "How many days until the £3,200 machine pays for itself if it saves £45 a day?",
+    "a": [72]
+  },
+  {
+    "t": "Tickets are £10 for adults and £6 for kids. 40 adults and 25 kids came. What did we take?",
+    "a": [550]
+  },
+  {
+    "t": "The hall costs £250, food is £8 a guest and we charge £15. How many guests to break even?",
+    "a": [36]
+  },
+  {
+    "t": "What must I charge for a 3 hour class with 14 people if the room is £45 an hour and I want £150 for myself?",
+    "a": [20.357142857142858]
+  },
+  {
+    "t": "We're putting on a quiz night. Room £120, prizes £80, snacks £2.50 a head. Entry is £8. How many people do we need?",
+    "a": [37]
+  },
+  {
+    "t": "Christmas dinner for the team: £38 a head, 23 people, plus £150 for the room. What's the total?",
+    "a": [1024]
+  },
+  {
+    "t": "How many tickets at £9 to pay for a hall at £260, sound at £140 and a drink for each guest at £1.20?",
+    "a": [52]
+  },
+  {
+    "t": "A coach is £640 and the museum is £7.50 per pupil. If we charge £21 how many pupils must come?",
+    "a": [48]
+  },
+  {
+    "t": "I bake cupcakes. Ingredients come to 65p each, boxes are 12p each and I sell them at £2.20. What do I make on 150?",
+    "a": [214.50000000000003]
+  },
+  {
+    "t": "Fence is 32 metres and panels are 1.8 m wide. How many panels?",
+    "a": [18]
+  },
+  {
+    "t": "Each class has 9 people paying £14. The room costs £48 and the teacher gets £45. What's left per class?",
+    "a": [33]
+  },
+  {
+    "t": "Our tour costs €35 per person, the guide wants €180 and lunch is €11 a person. How many people do we need?",
+    "a": [8]
+  },
+  {
+    "t": "Sold 64 jars at £5.50, each jar cost me £2.10, stall was £45. What did I make?",
+    "a": [172.6]
+  },
+  {
+    "t": "Job is 14 hours at £42, parts £236 and 20% VAT. What do I invoice?",
+    "a": [988.8]
+  },
+  {
+    "t": "What should I charge per person for a workshop with 15 people if the venue is £210, materials are £8 each and I want to earn £300?",
+    "a": [42.0]
+  },
+  {
+    "t": "Rent £1,850, wages £6,200, other costs £940 a month. Average sale is £23. How many sales a month to cover it?",
+    "a": [391]
+  },
+  {
+    "t": "We've 3 vans, each does 120 miles a day at 32p a mile. What does that cost in a 5 day week?",
+    "a": [576.0]
+  },
+  {
+    "t": "If I put prices up 8% from £45 and lose 3 of 60 customers, do I earn more?",
+    "a": [70.20000000000027]
+  },
+  {
+    "t": "A bag of compost fills 6 pots. I've 85 pots. How many bags?",
+    "a": [15]
+  },
+  {
+    "t": "Bags of compost are £7 and each fills 6 pots. What does it cost to fill 85 pots?",
+    "a": [105]
+  },
+  {
+    "t": "Dinner came to £186 and there are 7 of us, with 10% tip. How much each?",
+    "a": [29.22857142857143]
+  },
+  {
+    "t": "The printer charges £45 set up and 18p a leaflet. How much for 2,000 leaflets?",
+    "a": [405]
+  },
+  {
+    "t": "The printer charges £45 set up and 18p a leaflet. How many leaflets do I get for £300?",
+    "a": [1416]
+  },
+  {
+    "t": "A freelancer costs £280 a day for 12 days. My budget is £3,000. How much over am I?",
+    "a": [360]
+  },
+  {
+    "t": "We raised £2,340 and need £5,000. Tickets are £15. How many more do we need to sell?",
+    "a": [178]
+  },
+  {
+    "t": "I need 220 m² of flooring at £18.50 per m² plus 10% for waste. What will it cost?",
+    "a": [4477.0]
+  },
+  {
+    "t": "Our barista earns £11.80 an hour, works 26 hours a week. What does she cost us a month?",
+    "a": [1329.4666666666667]
+  },
+  {
+    "t": "Entry £5, 340 visitors, we give 15% to charity. How much goes to charity?",
+    "a": [255.0]
+  },
+  {
+    "t": "Annual insurance is £780 and I do 260 jobs a year. How much is that per job?",
+    "a": [3]
+  },
+  {
+    "t": "I want £45,000 a year and can bill 1,150 hours. What hourly rate do I need?",
+    "a": [39.130434782608695]
+  },
+  {
+    "t": "Stock cost £3,400, I sold it for £5,950. What's my margin?",
+    "a": [42.857142857142854]
+  },
+  {
+    "t": "A new oven is £4,800 and would save £190 a month on energy. When has it paid for itself?",
+    "a": [26]
+  },
+  {
+    "t": "Subscription is £12 a month, 430 members, 4% leave each month. How many members in 6 months?",
+    "a": [336.58584956927996]
+  },
+  {
+    "t": "Petrol is £1.48 a litre, the van does 9 litres per 100 km. What does a 340 km trip cost?",
+    "a": [45.288000000000004]
+  },
+  {
+    "t": "Wedding for 90 guests: catering £42 a head, venue £2,800, flowers £650. What does it cost per guest?",
+    "a": [80.33333333333333]
+  },
+  {
+    "t": "If 90 guests become 110, what does catering at £42 a head cost extra?",
+    "a": [840]
+  },
+  {
+    "t": "A stand costs £380 for the weekend. I make £4.20 on each scarf. How many scarves to break even?",
+    "a": [91]
+  },
+  {
+    "t": "How much do I have to sell to clear £2,000 if I keep 35% of each sale and rent is £600?",
+    "a": [7428.571428571429]
+  },
+  {
+    "t": "We order 48 bottles at £6.40 and get 12% off. What do we pay?",
+    "a": [270.33600000000007]
+  },
+  {
+    "t": "12% off 48 bottles at £6.40, and delivery is £15. Total?",
+    "a": [285.33600000000007]
+  },
+  {
+    "t": "Each volunteer works 4 hours. We need 90 hours covered. How many volunteers?",
+    "a": [23]
+  },
+  {
+    "t": "Three of us share a £1,450 rent, but I pay £100 more because of the big room. What does each of the others pay?",
+    "a": [450]
+  },
+  {
+    "t": "A box of 24 costs £31.20. What's that apiece and what do I sell it for at a 40% margin?",
+    "a": [2.166666666666667]
+  },
+  {
+    "t": "My hourly rate is £55 and I spent 7.5 hours, materials were £88. How much is that with 20% VAT?",
+    "a": [600.6]
+  },
+  {
+    "t": "We bill 60 clients £85 a month. If 5 leave, what do we bring in a month?",
+    "a": [4675]
+  },
+  {
+    "t": "Tea costs us 22p a cup, we sell it at £1.90. How many cups pay for a £540 machine?",
+    "a": [322]
+  },
+  {
+    "t": "How many cups of tea at £1.90 cover the £540 machine if a cup costs us 22p?",
+    "a": [322]
+  },
+  {
+    "t": "Camp is £75 per child. 34 children, two leaders at £400 each and food £11 per child. What's left over?",
+    "a": [1376]
+  },
+  {
+    "t": "Two leaders at £400 each and food at £11 per child: what must we charge for 34 children?",
+    "a": [34.529411764705884]
+  },
+  {
+    "t": "20 chairs at £34, 5 tables at £120, delivery £60. What is it altogether?",
+    "a": [1340]
+  },
+  {
+    "t": "With £1,500 to spend, how many chairs at £34 can we buy after paying £60 delivery?",
+    "a": [42]
+  },
+  {
+    "t": "Lunch box £6.80, 45 people, 3 days. How much?",
+    "a": [918.0]
+  },
+  {
+    "t": "Hall hire is £25 an hour for 5 hours and we expect 60 people. What must the ticket be to make £200?",
+    "a": [5.416666666666667]
+  },
+  {
+    "t": "I pay £0.30 plus 1.4% on each card payment. What do I lose on a £25 sale?",
+    "a": [0.65]
+  },
+  {
+    "t": "We used 4,300 kWh at 27p and there's a standing charge of £190. What's the bill?",
+    "a": [1351.0]
+  },
+  {
+    "t": "A tin covers 12 m² and costs £29. We have 95 m² to do with two coats. What will the paint cost?",
+    "a": [464]
+  },
+  {
+    "t": "Our raffle: 600 tickets at £2, prizes cost £350, printing £40. What do we raise?",
+    "a": [810]
+  },
+  {
+    "t": "How many raffle tickets at £2 do we need to sell to raise £1,000 with prizes costing £350?",
+    "a": [675]
+  },
+  {
+    "t": "Salon chair rent is £90 a week and I charge £32 a cut. How many cuts to earn £600 a week?",
+    "a": [22]
+  },
+  {
+    "t": "Hoodies cost £14 each to print plus £60 for the design. At £25 a hoodie, how many before we make money?",
+    "a": [6]
+  },
+  {
+    "t": "Hoodies cost £14 each to print plus £60 for the design. If we sell 40 at £25, what's the profit?",
+    "a": [380]
+  },
+  {
+    "t": "We have 130 guests and tables of 8. How many tables?",
+    "a": [17]
+  },
+  {
+    "t": "My shop takes £820 a day, open 6 days a week. How much is that a year?",
+    "a": [255840]
+  },
+  {
+    "t": "Sales were £12,400 in May and £14,100 in June. How much did they go up in percent?",
+    "a": [13.709677419354849]
+  },
+  {
+    "t": "I run a small café. A flat white costs me 58p and sells for £3.40, and I pay £1,900 rent a month. How many do I need to sell a month to pay the rent?",
+    "a": [674]
+  },
+  {
+    "t": "Boiler service: 1.5 hours at £70 plus a £38 part, VAT 20%. What's the bill?",
+    "a": [171.6]
+  },
+  {
+    "t": "PTA disco: 140 kids at £4 each, DJ £150, hall free, juice 35p per kid. How much do we make?",
+    "a": [361.0]
+  },
+  {
+    "t": "I shoot weddings for £1,600. My assistant gets £250, travel is about £60 and the album costs me £180. What do I have left?",
+    "a": [1110]
+  },
+  {
+    "t": "Our gym has 312 members paying £29 a month. If 40 of them leave, what do we lose a year?",
+    "a": [13920]
+  },
+  {
+    "t": "I let a flat for £1,150 a month. Mortgage is £640, service charge £95 and the agent takes 10%. What's left a month?",
+    "a": [300]
+  },
+  {
+    "t": "I need 6 dozen eggs and a tray of 30 costs £5.40. How many trays do I need?",
+    "a": [3]
+  },
+  {
+    "t": "Our bus has 52 seats and there are 187 of us. How many trips?",
+    "a": [4]
+  },
+  {
+    "t": "My candles take 45 minutes each. How many can I make in a 6 hour day?",
+    "a": [8]
+  },
+  {
+    "t": "What do I have to charge for a mug if clay and glaze are £1.80, firing is 60p and I want to double what it costs me?",
+    "a": [4.8]
+  },
+  {
+    "t": "Wages are 34% of sales and sales were £18,200. What did we pay in wages?",
+    "a": [6188.0]
+  },
+  {
+    "t": "We took £3,860 on Saturday and £2,790 on Sunday. What's the difference in percent?",
+    "a": [38.35125448028674]
+  },
+  {
+    "t": "The caterer wants £19.50 per person, minimum 60 people. We're 52. What do we pay?",
+    "a": [1170.0]
+  },
+  {
+    "t": "Delivery is free over £50. I have 3 items at £14.50. How much more do I need to spend?",
+    "a": [6.5]
+  },
+  {
+    "t": "A 5 litre tin of paint is £42 and does 60 m². My walls are 145 m². What do I spend on paint?",
+    "a": [126]
+  },
+  {
+    "t": "I earn £2,480 a month and spend £2,130. How long until I have £3,000 saved?",
+    "a": [9]
+  },
+  {
+    "t": "We want to raise £6,000 and 85 people will come. What does each need to give?",
+    "a": [70.58823529411765]
+  },
+  {
+    "t": "A dog walk is £13 and I do 6 a day, 5 days a week. What's that a month?",
+    "a": [1690.0]
+  },
+  {
+    "t": "Flyers: 5,000 for £110 or 2,500 for £75. What's the price per flyer for the big order?",
+    "a": [0.022]
+  },
+  {
+    "t": "Hire car £46 a day for 4 days, plus £12 a day insurance. Total?",
+    "a": [232]
+  },
+  {
+    "t": "Hire car £46 a day plus £12 a day insurance for 4 days. Total?",
+    "a": [232]
+  },
+  {
+    "t": "If I work 32 hours a week at £17.40, what do I earn in a year?",
+    "a": [28953.6]
+  },
+  {
+    "t": "Each table takes 2 hours to sand and 1 hour to oil. I've 9 tables. How many hours?",
+    "a": [27]
+  },
+  {
+    "t": "Course fee £240, room £90 per session for 4 sessions, handouts £6 per person. How many people do we need?",
+    "a": [2]
+  },
+  {
+    "t": "A stall at the fair is £85. My margin on each jar is £2.10. How many jars before I'm in profit?",
+    "a": [41]
+  },
+  {
+    "t": "What's £84.60 split three ways?",
+    "a": [28.2]
+  },
+  {
+    "t": "We pay 4 staff £12.60 an hour for a 7 hour shift. What does a shift cost?",
+    "a": [352.8]
+  },
+  {
+    "t": "The band wants £900, or £500 plus £4 a ticket. How many tickets until the second is dearer?",
+    "a": [100]
+  },
+  {
+    "t": "Bread flour is £1.15 a kilo and a loaf needs 500 g. What's the flour for 80 loaves?",
+    "a": [46.0]
+  },
+  {
+    "t": "Our electricity went from £310 to £385 a month. What's that extra over a year?",
+    "a": [900]
+  },
+  {
+    "t": "I've got £250. T-shirts are £7.80 each and postage is £9. How many can I get?",
+    "a": [30]
+  },
+  {
+    "t": "Give me the total for 14 rooms at £88 with 8% off and £45 parking.",
+    "a": [1178.44]
+  },
+  {
+    "t": "48 lunches at £9.50, 15% discount, then VAT 20%. What do we invoice?",
+    "a": [465.11999999999995]
+  },
+  {
+    "t": "How many hours do I have to clean at £15 to pay a £345 bill?",
+    "a": [23]
+  },
+  {
+    "t": "The trip is £2,250 for 30 pupils. The school pays £600. What does each pupil pay?",
+    "a": [55]
+  },
+  {
+    "t": "The trip is £2,250. The school pays £600 and 30 pupils share the rest. How much each?",
+    "a": [55]
+  },
+  {
+    "t": "Our stand was £640 and we got 32 new customers. What did one customer cost us?",
+    "a": [20]
+  },
+  {
+    "t": "If one customer brings £180 a year and costs £45 to win, what do 25 of them bring in the first year?",
+    "a": [3375]
+  },
+  {
+    "t": "Tickets £15, 120 seats, usually 70% full. What do we take per show?",
+    "a": [1260.0]
+  },
+  {
+    "t": "Two adults at £18.50 and three children at £9.25. How much is that?",
+    "a": [64.75]
+  },
+  {
+    "t": "I sell honey at £8 a jar. Jars and labels are £1.10, the shop takes 30%. What's mine per jar?",
+    "a": [4.5]
+  },
+  {
+    "t": "How much a month do I need to put aside for a £2,700 holiday in 9 months?",
+    "a": [300]
+  },
+  {
+    "t": "We're paying £68 a month for software for 4 people. What if we hire 3 more?",
+    "a": [119.0]
+  },
+  {
+    "t": "Fuel: 260 miles, 42 miles to the gallon, £6.70 a gallon. Cost?",
+    "a": [41.47619047619048]
+  },
+  {
+    "t": "A cake serves 12 and costs me £9 to make. I need cake for 70. What will it cost me?",
+    "a": [54]
+  },
+  {
+    "t": "The garden is 14 m by 9 m, turf is £4.20 per m². How much?",
+    "a": [529.2]
+  },
+  {
+    "t": "Insurance goes up 12% from £1,340. How much more is that a month?",
+    "a": [13.399999999999999]
+  },
+  {
+    "t": "My target is £8,000 this month, I've done £5,150 and have 9 working days left. What do I need a day?",
+    "a": [316.6666666666667]
+  },
+  {
+    "t": "How much profit if I buy 40 plants at £2.60 and sell 34 of them at £6?",
+    "a": [100]
+  },
+  {
+    "t": "It costs £3,200 to run the festival plus £3 a visitor for toilets. At £10 a ticket, how many visitors do we need?",
+    "a": [458]
+  },
+  {
+    "t": "Rent is £2,200 a month and we open 26 days. What do we need a day just for rent?",
+    "a": [84.61538461538461]
+  },
+  {
+    "t": "A physio session is £48, and I see 7 people a day, 4 days a week. What's my weekly income?",
+    "a": [1344]
+  },
+  {
+    "t": "I pay a baker £14 an hour and she makes 35 loaves in an hour. What does a loaf cost me in wages?",
+    "a": [0.4]
+  },
+  {
+    "t": "6 crates of 20 bottles at 85p a bottle, how much?",
+    "a": [102.0]
+  },
+  {
+    "t": "If we give 200 loyalty customers a £5 voucher and 60% use it, what does it cost?",
+    "a": [600.0]
+  },
+  {
+    "t": "Quote came in at £4,860 including 20% VAT. What is it without?",
+    "a": [4050]
+  },
+  {
+    "t": "We need 3 people on every shift and have 14 shifts a week. Each does 4 shifts. How many staff?",
+    "a": [11]
+  },
+  {
+    "t": "My van costs £310 a month and I do 1,100 miles a month at 19p a mile. What's the van costing me a month?",
+    "a": [519]
+  },
+  {
+    "t": "Prints cost £6, frames £11, I sell them framed for £39. How many to earn £500?",
+    "a": [23]
+  },
+  {
+    "t": "At 65 words a minute, how long does a 2,600 word speech take?",
+    "a": [40]
+  },
+  {
+    "t": "My soap costs £1.35 a bar to make and I get £4.50 for it at the market. The pitch is £40. How many bars before I'm making money?",
+    "a": [13]
+  },
+  {
+    "t": "We feed 26 dogs, each gets 400 g a day. How many 15 kg bags do we go through in a month of 30 days?",
+    "a": [21]
+  },
+  {
+    "t": "The choir needs £1,450 for robes. We have £520. If 31 members chip in equally, how much each?",
+    "a": [30]
+  },
+  {
+    "t": "I drive 23 miles each way to work, 5 days a week. How many miles is that a week?",
+    "a": [230]
+  },
+  {
+    "t": "Our website gets 3,400 visitors a month and 2.5% of them buy something for £38 on average. What does that make?",
+    "a": [3230.0]
+  },
+  {
+    "t": "Hiring the marquee is £780 for the weekend and we've 12 stalls. What should each stall pay so we make £300?",
+    "a": [90]
+  },
+  {
+    "t": "The accountant charges £65 an hour and says 9 hours. My budget is £500. Am I over?",
+    "a": [-85]
+  },
+  {
+    "t": "I sold 18 prints at £25 and 7 originals at £140. What did I take?",
+    "a": [1430]
+  },
+  {
+    "t": "How much is a third of £2,790?",
+    "a": [930]
+  },
+  {
+    "t": "If a room is 5.2 m by 3.8 m and carpet is £24 a square metre, what will it cost me?",
+    "a": [474.23999999999995]
+  },
+  {
+    "t": "Sandwiches are £3.80 and we order 25 every Tuesday. What does that come to in a year?",
+    "a": [4940.0]
+  },
+  {
+    "t": "A loan of £6,000 at 7% a year: what's the interest for one year?",
+    "a": [420]
+  },
+  {
+    "t": "Two of us earn £2,100 and £1,850 a month. Rent is £1,240. What percentage of our income is that?",
+    "a": [31.39240506329114]
+  },
+  {
+    "t": "The course takes 14 people. We've sold 9 places at £85. What are we missing out on?",
+    "a": [425]
+  },
+  {
+    "t": "My phone plan is £22 a month. The other one is £17 but £30 to join. When does it pay off?",
+    "a": [6]
+  },
+  {
+    "t": "We need to deliver 380 parcels. A driver manages 55 a day. How many drivers for one day?",
+    "a": [7]
+  },
+  {
+    "t": "Cleaning takes 3 hours, 4 times a week, at £13.50 an hour. What do we pay a month?",
+    "a": [702.0]
+  },
+  {
+    "t": "Buy 12 bottles at £7.20 and get 2 free. What does a bottle really cost?",
+    "a": [6.171428571428572]
+  },
+  {
+    "t": "A ticket is £18 and the platform takes £1.50 of each. What do we get from 240 tickets?",
+    "a": [3960.0]
+  },
+  {
+    "t": "We're 9 friends renting a boat for £378 plus £45 fuel. What's my share?",
+    "a": [47]
+  },
+  {
+    "t": "Our newsletter went from 1,240 readers to 1,612. How much growth is that?",
+    "a": [30]
+  },
+  {
+    "t": "What does a £14.99 subscription add up to in three years if it's monthly?",
+    "a": [539.64]
+  },
+  {
+    "t": "The hotel wants £96 a night and breakfast is £11 each. We're 2 people for 3 nights.",
+    "a": [354]
+  },
+  {
+    "t": "I have 7.5 kg of clay and each bowl uses 450 g. How many bowls?",
+    "a": [16]
+  },
+  {
+    "t": "Paper costs us £3.20 a ream and we use 11 reams a month. What if we cut that by a quarter?",
+    "a": [26.400000000000002]
+  },
+  {
+    "t": "A teacher is paid £28 a lesson and has 6 pupils paying £9 each. What's left for the school per lesson?",
+    "a": [26]
+  },
+  {
+    "t": "If the deposit is 25% and the job is £3,480, what's still owed after the deposit?",
+    "a": [2610]
+  },
+  {
+    "t": "We open 9 to 5, six days a week, and staff cost £24 an hour altogether. What's a week of wages?",
+    "a": [1152]
+  },
+  {
+    "t": "I want to put £150 a month away. How much do I have after 2 years?",
+    "a": [3600]
+  },
+  {
+    "t": "The school fair took £2,316. Costs were £488. The rest is shared by 4 classes. What does each class get?",
+    "a": [457]
+  },
+  {
+    "t": "Printing is £0.08 a page, the binder is £2.50. What does a 180 page manual cost?",
+    "a": [16.9]
+  },
+  {
+    "t": "Each of the 14 volunteers gets a £12 voucher and lunch for £7. How much do I need?",
+    "a": [266]
+  },
+  {
+    "t": "We charge £45 for a cut and 40% goes on wages, 10% on products. What stays with us?",
+    "a": [22.5]
+  },
+  {
+    "t": "A gardener does a lawn in 40 minutes. How many lawns in a 7 hour day?",
+    "a": [10]
+  },
+  {
+    "t": "How many 25 seat minibuses do we need for 118 people?",
+    "a": [5]
+  },
+  {
+    "t": "Energy was £2,940 last year and this year £3,410. How many percent more?",
+    "a": [15.986394557823136]
+  },
+  {
+    "t": "My shop's rent is £14,400 a year. What is that per week?",
+    "a": [276.9230769230769]
+  },
+  {
+    "t": "We sold out: 220 tickets at £24. Band £1,900, venue £1,150, staff £480. Did we make money?",
+    "a": [1750]
+  },
+  {
+    "t": "Give 15% off a £640 quote, what's the new price?",
+    "a": [544]
+  },
+  {
+    "t": "If I charge £35 and see 5 clients a day, how many days to make £1,400?",
+    "a": [8]
+  },
+  {
+    "t": "Half of the 64 people want fish at £14 and the rest pasta at £9.50. What does the food cost?",
+    "a": [752.0]
+  },
+  {
+    "t": "A pallet holds 48 boxes and we have 610 boxes. How many pallets and how many are left over?",
+    "a": [13]
+  },
+  {
+    "t": "The holiday let brings in £720 a week for 22 weeks and costs £6,300 a year to run. What does it make?",
+    "a": [9540]
+  },
+  {
+    "t": "Yoga mats: buy 30 for £255 and sell them at £15. How much do I make if they all go?",
+    "a": [195]
+  },
+  {
+    "t": "We pay £9 per user per month for 17 users. What is that per year?",
+    "a": [1836]
+  },
+  {
+    "t": "How many lessons at £32 does it take to pay for a £1,150 piano?",
+    "a": [36]
+  },
+  {
+    "t": "A tank holds 900 litres and we use 35 litres a day. How long does it last?",
+    "a": [25.714285714285715]
+  },
+  {
+    "t": "My commute costs £6.40 a day, I work 220 days a year. What would a £1,200 season ticket save me?",
+    "a": [208]
+  },
+  {
+    "t": "The electrician wants £340 plus VAT. How much is that with 20%?",
+    "a": [408]
+  },
+  {
+    "t": "Our fee is 12.5% of £46,000. How much is that?",
+    "a": [5750]
+  },
+  {
+    "t": "The birthday costs £15.50 per child, we've invited 16 but 3 can't come. What do we pay?",
+    "a": [201.5]
+  },
+  {
+    "t": "Hair salon: 5 stylists, each does 8 clients a day at £38. What do we take in a day?",
+    "a": [1520]
+  },
+  {
+    "t": "What do we need to charge for a £9.60 dish if food should be 30% of the price?",
+    "a": [32]
+  },
+  {
+    "t": "A batch of 60 cookies costs me £13.80. How much is one?",
+    "a": [0.23]
+  },
+  {
+    "t": "20 litres of oil for £58 or 5 litres for £17. Which is cheaper per litre?",
+    "a": [2.9]
+  },
+  {
+    "t": "The van needs 8.5 litres for 100 km, diesel is €1.62. What does it cost to go 640 km?",
+    "a": [88.12800000000001]
+  },
+  {
+    "t": "I'm paying £1,320 for 4 tyres including £80 fitting. What's one tyre?",
+    "a": [310]
+  },
+  {
+    "t": "Our team wants jackets at £46 each, we're 13 and the club gives £250. What does each of us pay?",
+    "a": [26.76923076923077]
+  },
+  {
+    "t": "We need 40 volunteers and 60% of those we ask say yes. How many do we have to ask?",
+    "a": [67]
+  },
+  {
+    "t": "Raise £24 by 5% and then again by 5%, what do I get?",
+    "a": [26.46]
+  },
+  {
+    "t": "How much would 35 calendars at £6.25 plus £14 postage cost?",
+    "a": [232.75]
+  },
+  {
+    "t": "The DJ is £280, the room is £175 and pizza is £7 a head. If 50 people come, what does the party cost?",
+    "a": [805]
+  },
+  {
+    "t": "At £9.50 a ticket, how many people have to come to cover a £640 hall?",
+    "a": [68]
+  },
+  {
+    "t": "A decorator quotes £165 a day for 6 days plus £230 of paint. What's the total with 20% VAT?",
+    "a": [1464.0]
+  },
+  {
+    "t": "I make earrings for £2.80 a pair and sell them for £12. How many pairs to cover a £95 stall?",
+    "a": [11]
+  },
+  {
+    "t": "How much is left of £1,500 after paying 3 people £140 each and £270 for the van?",
+    "a": [810]
+  },
+  {
+    "t": "We have 11 weeks and need £4,400. How much is that a week?",
+    "a": [400]
+  },
+  {
+    "t": "How many boxes of 24 do I need for 500 candles?",
+    "a": [21]
+  },
+  {
+    "t": "My rate is £48 an hour. What do I get for a 6.5 hour day?",
+    "a": [312]
+  },
+  {
+    "t": "What do 3 nights at £89 come to with £15 a night for parking?",
+    "a": [312]
+  },
+  {
+    "t": "If the tax is 25% and I make £36,000, what do I keep?",
+    "a": [27000]
+  },
+  {
+    "t": "Electricity costs £4.60 a day. How much is that a year?",
+    "a": [1678.9999999999998]
+  },
+  {
+    "t": "The bakery sold 420 loaves at £2.80 and 160 cakes at £4.50. What did it take?",
+    "a": [1896.0]
+  },
+  {
+    "t": "If I sell 60 bowls at £22 and each costs me £8.50, what's my profit after a £190 fair fee?",
+    "a": [620.0]
+  },
+  {
+    "t": "How long will 480 litres of heating oil last if we burn 12 litres a day?",
+    "a": [40]
+  },
+  {
+    "t": "Split £735 between 5 people, but the first two pay nothing.",
+    "a": [245]
+  },
+  {
+    "t": "How many days of work at £210 a day pay for a £3,900 bathroom?",
+    "a": [19]
+  },
+  {
+    "t": "A 12 week course at £18 a week for 20 people, minus £1,600 for the tutor. What's left?",
+    "a": [2720]
+  },
+  {
+    "t": "What do I pay per portion if the ingredients are £27 and it feeds 18?",
+    "a": [1.5]
+  },
+  {
+    "t": "The price went from £48 to £54. What's that in percent?",
+    "a": [12.5]
+  },
+  {
+    "t": "If 260 people order and 5% send it back at £6 each, what do returns cost?",
+    "a": [78]
+  },
+  {
+    "t": "Our cafe needs 9 kg of beans a week at £14.20 a kilo. What is that a month?",
+    "a": [553.8]
+  },
+  {
+    "t": "The photographer costs £450, the cake £180, food is £32 per guest for 45 guests. What's the wedding?",
+    "a": [2070]
+  },
+  {
+    "t": "How many £25 vouchers can I buy with £640?",
+    "a": [25]
+  },
+  {
+    "t": "What does it cost to run a 2 kW heater for 5 hours a day at 28p per kWh?",
+    "a": [2.8]
+  },
+  {
+    "t": "The company pays 40p a mile. I drove 312 miles. What do I claim?",
+    "a": [124.8]
+  },
+  {
+    "t": "We need £12,000. 70 parents give £50 each. How much is missing?",
+    "a": [8500]
+  },
+  {
+    "t": "A job takes 2 people 3 days at £160 a day each. Materials are £340. What do I quote with 15% on top?",
+    "a": [1494.9999999999998]
+  },
+  {
+    "t": "If 8 of us share a £1,260 cottage and food is £45 a person, what do I pay?",
+    "a": [202.5]
+  },
+  {
+    "t": "How many tins of 2.5 litres for 38 m² if a litre covers 11 m²?",
+    "a": [2]
+  },
+  {
+    "t": "We charge £14 a class, 16 people come and we give the teacher 60%. What's left for us?",
+    "a": [89.60000000000001]
+  },
+  {
+    "t": "What's my hourly pay if I get £1,960 a month for 28 hours a week?",
+    "a": [16.153846153846153]
+  },
+  {
+    "t": "The ferry is £84 each way for the car and £12 a person. What does a return cost for 4 of us?",
+    "a": [264]
+  },
+  {
+    "t": "A gym charges £39 a month or £390 a year. How much do I save with the year?",
+    "a": [78]
+  },
+  {
+    "t": "My stock is worth £8,200 and I sell it at a 35% loss. What do I get?",
+    "a": [5330]
+  },
+  {
+    "t": "Every pupil needs 3 notebooks at £1.10 and a £4 set of pens. What does it cost for 28 pupils?",
+    "a": [204.4]
+  },
+  {
+    "t": "How many customers a day do we need if each spends £11 and we must take £700 a day?",
+    "a": [64]
+  },
+  {
+    "t": "Cost price is £17 and I want 45% profit on top. What do I sell at?",
+    "a": [24.65]
+  },
+  {
+    "t": "There are 23 kids and each table seats 6. How many tables?",
+    "a": [4]
+  },
+  {
+    "t": "Our van does 34 miles to the gallon and a gallon is £6.60. What does a 170 mile round trip cost?",
+    "a": [33]
+  },
+  {
+    "t": "I have £90, books are £7.99. How many can I buy?",
+    "a": [11]
+  },
+  {
+    "t": "The tour is £55 a person, groups over 10 get 10% off. We are 14. What do we pay?",
+    "a": [693.0]
+  },
+  {
+    "t": "Rent goes up 4% from £1,275 a month. What's the new rent?",
+    "a": [1326]
+  },
+  {
+    "t": "Two printers: one is £220 and 3p a page, the other £90 and 6p a page. When is the first cheaper?",
+    "a": [4334]
+  },
+  {
+    "t": "What does the team cost a week if 6 people work 30 hours at £13.20?",
+    "a": [2376.0]
+  },
+  {
+    "t": "A bottle of 750 ml gives 6 glasses. How many bottles for 80 glasses?",
+    "a": [14]
+  },
+  {
+    "t": "We sell 90 meals a day at £12, food is £4 a meal and staff £310 a day. What do we make a day?",
+    "a": [410]
+  },
+  {
+    "t": "How much should each of the 24 members pay if the bill is £1,080?",
+    "a": [45]
+  },
+  {
+    "t": "If I give a 20% discount on £75 and still pay £42 for it, what do I make?",
+    "a": [18]
+  },
+  {
+    "t": "The band plays for £600 and we sell 85 tickets at £10. Do we make money?",
+    "a": [250]
+  },
+  {
+    "t": "My sister and I bought 14 metres of fabric for £91. What did a metre cost?",
+    "a": [6.5]
+  },
+  {
+    "t": "The choir concert: hall £160, piano hire £75, programmes £35. We expect 90 people. What must a ticket cost to break even?",
+    "a": [3]
+  },
+  {
+    "t": "I charge £26 for a manicure and use about £3.50 of products. After the salon takes 40%, what do I have?",
+    "a": [12.1]
+  },
+  {
+    "t": "How much paint for a wall of 7 by 2.4 metres if a litre does 12 square metres and I want two coats?",
+    "a": [2.8000000000000003]
+  },
+  {
+    "t": "Delivery drivers get £11.90 an hour plus 45p a mile. What does a driver earn on a 6 hour shift with 70 miles?",
+    "a": [102.9]
+  },
+  {
+    "t": "Our school buys 340 books at £6.80 and gets a 12% discount. What is the bill?",
+    "a": [2034.56]
+  },
+  {
+    "t": "A plumber earns £34 an hour. How much for 27 hours?",
+    "a": [918]
+  },
+  {
+    "t": "What would 18 months at £64 a month cost me?",
+    "a": [1152]
+  },
+  {
+    "t": "To hire a bouncy castle is £95. If we charge kids £1.50 a go, how many goes until we've covered it?",
+    "a": [64]
+  },
+  {
+    "t": "Eggs are £2.70 a dozen. What do 5 dozen cost?",
+    "a": [13.5]
+  },
+  {
+    "t": "The restaurant did 74 covers at an average of £31. What was the takings?",
+    "a": [2294]
+  },
+  {
+    "t": "We are 4 flatmates and the gas bill is £212. How much does everyone owe?",
+    "a": [53]
+  },
+  {
+    "t": "If our costs rise from £3,200 to £3,520 a month, what's that as a percentage?",
+    "a": [10]
+  },
+  {
+    "t": "A magazine ad is £360 and brings about 24 orders. What does each order cost me?",
+    "a": [15]
+  },
+  {
+    "t": "With 3 machines making 40 parts an hour each, how long do we need for 2,400 parts?",
+    "a": [20]
+  },
+  {
+    "t": "The trainer costs £520 a day, the room £130 a day, and it's a 2 day course for 13 people. Price per person?",
+    "a": [100]
+  },
+  {
+    "t": "My savings are £7,300 and I take out £450 a month. How many months until it's gone?",
+    "a": [17]
+  },
+  {
+    "t": "What's £1,870 without the 20% VAT?",
+    "a": [1558.3333333333335]
+  },
+  {
+    "t": "I pay £58 a month for the gym and go 8 times a month. What does one visit cost?",
+    "a": [7.25]
+  },
+  {
+    "t": "We need 600 bread rolls. They come in bags of 48 at £5.20. What do we spend?",
+    "a": [67.60000000000001]
+  },
+  {
+    "t": "If I sell my cakes for £32 with £11 of ingredients and sell 9 a week, what's my weekly profit?",
+    "a": [189]
+  },
+  {
+    "t": "An 80 page book costs 4p a page to print and £1.90 to bind. How much for 150 books?",
+    "a": [765.0]
+  },
+  {
+    "t": "Football shirts are £19 each and the printing is £4 a shirt. How much for a team of 16?",
+    "a": [368]
+  },
+  {
+    "t": "How many hours a week does everyone work if 5 people share 140 hours?",
+    "a": [28]
+  },
+  {
+    "t": "Theatre trip: coach £385, tickets £22 each, 41 people. What does each person pay?",
+    "a": [31.390243902439025]
+  },
+  {
+    "t": "I spend £4.10 a day on coffee, 5 days a week. How much is it a year?",
+    "a": [1066.0]
+  },
+  {
+    "t": "The landlord wants a 6 week deposit and rent is £320 a week. How much is the deposit?",
+    "a": [1920]
+  },
+  {
+    "t": "How many guests can we have for £2,000 if the venue is £600 and dinner is £35 a head?",
+    "a": [40]
+  },
+  {
+    "t": "We made £9,400 last quarter and £11,280 this quarter. By what percent did we grow?",
+    "a": [20]
+  },
+  {
+    "t": "If 12% of our 850 customers complain, how many is that?",
+    "a": [102]
+  },
+  {
+    "t": "A kilo of cheese is £13.60. What do 350 grams cost?",
+    "a": [4.76]
+  },
+  {
+    "t": "How much do we take a night if 45 tables spend £62 each?",
+    "a": [2790]
+  },
+  {
+    "t": "Our car park has 60 spaces at £7 a day. If it's 80% full, what does it bring in a day?",
+    "a": [336]
+  },
+  {
+    "t": "I paid £84 for shoes that were 30% off. What did they cost before?",
+    "a": [120]
+  },
+  {
+    "t": "Costs are £5,600 a month and we make £14 on every order. How many orders a month do we need?",
+    "a": [400]
+  },
+  {
+    "t": "Three sizes: 8 small at £12, 15 medium at £14, 6 large at £17. What's the order worth?",
+    "a": [408]
+  },
+  {
+    "t": "How much bigger is £4,300 than £3,650?",
+    "a": [650]
+  },
+  {
+    "t": "What do I earn a month if I teach 22 lessons a week at £31?",
+    "a": [2955.3333333333335]
+  },
+  {
+    "t": "The wedding cake is £420 and feeds 120. What's that per slice?",
+    "a": [3.5]
+  },
+  {
+    "t": "If petrol goes from £1.42 to £1.55 a litre and I use 180 litres a month, how much more do I pay?",
+    "a": [23.400000000000002]
+  },
+  {
+    "t": "The choir wants to buy 30 folders at £4.80, and we've got £100. How much are we short?",
+    "a": [44]
+  },
+  {
+    "t": "A 4 day course is £640. What's the day rate?",
+    "a": [160]
+  },
+  {
+    "t": "What's the cost for 26 staff to get a £15 voucher and a £9 lunch each?",
+    "a": [624]
+  },
+  {
+    "t": "To earn £2,500 a month at £20 an hour, how many hours do I need?",
+    "a": [125]
+  },
+  {
+    "t": "A leaflet drop costs £70 per 1,000. We have 6,500 houses. What will it cost?",
+    "a": [455]
+  },
+  {
+    "t": "If each client pays £240 and I need £3,000, how many clients is that?",
+    "a": [13]
+  },
+  {
+    "t": "We budgeted £1,800 and have spent £1,265. What's left?",
+    "a": [535]
+  },
+  {
+    "t": "The caravan sleeps 6 and costs £480 a week. What does it cost each if 5 of us go?",
+    "a": [96]
+  },
+  {
+    "t": "If we open 2 more hours a day at £85 an hour, what does that bring in a 6 day week?",
+    "a": [1020]
+  },
+  {
+    "t": "How many rolls of wallpaper for 34 m² if a roll covers 5 m² ?",
+    "a": [7]
+  }
+]

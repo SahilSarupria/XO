@@ -381,6 +381,18 @@ export const AUDIT_EVENTS = [
   'choice.went',
   'choice.taken',
   'choice.removed',
+  // ADR 0160 to 0163: a sum was worked out, changed, kept as a calculator or used, its page for customers opened or closed, somebody asked there or was
+  // answered, it was taken as a file or taken away (ids and counts only, never a figure, a name or an address)
+  'sum.made',
+  'sum.changed',
+  'sum.kept',
+  'sum.used',
+  'sum.page_opened',
+  'sum.page_closed',
+  'sum.asked',
+  'sum.answered',
+  'sum.taken',
+  'sum.removed',
   /** ADR 0130: apps plugged in by their connector's address: how, and how many look-ups; never the address, a key or an answer. */
   'app.connected',
   'app.signed_in',

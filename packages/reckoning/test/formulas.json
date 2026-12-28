@@ -1,0 +1,42 @@
+[
+  {
+    "t": "Break-even point = Fixed costs / (Price - Variable cost)\nFixed costs: £4,200\nPrice: £30\nVariable cost: £9",
+    "a": [200]
+  },
+  {
+    "t": "Here is the calculation:\n\n**Monthly profit = (Price × Customers) − Rent − Wages**\n\n| Item | Value |\n|---|---|\n| Price | £45 |\n| Customers | 160 |\n| Rent | £1,850 |\n| Wages | £3,400 |",
+    "a": [1950]
+  },
+  {
+    "t": "Total minutes = setup + items x minutes per item\nsetup = 10\nitems = 8\nminutes per item = 3",
+    "a": [34]
+  },
+  {
+    "t": "1. Area = length × width\n2. Tiles needed = Area ÷ tile size × 1.1\nlength: 4.2 m\nwidth: 3 m\ntile size: 0.09 m²",
+    "a": [154]
+  },
+  {
+    "t": "Revenue = 120 × £15 = £1,800\nCosts = £800 + £450 = £1,250\nProfit = Revenue − Costs = £550",
+    "a": [550]
+  },
+  {
+    "t": "Margin % = (Selling price - Cost price) / Selling price × 100\nSelling price = $24.00\nCost price = $15.00",
+    "a": [37.5]
+  },
+  {
+    "t": "Payback (months) = Investment ÷ Monthly saving\n- Investment: €12,500\n- Monthly saving: €420",
+    "a": [29.7619]
+  },
+  {
+    "t": "Quote = hours * hourly rate + materials + 15%\nhours = 14\nhourly rate = £42\nmaterials = £260",
+    "a": [975.1999999999999]
+  },
+  {
+    "t": "Day rate = (Desired income + Expenses) / (Working weeks * Days per week)\nDesired income: £42,000\nExpenses: £6,000\nWorking weeks: 44\nDays per week: 4",
+    "a": [272.7273]
+  },
+  {
+    "t": "staff cost = headcount × hours × rate\nheadcount = 6\nhours = 38\nrate = £13.50 per hour\nweekly total = staff cost + £220",
+    "a": [3298]
+  }
+]

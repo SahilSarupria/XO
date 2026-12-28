@@ -1,0 +1,3352 @@
+{
+  "made": {
+    "answer": {
+      "kind": "sum",
+      "sumId": "su_dd4ce00c6bcddd1bd396",
+      "name": "When do we break even",
+      "sum": {
+        "sumId": "su_dd4ce00c6bcddd1bd396",
+        "name": "When do we break even",
+        "at": "2026-12-28T19:34:21.658Z",
+        "by": "test-identity",
+        "how": "said",
+        "asked": "The band wants £600, the sound £250 and the licence £90. Tickets are £12 and each guest gets a drink that costs us £1.80. When do we break even?",
+        "currency": "£",
+        "says": "93 tickets cover it, with £8.60 over.",
+        "big": { "words": "93 tickets", "name": "Tickets" },
+        "open": [],
+        "tiles": [
+          {
+            "id": "q1",
+            "name": "Price per ticket",
+            "kind": "money",
+            "words": "£12 per ticket",
+            "value": 12,
+            "per": "ticket",
+            "said": "£12",
+            "turns": true,
+            "side": "in",
+            "low": 0,
+            "high": 24,
+            "step": 1
+          },
+          {
+            "id": "q2",
+            "name": "Cost per ticket",
+            "kind": "money",
+            "words": "£1.80 each",
+            "value": 1.8,
+            "per": "each",
+            "said": "£1.80",
+            "turns": true,
+            "side": "out",
+            "low": 0,
+            "high": 3.6,
+            "step": 0.1
+          },
+          {
+            "id": "q3",
+            "name": "Band",
+            "kind": "money",
+            "words": "£600",
+            "value": 600,
+            "said": "£600",
+            "turns": true,
+            "side": "out",
+            "low": 0,
+            "high": 1200,
+            "step": 50
+          },
+          {
+            "id": "q4",
+            "name": "Sound",
+            "kind": "money",
+            "words": "£250",
+            "value": 250,
+            "said": "£250",
+            "turns": true,
+            "side": "out",
+            "low": 0,
+            "high": 500,
+            "step": 20
+          },
+          {
+            "id": "q5",
+            "name": "Licence",
+            "kind": "money",
+            "words": "£90",
+            "value": 90,
+            "said": "£90",
+            "turns": true,
+            "side": "out",
+            "low": 0,
+            "high": 180,
+            "step": 5
+          },
+          {
+            "id": "q6",
+            "name": "Tickets",
+            "kind": "number",
+            "words": "93 tickets",
+            "value": 93,
+            "unit": "tickets",
+            "whole": true,
+            "found": true,
+            "low": 0,
+            "high": 190,
+            "step": 5
+          }
+        ],
+        "lines": [
+          { "id": "l1", "name": "Comes in", "words": "£1,116", "pieces": [{ "q": "q6" }, { "op": "×" }, { "q": "q1" }] },
+          {
+            "id": "l2",
+            "name": "Goes out",
+            "words": "£1,107.40",
+            "pieces": [
+              { "q": "q3" },
+              { "op": "+" },
+              { "q": "q4" },
+              { "op": "+" },
+              { "q": "q5" },
+              { "op": "+" },
+              { "q": "q6" },
+              { "op": "×" },
+              { "q": "q2" }
+            ]
+          },
+          { "id": "l3", "name": "Left over", "words": "£8.60", "pieces": [{ "line": "l1" }, { "op": "−" }, { "line": "l2" }] }
+        ],
+        "goal": { "name": "Left over", "value": 0, "words": "£0", "op": "least" },
+        "levers": [
+          {
+            "id": "q1",
+            "name": "Price per ticket",
+            "up": "−10 tickets",
+            "down": "+12 tickets",
+            "good": "up",
+            "size": 1,
+            "far": { "up": 0.789473684238, "down": 1 }
+          },
+          {
+            "id": "q3",
+            "name": "Band",
+            "up": "+6 tickets",
+            "down": "−6 tickets",
+            "good": "down",
+            "size": 0.478723404275,
+            "far": { "up": 0.478723404275, "down": 0.478723404275 }
+          },
+          {
+            "id": "q4",
+            "name": "Sound",
+            "up": "+2 tickets",
+            "down": "−2 tickets",
+            "good": "down",
+            "size": 0.199468085117,
+            "far": { "up": 0.199468085117, "down": 0.199468085117 }
+          },
+          {
+            "id": "q2",
+            "name": "Cost per ticket",
+            "up": "+2 tickets",
+            "down": "−2 tickets",
+            "good": "down",
+            "size": 0.134730538927,
+            "far": { "up": 0.134730538927, "down": 0.130057803477 }
+          },
+          {
+            "id": "q5",
+            "name": "Licence",
+            "up": "+0.882 tickets",
+            "down": "−0.882 tickets",
+            "good": "down",
+            "size": 0.0718085106428,
+            "far": { "up": 0.0718085106428, "down": 0.0718085106428 }
+          }
+        ],
+        "curves": [
+          {
+            "along": "q6",
+            "name": "Tickets",
+            "of": "Left over",
+            "kind": "money",
+            "points": [
+              [0, -940, "0 tickets", "−£940"],
+              [5, -889, "5 tickets", "−£889"],
+              [10, -838, "10 tickets", "−£838"],
+              [15, -787, "15 tickets", "−£787"],
+              [20, -736, "20 tickets", "−£736"],
+              [25, -685, "25 tickets", "−£685"],
+              [30, -634, "30 tickets", "−£634"],
+              [35, -583, "35 tickets", "−£583"],
+              [40, -532, "40 tickets", "−£532"],
+              [45, -481, "45 tickets", "−£481"],
+              [50, -430, "50 tickets", "−£430"],
+              [55, -379, "55 tickets", "−£379"],
+              [60, -328, "60 tickets", "−£328"],
+              [65, -277, "65 tickets", "−£277"],
+              [70, -226, "70 tickets", "−£226"],
+              [75, -175, "75 tickets", "−£175"],
+              [80, -124, "80 tickets", "−£124"],
+              [85, -73, "85 tickets", "−£73"],
+              [90, -22, "90 tickets", "−£22"],
+              [95, 29, "95 tickets", "£29"],
+              [100, 80, "100 tickets", "£80"],
+              [105, 131, "105 tickets", "£131"],
+              [110, 182, "110 tickets", "£182"],
+              [115, 233, "115 tickets", "£233"],
+              [120, 284, "120 tickets", "£284"],
+              [125, 335, "125 tickets", "£335"],
+              [130, 386, "130 tickets", "£386"],
+              [135, 437, "135 tickets", "£437"],
+              [140, 488, "140 tickets", "£488"],
+              [145, 539, "145 tickets", "£539"],
+              [150, 590, "150 tickets", "£590"],
+              [155, 641, "155 tickets", "£641"],
+              [160, 692, "160 tickets", "£692"],
+              [165, 743, "165 tickets", "£743"],
+              [170, 794, "170 tickets", "£794"],
+              [175, 845, "175 tickets", "£845"],
+              [180, 896, "180 tickets", "£896"],
+              [185, 947, "185 tickets", "£947"],
+              [190, 998, "190 tickets", "£998"]
+            ],
+            "now": [93, 8.6],
+            "turn": { "x": 92.1568627451, "words": "93 tickets" },
+            "level": 0
+          },
+          {
+            "along": "q1",
+            "name": "Price per ticket",
+            "of": "Tickets",
+            "kind": "number",
+            "points": [
+              [2, 4700, "£2", "4,700 tickets"],
+              [3, 784, "£3", "784 tickets"],
+              [4, 428, "£4", "428 tickets"],
+              [5, 294, "£5", "294 tickets"],
+              [6, 224, "£6", "224 tickets"],
+              [7, 181, "£7", "181 tickets"],
+              [8, 152, "£8", "152 tickets"],
+              [9, 131, "£9", "131 tickets"],
+              [10, 115, "£10", "115 tickets"],
+              [11, 103, "£11", "103 tickets"],
+              [12, 93, "£12", "93 tickets"],
+              [13, 84, "£13", "84 tickets"],
+              [14, 78, "£14", "78 tickets"],
+              [15, 72, "£15", "72 tickets"],
+              [16, 67, "£16", "67 tickets"],
+              [17, 62, "£17", "62 tickets"],
+              [18, 59, "£18", "59 tickets"],
+              [19, 55, "£19", "55 tickets"],
+              [20, 52, "£20", "52 tickets"],
+              [21, 49, "£21", "49 tickets"],
+              [22, 47, "£22", "47 tickets"],
+              [23, 45, "£23", "45 tickets"],
+              [24, 43, "£24", "43 tickets"]
+            ],
+            "now": [12, 93]
+          }
+        ],
+        "bars": [
+          {
+            "name": "Comes in",
+            "words": "£1,116",
+            "size": 1,
+            "parts": [{ "name": "Tickets", "words": "£1,116", "size": 1, "tile": "q6" }]
+          },
+          {
+            "name": "Goes out",
+            "words": "£1,107.40",
+            "size": 0.99229390681,
+            "parts": [
+              { "name": "Band", "words": "£600", "size": 0.537634408602, "tile": "q3" },
+              { "name": "Sound", "words": "£250", "size": 0.224014336918, "tile": "q4" },
+              { "name": "Licence", "words": "£90", "size": 0.0806451612903, "tile": "q5" },
+              { "name": "Tickets", "words": "£167.40", "size": 0.15, "tile": "q6" }
+            ]
+          }
+        ],
+        "unused": [],
+        "board": {
+          "find": "many",
+          "chips": [
+            {
+              "id": "c1",
+              "name": "Band",
+              "said": "£600",
+              "kind": "money",
+              "place": "out",
+              "places": ["in", "out", "want", "none"],
+              "by": []
+            },
+            {
+              "id": "c2",
+              "name": "Sound",
+              "said": "£250",
+              "kind": "money",
+              "place": "out",
+              "places": ["in", "out", "want", "none"],
+              "by": []
+            },
+            {
+              "id": "c3",
+              "name": "Licence",
+              "said": "£90",
+              "kind": "money",
+              "place": "out",
+              "places": ["in", "out", "want", "none"],
+              "by": []
+            },
+            {
+              "id": "c4",
+              "name": "Price per ticket",
+              "said": "£12",
+              "kind": "money",
+              "place": "in",
+              "places": ["in", "out", "want", "none"],
+              "by": ["x"]
+            },
+            {
+              "id": "c5",
+              "name": "Cost of one",
+              "said": "£1.80",
+              "kind": "money",
+              "place": "out",
+              "places": ["in", "out", "want", "none"],
+              "by": ["x"]
+            }
+          ],
+          "finds": ["total", "left", "many", "price"],
+          "comes": "93 cover it, with £8.60 over."
+        },
+        "undo": false,
+        "enquiries": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": { "documents": [], "packs": [], "rules": [] },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "dearer": {
+    "sum": {
+      "sumId": "su_dd4ce00c6bcddd1bd396",
+      "name": "When do we break even",
+      "at": "2026-12-28T19:34:21.658Z",
+      "by": "test-identity",
+      "how": "said",
+      "asked": "The band wants £600, the sound £250 and the licence £90. Tickets are £12 and each guest gets a drink that costs us £1.80. When do we break even?",
+      "currency": "£",
+      "says": "78 tickets cover it, with £11.60 over.",
+      "big": { "words": "78 tickets", "name": "Tickets" },
+      "open": [],
+      "tiles": [
+        {
+          "id": "q1",
+          "name": "Price per ticket",
+          "kind": "money",
+          "words": "£14 per ticket",
+          "value": 14,
+          "per": "ticket",
+          "said": "£12",
+          "turns": true,
+          "side": "in",
+          "low": 0,
+          "high": 28,
+          "step": 1
+        },
+        {
+          "id": "q2",
+          "name": "Cost per ticket",
+          "kind": "money",
+          "words": "£1.80 each",
+          "value": 1.8,
+          "per": "each",
+          "said": "£1.80",
+          "turns": true,
+          "side": "out",
+          "low": 0,
+          "high": 3.6,
+          "step": 0.1
+        },
+        {
+          "id": "q3",
+          "name": "Band",
+          "kind": "money",
+          "words": "£600",
+          "value": 600,
+          "said": "£600",
+          "turns": true,
+          "side": "out",
+          "low": 0,
+          "high": 1200,
+          "step": 50
+        },
+        {
+          "id": "q4",
+          "name": "Sound",
+          "kind": "money",
+          "words": "£250",
+          "value": 250,
+          "said": "£250",
+          "turns": true,
+          "side": "out",
+          "low": 0,
+          "high": 500,
+          "step": 20
+        },
+        {
+          "id": "q5",
+          "name": "Licence",
+          "kind": "money",
+          "words": "£90",
+          "value": 90,
+          "said": "£90",
+          "turns": true,
+          "side": "out",
+          "low": 0,
+          "high": 180,
+          "step": 5
+        },
+        {
+          "id": "q6",
+          "name": "Tickets",
+          "kind": "number",
+          "words": "78 tickets",
+          "value": 78,
+          "unit": "tickets",
+          "whole": true,
+          "found": true,
+          "low": 0,
+          "high": 160,
+          "step": 5
+        }
+      ],
+      "lines": [
+        { "id": "l1", "name": "Comes in", "words": "£1,092", "pieces": [{ "q": "q6" }, { "op": "×" }, { "q": "q1" }] },
+        {
+          "id": "l2",
+          "name": "Goes out",
+          "words": "£1,080.40",
+          "pieces": [
+            { "q": "q3" },
+            { "op": "+" },
+            { "q": "q4" },
+            { "op": "+" },
+            { "q": "q5" },
+            { "op": "+" },
+            { "q": "q6" },
+            { "op": "×" },
+            { "q": "q2" }
+          ]
+        },
+        { "id": "l3", "name": "Left over", "words": "£11.60", "pieces": [{ "line": "l1" }, { "op": "−" }, { "line": "l2" }] }
+      ],
+      "goal": { "name": "Left over", "value": 0, "words": "£0", "op": "least" },
+      "levers": [
+        {
+          "id": "q1",
+          "name": "Price per ticket",
+          "up": "−8 tickets",
+          "down": "+10 tickets",
+          "good": "up",
+          "size": 1,
+          "far": { "up": 0.79411764707, "down": 1 }
+        },
+        {
+          "id": "q3",
+          "name": "Band",
+          "up": "+5 tickets",
+          "down": "−5 tickets",
+          "good": "down",
+          "size": 0.49240121581,
+          "far": { "up": 0.49240121581, "down": 0.49240121581 }
+        },
+        {
+          "id": "q4",
+          "name": "Sound",
+          "up": "+2 tickets",
+          "down": "−2 tickets",
+          "good": "down",
+          "size": 0.205167173257,
+          "far": { "up": 0.205167173247, "down": 0.205167173257 }
+        },
+        {
+          "id": "q2",
+          "name": "Cost per ticket",
+          "up": "+1 ticket",
+          "down": "−1 ticket",
+          "good": "down",
+          "size": 0.115521749461,
+          "far": { "up": 0.115521749461, "down": 0.112162474045 }
+        },
+        {
+          "id": "q5",
+          "name": "Licence",
+          "up": "+0.738 tickets",
+          "down": "−0.738 tickets",
+          "good": "down",
+          "size": 0.0738601823781,
+          "far": { "up": 0.073860182368, "down": 0.0738601823781 }
+        }
+      ],
+      "curves": [
+        {
+          "along": "q6",
+          "name": "Tickets",
+          "of": "Left over",
+          "kind": "money",
+          "points": [
+            [0, -940, "0 tickets", "−£940"],
+            [5, -879, "5 tickets", "−£879"],
+            [10, -818, "10 tickets", "−£818"],
+            [15, -757, "15 tickets", "−£757"],
+            [20, -696, "20 tickets", "−£696"],
+            [25, -635, "25 tickets", "−£635"],
+            [30, -574, "30 tickets", "−£574"],
+            [35, -513, "35 tickets", "−£513"],
+            [40, -452, "40 tickets", "−£452"],
+            [45, -391, "45 tickets", "−£391"],
+            [50, -330, "50 tickets", "−£330"],
+            [55, -269, "55 tickets", "−£269"],
+            [60, -208, "60 tickets", "−£208"],
+            [65, -147, "65 tickets", "−£147"],
+            [70, -86, "70 tickets", "−£86"],
+            [75, -25, "75 tickets", "−£25"],
+            [80, 36, "80 tickets", "£36"],
+            [85, 97, "85 tickets", "£97"],
+            [90, 158, "90 tickets", "£158"],
+            [95, 219, "95 tickets", "£219"],
+            [100, 280, "100 tickets", "£280"],
+            [105, 341, "105 tickets", "£341"],
+            [110, 402, "110 tickets", "£402"],
+            [115, 463, "115 tickets", "£463"],
+            [120, 524, "120 tickets", "£524"],
+            [125, 585, "125 tickets", "£585"],
+            [130, 646, "130 tickets", "£646"],
+            [135, 707, "135 tickets", "£707"],
+            [140, 768, "140 tickets", "£768"],
+            [145, 829, "145 tickets", "£829"],
+            [150, 890, "150 tickets", "£890"],
+            [155, 951, "155 tickets", "£951"],
+            [160, 1012, "160 tickets", "£1,012"]
+          ],
+          "now": [78, 11.6],
+          "turn": { "x": 77.0491803279, "words": "78 tickets" },
+          "level": 0
+        },
+        {
+          "along": "q1",
+          "name": "Price per ticket",
+          "of": "Tickets",
+          "kind": "number",
+          "points": [
+            [2, 4700, "£2", "4,700 tickets"],
+            [3, 784, "£3", "784 tickets"],
+            [4, 428, "£4", "428 tickets"],
+            [5, 294, "£5", "294 tickets"],
+            [6, 224, "£6", "224 tickets"],
+            [7, 181, "£7", "181 tickets"],
+            [8, 152, "£8", "152 tickets"],
+            [9, 131, "£9", "131 tickets"],
+            [10, 115, "£10", "115 tickets"],
+            [11, 103, "£11", "103 tickets"],
+            [12, 93, "£12", "93 tickets"],
+            [13, 84, "£13", "84 tickets"],
+            [14, 78, "£14", "78 tickets"],
+            [15, 72, "£15", "72 tickets"],
+            [16, 67, "£16", "67 tickets"],
+            [17, 62, "£17", "62 tickets"],
+            [18, 59, "£18", "59 tickets"],
+            [19, 55, "£19", "55 tickets"],
+            [20, 52, "£20", "52 tickets"],
+            [21, 49, "£21", "49 tickets"],
+            [22, 47, "£22", "47 tickets"],
+            [23, 45, "£23", "45 tickets"],
+            [24, 43, "£24", "43 tickets"],
+            [25, 41, "£25", "41 tickets"],
+            [26, 39, "£26", "39 tickets"],
+            [27, 38, "£27", "38 tickets"],
+            [28, 36, "£28", "36 tickets"]
+          ],
+          "now": [14, 78]
+        }
+      ],
+      "bars": [
+        { "name": "Comes in", "words": "£1,092", "size": 1, "parts": [{ "name": "Tickets", "words": "£1,092", "size": 1, "tile": "q6" }] },
+        {
+          "name": "Goes out",
+          "words": "£1,080.40",
+          "size": 0.989377289377,
+          "parts": [
+            { "name": "Band", "words": "£600", "size": 0.549450549451, "tile": "q3" },
+            { "name": "Sound", "words": "£250", "size": 0.228937728938, "tile": "q4" },
+            { "name": "Licence", "words": "£90", "size": 0.0824175824176, "tile": "q5" },
+            { "name": "Tickets", "words": "£140.40", "size": 0.128571428571, "tile": "q6" }
+          ]
+        }
+      ],
+      "unused": [],
+      "board": {
+        "find": "many",
+        "chips": [
+          {
+            "id": "c1",
+            "name": "Band",
+            "said": "£600",
+            "kind": "money",
+            "place": "out",
+            "places": ["in", "out", "want", "none"],
+            "by": []
+          },
+          {
+            "id": "c2",
+            "name": "Sound",
+            "said": "£250",
+            "kind": "money",
+            "place": "out",
+            "places": ["in", "out", "want", "none"],
+            "by": []
+          },
+          {
+            "id": "c3",
+            "name": "Licence",
+            "said": "£90",
+            "kind": "money",
+            "place": "out",
+            "places": ["in", "out", "want", "none"],
+            "by": []
+          },
+          {
+            "id": "c4",
+            "name": "Price per ticket",
+            "said": "£12",
+            "kind": "money",
+            "place": "in",
+            "places": ["in", "out", "want", "none"],
+            "by": ["x"]
+          },
+          {
+            "id": "c5",
+            "name": "Cost of one",
+            "said": "£1.80",
+            "kind": "money",
+            "place": "out",
+            "places": ["in", "out", "want", "none"],
+            "by": ["x"]
+          }
+        ],
+        "finds": ["total", "left", "many", "price"],
+        "comes": "93 cover it, with £8.60 over."
+      },
+      "undo": true,
+      "enquiries": []
+    },
+    "said": "Price per ticket: £14 per ticket. 78 tickets cover it, with £11.60 over.",
+    "tile": "q1"
+  },
+  "turned": {
+    "answer": {
+      "kind": "sum",
+      "sumId": "su_dd4ce00c6bcddd1bd396",
+      "name": "When do we break even",
+      "said": "Price per ticket: £15.23.",
+      "tile": "q1",
+      "sum": {
+        "sumId": "su_dd4ce00c6bcddd1bd396",
+        "name": "When do we break even",
+        "at": "2026-12-28T19:34:21.658Z",
+        "by": "test-identity",
+        "how": "said",
+        "asked": "The band wants £600, the sound £250 and the licence £90. Tickets are £12 and each guest gets a drink that costs us £1.80. When do we break even?",
+        "currency": "£",
+        "says": "Price per ticket: £15.23.",
+        "big": { "words": "£15.23", "name": "Price per ticket" },
+        "open": [],
+        "tiles": [
+          {
+            "id": "q1",
+            "name": "Price per ticket",
+            "kind": "money",
+            "words": "£15.23 per ticket",
+            "value": 15.2285714286,
+            "per": "ticket",
+            "said": "£12",
+            "found": true,
+            "side": "in",
+            "low": 0,
+            "high": 31,
+            "step": 1
+          },
+          {
+            "id": "q2",
+            "name": "Cost per ticket",
+            "kind": "money",
+            "words": "£1.80 each",
+            "value": 1.8,
+            "per": "each",
+            "said": "£1.80",
+            "turns": true,
+            "side": "out",
+            "low": 0,
+            "high": 3.6,
+            "step": 0.1
+          },
+          {
+            "id": "q3",
+            "name": "Band",
+            "kind": "money",
+            "words": "£600",
+            "value": 600,
+            "said": "£600",
+            "turns": true,
+            "side": "out",
+            "low": 0,
+            "high": 1200,
+            "step": 50
+          },
+          {
+            "id": "q4",
+            "name": "Sound",
+            "kind": "money",
+            "words": "£250",
+            "value": 250,
+            "said": "£250",
+            "turns": true,
+            "side": "out",
+            "low": 0,
+            "high": 500,
+            "step": 20
+          },
+          {
+            "id": "q5",
+            "name": "Licence",
+            "kind": "money",
+            "words": "£90",
+            "value": 90,
+            "said": "£90",
+            "turns": true,
+            "side": "out",
+            "low": 0,
+            "high": 180,
+            "step": 5
+          },
+          {
+            "id": "q6",
+            "name": "Tickets",
+            "kind": "number",
+            "words": "70 tickets",
+            "value": 70,
+            "unit": "tickets",
+            "whole": true,
+            "turns": true,
+            "low": 0,
+            "high": 140,
+            "step": 5
+          }
+        ],
+        "lines": [
+          { "id": "l1", "name": "Comes in", "words": "£1,066", "pieces": [{ "q": "q6" }, { "op": "×" }, { "q": "q1" }] },
+          {
+            "id": "l2",
+            "name": "Goes out",
+            "words": "£1,066",
+            "pieces": [
+              { "q": "q3" },
+              { "op": "+" },
+              { "q": "q4" },
+              { "op": "+" },
+              { "q": "q5" },
+              { "op": "+" },
+              { "q": "q6" },
+              { "op": "×" },
+              { "q": "q2" }
+            ]
+          },
+          { "id": "l3", "name": "Left over", "words": "£0", "pieces": [{ "line": "l1" }, { "op": "−" }, { "line": "l2" }] }
+        ],
+        "goal": { "name": "Left over", "value": 0, "words": "£0", "op": "least" },
+        "levers": [
+          {
+            "id": "q6",
+            "name": "Tickets",
+            "up": "−£1.22",
+            "down": "+£1.49",
+            "good": "up",
+            "size": 1,
+            "far": { "up": 0.818181818231, "down": 1 }
+          },
+          {
+            "id": "q3",
+            "name": "Band",
+            "up": "+£0.86",
+            "down": "−£0.86",
+            "good": "down",
+            "size": 0.574468085169,
+            "far": { "up": 0.574468085102, "down": 0.574468085169 }
+          },
+          {
+            "id": "q4",
+            "name": "Sound",
+            "up": "+£0.36",
+            "down": "−£0.36",
+            "good": "down",
+            "size": 0.239361702176,
+            "far": { "up": 0.239361702109, "down": 0.239361702176 }
+          },
+          {
+            "id": "q2",
+            "name": "Cost per ticket",
+            "up": "+£0.18",
+            "down": "−£0.18",
+            "good": "down",
+            "size": 0.120638297877,
+            "far": { "up": 0.120638297877, "down": 0.120638297877 }
+          },
+          {
+            "id": "q5",
+            "name": "Licence",
+            "up": "+£0.13",
+            "down": "−£0.13",
+            "good": "down",
+            "size": 0.0861702127888,
+            "far": { "up": 0.0861702127218, "down": 0.0861702127888 }
+          }
+        ],
+        "curves": [
+          {
+            "along": "q1",
+            "name": "Price per ticket",
+            "of": "Left over",
+            "kind": "money",
+            "points": [
+              [0, -1066, "£0", "−£1,066"],
+              [1, -996, "£1", "−£996"],
+              [2, -926, "£2", "−£926"],
+              [3, -856, "£3", "−£856"],
+              [4, -786, "£4", "−£786"],
+              [5, -716, "£5", "−£716"],
+              [6, -646, "£6", "−£646"],
+              [7, -576, "£7", "−£576"],
+              [8, -506, "£8", "−£506"],
+              [9, -436, "£9", "−£436"],
+              [10, -366, "£10", "−£366"],
+              [11, -296, "£11", "−£296"],
+              [12, -226, "£12", "−£226"],
+              [13, -156, "£13", "−£156"],
+              [14, -86, "£14", "−£86"],
+              [15, -16, "£15", "−£16"],
+              [16, 54, "£16", "£54"],
+              [17, 124, "£17", "£124"],
+              [18, 194, "£18", "£194"],
+              [19, 264, "£19", "£264"],
+              [20, 334, "£20", "£334"],
+              [21, 404, "£21", "£404"],
+              [22, 474, "£22", "£474"],
+              [23, 544, "£23", "£544"],
+              [24, 614, "£24", "£614"],
+              [25, 684, "£25", "£684"],
+              [26, 754, "£26", "£754"],
+              [27, 824, "£27", "£824"],
+              [28, 894, "£28", "£894"],
+              [29, 964, "£29", "£964"],
+              [30, 1034, "£30", "£1,034"],
+              [31, 1104, "£31", "£1,104"]
+            ],
+            "now": [15.2285714286, 1.9999788492e-9],
+            "turn": { "x": 15.2285714286, "words": "£15.23" },
+            "level": 0
+          },
+          {
+            "along": "q6",
+            "name": "Tickets",
+            "of": "Price per ticket",
+            "kind": "money",
+            "points": [
+              [5, 189.8, "5 tickets", "£189.80"],
+              [10, 95.8, "10 tickets", "£95.80"],
+              [15, 64.4666666667, "15 tickets", "£64.47"],
+              [20, 48.8, "20 tickets", "£48.80"],
+              [25, 39.4, "25 tickets", "£39.40"],
+              [30, 33.1333333333, "30 tickets", "£33.13"],
+              [35, 28.6571428571, "35 tickets", "£28.66"],
+              [40, 25.3, "40 tickets", "£25.30"],
+              [45, 22.6888888889, "45 tickets", "£22.69"],
+              [50, 20.6, "50 tickets", "£20.60"],
+              [55, 18.8909090909, "55 tickets", "£18.89"],
+              [60, 17.4666666667, "60 tickets", "£17.47"],
+              [65, 16.2615384615, "65 tickets", "£16.26"],
+              [70, 15.2285714286, "70 tickets", "£15.23"],
+              [75, 14.3333333333, "75 tickets", "£14.33"],
+              [80, 13.55, "80 tickets", "£13.55"],
+              [85, 12.8588235294, "85 tickets", "£12.86"],
+              [90, 12.2444444444, "90 tickets", "£12.24"],
+              [95, 11.6947368421, "95 tickets", "£11.69"],
+              [100, 11.2, "100 tickets", "£11.20"],
+              [105, 10.7523809524, "105 tickets", "£10.75"],
+              [110, 10.3454545455, "110 tickets", "£10.35"],
+              [115, 9.97391304348, "115 tickets", "£9.97"],
+              [120, 9.63333333333, "120 tickets", "£9.63"],
+              [125, 9.32, "125 tickets", "£9.32"],
+              [130, 9.03076923077, "130 tickets", "£9.03"],
+              [135, 8.76296296296, "135 tickets", "£8.76"],
+              [140, 8.51428571429, "140 tickets", "£8.51"]
+            ],
+            "now": [70, 15.2285714286]
+          }
+        ],
+        "bars": [
+          {
+            "name": "Comes in",
+            "words": "£1,066",
+            "size": 0.999999999998,
+            "parts": [{ "name": "Tickets", "words": "£1,066", "size": 1, "tile": "q6" }]
+          },
+          {
+            "name": "Goes out",
+            "words": "£1,066",
+            "size": 0.999999999998,
+            "parts": [
+              { "name": "Band", "words": "£600", "size": 0.562851782363, "tile": "q3" },
+              { "name": "Sound", "words": "£250", "size": 0.234521575985, "tile": "q4" },
+              { "name": "Licence", "words": "£90", "size": 0.0844277673544, "tile": "q5" },
+              { "name": "Tickets", "words": "£126", "size": 0.118198874296, "tile": "q6" }
+            ]
+          }
+        ],
+        "unused": [],
+        "board": {
+          "find": "many",
+          "chips": [
+            {
+              "id": "c1",
+              "name": "Band",
+              "said": "£600",
+              "kind": "money",
+              "place": "out",
+              "places": ["in", "out", "want", "none"],
+              "by": []
+            },
+            {
+              "id": "c2",
+              "name": "Sound",
+              "said": "£250",
+              "kind": "money",
+              "place": "out",
+              "places": ["in", "out", "want", "none"],
+              "by": []
+            },
+            {
+              "id": "c3",
+              "name": "Licence",
+              "said": "£90",
+              "kind": "money",
+              "place": "out",
+              "places": ["in", "out", "want", "none"],
+              "by": []
+            },
+            {
+              "id": "c4",
+              "name": "Price per ticket",
+              "said": "£12",
+              "kind": "money",
+              "place": "in",
+              "places": ["in", "out", "want", "none"],
+              "by": ["x"]
+            },
+            {
+              "id": "c5",
+              "name": "Cost of one",
+              "said": "£1.80",
+              "kind": "money",
+              "place": "out",
+              "places": ["in", "out", "want", "none"],
+              "by": ["x"]
+            }
+          ],
+          "finds": ["total", "left", "many", "price"],
+          "comes": "93 cover it, with £8.60 over."
+        },
+        "undo": true,
+        "enquiries": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": { "documents": [], "packs": [], "rules": [] },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "job": {
+    "answer": {
+      "kind": "sum",
+      "sumId": "su_d1eb13230b68cf59fc8a",
+      "name": "Price a job",
+      "sum": {
+        "sumId": "su_d1eb13230b68cf59fc8a",
+        "name": "Price a job",
+        "at": "2026-12-28T19:34:21.751Z",
+        "by": "test-identity",
+        "how": "said",
+        "asked": "Price a job: 6 hours at £35, £80 of materials, and 20% on top",
+        "currency": "£",
+        "says": "It comes to £348.",
+        "big": { "words": "£348", "name": "Comes to" },
+        "open": [],
+        "tiles": [
+          {
+            "id": "q1",
+            "name": "Price per hour",
+            "kind": "money",
+            "words": "£35 an hour",
+            "value": 35,
+            "per": "hour",
+            "said": "£35",
+            "turns": true,
+            "low": 0,
+            "high": 70,
+            "step": 2
+          },
+          {
+            "id": "q2",
+            "name": "Hours",
+            "kind": "number",
+            "words": "6 hours",
+            "value": 6,
+            "unit": "hours",
+            "said": "6 hours",
+            "turns": true,
+            "low": 0,
+            "high": 12,
+            "step": 0.5
+          },
+          {
+            "id": "q3",
+            "name": "Materials",
+            "kind": "money",
+            "words": "£80",
+            "value": 80,
+            "said": "£80",
+            "turns": true,
+            "low": 0,
+            "high": 160,
+            "step": 5
+          },
+          {
+            "id": "q4",
+            "name": "On top",
+            "kind": "percent",
+            "words": "20%",
+            "value": 20,
+            "said": "20%",
+            "turns": true,
+            "low": 0,
+            "high": 50,
+            "step": 1.25
+          }
+        ],
+        "lines": [
+          {
+            "id": "l1",
+            "name": "Together",
+            "words": "£290",
+            "pieces": [{ "q": "q1" }, { "op": "×" }, { "q": "q2" }, { "op": "+" }, { "q": "q3" }]
+          },
+          { "id": "l2", "name": "Comes to", "words": "£348", "pieces": [{ "line": "l1" }, { "op": "+" }, { "q": "q4" }], "answer": true }
+        ],
+        "levers": [
+          { "id": "q1", "name": "Price per hour", "up": "+£25.20", "down": "−£25.20", "size": 1, "far": { "up": 1, "down": 1 } },
+          { "id": "q2", "name": "Hours", "up": "+£25.20", "down": "−£25.20", "size": 1, "far": { "up": 1, "down": 1 } },
+          {
+            "id": "q3",
+            "name": "Materials",
+            "up": "+£9.60",
+            "down": "−£9.60",
+            "size": 0.380952380952,
+            "far": { "up": 0.380952380952, "down": 0.380952380952 }
+          },
+          {
+            "id": "q4",
+            "name": "On top",
+            "up": "+£5.80",
+            "down": "−£5.80",
+            "size": 0.230158730159,
+            "far": { "up": 0.230158730159, "down": 0.230158730159 }
+          }
+        ],
+        "curves": [
+          {
+            "along": "q1",
+            "name": "Price per hour",
+            "of": "Comes to",
+            "kind": "money",
+            "points": [
+              [0, 96, "£0", "£96"],
+              [2, 110.4, "£2", "£110.40"],
+              [4, 124.8, "£4", "£124.80"],
+              [6, 139.2, "£6", "£139.20"],
+              [8, 153.6, "£8", "£153.60"],
+              [10, 168, "£10", "£168"],
+              [12, 182.4, "£12", "£182.40"],
+              [14, 196.8, "£14", "£196.80"],
+              [16, 211.2, "£16", "£211.20"],
+              [18, 225.6, "£18", "£225.60"],
+              [20, 240, "£20", "£240"],
+              [22, 254.4, "£22", "£254.40"],
+              [24, 268.8, "£24", "£268.80"],
+              [26, 283.2, "£26", "£283.20"],
+              [28, 297.6, "£28", "£297.60"],
+              [30, 312, "£30", "£312"],
+              [32, 326.4, "£32", "£326.40"],
+              [34, 340.8, "£34", "£340.80"],
+              [36, 355.2, "£36", "£355.20"],
+              [38, 369.6, "£38", "£369.60"],
+              [40, 384, "£40", "£384"],
+              [42, 398.4, "£42", "£398.40"],
+              [44, 412.8, "£44", "£412.80"],
+              [46, 427.2, "£46", "£427.20"],
+              [48, 441.6, "£48", "£441.60"],
+              [50, 456, "£50", "£456"],
+              [52, 470.4, "£52", "£470.40"],
+              [54, 484.8, "£54", "£484.80"],
+              [56, 499.2, "£56", "£499.20"],
+              [58, 513.6, "£58", "£513.60"],
+              [60, 528, "£60", "£528"],
+              [62, 542.4, "£62", "£542.40"],
+              [64, 556.8, "£64", "£556.80"],
+              [66, 571.2, "£66", "£571.20"],
+              [68, 585.6, "£68", "£585.60"],
+              [70, 600, "£70", "£600"]
+            ],
+            "now": [35, 348]
+          },
+          {
+            "along": "q2",
+            "name": "Hours",
+            "of": "Comes to",
+            "kind": "money",
+            "points": [
+              [0, 96, "0 hours", "£96"],
+              [0.5, 117, "0.5 hours", "£117"],
+              [1, 138, "1 hour", "£138"],
+              [1.5, 159, "1.5 hours", "£159"],
+              [2, 180, "2 hours", "£180"],
+              [2.5, 201, "2.5 hours", "£201"],
+              [3, 222, "3 hours", "£222"],
+              [3.5, 243, "3.5 hours", "£243"],
+              [4, 264, "4 hours", "£264"],
+              [4.5, 285, "4.5 hours", "£285"],
+              [5, 306, "5 hours", "£306"],
+              [5.5, 327, "5.5 hours", "£327"],
+              [6, 348, "6 hours", "£348"],
+              [6.5, 369, "6.5 hours", "£369"],
+              [7, 390, "7 hours", "£390"],
+              [7.5, 411, "7.5 hours", "£411"],
+              [8, 432, "8 hours", "£432"],
+              [8.5, 453, "8.5 hours", "£453"],
+              [9, 474, "9 hours", "£474"],
+              [9.5, 495, "9.5 hours", "£495"],
+              [10, 516, "10 hours", "£516"],
+              [10.5, 537, "10.5 hours", "£537"],
+              [11, 558, "11 hours", "£558"],
+              [11.5, 579, "11.5 hours", "£579"],
+              [12, 600, "12 hours", "£600"]
+            ],
+            "now": [6, 348]
+          }
+        ],
+        "bars": [
+          {
+            "name": "Comes to",
+            "words": "£348",
+            "size": 1,
+            "parts": [
+              { "name": "Hours", "words": "£210", "size": 0.603448275862, "tile": "q2" },
+              { "name": "Materials", "words": "£80", "size": 0.229885057471, "tile": "q3" },
+              { "name": "On top", "words": "£58", "size": 0.166666666667, "tile": "q4" }
+            ]
+          }
+        ],
+        "unused": [],
+        "board": {
+          "find": "total",
+          "chips": [
+            { "id": "c1", "name": "Hours", "said": "6 hours", "kind": "number", "place": "many", "places": ["many", "none"], "by": [] },
+            {
+              "id": "c2",
+              "name": "Price per hour",
+              "said": "£35",
+              "kind": "money",
+              "place": "out",
+              "places": ["in", "out", "want", "none"],
+              "by": ["c1"]
+            },
+            {
+              "id": "c3",
+              "name": "Materials",
+              "said": "£80",
+              "kind": "money",
+              "place": "out",
+              "places": ["in", "out", "want", "none"],
+              "by": []
+            },
+            {
+              "id": "c4",
+              "name": "Top",
+              "said": "20%",
+              "kind": "percent",
+              "place": "top",
+              "places": ["top", "off", "share", "none"],
+              "by": []
+            }
+          ],
+          "finds": ["total", "left", "many", "price"],
+          "comes": "It comes to £348."
+        },
+        "undo": false,
+        "enquiries": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": { "documents": [], "packs": [], "rules": [] },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "figures": {
+    "figures": [
+      { "ask": "average Hours in Jobs", "shown": "4", "list": "Jobs", "value": 4 },
+      { "ask": "total Hours in Jobs", "shown": "96", "list": "Jobs", "value": 96 }
+    ]
+  },
+  "looked": {
+    "sum": {
+      "sumId": "su_d1eb13230b68cf59fc8a",
+      "name": "Price a job",
+      "at": "2026-12-28T19:34:21.751Z",
+      "by": "test-identity",
+      "how": "said",
+      "asked": "Price a job: 6 hours at £35, £80 of materials, and 20% on top",
+      "currency": "£",
+      "says": "It comes to £264.",
+      "big": { "words": "£264", "name": "Comes to" },
+      "open": [],
+      "tiles": [
+        {
+          "id": "q1",
+          "name": "Price per hour",
+          "kind": "money",
+          "words": "£35 an hour",
+          "value": 35,
+          "per": "hour",
+          "said": "£35",
+          "turns": true,
+          "low": 0,
+          "high": 70,
+          "step": 2
+        },
+        {
+          "id": "q2",
+          "name": "Hours",
+          "kind": "number",
+          "words": "4 hours",
+          "value": 4,
+          "unit": "hours",
+          "said": "6 hours",
+          "from": {
+            "asked": "average Hours in Jobs",
+            "list": "Jobs",
+            "words": "“Hours”, as an average.",
+            "at": "2026-12-28T19:34:21.810Z"
+          },
+          "turns": true,
+          "low": 0,
+          "high": 8,
+          "step": 0.2
+        },
+        {
+          "id": "q3",
+          "name": "Materials",
+          "kind": "money",
+          "words": "£80",
+          "value": 80,
+          "said": "£80",
+          "turns": true,
+          "low": 0,
+          "high": 160,
+          "step": 5
+        },
+        {
+          "id": "q4",
+          "name": "On top",
+          "kind": "percent",
+          "words": "20%",
+          "value": 20,
+          "said": "20%",
+          "turns": true,
+          "low": 0,
+          "high": 50,
+          "step": 1.25
+        }
+      ],
+      "lines": [
+        {
+          "id": "l1",
+          "name": "Together",
+          "words": "£220",
+          "pieces": [{ "q": "q1" }, { "op": "×" }, { "q": "q2" }, { "op": "+" }, { "q": "q3" }]
+        },
+        { "id": "l2", "name": "Comes to", "words": "£264", "pieces": [{ "line": "l1" }, { "op": "+" }, { "q": "q4" }], "answer": true }
+      ],
+      "levers": [
+        { "id": "q1", "name": "Price per hour", "up": "+£16.80", "down": "−£16.80", "size": 1, "far": { "up": 1, "down": 1 } },
+        { "id": "q2", "name": "Hours", "up": "+£16.80", "down": "−£16.80", "size": 1, "far": { "up": 1, "down": 1 } },
+        {
+          "id": "q3",
+          "name": "Materials",
+          "up": "+£9.60",
+          "down": "−£9.60",
+          "size": 0.571428571429,
+          "far": { "up": 0.571428571429, "down": 0.571428571429 }
+        },
+        {
+          "id": "q4",
+          "name": "On top",
+          "up": "+£4.40",
+          "down": "−£4.40",
+          "size": 0.261904761905,
+          "far": { "up": 0.261904761905, "down": 0.261904761905 }
+        }
+      ],
+      "curves": [
+        {
+          "along": "q1",
+          "name": "Price per hour",
+          "of": "Comes to",
+          "kind": "money",
+          "points": [
+            [0, 96, "£0", "£96"],
+            [2, 105.6, "£2", "£105.60"],
+            [4, 115.2, "£4", "£115.20"],
+            [6, 124.8, "£6", "£124.80"],
+            [8, 134.4, "£8", "£134.40"],
+            [10, 144, "£10", "£144"],
+            [12, 153.6, "£12", "£153.60"],
+            [14, 163.2, "£14", "£163.20"],
+            [16, 172.8, "£16", "£172.80"],
+            [18, 182.4, "£18", "£182.40"],
+            [20, 192, "£20", "£192"],
+            [22, 201.6, "£22", "£201.60"],
+            [24, 211.2, "£24", "£211.20"],
+            [26, 220.8, "£26", "£220.80"],
+            [28, 230.4, "£28", "£230.40"],
+            [30, 240, "£30", "£240"],
+            [32, 249.6, "£32", "£249.60"],
+            [34, 259.2, "£34", "£259.20"],
+            [36, 268.8, "£36", "£268.80"],
+            [38, 278.4, "£38", "£278.40"],
+            [40, 288, "£40", "£288"],
+            [42, 297.6, "£42", "£297.60"],
+            [44, 307.2, "£44", "£307.20"],
+            [46, 316.8, "£46", "£316.80"],
+            [48, 326.4, "£48", "£326.40"],
+            [50, 336, "£50", "£336"],
+            [52, 345.6, "£52", "£345.60"],
+            [54, 355.2, "£54", "£355.20"],
+            [56, 364.8, "£56", "£364.80"],
+            [58, 374.4, "£58", "£374.40"],
+            [60, 384, "£60", "£384"],
+            [62, 393.6, "£62", "£393.60"],
+            [64, 403.2, "£64", "£403.20"],
+            [66, 412.8, "£66", "£412.80"],
+            [68, 422.4, "£68", "£422.40"],
+            [70, 432, "£70", "£432"]
+          ],
+          "now": [35, 264]
+        },
+        {
+          "along": "q2",
+          "name": "Hours",
+          "of": "Comes to",
+          "kind": "money",
+          "points": [
+            [0, 96, "0 hours", "£96"],
+            [0.2, 104.4, "0.2 hours", "£104.40"],
+            [0.4, 112.8, "0.4 hours", "£112.80"],
+            [0.6, 121.2, "0.6 hours", "£121.20"],
+            [0.8, 129.6, "0.8 hours", "£129.60"],
+            [1, 138, "1 hour", "£138"],
+            [1.2, 146.4, "1.2 hours", "£146.40"],
+            [1.4, 154.8, "1.4 hours", "£154.80"],
+            [1.6, 163.2, "1.6 hours", "£163.20"],
+            [1.8, 171.6, "1.8 hours", "£171.60"],
+            [2, 180, "2 hours", "£180"],
+            [2.2, 188.4, "2.2 hours", "£188.40"],
+            [2.4, 196.8, "2.4 hours", "£196.80"],
+            [2.6, 205.2, "2.6 hours", "£205.20"],
+            [2.8, 213.6, "2.8 hours", "£213.60"],
+            [3, 222, "3 hours", "£222"],
+            [3.2, 230.4, "3.2 hours", "£230.40"],
+            [3.4, 238.8, "3.4 hours", "£238.80"],
+            [3.6, 247.2, "3.6 hours", "£247.20"],
+            [3.8, 255.6, "3.8 hours", "£255.60"],
+            [4, 264, "4 hours", "£264"],
+            [4.2, 272.4, "4.2 hours", "£272.40"],
+            [4.4, 280.8, "4.4 hours", "£280.80"],
+            [4.6, 289.2, "4.6 hours", "£289.20"],
+            [4.8, 297.6, "4.8 hours", "£297.60"],
+            [5, 306, "5 hours", "£306"],
+            [5.2, 314.4, "5.2 hours", "£314.40"],
+            [5.4, 322.8, "5.4 hours", "£322.80"],
+            [5.6, 331.2, "5.6 hours", "£331.20"],
+            [5.8, 339.6, "5.8 hours", "£339.60"],
+            [6, 348, "6 hours", "£348"],
+            [6.2, 356.4, "6.2 hours", "£356.40"],
+            [6.4, 364.8, "6.4 hours", "£364.80"],
+            [6.6, 373.2, "6.6 hours", "£373.20"],
+            [6.8, 381.6, "6.8 hours", "£381.60"],
+            [7, 390, "7 hours", "£390"],
+            [7.2, 398.4, "7.2 hours", "£398.40"],
+            [7.4, 406.8, "7.4 hours", "£406.80"],
+            [7.6, 415.2, "7.6 hours", "£415.20"],
+            [7.8, 423.6, "7.8 hours", "£423.60"],
+            [8, 432, "8 hours", "£432"]
+          ],
+          "now": [4, 264]
+        }
+      ],
+      "bars": [
+        {
+          "name": "Comes to",
+          "words": "£264",
+          "size": 1,
+          "parts": [
+            { "name": "Hours", "words": "£140", "size": 0.530303030303, "tile": "q2" },
+            { "name": "Materials", "words": "£80", "size": 0.30303030303, "tile": "q3" },
+            { "name": "On top", "words": "£44", "size": 0.166666666667, "tile": "q4" }
+          ]
+        }
+      ],
+      "unused": [],
+      "board": {
+        "find": "total",
+        "chips": [
+          { "id": "c1", "name": "Hours", "said": "6 hours", "kind": "number", "place": "many", "places": ["many", "none"], "by": [] },
+          {
+            "id": "c2",
+            "name": "Price per hour",
+            "said": "£35",
+            "kind": "money",
+            "place": "out",
+            "places": ["in", "out", "want", "none"],
+            "by": ["c1"]
+          },
+          {
+            "id": "c3",
+            "name": "Materials",
+            "said": "£80",
+            "kind": "money",
+            "place": "out",
+            "places": ["in", "out", "want", "none"],
+            "by": []
+          },
+          {
+            "id": "c4",
+            "name": "Top",
+            "said": "20%",
+            "kind": "percent",
+            "place": "top",
+            "places": ["top", "off", "share", "none"],
+            "by": []
+          }
+        ],
+        "finds": ["total", "left", "many", "price"],
+        "comes": "It comes to £348."
+      },
+      "undo": true,
+      "enquiries": []
+    },
+    "said": "Hours: 4, from Jobs. It comes to £264.",
+    "tile": "q2"
+  },
+  "kept": {
+    "sum": {
+      "sumId": "su_d1eb13230b68cf59fc8a",
+      "name": "Price a job",
+      "at": "2026-12-28T19:34:21.751Z",
+      "by": "test-identity",
+      "how": "said",
+      "asked": "Price a job: 6 hours at £35, £80 of materials, and 20% on top",
+      "currency": "£",
+      "says": "It comes to £348.",
+      "big": { "words": "£348", "name": "Comes to" },
+      "open": [],
+      "tiles": [
+        {
+          "id": "q1",
+          "name": "Price per hour",
+          "kind": "money",
+          "words": "£35 an hour",
+          "value": 35,
+          "per": "hour",
+          "said": "£35",
+          "turns": true,
+          "low": 0,
+          "high": 70,
+          "step": 2
+        },
+        {
+          "id": "q2",
+          "name": "Hours",
+          "kind": "number",
+          "words": "6 hours",
+          "value": 6,
+          "unit": "hours",
+          "said": "6 hours",
+          "turns": true,
+          "low": 0,
+          "high": 12,
+          "step": 0.5
+        },
+        {
+          "id": "q3",
+          "name": "Materials",
+          "kind": "money",
+          "words": "£80",
+          "value": 80,
+          "said": "£80",
+          "turns": true,
+          "low": 0,
+          "high": 160,
+          "step": 5
+        },
+        {
+          "id": "q4",
+          "name": "On top",
+          "kind": "percent",
+          "words": "20%",
+          "value": 20,
+          "said": "20%",
+          "turns": true,
+          "low": 0,
+          "high": 50,
+          "step": 1.25
+        }
+      ],
+      "lines": [
+        {
+          "id": "l1",
+          "name": "Together",
+          "words": "£290",
+          "pieces": [{ "q": "q1" }, { "op": "×" }, { "q": "q2" }, { "op": "+" }, { "q": "q3" }]
+        },
+        { "id": "l2", "name": "Comes to", "words": "£348", "pieces": [{ "line": "l1" }, { "op": "+" }, { "q": "q4" }], "answer": true }
+      ],
+      "levers": [
+        { "id": "q1", "name": "Price per hour", "up": "+£25.20", "down": "−£25.20", "size": 1, "far": { "up": 1, "down": 1 } },
+        { "id": "q2", "name": "Hours", "up": "+£25.20", "down": "−£25.20", "size": 1, "far": { "up": 1, "down": 1 } },
+        {
+          "id": "q3",
+          "name": "Materials",
+          "up": "+£9.60",
+          "down": "−£9.60",
+          "size": 0.380952380952,
+          "far": { "up": 0.380952380952, "down": 0.380952380952 }
+        },
+        {
+          "id": "q4",
+          "name": "On top",
+          "up": "+£5.80",
+          "down": "−£5.80",
+          "size": 0.230158730159,
+          "far": { "up": 0.230158730159, "down": 0.230158730159 }
+        }
+      ],
+      "curves": [
+        {
+          "along": "q1",
+          "name": "Price per hour",
+          "of": "Comes to",
+          "kind": "money",
+          "points": [
+            [0, 96, "£0", "£96"],
+            [2, 110.4, "£2", "£110.40"],
+            [4, 124.8, "£4", "£124.80"],
+            [6, 139.2, "£6", "£139.20"],
+            [8, 153.6, "£8", "£153.60"],
+            [10, 168, "£10", "£168"],
+            [12, 182.4, "£12", "£182.40"],
+            [14, 196.8, "£14", "£196.80"],
+            [16, 211.2, "£16", "£211.20"],
+            [18, 225.6, "£18", "£225.60"],
+            [20, 240, "£20", "£240"],
+            [22, 254.4, "£22", "£254.40"],
+            [24, 268.8, "£24", "£268.80"],
+            [26, 283.2, "£26", "£283.20"],
+            [28, 297.6, "£28", "£297.60"],
+            [30, 312, "£30", "£312"],
+            [32, 326.4, "£32", "£326.40"],
+            [34, 340.8, "£34", "£340.80"],
+            [36, 355.2, "£36", "£355.20"],
+            [38, 369.6, "£38", "£369.60"],
+            [40, 384, "£40", "£384"],
+            [42, 398.4, "£42", "£398.40"],
+            [44, 412.8, "£44", "£412.80"],
+            [46, 427.2, "£46", "£427.20"],
+            [48, 441.6, "£48", "£441.60"],
+            [50, 456, "£50", "£456"],
+            [52, 470.4, "£52", "£470.40"],
+            [54, 484.8, "£54", "£484.80"],
+            [56, 499.2, "£56", "£499.20"],
+            [58, 513.6, "£58", "£513.60"],
+            [60, 528, "£60", "£528"],
+            [62, 542.4, "£62", "£542.40"],
+            [64, 556.8, "£64", "£556.80"],
+            [66, 571.2, "£66", "£571.20"],
+            [68, 585.6, "£68", "£585.60"],
+            [70, 600, "£70", "£600"]
+          ],
+          "now": [35, 348]
+        },
+        {
+          "along": "q2",
+          "name": "Hours",
+          "of": "Comes to",
+          "kind": "money",
+          "points": [
+            [0, 96, "0 hours", "£96"],
+            [0.5, 117, "0.5 hours", "£117"],
+            [1, 138, "1 hour", "£138"],
+            [1.5, 159, "1.5 hours", "£159"],
+            [2, 180, "2 hours", "£180"],
+            [2.5, 201, "2.5 hours", "£201"],
+            [3, 222, "3 hours", "£222"],
+            [3.5, 243, "3.5 hours", "£243"],
+            [4, 264, "4 hours", "£264"],
+            [4.5, 285, "4.5 hours", "£285"],
+            [5, 306, "5 hours", "£306"],
+            [5.5, 327, "5.5 hours", "£327"],
+            [6, 348, "6 hours", "£348"],
+            [6.5, 369, "6.5 hours", "£369"],
+            [7, 390, "7 hours", "£390"],
+            [7.5, 411, "7.5 hours", "£411"],
+            [8, 432, "8 hours", "£432"],
+            [8.5, 453, "8.5 hours", "£453"],
+            [9, 474, "9 hours", "£474"],
+            [9.5, 495, "9.5 hours", "£495"],
+            [10, 516, "10 hours", "£516"],
+            [10.5, 537, "10.5 hours", "£537"],
+            [11, 558, "11 hours", "£558"],
+            [11.5, 579, "11.5 hours", "£579"],
+            [12, 600, "12 hours", "£600"]
+          ],
+          "now": [6, 348]
+        }
+      ],
+      "bars": [
+        {
+          "name": "Comes to",
+          "words": "£348",
+          "size": 1,
+          "parts": [
+            { "name": "Hours", "words": "£210", "size": 0.603448275862, "tile": "q2" },
+            { "name": "Materials", "words": "£80", "size": 0.229885057471, "tile": "q3" },
+            { "name": "On top", "words": "£58", "size": 0.166666666667, "tile": "q4" }
+          ]
+        }
+      ],
+      "unused": [],
+      "board": {
+        "find": "total",
+        "chips": [
+          { "id": "c1", "name": "Hours", "said": "6 hours", "kind": "number", "place": "many", "places": ["many", "none"], "by": [] },
+          {
+            "id": "c2",
+            "name": "Price per hour",
+            "said": "£35",
+            "kind": "money",
+            "place": "out",
+            "places": ["in", "out", "want", "none"],
+            "by": ["c1"]
+          },
+          {
+            "id": "c3",
+            "name": "Materials",
+            "said": "£80",
+            "kind": "money",
+            "place": "out",
+            "places": ["in", "out", "want", "none"],
+            "by": []
+          },
+          {
+            "id": "c4",
+            "name": "Top",
+            "said": "20%",
+            "kind": "percent",
+            "place": "top",
+            "places": ["top", "off", "share", "none"],
+            "by": []
+          }
+        ],
+        "finds": ["total", "left", "many", "price"],
+        "comes": "It comes to £348."
+      },
+      "kept": { "at": "2026-12-28T19:34:21.840Z", "by": "test-identity" },
+      "undo": false,
+      "enquiries": []
+    },
+    "said": "",
+    "open": "keep"
+  },
+  "look": {
+    "html": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><meta name=\"format-detection\" content=\"telephone=no\"><title>Price a job: Harbour Café</title><style>\n:root{color-scheme:light dark;--bg:#f4f3ef;--card:#fff;--ink:#1b1c1f;--soft:#5f626b;--line:#d8d6cf;--act:#1f5f4a;--on:#fff;--warm:#8a4b08;--warmbg:#fdf3e2}\n@media (prefers-color-scheme:dark){:root{--bg:#151617;--card:#1f2123;--ink:#f1f0ec;--soft:#a9acb3;--line:#3a3d41;--act:#6fcaa8;--on:#10221b;--warm:#f0b66b;--warmbg:#2c2417}}\n*{box-sizing:border-box}\nhtml{-webkit-text-size-adjust:100%}\nbody{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif}\nmain{max-width:30rem;min-height:100vh;min-height:100svh;margin:0 auto;padding:1.1rem 1.1rem 2rem;display:flex;flex-direction:column}\n.top{display:flex;align-items:center;gap:.8rem;margin:0 0 1.6rem}\n.top b{display:block;font-size:1rem;line-height:1.25;overflow-wrap:anywhere}.top span{color:var(--soft);font-size:.9rem;overflow-wrap:anywhere}\n.top svg{flex:none}\n.r0{stroke:var(--line)}.r1{stroke:var(--act)}.r2{stroke:var(--ink)}.tick{stroke:var(--act)}\nh1{font-size:1.65rem;line-height:1.2;letter-spacing:-.01em;margin:0 0 .4rem;text-wrap:balance;overflow-wrap:anywhere}\n.of{margin:0 0 .3rem;font-weight:600;color:var(--act);overflow-wrap:anywhere}\n.hint{color:var(--soft);margin:0 0 1rem}\nform{margin:1rem 0 0}\ninput[type=text],input[type=email],input[type=tel],input[type=date],input[type=time],textarea{font:inherit;font-size:1.15rem;color:var(--ink);background:var(--card);width:100%;padding:.85rem .9rem;border:1.5px solid var(--line);border-radius:12px;-webkit-appearance:none;appearance:none}\ninput[type=date],input[type=time]{min-height:3.4rem}\ntextarea{min-height:8rem;resize:vertical}\n.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:.6rem}\nbutton,.b{display:block;width:100%;font:inherit;font-weight:600;text-align:center;text-decoration:none;border-radius:12px;padding:.9rem 1rem;min-height:3.2rem;cursor:pointer;border:1.5px solid var(--act);background:var(--act);color:var(--on)}\n.pick button,.quiet{background:var(--card);color:var(--ink);border-color:var(--line)}\n.pick button:hover,.quiet:hover{border-color:var(--act)}\n.pick button.was{border-color:var(--act);box-shadow:inset 0 0 0 1.5px var(--act)}\n.many{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.6rem,1fr));gap:.6rem}\n.many label{position:relative;display:block}.many input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}\n.many span{display:flex;align-items:center;justify-content:center;min-height:4rem;padding:.5rem;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;text-align:center;overflow-wrap:anywhere}\n.many input:checked+span{background:var(--act);border-color:var(--act);color:var(--on)}\n.many input:focus-visible+span{outline:3px solid var(--act);outline-offset:3px}\n.go{margin-top:.8rem}\n.drop{display:block;border:2px dashed var(--line);border-radius:14px;background:var(--card);padding:1.2rem 1rem;text-align:center}\n.drop b{display:block;margin:.5rem 0 .8rem}\n.drop input{font:inherit;font-size:.95rem;max-width:100%;color:var(--soft)}\n.have{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:1rem;margin:1rem 0 0;font-size:1.2rem;overflow-wrap:anywhere;white-space:pre-line}\n.box{background:var(--warmbg);color:var(--ink);border-left:4px solid var(--warm);border-radius:0 12px 12px 0;padding:.8rem .9rem;margin:1rem 0 0}\n.other{margin-top:1rem;border-top:1px solid var(--line);padding-top:1rem}\n.else{margin:1.8rem 0 0;display:flex;flex-wrap:wrap;gap:.4rem 1.2rem}\na{color:var(--act)}\n.else a{padding:.45rem 0}\n.list{list-style:none;margin:1.2rem 0 0;padding:0;background:var(--card);border-radius:14px;border:1.5px solid var(--line)}\n.list li{display:flex;gap:.8rem;justify-content:space-between;align-items:baseline;padding:.75rem 1rem;border-top:1px solid var(--line)}\n.list li:first-child{border-top:0}\n.list div{min-width:0;overflow-wrap:anywhere}.list small{display:block;color:var(--soft)}\n.end{text-align:center;padding:1.5rem 0 .5rem}.end svg{display:block;margin:0 auto 1.2rem}\nfooter{margin-top:auto;padding-top:2.4rem;color:var(--soft);font-size:.85rem}\n.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}\n.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}\n:focus-visible{outline:3px solid var(--act);outline-offset:3px}\nlabel.n{display:block;font-weight:600;margin:0 0 .35rem;overflow-wrap:anywhere}.fld{margin:0 0 1.1rem}.fld small{display:block;color:var(--soft);margin:.35rem 0 0}\n.in{position:relative}.in span{position:absolute;right:.9rem;top:50%;transform:translateY(-50%);color:var(--soft);pointer-events:none}\ninput[type=number]{font:inherit;font-size:1.35rem;font-weight:600;color:var(--ink);background:var(--card);width:100%;padding:.8rem .9rem;border:1.5px solid var(--line);border-radius:12px;-webkit-appearance:none;appearance:textfield;font-variant-numeric:tabular-nums}\n.out{background:var(--card);border:1.5px solid var(--act);border-radius:16px;padding:1.2rem 1.1rem;margin:1.4rem 0 1.6rem;text-align:center}\n.out b{display:block;font-size:2.3rem;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.out p{margin:.4rem 0 0;color:var(--soft)}\nh2{font-size:1.2rem;margin:0 0 .9rem}.bad{color:var(--warm)!important}textarea{min-height:5.5rem}</style></head><body><main><div class=\"top\"><div><b>Harbour Café</b></div></div><h1>Price a job</h1><form method=\"get\" action=\"?\"><div class=\"fld\"><label class=\"n\" for=\"v_q2\">Hours</label><div class=\"in\"><input type=\"number\" inputmode=\"decimal\" id=\"v_q2\" name=\"v_q2\" min=\"0\" max=\"12\" step=\"any\" value=\"6\" required></div></div><button class=\"quiet\">Work it out again</button></form><div class=\"out\" role=\"status\"><b>£348</b><p>An estimate, by what you put in. Harbour Café confirms the price.</p></div><h2>Ask for it</h2><form method=\"post\" action=\"?\"><input type=\"hidden\" name=\"v_q2\" value=\"6\"><div class=\"fld\"><label class=\"n\" for=\"name\">Your name</label><input type=\"text\" id=\"name\" name=\"name\" maxlength=\"80\" autocomplete=\"name\" value=\"\" required></div><div class=\"fld\"><label class=\"n\" for=\"contact\">Your email or phone number</label><input type=\"text\" id=\"contact\" name=\"contact\" maxlength=\"120\" autocomplete=\"email\" value=\"\" required></div><div class=\"fld\"><label class=\"n\" for=\"note\">Anything else? (if you like)</label><textarea id=\"note\" name=\"note\" maxlength=\"500\"></textarea></div><div class=\"hp\" aria-hidden=\"true\"><label for=\"website\">Leave this empty</label><input type=\"text\" id=\"website\" name=\"website\" tabindex=\"-1\" autocomplete=\"off\"></div><button class=\"go\">Ask Harbour Café</button></form><footer>Only Harbour Café sees what you write here. Nothing is ordered with it.</footer></main></body></html>"
+  },
+  "page": {
+    "sum": {
+      "sumId": "su_d1eb13230b68cf59fc8a",
+      "name": "Price a job",
+      "at": "2026-12-28T19:34:21.751Z",
+      "by": "test-identity",
+      "how": "said",
+      "asked": "Price a job: 6 hours at £35, £80 of materials, and 20% on top",
+      "currency": "£",
+      "says": "It comes to £348.",
+      "big": { "words": "£348", "name": "Comes to" },
+      "open": [],
+      "tiles": [
+        {
+          "id": "q1",
+          "name": "Price per hour",
+          "kind": "money",
+          "words": "£35 an hour",
+          "value": 35,
+          "per": "hour",
+          "said": "£35",
+          "turns": true,
+          "low": 0,
+          "high": 70,
+          "step": 2
+        },
+        {
+          "id": "q2",
+          "name": "Hours",
+          "kind": "number",
+          "words": "6 hours",
+          "value": 6,
+          "unit": "hours",
+          "said": "6 hours",
+          "turns": true,
+          "low": 0,
+          "high": 12,
+          "step": 0.5
+        },
+        {
+          "id": "q3",
+          "name": "Materials",
+          "kind": "money",
+          "words": "£80",
+          "value": 80,
+          "said": "£80",
+          "turns": true,
+          "low": 0,
+          "high": 160,
+          "step": 5
+        },
+        {
+          "id": "q4",
+          "name": "On top",
+          "kind": "percent",
+          "words": "20%",
+          "value": 20,
+          "said": "20%",
+          "turns": true,
+          "low": 0,
+          "high": 50,
+          "step": 1.25
+        }
+      ],
+      "lines": [
+        {
+          "id": "l1",
+          "name": "Together",
+          "words": "£290",
+          "pieces": [{ "q": "q1" }, { "op": "×" }, { "q": "q2" }, { "op": "+" }, { "q": "q3" }]
+        },
+        { "id": "l2", "name": "Comes to", "words": "£348", "pieces": [{ "line": "l1" }, { "op": "+" }, { "q": "q4" }], "answer": true }
+      ],
+      "levers": [
+        { "id": "q1", "name": "Price per hour", "up": "+£25.20", "down": "−£25.20", "size": 1, "far": { "up": 1, "down": 1 } },
+        { "id": "q2", "name": "Hours", "up": "+£25.20", "down": "−£25.20", "size": 1, "far": { "up": 1, "down": 1 } },
+        {
+          "id": "q3",
+          "name": "Materials",
+          "up": "+£9.60",
+          "down": "−£9.60",
+          "size": 0.380952380952,
+          "far": { "up": 0.380952380952, "down": 0.380952380952 }
+        },
+        {
+          "id": "q4",
+          "name": "On top",
+          "up": "+£5.80",
+          "down": "−£5.80",
+          "size": 0.230158730159,
+          "far": { "up": 0.230158730159, "down": 0.230158730159 }
+        }
+      ],
+      "curves": [
+        {
+          "along": "q1",
+          "name": "Price per hour",
+          "of": "Comes to",
+          "kind": "money",
+          "points": [
+            [0, 96, "£0", "£96"],
+            [2, 110.4, "£2", "£110.40"],
+            [4, 124.8, "£4", "£124.80"],
+            [6, 139.2, "£6", "£139.20"],
+            [8, 153.6, "£8", "£153.60"],
+            [10, 168, "£10", "£168"],
+            [12, 182.4, "£12", "£182.40"],
+            [14, 196.8, "£14", "£196.80"],
+            [16, 211.2, "£16", "£211.20"],
+            [18, 225.6, "£18", "£225.60"],
+            [20, 240, "£20", "£240"],
+            [22, 254.4, "£22", "£254.40"],
+            [24, 268.8, "£24", "£268.80"],
+            [26, 283.2, "£26", "£283.20"],
+            [28, 297.6, "£28", "£297.60"],
+            [30, 312, "£30", "£312"],
+            [32, 326.4, "£32", "£326.40"],
+            [34, 340.8, "£34", "£340.80"],
+            [36, 355.2, "£36", "£355.20"],
+            [38, 369.6, "£38", "£369.60"],
+            [40, 384, "£40", "£384"],
+            [42, 398.4, "£42", "£398.40"],
+            [44, 412.8, "£44", "£412.80"],
+            [46, 427.2, "£46", "£427.20"],
+            [48, 441.6, "£48", "£441.60"],
+            [50, 456, "£50", "£456"],
+            [52, 470.4, "£52", "£470.40"],
+            [54, 484.8, "£54", "£484.80"],
+            [56, 499.2, "£56", "£499.20"],
+            [58, 513.6, "£58", "£513.60"],
+            [60, 528, "£60", "£528"],
+            [62, 542.4, "£62", "£542.40"],
+            [64, 556.8, "£64", "£556.80"],
+            [66, 571.2, "£66", "£571.20"],
+            [68, 585.6, "£68", "£585.60"],
+            [70, 600, "£70", "£600"]
+          ],
+          "now": [35, 348]
+        },
+        {
+          "along": "q2",
+          "name": "Hours",
+          "of": "Comes to",
+          "kind": "money",
+          "points": [
+            [0, 96, "0 hours", "£96"],
+            [0.5, 117, "0.5 hours", "£117"],
+            [1, 138, "1 hour", "£138"],
+            [1.5, 159, "1.5 hours", "£159"],
+            [2, 180, "2 hours", "£180"],
+            [2.5, 201, "2.5 hours", "£201"],
+            [3, 222, "3 hours", "£222"],
+            [3.5, 243, "3.5 hours", "£243"],
+            [4, 264, "4 hours", "£264"],
+            [4.5, 285, "4.5 hours", "£285"],
+            [5, 306, "5 hours", "£306"],
+            [5.5, 327, "5.5 hours", "£327"],
+            [6, 348, "6 hours", "£348"],
+            [6.5, 369, "6.5 hours", "£369"],
+            [7, 390, "7 hours", "£390"],
+            [7.5, 411, "7.5 hours", "£411"],
+            [8, 432, "8 hours", "£432"],
+            [8.5, 453, "8.5 hours", "£453"],
+            [9, 474, "9 hours", "£474"],
+            [9.5, 495, "9.5 hours", "£495"],
+            [10, 516, "10 hours", "£516"],
+            [10.5, 537, "10.5 hours", "£537"],
+            [11, 558, "11 hours", "£558"],
+            [11.5, 579, "11.5 hours", "£579"],
+            [12, 600, "12 hours", "£600"]
+          ],
+          "now": [6, 348]
+        }
+      ],
+      "bars": [
+        {
+          "name": "Comes to",
+          "words": "£348",
+          "size": 1,
+          "parts": [
+            { "name": "Hours", "words": "£210", "size": 0.603448275862, "tile": "q2" },
+            { "name": "Materials", "words": "£80", "size": 0.229885057471, "tile": "q3" },
+            { "name": "On top", "words": "£58", "size": 0.166666666667, "tile": "q4" }
+          ]
+        }
+      ],
+      "unused": [],
+      "board": {
+        "find": "total",
+        "chips": [
+          { "id": "c1", "name": "Hours", "said": "6 hours", "kind": "number", "place": "many", "places": ["many", "none"], "by": [] },
+          {
+            "id": "c2",
+            "name": "Price per hour",
+            "said": "£35",
+            "kind": "money",
+            "place": "out",
+            "places": ["in", "out", "want", "none"],
+            "by": ["c1"]
+          },
+          {
+            "id": "c3",
+            "name": "Materials",
+            "said": "£80",
+            "kind": "money",
+            "place": "out",
+            "places": ["in", "out", "want", "none"],
+            "by": []
+          },
+          {
+            "id": "c4",
+            "name": "Top",
+            "said": "20%",
+            "kind": "percent",
+            "place": "top",
+            "places": ["top", "off", "share", "none"],
+            "by": []
+          }
+        ],
+        "finds": ["total", "left", "many", "price"],
+        "comes": "It comes to £348."
+      },
+      "kept": { "at": "2026-12-28T19:34:21.840Z", "by": "test-identity" },
+      "undo": false,
+      "page": {
+        "on": true,
+        "title": "What would my job cost?",
+        "asks": [{ "id": "q2", "label": "Hours", "low": 1, "high": 12 }],
+        "url": "http://127.0.0.1:5199/api/price/ws_7adc362d518845da8ff2b8a9890200d1.su_d1eb13230b68cf59fc8a.QVkv5Xh6fBLOg2z7GhimBF8tUpDx2OO_2FqIXJ3LSMI"
+      },
+      "enquiries": []
+    },
+    "said": "",
+    "open": "page"
+  },
+  "asked": {
+    "sum": {
+      "sumId": "su_d1eb13230b68cf59fc8a",
+      "name": "Price a job",
+      "at": "2026-12-28T19:34:21.751Z",
+      "by": "test-identity",
+      "how": "said",
+      "asked": "Price a job: 6 hours at £35, £80 of materials, and 20% on top",
+      "currency": "£",
+      "says": "It comes to £348.",
+      "big": { "words": "£348", "name": "Comes to" },
+      "open": [],
+      "tiles": [
+        {
+          "id": "q1",
+          "name": "Price per hour",
+          "kind": "money",
+          "words": "£35 an hour",
+          "value": 35,
+          "per": "hour",
+          "said": "£35",
+          "turns": true,
+          "low": 0,
+          "high": 70,
+          "step": 2
+        },
+        {
+          "id": "q2",
+          "name": "Hours",
+          "kind": "number",
+          "words": "6 hours",
+          "value": 6,
+          "unit": "hours",
+          "said": "6 hours",
+          "turns": true,
+          "low": 0,
+          "high": 12,
+          "step": 0.5
+        },
+        {
+          "id": "q3",
+          "name": "Materials",
+          "kind": "money",
+          "words": "£80",
+          "value": 80,
+          "said": "£80",
+          "turns": true,
+          "low": 0,
+          "high": 160,
+          "step": 5
+        },
+        {
+          "id": "q4",
+          "name": "On top",
+          "kind": "percent",
+          "words": "20%",
+          "value": 20,
+          "said": "20%",
+          "turns": true,
+          "low": 0,
+          "high": 50,
+          "step": 1.25
+        }
+      ],
+      "lines": [
+        {
+          "id": "l1",
+          "name": "Together",
+          "words": "£290",
+          "pieces": [{ "q": "q1" }, { "op": "×" }, { "q": "q2" }, { "op": "+" }, { "q": "q3" }]
+        },
+        { "id": "l2", "name": "Comes to", "words": "£348", "pieces": [{ "line": "l1" }, { "op": "+" }, { "q": "q4" }], "answer": true }
+      ],
+      "levers": [
+        { "id": "q1", "name": "Price per hour", "up": "+£25.20", "down": "−£25.20", "size": 1, "far": { "up": 1, "down": 1 } },
+        { "id": "q2", "name": "Hours", "up": "+£25.20", "down": "−£25.20", "size": 1, "far": { "up": 1, "down": 1 } },
+        {
+          "id": "q3",
+          "name": "Materials",
+          "up": "+£9.60",
+          "down": "−£9.60",
+          "size": 0.380952380952,
+          "far": { "up": 0.380952380952, "down": 0.380952380952 }
+        },
+        {
+          "id": "q4",
+          "name": "On top",
+          "up": "+£5.80",
+          "down": "−£5.80",
+          "size": 0.230158730159,
+          "far": { "up": 0.230158730159, "down": 0.230158730159 }
+        }
+      ],
+      "curves": [
+        {
+          "along": "q1",
+          "name": "Price per hour",
+          "of": "Comes to",
+          "kind": "money",
+          "points": [
+            [0, 96, "£0", "£96"],
+            [2, 110.4, "£2", "£110.40"],
+            [4, 124.8, "£4", "£124.80"],
+            [6, 139.2, "£6", "£139.20"],
+            [8, 153.6, "£8", "£153.60"],
+            [10, 168, "£10", "£168"],
+            [12, 182.4, "£12", "£182.40"],
+            [14, 196.8, "£14", "£196.80"],
+            [16, 211.2, "£16", "£211.20"],
+            [18, 225.6, "£18", "£225.60"],
+            [20, 240, "£20", "£240"],
+            [22, 254.4, "£22", "£254.40"],
+            [24, 268.8, "£24", "£268.80"],
+            [26, 283.2, "£26", "£283.20"],
+            [28, 297.6, "£28", "£297.60"],
+            [30, 312, "£30", "£312"],
+            [32, 326.4, "£32", "£326.40"],
+            [34, 340.8, "£34", "£340.80"],
+            [36, 355.2, "£36", "£355.20"],
+            [38, 369.6, "£38", "£369.60"],
+            [40, 384, "£40", "£384"],
+            [42, 398.4, "£42", "£398.40"],
+            [44, 412.8, "£44", "£412.80"],
+            [46, 427.2, "£46", "£427.20"],
+            [48, 441.6, "£48", "£441.60"],
+            [50, 456, "£50", "£456"],
+            [52, 470.4, "£52", "£470.40"],
+            [54, 484.8, "£54", "£484.80"],
+            [56, 499.2, "£56", "£499.20"],
+            [58, 513.6, "£58", "£513.60"],
+            [60, 528, "£60", "£528"],
+            [62, 542.4, "£62", "£542.40"],
+            [64, 556.8, "£64", "£556.80"],
+            [66, 571.2, "£66", "£571.20"],
+            [68, 585.6, "£68", "£585.60"],
+            [70, 600, "£70", "£600"]
+          ],
+          "now": [35, 348]
+        },
+        {
+          "along": "q2",
+          "name": "Hours",
+          "of": "Comes to",
+          "kind": "money",
+          "points": [
+            [0, 96, "0 hours", "£96"],
+            [0.5, 117, "0.5 hours", "£117"],
+            [1, 138, "1 hour", "£138"],
+            [1.5, 159, "1.5 hours", "£159"],
+            [2, 180, "2 hours", "£180"],
+            [2.5, 201, "2.5 hours", "£201"],
+            [3, 222, "3 hours", "£222"],
+            [3.5, 243, "3.5 hours", "£243"],
+            [4, 264, "4 hours", "£264"],
+            [4.5, 285, "4.5 hours", "£285"],
+            [5, 306, "5 hours", "£306"],
+            [5.5, 327, "5.5 hours", "£327"],
+            [6, 348, "6 hours", "£348"],
+            [6.5, 369, "6.5 hours", "£369"],
+            [7, 390, "7 hours", "£390"],
+            [7.5, 411, "7.5 hours", "£411"],
+            [8, 432, "8 hours", "£432"],
+            [8.5, 453, "8.5 hours", "£453"],
+            [9, 474, "9 hours", "£474"],
+            [9.5, 495, "9.5 hours", "£495"],
+            [10, 516, "10 hours", "£516"],
+            [10.5, 537, "10.5 hours", "£537"],
+            [11, 558, "11 hours", "£558"],
+            [11.5, 579, "11.5 hours", "£579"],
+            [12, 600, "12 hours", "£600"]
+          ],
+          "now": [6, 348]
+        }
+      ],
+      "bars": [
+        {
+          "name": "Comes to",
+          "words": "£348",
+          "size": 1,
+          "parts": [
+            { "name": "Hours", "words": "£210", "size": 0.603448275862, "tile": "q2" },
+            { "name": "Materials", "words": "£80", "size": 0.229885057471, "tile": "q3" },
+            { "name": "On top", "words": "£58", "size": 0.166666666667, "tile": "q4" }
+          ]
+        }
+      ],
+      "unused": [],
+      "board": {
+        "find": "total",
+        "chips": [
+          { "id": "c1", "name": "Hours", "said": "6 hours", "kind": "number", "place": "many", "places": ["many", "none"], "by": [] },
+          {
+            "id": "c2",
+            "name": "Price per hour",
+            "said": "£35",
+            "kind": "money",
+            "place": "out",
+            "places": ["in", "out", "want", "none"],
+            "by": ["c1"]
+          },
+          {
+            "id": "c3",
+            "name": "Materials",
+            "said": "£80",
+            "kind": "money",
+            "place": "out",
+            "places": ["in", "out", "want", "none"],
+            "by": []
+          },
+          {
+            "id": "c4",
+            "name": "Top",
+            "said": "20%",
+            "kind": "percent",
+            "place": "top",
+            "places": ["top", "off", "share", "none"],
+            "by": []
+          }
+        ],
+        "finds": ["total", "left", "many", "price"],
+        "comes": "It comes to £348."
+      },
+      "kept": { "at": "2026-12-28T19:34:21.840Z", "by": "test-identity" },
+      "undo": false,
+      "page": {
+        "on": true,
+        "title": "What would my job cost?",
+        "asks": [{ "id": "q2", "label": "Hours", "low": 1, "high": 12 }],
+        "url": "http://127.0.0.1:5199/api/price/ws_7adc362d518845da8ff2b8a9890200d1.su_d1eb13230b68cf59fc8a.QVkv5Xh6fBLOg2z7GhimBF8tUpDx2OO_2FqIXJ3LSMI"
+      },
+      "enquiries": [
+        {
+          "id": "en_01420ed10651",
+          "at": "2026-12-28T19:34:21.878Z",
+          "name": "Mira Holt",
+          "contact": "mira@home.example",
+          "note": "The stairs are narrow.",
+          "given": { "q2": 8 },
+          "answer": "£432",
+          "set": [{ "label": "Hours", "words": "8 hours" }]
+        }
+      ]
+    },
+    "said": ""
+  },
+  "lines": {
+    "sums": [
+      {
+        "sumId": "su_d1eb13230b68cf59fc8a",
+        "name": "Price a job",
+        "at": "2026-12-28T19:34:21.878Z",
+        "says": "It comes to £348.",
+        "kept": true,
+        "page": true,
+        "waiting": 1,
+        "enquiries": 1
+      }
+    ]
+  },
+  "written": {
+    "sum": {
+      "sumId": "su_d1eb13230b68cf59fc8a",
+      "name": "Price a job",
+      "at": "2026-12-28T19:34:21.751Z",
+      "by": "test-identity",
+      "how": "said",
+      "asked": "Price a job: 6 hours at £35, £80 of materials, and 20% on top",
+      "currency": "£",
+      "says": "It comes to £348.",
+      "big": { "words": "£348", "name": "Comes to" },
+      "open": [],
+      "tiles": [
+        {
+          "id": "q1",
+          "name": "Price per hour",
+          "kind": "money",
+          "words": "£35 an hour",
+          "value": 35,
+          "per": "hour",
+          "said": "£35",
+          "turns": true,
+          "low": 0,
+          "high": 70,
+          "step": 2
+        },
+        {
+          "id": "q2",
+          "name": "Hours",
+          "kind": "number",
+          "words": "6 hours",
+          "value": 6,
+          "unit": "hours",
+          "said": "6 hours",
+          "turns": true,
+          "low": 0,
+          "high": 12,
+          "step": 0.5
+        },
+        {
+          "id": "q3",
+          "name": "Materials",
+          "kind": "money",
+          "words": "£80",
+          "value": 80,
+          "said": "£80",
+          "turns": true,
+          "low": 0,
+          "high": 160,
+          "step": 5
+        },
+        {
+          "id": "q4",
+          "name": "On top",
+          "kind": "percent",
+          "words": "20%",
+          "value": 20,
+          "said": "20%",
+          "turns": true,
+          "low": 0,
+          "high": 50,
+          "step": 1.25
+        }
+      ],
+      "lines": [
+        {
+          "id": "l1",
+          "name": "Together",
+          "words": "£290",
+          "pieces": [{ "q": "q1" }, { "op": "×" }, { "q": "q2" }, { "op": "+" }, { "q": "q3" }]
+        },
+        { "id": "l2", "name": "Comes to", "words": "£348", "pieces": [{ "line": "l1" }, { "op": "+" }, { "q": "q4" }], "answer": true }
+      ],
+      "levers": [
+        { "id": "q1", "name": "Price per hour", "up": "+£25.20", "down": "−£25.20", "size": 1, "far": { "up": 1, "down": 1 } },
+        { "id": "q2", "name": "Hours", "up": "+£25.20", "down": "−£25.20", "size": 1, "far": { "up": 1, "down": 1 } },
+        {
+          "id": "q3",
+          "name": "Materials",
+          "up": "+£9.60",
+          "down": "−£9.60",
+          "size": 0.380952380952,
+          "far": { "up": 0.380952380952, "down": 0.380952380952 }
+        },
+        {
+          "id": "q4",
+          "name": "On top",
+          "up": "+£5.80",
+          "down": "−£5.80",
+          "size": 0.230158730159,
+          "far": { "up": 0.230158730159, "down": 0.230158730159 }
+        }
+      ],
+      "curves": [
+        {
+          "along": "q1",
+          "name": "Price per hour",
+          "of": "Comes to",
+          "kind": "money",
+          "points": [
+            [0, 96, "£0", "£96"],
+            [2, 110.4, "£2", "£110.40"],
+            [4, 124.8, "£4", "£124.80"],
+            [6, 139.2, "£6", "£139.20"],
+            [8, 153.6, "£8", "£153.60"],
+            [10, 168, "£10", "£168"],
+            [12, 182.4, "£12", "£182.40"],
+            [14, 196.8, "£14", "£196.80"],
+            [16, 211.2, "£16", "£211.20"],
+            [18, 225.6, "£18", "£225.60"],
+            [20, 240, "£20", "£240"],
+            [22, 254.4, "£22", "£254.40"],
+            [24, 268.8, "£24", "£268.80"],
+            [26, 283.2, "£26", "£283.20"],
+            [28, 297.6, "£28", "£297.60"],
+            [30, 312, "£30", "£312"],
+            [32, 326.4, "£32", "£326.40"],
+            [34, 340.8, "£34", "£340.80"],
+            [36, 355.2, "£36", "£355.20"],
+            [38, 369.6, "£38", "£369.60"],
+            [40, 384, "£40", "£384"],
+            [42, 398.4, "£42", "£398.40"],
+            [44, 412.8, "£44", "£412.80"],
+            [46, 427.2, "£46", "£427.20"],
+            [48, 441.6, "£48", "£441.60"],
+            [50, 456, "£50", "£456"],
+            [52, 470.4, "£52", "£470.40"],
+            [54, 484.8, "£54", "£484.80"],
+            [56, 499.2, "£56", "£499.20"],
+            [58, 513.6, "£58", "£513.60"],
+            [60, 528, "£60", "£528"],
+            [62, 542.4, "£62", "£542.40"],
+            [64, 556.8, "£64", "£556.80"],
+            [66, 571.2, "£66", "£571.20"],
+            [68, 585.6, "£68", "£585.60"],
+            [70, 600, "£70", "£600"]
+          ],
+          "now": [35, 348]
+        },
+        {
+          "along": "q2",
+          "name": "Hours",
+          "of": "Comes to",
+          "kind": "money",
+          "points": [
+            [0, 96, "0 hours", "£96"],
+            [0.5, 117, "0.5 hours", "£117"],
+            [1, 138, "1 hour", "£138"],
+            [1.5, 159, "1.5 hours", "£159"],
+            [2, 180, "2 hours", "£180"],
+            [2.5, 201, "2.5 hours", "£201"],
+            [3, 222, "3 hours", "£222"],
+            [3.5, 243, "3.5 hours", "£243"],
+            [4, 264, "4 hours", "£264"],
+            [4.5, 285, "4.5 hours", "£285"],
+            [5, 306, "5 hours", "£306"],
+            [5.5, 327, "5.5 hours", "£327"],
+            [6, 348, "6 hours", "£348"],
+            [6.5, 369, "6.5 hours", "£369"],
+            [7, 390, "7 hours", "£390"],
+            [7.5, 411, "7.5 hours", "£411"],
+            [8, 432, "8 hours", "£432"],
+            [8.5, 453, "8.5 hours", "£453"],
+            [9, 474, "9 hours", "£474"],
+            [9.5, 495, "9.5 hours", "£495"],
+            [10, 516, "10 hours", "£516"],
+            [10.5, 537, "10.5 hours", "£537"],
+            [11, 558, "11 hours", "£558"],
+            [11.5, 579, "11.5 hours", "£579"],
+            [12, 600, "12 hours", "£600"]
+          ],
+          "now": [6, 348]
+        }
+      ],
+      "bars": [
+        {
+          "name": "Comes to",
+          "words": "£348",
+          "size": 1,
+          "parts": [
+            { "name": "Hours", "words": "£210", "size": 0.603448275862, "tile": "q2" },
+            { "name": "Materials", "words": "£80", "size": 0.229885057471, "tile": "q3" },
+            { "name": "On top", "words": "£58", "size": 0.166666666667, "tile": "q4" }
+          ]
+        }
+      ],
+      "unused": [],
+      "board": {
+        "find": "total",
+        "chips": [
+          { "id": "c1", "name": "Hours", "said": "6 hours", "kind": "number", "place": "many", "places": ["many", "none"], "by": [] },
+          {
+            "id": "c2",
+            "name": "Price per hour",
+            "said": "£35",
+            "kind": "money",
+            "place": "out",
+            "places": ["in", "out", "want", "none"],
+            "by": ["c1"]
+          },
+          {
+            "id": "c3",
+            "name": "Materials",
+            "said": "£80",
+            "kind": "money",
+            "place": "out",
+            "places": ["in", "out", "want", "none"],
+            "by": []
+          },
+          {
+            "id": "c4",
+            "name": "Top",
+            "said": "20%",
+            "kind": "percent",
+            "place": "top",
+            "places": ["top", "off", "share", "none"],
+            "by": []
+          }
+        ],
+        "finds": ["total", "left", "many", "price"],
+        "comes": "It comes to £348."
+      },
+      "kept": { "at": "2026-12-28T19:34:21.840Z", "by": "test-identity" },
+      "undo": false,
+      "page": {
+        "on": true,
+        "title": "What would my job cost?",
+        "asks": [{ "id": "q2", "label": "Hours", "low": 1, "high": 12 }],
+        "url": "http://127.0.0.1:5199/api/price/ws_7adc362d518845da8ff2b8a9890200d1.su_d1eb13230b68cf59fc8a.QVkv5Xh6fBLOg2z7GhimBF8tUpDx2OO_2FqIXJ3LSMI"
+      },
+      "enquiries": [
+        {
+          "id": "en_01420ed10651",
+          "at": "2026-12-28T19:34:21.878Z",
+          "name": "Mira Holt",
+          "contact": "mira@home.example",
+          "note": "The stairs are narrow.",
+          "given": { "q2": 8 },
+          "answer": "£432",
+          "set": [{ "label": "Hours", "words": "8 hours" }],
+          "seen": { "at": "2026-12-28T19:34:21.896Z", "by": "test-identity" },
+          "draftId": "dr_48adead08b34a20faa1c"
+        }
+      ]
+    },
+    "said": "",
+    "draft": {
+      "draftId": "dr_48adead08b34a20faa1c",
+      "asked": "answer Mira Holt, who asked for a price",
+      "at": "2026-12-28T19:34:21.896Z",
+      "what": "message",
+      "called": "message",
+      "title": "To Mira Holt",
+      "subject": "Your price for what would my job cost?",
+      "to": { "name": "Mira Holt", "email": "mira@home.example" },
+      "text": "Hello Mira Holt,\n\nthank you for asking about what would my job cost?. This is what you put in on Mon 28 Dec:\n\n- Hours: 8 hours\n\nBy that it comes to £432. This is an estimate. Before we fix the price, is there anything we should know?\n\nBest wishes,\nHarbour Café",
+      "spans": [
+        { "from": 101, "to": 103, "is": "yours" },
+        { "from": 119, "to": 126, "is": "fact", "fact": "f2" },
+        { "from": 148, "to": 152, "is": "fact", "fact": "f1" }
+      ],
+      "facts": [
+        { "id": "f1", "label": "What the page said", "as": "£432", "kind": "text", "source": "su_d1eb13230b68cf59fc8a" },
+        { "id": "f2", "label": "Hours", "as": "8 hours", "kind": "text", "source": "su_d1eb13230b68cf59fc8a" }
+      ],
+      "blanks": [],
+      "rules": [],
+      "open": [],
+      "sends": true,
+      "many": false
+    }
+  },
+  "used": {
+    "sum": {
+      "sumId": "su_82a59e2066c2fedb7d79",
+      "name": "Price a job",
+      "at": "2026-12-28T19:34:21.924Z",
+      "by": "test-identity",
+      "how": "used",
+      "asked": "Price a job",
+      "currency": "£",
+      "says": "It comes to £348.",
+      "big": { "words": "£348", "name": "Comes to" },
+      "open": [],
+      "tiles": [
+        {
+          "id": "q1",
+          "name": "Price per hour",
+          "kind": "money",
+          "words": "£35 an hour",
+          "value": 35,
+          "per": "hour",
+          "said": "£35",
+          "turns": true,
+          "low": 0,
+          "high": 70,
+          "step": 2
+        },
+        {
+          "id": "q2",
+          "name": "Hours",
+          "kind": "number",
+          "words": "6 hours",
+          "value": 6,
+          "unit": "hours",
+          "said": "6 hours",
+          "turns": true,
+          "low": 0,
+          "high": 12,
+          "step": 0.5
+        },
+        {
+          "id": "q3",
+          "name": "Materials",
+          "kind": "money",
+          "words": "£80",
+          "value": 80,
+          "said": "£80",
+          "turns": true,
+          "low": 0,
+          "high": 160,
+          "step": 5
+        },
+        {
+          "id": "q4",
+          "name": "On top",
+          "kind": "percent",
+          "words": "20%",
+          "value": 20,
+          "said": "20%",
+          "turns": true,
+          "low": 0,
+          "high": 50,
+          "step": 1.25
+        }
+      ],
+      "lines": [
+        {
+          "id": "l1",
+          "name": "Together",
+          "words": "£290",
+          "pieces": [{ "q": "q1" }, { "op": "×" }, { "q": "q2" }, { "op": "+" }, { "q": "q3" }]
+        },
+        { "id": "l2", "name": "Comes to", "words": "£348", "pieces": [{ "line": "l1" }, { "op": "+" }, { "q": "q4" }], "answer": true }
+      ],
+      "levers": [
+        { "id": "q1", "name": "Price per hour", "up": "+£25.20", "down": "−£25.20", "size": 1, "far": { "up": 1, "down": 1 } },
+        { "id": "q2", "name": "Hours", "up": "+£25.20", "down": "−£25.20", "size": 1, "far": { "up": 1, "down": 1 } },
+        {
+          "id": "q3",
+          "name": "Materials",
+          "up": "+£9.60",
+          "down": "−£9.60",
+          "size": 0.380952380952,
+          "far": { "up": 0.380952380952, "down": 0.380952380952 }
+        },
+        {
+          "id": "q4",
+          "name": "On top",
+          "up": "+£5.80",
+          "down": "−£5.80",
+          "size": 0.230158730159,
+          "far": { "up": 0.230158730159, "down": 0.230158730159 }
+        }
+      ],
+      "curves": [
+        {
+          "along": "q1",
+          "name": "Price per hour",
+          "of": "Comes to",
+          "kind": "money",
+          "points": [
+            [0, 96, "£0", "£96"],
+            [2, 110.4, "£2", "£110.40"],
+            [4, 124.8, "£4", "£124.80"],
+            [6, 139.2, "£6", "£139.20"],
+            [8, 153.6, "£8", "£153.60"],
+            [10, 168, "£10", "£168"],
+            [12, 182.4, "£12", "£182.40"],
+            [14, 196.8, "£14", "£196.80"],
+            [16, 211.2, "£16", "£211.20"],
+            [18, 225.6, "£18", "£225.60"],
+            [20, 240, "£20", "£240"],
+            [22, 254.4, "£22", "£254.40"],
+            [24, 268.8, "£24", "£268.80"],
+            [26, 283.2, "£26", "£283.20"],
+            [28, 297.6, "£28", "£297.60"],
+            [30, 312, "£30", "£312"],
+            [32, 326.4, "£32", "£326.40"],
+            [34, 340.8, "£34", "£340.80"],
+            [36, 355.2, "£36", "£355.20"],
+            [38, 369.6, "£38", "£369.60"],
+            [40, 384, "£40", "£384"],
+            [42, 398.4, "£42", "£398.40"],
+            [44, 412.8, "£44", "£412.80"],
+            [46, 427.2, "£46", "£427.20"],
+            [48, 441.6, "£48", "£441.60"],
+            [50, 456, "£50", "£456"],
+            [52, 470.4, "£52", "£470.40"],
+            [54, 484.8, "£54", "£484.80"],
+            [56, 499.2, "£56", "£499.20"],
+            [58, 513.6, "£58", "£513.60"],
+            [60, 528, "£60", "£528"],
+            [62, 542.4, "£62", "£542.40"],
+            [64, 556.8, "£64", "£556.80"],
+            [66, 571.2, "£66", "£571.20"],
+            [68, 585.6, "£68", "£585.60"],
+            [70, 600, "£70", "£600"]
+          ],
+          "now": [35, 348]
+        },
+        {
+          "along": "q2",
+          "name": "Hours",
+          "of": "Comes to",
+          "kind": "money",
+          "points": [
+            [0, 96, "0 hours", "£96"],
+            [0.5, 117, "0.5 hours", "£117"],
+            [1, 138, "1 hour", "£138"],
+            [1.5, 159, "1.5 hours", "£159"],
+            [2, 180, "2 hours", "£180"],
+            [2.5, 201, "2.5 hours", "£201"],
+            [3, 222, "3 hours", "£222"],
+            [3.5, 243, "3.5 hours", "£243"],
+            [4, 264, "4 hours", "£264"],
+            [4.5, 285, "4.5 hours", "£285"],
+            [5, 306, "5 hours", "£306"],
+            [5.5, 327, "5.5 hours", "£327"],
+            [6, 348, "6 hours", "£348"],
+            [6.5, 369, "6.5 hours", "£369"],
+            [7, 390, "7 hours", "£390"],
+            [7.5, 411, "7.5 hours", "£411"],
+            [8, 432, "8 hours", "£432"],
+            [8.5, 453, "8.5 hours", "£453"],
+            [9, 474, "9 hours", "£474"],
+            [9.5, 495, "9.5 hours", "£495"],
+            [10, 516, "10 hours", "£516"],
+            [10.5, 537, "10.5 hours", "£537"],
+            [11, 558, "11 hours", "£558"],
+            [11.5, 579, "11.5 hours", "£579"],
+            [12, 600, "12 hours", "£600"]
+          ],
+          "now": [6, 348]
+        }
+      ],
+      "bars": [
+        {
+          "name": "Comes to",
+          "words": "£348",
+          "size": 1,
+          "parts": [
+            { "name": "Hours", "words": "£210", "size": 0.603448275862, "tile": "q2" },
+            { "name": "Materials", "words": "£80", "size": 0.229885057471, "tile": "q3" },
+            { "name": "On top", "words": "£58", "size": 0.166666666667, "tile": "q4" }
+          ]
+        }
+      ],
+      "unused": [],
+      "calculator": { "sumId": "su_d1eb13230b68cf59fc8a", "name": "Price a job" },
+      "undo": false,
+      "enquiries": []
+    },
+    "said": "It comes to £348."
+  },
+  "unsure": {
+    "answer": {
+      "kind": "sum",
+      "sumId": "su_1cd0912b802ae5fae029",
+      "name": "How many packs does each kid have to sell",
+      "said": "XO is not sure how these belong together. Is it like this?",
+      "quiet": true,
+      "open": "board",
+      "sum": {
+        "sumId": "su_1cd0912b802ae5fae029",
+        "name": "How many packs does each kid have to sell",
+        "at": "2026-12-28T19:34:21.943Z",
+        "by": "test-identity",
+        "how": "sorted",
+        "asked": "We need £900 for the trip. 25 kids sell biscuits at £1.50 a pack. How many packs does each kid have to sell?",
+        "currency": "£",
+        "says": "24 cover it.",
+        "big": { "words": "24", "name": "How many" },
+        "open": [],
+        "tiles": [
+          {
+            "id": "q90",
+            "name": "How many",
+            "kind": "number",
+            "words": "24",
+            "value": 24,
+            "whole": true,
+            "found": true,
+            "low": 0,
+            "high": 48,
+            "step": 2
+          },
+          {
+            "id": "q3",
+            "name": "Biscuits",
+            "kind": "money",
+            "words": "£1.50 each",
+            "value": 1.5,
+            "per": "each",
+            "said": "£1.50 a pack",
+            "turns": true,
+            "side": "in",
+            "low": 0,
+            "high": 3,
+            "step": 0.1
+          },
+          {
+            "id": "q2",
+            "name": "Kids",
+            "kind": "number",
+            "words": "25 kids",
+            "value": 25,
+            "unit": "kids",
+            "whole": true,
+            "said": "25 kids",
+            "turns": true,
+            "low": 0,
+            "high": 50,
+            "step": 2
+          },
+          {
+            "id": "q1",
+            "name": "Trip",
+            "kind": "money",
+            "words": "£900",
+            "value": 900,
+            "said": "£900",
+            "turns": true,
+            "side": "out",
+            "low": 0,
+            "high": 1800,
+            "step": 50
+          }
+        ],
+        "lines": [
+          {
+            "id": "l1",
+            "name": "Comes in",
+            "words": "£900",
+            "pieces": [{ "q": "q3" }, { "op": "×" }, { "q": "q2" }, { "op": "×" }, { "q": "q90" }]
+          },
+          { "id": "l2", "name": "Goes out", "words": "£900", "pieces": [{ "q": "q1" }] },
+          { "id": "l3", "name": "Left over", "words": "£0", "pieces": [{ "line": "l1" }, { "op": "−" }, { "line": "l2" }] }
+        ],
+        "goal": { "name": "Left over", "value": 0, "words": "£0", "op": "least" },
+        "levers": [
+          { "id": "q2", "name": "Kids", "up": "−2", "down": "+3", "good": "up", "size": 1, "far": { "up": 0.818181818165, "down": 1 } },
+          { "id": "q3", "name": "Biscuits", "up": "−2", "down": "+3", "good": "up", "size": 1, "far": { "up": 0.818181818165, "down": 1 } },
+          {
+            "id": "q1",
+            "name": "Trip",
+            "up": "+2",
+            "down": "−2",
+            "good": "down",
+            "size": 0.899999999989,
+            "far": { "up": 0.899999999989, "down": 0.899999999989 }
+          }
+        ],
+        "curves": [
+          {
+            "along": "q90",
+            "name": "How many",
+            "of": "Left over",
+            "kind": "money",
+            "points": [
+              [0, -900, "0", "−£900"],
+              [2, -825, "2", "−£825"],
+              [4, -750, "4", "−£750"],
+              [6, -675, "6", "−£675"],
+              [8, -600, "8", "−£600"],
+              [10, -525, "10", "−£525"],
+              [12, -450, "12", "−£450"],
+              [14, -375, "14", "−£375"],
+              [16, -300, "16", "−£300"],
+              [18, -225, "18", "−£225"],
+              [20, -150, "20", "−£150"],
+              [22, -75, "22", "−£75"],
+              [24, 0, "24", "£0"],
+              [26, 75, "26", "£75"],
+              [28, 150, "28", "£150"],
+              [30, 225, "30", "£225"],
+              [32, 300, "32", "£300"],
+              [34, 375, "34", "£375"],
+              [36, 450, "36", "£450"],
+              [38, 525, "38", "£525"],
+              [40, 600, "40", "£600"],
+              [42, 675, "42", "£675"],
+              [44, 750, "44", "£750"],
+              [46, 825, "46", "£825"],
+              [48, 900, "48", "£900"]
+            ],
+            "now": [24, 0],
+            "turn": { "x": 24, "words": "24" },
+            "level": 0
+          },
+          {
+            "along": "q2",
+            "name": "Kids",
+            "of": "How many",
+            "kind": "number",
+            "points": [
+              [2, 300, "2 kids", "300"],
+              [4, 150, "4 kids", "150"],
+              [6, 100, "6 kids", "100"],
+              [8, 75, "8 kids", "75"],
+              [10, 60, "10 kids", "60"],
+              [12, 50, "12 kids", "50"],
+              [14, 43, "14 kids", "43"],
+              [16, 38, "16 kids", "38"],
+              [18, 34, "18 kids", "34"],
+              [20, 30, "20 kids", "30"],
+              [22, 28, "22 kids", "28"],
+              [24, 25, "24 kids", "25"],
+              [26, 24, "26 kids", "24"],
+              [28, 22, "28 kids", "22"],
+              [30, 20, "30 kids", "20"],
+              [32, 19, "32 kids", "19"],
+              [34, 18, "34 kids", "18"],
+              [36, 17, "36 kids", "17"],
+              [38, 16, "38 kids", "16"],
+              [40, 15, "40 kids", "15"],
+              [42, 15, "42 kids", "15"],
+              [44, 14, "44 kids", "14"],
+              [46, 14, "46 kids", "14"],
+              [48, 13, "48 kids", "13"],
+              [50, 12, "50 kids", "12"]
+            ],
+            "now": [25, 24]
+          }
+        ],
+        "bars": [
+          { "name": "Comes in", "words": "£900", "size": 1, "parts": [{ "name": "Biscuits", "words": "£900", "size": 1, "tile": "q3" }] },
+          { "name": "Goes out", "words": "£900", "size": 1, "parts": [{ "name": "Trip", "words": "£900", "size": 1, "tile": "q1" }] }
+        ],
+        "unused": [],
+        "unsure": true,
+        "board": {
+          "find": "many",
+          "chips": [
+            {
+              "id": "c1",
+              "name": "Trip",
+              "said": "£900",
+              "kind": "money",
+              "place": "out",
+              "places": ["in", "out", "want", "none"],
+              "by": []
+            },
+            { "id": "c2", "name": "Kids", "said": "25 kids", "kind": "number", "place": "many", "places": ["many", "none"], "by": [] },
+            {
+              "id": "c3",
+              "name": "Biscuits",
+              "said": "£1.50 a pack",
+              "kind": "money",
+              "place": "in",
+              "places": ["in", "out", "want", "none"],
+              "by": ["c2", "x"]
+            }
+          ],
+          "finds": ["total", "left", "many", "price"],
+          "comes": "24 cover it."
+        },
+        "undo": false,
+        "enquiries": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": { "documents": [], "packs": [], "rules": [] },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "sure": {
+    "sum": {
+      "sumId": "su_1cd0912b802ae5fae029",
+      "name": "How many packs does each kid have to sell",
+      "at": "2026-12-28T19:34:21.943Z",
+      "by": "test-identity",
+      "how": "sorted",
+      "asked": "We need £900 for the trip. 25 kids sell biscuits at £1.50 a pack. How many packs does each kid have to sell?",
+      "currency": "£",
+      "says": "24 cover it.",
+      "big": { "words": "24", "name": "How many" },
+      "open": [],
+      "tiles": [
+        {
+          "id": "q90",
+          "name": "How many",
+          "kind": "number",
+          "words": "24",
+          "value": 24,
+          "whole": true,
+          "found": true,
+          "low": 0,
+          "high": 48,
+          "step": 2
+        },
+        {
+          "id": "q3",
+          "name": "Biscuits",
+          "kind": "money",
+          "words": "£1.50 each",
+          "value": 1.5,
+          "per": "each",
+          "said": "£1.50 a pack",
+          "turns": true,
+          "side": "in",
+          "low": 0,
+          "high": 3,
+          "step": 0.1
+        },
+        {
+          "id": "q2",
+          "name": "Kids",
+          "kind": "number",
+          "words": "25 kids",
+          "value": 25,
+          "unit": "kids",
+          "whole": true,
+          "said": "25 kids",
+          "turns": true,
+          "low": 0,
+          "high": 50,
+          "step": 2
+        },
+        {
+          "id": "q1",
+          "name": "Trip",
+          "kind": "money",
+          "words": "£900",
+          "value": 900,
+          "said": "£900",
+          "turns": true,
+          "side": "out",
+          "low": 0,
+          "high": 1800,
+          "step": 50
+        }
+      ],
+      "lines": [
+        {
+          "id": "l1",
+          "name": "Comes in",
+          "words": "£900",
+          "pieces": [{ "q": "q3" }, { "op": "×" }, { "q": "q2" }, { "op": "×" }, { "q": "q90" }]
+        },
+        { "id": "l2", "name": "Goes out", "words": "£900", "pieces": [{ "q": "q1" }] },
+        { "id": "l3", "name": "Left over", "words": "£0", "pieces": [{ "line": "l1" }, { "op": "−" }, { "line": "l2" }] }
+      ],
+      "goal": { "name": "Left over", "value": 0, "words": "£0", "op": "least" },
+      "levers": [
+        { "id": "q2", "name": "Kids", "up": "−2", "down": "+3", "good": "up", "size": 1, "far": { "up": 0.818181818165, "down": 1 } },
+        { "id": "q3", "name": "Biscuits", "up": "−2", "down": "+3", "good": "up", "size": 1, "far": { "up": 0.818181818165, "down": 1 } },
+        {
+          "id": "q1",
+          "name": "Trip",
+          "up": "+2",
+          "down": "−2",
+          "good": "down",
+          "size": 0.899999999989,
+          "far": { "up": 0.899999999989, "down": 0.899999999989 }
+        }
+      ],
+      "curves": [
+        {
+          "along": "q90",
+          "name": "How many",
+          "of": "Left over",
+          "kind": "money",
+          "points": [
+            [0, -900, "0", "−£900"],
+            [2, -825, "2", "−£825"],
+            [4, -750, "4", "−£750"],
+            [6, -675, "6", "−£675"],
+            [8, -600, "8", "−£600"],
+            [10, -525, "10", "−£525"],
+            [12, -450, "12", "−£450"],
+            [14, -375, "14", "−£375"],
+            [16, -300, "16", "−£300"],
+            [18, -225, "18", "−£225"],
+            [20, -150, "20", "−£150"],
+            [22, -75, "22", "−£75"],
+            [24, 0, "24", "£0"],
+            [26, 75, "26", "£75"],
+            [28, 150, "28", "£150"],
+            [30, 225, "30", "£225"],
+            [32, 300, "32", "£300"],
+            [34, 375, "34", "£375"],
+            [36, 450, "36", "£450"],
+            [38, 525, "38", "£525"],
+            [40, 600, "40", "£600"],
+            [42, 675, "42", "£675"],
+            [44, 750, "44", "£750"],
+            [46, 825, "46", "£825"],
+            [48, 900, "48", "£900"]
+          ],
+          "now": [24, 0],
+          "turn": { "x": 24, "words": "24" },
+          "level": 0
+        },
+        {
+          "along": "q2",
+          "name": "Kids",
+          "of": "How many",
+          "kind": "number",
+          "points": [
+            [2, 300, "2 kids", "300"],
+            [4, 150, "4 kids", "150"],
+            [6, 100, "6 kids", "100"],
+            [8, 75, "8 kids", "75"],
+            [10, 60, "10 kids", "60"],
+            [12, 50, "12 kids", "50"],
+            [14, 43, "14 kids", "43"],
+            [16, 38, "16 kids", "38"],
+            [18, 34, "18 kids", "34"],
+            [20, 30, "20 kids", "30"],
+            [22, 28, "22 kids", "28"],
+            [24, 25, "24 kids", "25"],
+            [26, 24, "26 kids", "24"],
+            [28, 22, "28 kids", "22"],
+            [30, 20, "30 kids", "20"],
+            [32, 19, "32 kids", "19"],
+            [34, 18, "34 kids", "18"],
+            [36, 17, "36 kids", "17"],
+            [38, 16, "38 kids", "16"],
+            [40, 15, "40 kids", "15"],
+            [42, 15, "42 kids", "15"],
+            [44, 14, "44 kids", "14"],
+            [46, 14, "46 kids", "14"],
+            [48, 13, "48 kids", "13"],
+            [50, 12, "50 kids", "12"]
+          ],
+          "now": [25, 24]
+        }
+      ],
+      "bars": [
+        { "name": "Comes in", "words": "£900", "size": 1, "parts": [{ "name": "Biscuits", "words": "£900", "size": 1, "tile": "q3" }] },
+        { "name": "Goes out", "words": "£900", "size": 1, "parts": [{ "name": "Trip", "words": "£900", "size": 1, "tile": "q1" }] }
+      ],
+      "unused": [],
+      "board": {
+        "find": "many",
+        "chips": [
+          {
+            "id": "c1",
+            "name": "Trip",
+            "said": "£900",
+            "kind": "money",
+            "place": "out",
+            "places": ["in", "out", "want", "none"],
+            "by": []
+          },
+          { "id": "c2", "name": "Kids", "said": "25 kids", "kind": "number", "place": "many", "places": ["many", "none"], "by": [] },
+          {
+            "id": "c3",
+            "name": "Biscuits",
+            "said": "£1.50 a pack",
+            "kind": "money",
+            "place": "in",
+            "places": ["in", "out", "want", "none"],
+            "by": ["c2", "x"]
+          }
+        ],
+        "finds": ["total", "left", "many", "price"],
+        "comes": "24 cover it."
+      },
+      "undo": false,
+      "enquiries": []
+    },
+    "said": "24 cover it."
+  },
+  "mugs": {
+    "answer": {
+      "kind": "sum",
+      "sumId": "su_5fc051670832d1dbe42c",
+      "name": "What is left when I sell 90 mugs at £13 that cost me …",
+      "sum": {
+        "sumId": "su_5fc051670832d1dbe42c",
+        "name": "What is left when I sell 90 mugs at £13 that cost me …",
+        "at": "2026-12-28T19:34:21.990Z",
+        "by": "test-identity",
+        "how": "said",
+        "asked": "What is left when I sell 90 mugs at £13 that cost me £5.50 each and the stall costs £85?",
+        "currency": "£",
+        "says": "£590 is left.",
+        "big": { "words": "£590", "name": "Left over" },
+        "open": [],
+        "tiles": [
+          {
+            "id": "q1",
+            "name": "Price per mug",
+            "kind": "money",
+            "words": "£13 per mug",
+            "value": 13,
+            "per": "mug",
+            "said": "£13",
+            "turns": true,
+            "side": "in",
+            "low": 0,
+            "high": 26,
+            "step": 1
+          },
+          {
+            "id": "q2",
+            "name": "Mugs",
+            "kind": "number",
+            "words": "90 mugs",
+            "value": 90,
+            "unit": "mugs",
+            "whole": true,
+            "said": "90 mugs",
+            "turns": true,
+            "low": 0,
+            "high": 180,
+            "step": 5
+          },
+          {
+            "id": "q3",
+            "name": "Cost of one",
+            "kind": "money",
+            "words": "£5.50 each",
+            "value": 5.5,
+            "per": "each",
+            "said": "£5.50 each",
+            "turns": true,
+            "side": "out",
+            "low": 0,
+            "high": 11,
+            "step": 0.5
+          },
+          {
+            "id": "q4",
+            "name": "Stall",
+            "kind": "money",
+            "words": "£85",
+            "value": 85,
+            "said": "£85",
+            "turns": true,
+            "side": "out",
+            "low": 0,
+            "high": 170,
+            "step": 5
+          }
+        ],
+        "lines": [
+          { "id": "l1", "name": "Comes in", "words": "£1,170", "pieces": [{ "q": "q1" }, { "op": "×" }, { "q": "q2" }] },
+          {
+            "id": "l2",
+            "name": "Goes out",
+            "words": "£580",
+            "pieces": [{ "q": "q3" }, { "op": "×" }, { "q": "q2" }, { "op": "+" }, { "q": "q4" }]
+          },
+          {
+            "id": "l3",
+            "name": "Left over",
+            "words": "£590",
+            "pieces": [{ "line": "l1" }, { "op": "−" }, { "line": "l2" }],
+            "answer": true
+          }
+        ],
+        "levers": [
+          { "id": "q1", "name": "Price per mug", "up": "+£117", "down": "−£117", "good": "up", "size": 1, "far": { "up": 1, "down": 1 } },
+          {
+            "id": "q2",
+            "name": "Mugs",
+            "up": "+£67.50",
+            "down": "−£67.50",
+            "good": "up",
+            "size": 0.576923076923,
+            "far": { "up": 0.576923076923, "down": 0.576923076923 }
+          },
+          {
+            "id": "q3",
+            "name": "Cost of one",
+            "up": "−£49.50",
+            "down": "+£49.50",
+            "good": "down",
+            "size": 0.423076923077,
+            "far": { "up": 0.423076923077, "down": 0.423076923077 }
+          },
+          {
+            "id": "q4",
+            "name": "Stall",
+            "up": "−£8.50",
+            "down": "+£8.50",
+            "good": "down",
+            "size": 0.0726495726496,
+            "far": { "up": 0.0726495726496, "down": 0.0726495726496 }
+          }
+        ],
+        "curves": [
+          {
+            "along": "q2",
+            "name": "Mugs",
+            "of": "Left over",
+            "kind": "money",
+            "points": [
+              [0, -85, "0 mugs", "−£85"],
+              [5, -47.5, "5 mugs", "−£47.50"],
+              [10, -10, "10 mugs", "−£10"],
+              [15, 27.5, "15 mugs", "£27.50"],
+              [20, 65, "20 mugs", "£65"],
+              [25, 102.5, "25 mugs", "£102.50"],
+              [30, 140, "30 mugs", "£140"],
+              [35, 177.5, "35 mugs", "£177.50"],
+              [40, 215, "40 mugs", "£215"],
+              [45, 252.5, "45 mugs", "£252.50"],
+              [50, 290, "50 mugs", "£290"],
+              [55, 327.5, "55 mugs", "£327.50"],
+              [60, 365, "60 mugs", "£365"],
+              [65, 402.5, "65 mugs", "£402.50"],
+              [70, 440, "70 mugs", "£440"],
+              [75, 477.5, "75 mugs", "£477.50"],
+              [80, 515, "80 mugs", "£515"],
+              [85, 552.5, "85 mugs", "£552.50"],
+              [90, 590, "90 mugs", "£590"],
+              [95, 627.5, "95 mugs", "£627.50"],
+              [100, 665, "100 mugs", "£665"],
+              [105, 702.5, "105 mugs", "£702.50"],
+              [110, 740, "110 mugs", "£740"],
+              [115, 777.5, "115 mugs", "£777.50"],
+              [120, 815, "120 mugs", "£815"],
+              [125, 852.5, "125 mugs", "£852.50"],
+              [130, 890, "130 mugs", "£890"],
+              [135, 927.5, "135 mugs", "£927.50"],
+              [140, 965, "140 mugs", "£965"],
+              [145, 1002.5, "145 mugs", "£1,002.50"],
+              [150, 1040, "150 mugs", "£1,040"],
+              [155, 1077.5, "155 mugs", "£1,077.50"],
+              [160, 1115, "160 mugs", "£1,115"],
+              [165, 1152.5, "165 mugs", "£1,152.50"],
+              [170, 1190, "170 mugs", "£1,190"],
+              [175, 1227.5, "175 mugs", "£1,227.50"],
+              [180, 1265, "180 mugs", "£1,265"]
+            ],
+            "now": [90, 590],
+            "turn": { "x": 11.3333333333, "words": "11.33 mugs" },
+            "level": 0
+          },
+          {
+            "along": "q1",
+            "name": "Price per mug",
+            "of": "Left over",
+            "kind": "money",
+            "points": [
+              [0, -580, "£0", "−£580"],
+              [1, -490, "£1", "−£490"],
+              [2, -400, "£2", "−£400"],
+              [3, -310, "£3", "−£310"],
+              [4, -220, "£4", "−£220"],
+              [5, -130, "£5", "−£130"],
+              [6, -40, "£6", "−£40"],
+              [7, 50, "£7", "£50"],
+              [8, 140, "£8", "£140"],
+              [9, 230, "£9", "£230"],
+              [10, 320, "£10", "£320"],
+              [11, 410, "£11", "£410"],
+              [12, 500, "£12", "£500"],
+              [13, 590, "£13", "£590"],
+              [14, 680, "£14", "£680"],
+              [15, 770, "£15", "£770"],
+              [16, 860, "£16", "£860"],
+              [17, 950, "£17", "£950"],
+              [18, 1040, "£18", "£1,040"],
+              [19, 1130, "£19", "£1,130"],
+              [20, 1220, "£20", "£1,220"],
+              [21, 1310, "£21", "£1,310"],
+              [22, 1400, "£22", "£1,400"],
+              [23, 1490, "£23", "£1,490"],
+              [24, 1580, "£24", "£1,580"],
+              [25, 1670, "£25", "£1,670"],
+              [26, 1760, "£26", "£1,760"]
+            ],
+            "now": [13, 590],
+            "turn": { "x": 6.44444444444, "words": "£6.44" },
+            "level": 0
+          }
+        ],
+        "bars": [
+          { "name": "Comes in", "words": "£1,170", "size": 1, "parts": [{ "name": "Mugs", "words": "£1,170", "size": 1, "tile": "q2" }] },
+          {
+            "name": "Goes out",
+            "words": "£580",
+            "size": 0.495726495726,
+            "parts": [
+              { "name": "Mugs", "words": "£495", "size": 0.423076923077, "tile": "q2" },
+              { "name": "Stall", "words": "£85", "size": 0.0726495726496, "tile": "q4" }
+            ]
+          }
+        ],
+        "unused": [],
+        "board": {
+          "find": "total",
+          "chips": [
+            { "id": "c1", "name": "Mugs", "said": "90 mugs", "kind": "number", "place": "many", "places": ["many", "none"], "by": [] },
+            {
+              "id": "c2",
+              "name": "Price per mug",
+              "said": "£13",
+              "kind": "money",
+              "place": "out",
+              "places": ["in", "out", "want", "none"],
+              "by": ["c1"]
+            },
+            {
+              "id": "c3",
+              "name": "Cost of one",
+              "said": "£5.50 each",
+              "kind": "money",
+              "place": "out",
+              "places": ["in", "out", "want", "none"],
+              "by": ["c1"]
+            },
+            {
+              "id": "c4",
+              "name": "Stall",
+              "said": "£85",
+              "kind": "money",
+              "place": "out",
+              "places": ["in", "out", "want", "none"],
+              "by": []
+            }
+          ],
+          "finds": ["total", "left", "many", "price"],
+          "comes": "It comes to £1,750."
+        },
+        "undo": false,
+        "enquiries": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": { "documents": [], "packs": [], "rules": [] },
+      "xos": [],
+      "organisationRules": 0
+    }
+  }
+}

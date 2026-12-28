@@ -810,3 +810,18 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: letters wait for a yes each time] **Nobody is asked by itself what counts for them**, and letters go only where a list has the address.
 - [accepted: each choice has its own Excel file] **The one file for leaving XO (ADR 0108) does not hold choices yet.**
 - [accepted: the English came first] **Read and shown in English only.** Money of several countries stands side by side only after somebody says what one is worth in the other.
+
+## Sums, calculators and price pages (ADR 0160 to 0163)
+
+- [accepted: the card shows how it was read, and asks wherever a word may say something else] **Without a model about six in a hundred new sums are read wrong without a word**, and of ten sums four are not read, or only in part. Before XO asked, it was one in five. The sentences were written by the one who built the reader.
+- [accepted: one tap, and a workspace with a model is asked less] **Of those that are read right, more than half are asked about first**, because a word in them is none that XO knows from plain sums.
+- [accepted: what was changed stands on the card, and one tap takes it back] **Of 65 new things said later about a sum, 52 were done right the first time**, 7 wrong and 6 not understood.
+- [accepted: whoever looks sees the numbers it was worked out from] **Prices in steps, "one free for every ten", minimum prices and a rate that changes with the number** are not read; a formula can hold none of them yet either.
+- [accepted: a model writes only lines, and a program works them out] **Without a model, long stories with several questions in them are laid out as cards or not read.** With one, that was tried only with one made for the test.
+- [accepted: the person puts them right] **Cards know one kind of times**: what is paid for each of two things, but not a rate that is itself divided.
+- [accepted: the list and the way it was read stand beside the number] **A figure out of a list is one plain question**, an average, a total or a count; it is only offered where a column is called like the number.
+- [accepted: the owner writes it under the title] **The price page does not say whether tax is in the price**, and gives a price to the penny.
+- [accepted: the page says that it is an estimate a person confirms] **Whoever opens the price page can try all its numbers** and could work out a rate from two answers.
+- [accepted: the letter waits for a person] **Nobody who asked is answered by itself**, and one who left a phone number is called by hand.
+- [accepted: each sum has its own Excel file] **The one file for leaving XO (ADR 0108) does not hold calculators yet.**
+- [accepted: the English came first] **Read and shown in English only.** One currency in one sum.

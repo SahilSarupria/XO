@@ -27,6 +27,10 @@ import { keepFinished, listFinished } from '../finished/service.js';
 import { dayWords, readRoad, spareWords, standsWords, stretchIn } from '@xo/roads';
 import { recordRoad } from '../roads/audit.js';
 import { aligned, choiceFrom, optionsIn, type ReadRules } from '@xo/choosing';
+import { changed, heardOf, lineWords, quantityWords, readFormulas, readSum, says as sumSays, worked, type Sum } from '@xo/reckoning';
+import { freshened } from '../sums/figures.js';
+import { calculatorIn } from '../sums/service.js';
+import { allSums } from '../sums/store.js';
 import { recordChoice } from '../choices/audit.js';
 import { startChoice, whyWords } from '../choices/service.js';
 import { allChoices } from '../choices/store.js';
@@ -56,6 +60,8 @@ export type ToolName =
   | 'weigh_options'
   | 'why_we_chose'
   | 'our_numbers'
+  | 'work_out'
+  | 'our_calculators'
   | 'remember_for_the_team';
 interface Named extends Tool {
   readonly name: ToolName;
@@ -201,6 +207,27 @@ const TOOLS: readonly Named[] = [
     needs: 'author',
   },
   {
+    name: 'work_out',
+    title: 'Work out a sum',
+    description:
+      'Works out a sum with a program, so that no figure is made up: totals, break-even, a price from costs and a margin, what is left, how long money lasts. Give it as lines, each number with a name and its currency or %, then how they are put together, the last line being what is asked for: "Hours = 8", "Rate = £35", "Materials = £120", "Price = (Hours × Rate + Materials) × 1.2". One plain sentence works too. Repeat what it says as it is.',
+    input: { sum: { description: 'The sum, as lines with names or in one sentence', maxLength: 4_000 } },
+    readOnly: true,
+    needs: 'read',
+  },
+  {
+    name: 'our_calculators',
+    title: 'The team’s own calculators',
+    description:
+      'Sums the team keeps to use again, like what a job costs, with the team’s own rates in them. Use them for any price or figure they cover instead of working it out yourself. Without a name, lists them. With a name and the numbers that are different this time ("8 hours, £120 materials"), gives what it comes to.',
+    input: {
+      name: { description: 'The calculator', maxLength: 80, optional: true },
+      numbers: { description: 'What is different this time, in a few words', maxLength: 300, optional: true },
+    },
+    readOnly: true,
+    needs: 'read',
+  },
+  {
     name: 'remember_for_the_team',
     title: 'Suggest something to remember',
     description:
@@ -257,6 +284,17 @@ const say = (text: string, data: Record<string, unknown> = {}): Answered => ({ t
 const cannot = (text: string): Answered => ({ text, data: {}, failed: true });
 const lead = (s: string) => s.trim().replace(/[\s,;:.]+$/, '');
 
+/** A sum with its answer first, then each number and each line it is made of. */
+const sumWords = (s: Sum): string => {
+  const w = worked(s);
+  const given = s.quantities
+    .filter((x) => x.id !== s.free && x.value !== undefined)
+    .map((x) => `${x.name} ${quantityWords(x, s.currency)}`);
+  const lines = s.lines.flatMap((l) =>
+    w.values.get(l.id) === undefined ? [] : [`${l.name} ${lineWords(l, w.values.get(l.id)!, s.currency)}`],
+  );
+  return `${sumSays(s, w)} Worked out from: ${given.join(', ')}. Step by step: ${lines.join(', ')}.`;
+};
 export function hostFor(o: Asking, d: ToolDeps, now = () => new Date()): Host {
   const { c, link } = o;
   const me = link.person;
@@ -732,6 +770,49 @@ export function hostFor(o: Asking, d: ToolDeps, now = () => new Date()): Host {
           ),
           { options: s.options.length, open: gaps.length },
         );
+      }
+      case 'work_out': {
+        const text = args['sum']!;
+        const formulas = readFormulas(text);
+        const read = formulas === undefined ? readSum(text) : undefined;
+        const s = formulas ?? read?.sum;
+        if (s === undefined || worked(s).values.get(s.answer) === undefined)
+          return cannot(
+            'XO could not read a sum in it. Give each number a line of its own, "Hours = 8", then how they are put together, "Price = Hours × Rate".',
+          );
+        // read in words, and something in them may change it: how it was read comes first, and the assistant is told to check
+        const unsure =
+          read !== undefined && read.doubts.length > 0
+            ? ' XO is not sure that it read this sentence as it was meant. Check these lines against it; if they do not fit, give each number a line of its own.'
+            : '';
+        return say(passage(`${sumWords(s)}${unsure}${(s.unused ?? []).length > 0 ? ` Not in it: ${s.unused!.join(', ')}.` : ''}`), {
+          answer: worked(s).values.get(s.answer)!,
+        });
+      }
+      case 'our_calculators': {
+        const all = (await allSums(here)).filter((r) => r.kept !== undefined);
+        if (all.length === 0) return say('The team keeps no calculator in XO yet.', { calculators: [] });
+        const list = all.slice(0, 40).map(
+          (r) =>
+            `- ${passage(r.sum.name)}: ${passage(
+              r.sum.quantities
+                .filter((x) => x.id !== r.sum.free)
+                .map((x) => `${x.name} ${quantityWords(x, r.sum.currency)}`)
+                .join(', '),
+            )}`,
+        );
+        if (args['name'] === undefined) return say(list.join('\n'), { calculators: all.map((r) => passage(r.sum.name)) });
+        const r =
+          all.find((x) => x.sum.name.toLowerCase() === args['name']!.toLowerCase()) ?? calculatorIn(`${args['name']!} calculator`, all)?.r;
+        if (r === undefined) return cannot(`There is no calculator “${args['name']}”. There is:\n${list.join('\n')}`);
+        const { sum: now_ } = await freshened(here, r.sum, now());
+        const h = args['numbers'] === undefined ? { changes: [], missed: [] } : heardOf(args['numbers'], now_);
+        if (h.missed.length > 0)
+          return cannot(
+            `XO did not understand “${h.missed.join('”, “')}”. Its numbers are: ${passage(now_.quantities.map((x) => x.name).join(', '))}. Say them like “${passage(quantityWords(now_.quantities[0]!, now_.currency))}”.`,
+          );
+        const s = h.changes.reduce<Sum>(changed, now_);
+        return say(passage(sumWords(s)), { answer: worked(s).values.get(s.answer) ?? 0 });
       }
       case 'remember_for_the_team': {
         const text = args['fact']!;

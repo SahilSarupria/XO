@@ -25,10 +25,25 @@ import { roadsIn } from '../roads/service.js';
 import { allRoads } from '../roads/store.js';
 import { decisionsIn } from '../choices/service.js';
 import { allChoices } from '../choices/store.js';
+import { sumsIn } from '../sums/service.js';
 import { allWatches } from '../watches/service.js';
 import type { Where } from '../ways/service.js';
 
-export const PIECES = ['email', 'change', 'row', 'list', 'reminder', 'told', 'page', 'paper', 'person', 'plan', 'decision'] as const;
+export const PIECES = [
+  'email',
+  'change',
+  'row',
+  'list',
+  'reminder',
+  'told',
+  'page',
+  'paper',
+  'person',
+  'plan',
+  'decision',
+  'calculator',
+  'enquiry',
+] as const;
 export type Piece = (typeof PIECES)[number];
 export interface WorkDone {
   readonly month: string;
@@ -37,7 +52,7 @@ export interface WorkDone {
   readonly days: readonly { readonly day: string; readonly count: number }[];
   /** What did it, the most first: a workflow, a ledger, or what was watched for. */
   readonly from: readonly { readonly name: string; readonly count: number; readonly workflowId?: string }[];
-  /** An estimate, at the minutes every design states: 3 for an email, 2 for a change, 1 for a row, 3 for a reminder or a paper, 10 for a page, 6 for somebody asked, reminded and their answers typed in, 30 for a plan of who goes where and when, 30 for a decision with its options put side by side. */
+  /** An estimate, at the minutes every design states: 3 for an email, 2 for a change, 1 for a row, 3 for a reminder or a paper, 10 for a page, 6 for somebody asked, reminded and their answers typed in, 30 for a plan of who goes where and when, 30 for a decision with its options put side by side, 20 for a calculator, 5 for a price worked out for somebody who asked. */
   readonly minutes: number;
 }
 const MINUTES_OF: Readonly<Record<Piece, number>> = {
@@ -57,6 +72,10 @@ const MINUTES_OF: Readonly<Record<Piece, number>> = {
   plan: 30,
   // offers read, brought to the same terms, summed, and the reasons written down
   decision: 30,
+  // the formulas of a sum built, checked and kept for the team
+  calculator: 20,
+  // what a customer wants written down, and a price worked out for it
+  enquiry: 5,
 };
 
 export async function workDone(c: Where, month: string): Promise<WorkDone> {
@@ -140,6 +159,11 @@ export async function workDone(c: Where, month: string): Promise<WorkDone> {
   let decisions = 0;
   for (const d of await decisionsIn(c)) decisions += add('decision', d.at);
   if (decisions > 0) from.push({ name: 'Decisions made', count: decisions });
+  // ADR 0162, 0163: a calculator the team keeps, once, and each price somebody asked for on its page; trying numbers is no piece of work
+  const sums = { calculator: 0, enquiry: 0 };
+  for (const x of await sumsIn(c)) sums[x.what] += add(x.what, x.at);
+  if (sums.calculator > 0) from.push({ name: 'Calculators kept', count: sums.calculator });
+  if (sums.enquiry > 0) from.push({ name: 'Prices asked for on your page', count: sums.enquiry });
   return {
     month,
     total: [...by.values()].reduce((a, x) => a + x, 0),

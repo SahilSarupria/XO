@@ -295,6 +295,18 @@ The twentieth round, the same day, on choosing between options.
 - ADR 0159: colleagues say what counts for them on a page of their own. Public: `/weigh/<token>`.
 - A table that is pasted into the chat is shown as a table (`apps/studio/src/ui/Typed.tsx`).
 
+The twenty-first round, the day after, on sums with one's own numbers.
+
+- ADR 0160: a sum as named quantities, worked out by a program, turned round, with what moves it most and the curve. `packages/reckoning`.
+- ADR 0161: read from a sentence or pasted formulas; what was not used is named; what may have been meant otherwise is asked; its numbers laid out as cards.
+  `packages/reckoning/src/{terms,chain,ask,build,packs,doubt,sort,paper,change}.ts`,
+  `apps/api/src/ask/sums.ts`. Studio: the chat (slope, bars, tiles), Home, What is running.
+- ADR 0162: calculators of the team, figures out of its lists, Excel with formulas, two tools for assistants. `apps/api/src/sums`.
+- ADR 0163: a price page for customers. Public: `/price/<token>`.
+
+Left to do for the twenty-first round: ten real sums of the pilot as its people say them; one real price page with how many ask and how many become
+work; a live model on long stories; prices in steps and minimum prices; the price page in the language of whoever opens it.
+
 Left to do for the twentieth round: three real choices of the pilot, from the quotes to the day they are looked at again; a live model on quotes in long
 sentences; prices in steps.
 

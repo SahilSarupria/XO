@@ -9,6 +9,14 @@ export interface SheetOut {
   readonly rows: readonly (readonly string[])[];
   /** Cells to be marked, by row and column. */
   readonly marked?: (row: number, column: number) => boolean;
+  /** Cells the workbook works out itself: the formula as Excel writes it, what it comes to now, and how it is written. */
+  readonly formula?: (row: number, column: number) => CellFormula | undefined;
+}
+export interface CellFormula {
+  readonly f?: string;
+  readonly v: number;
+  /** A number format, like `"£"#,##0.00`; none for a plain number. */
+  readonly as?: string;
 }
 const x = (s: string) =>
   s
@@ -91,6 +99,9 @@ export function excel(sheets: readonly SheetOut[]): Buffer {
     const cell = (v: string, r: number, k: number): string => {
       const ref = `${letters(k)}${r + 2}`;
       const marked = s.marked?.(r, k) === true;
+      const own = s.formula?.(r, k);
+      if (own !== undefined && Number.isFinite(own.v))
+        return `<c r="${ref}" s="${styleOf(own.as ?? '', marked)}">${own.f !== undefined ? `<f>${x(own.f)}</f>` : ''}<v>${own.v}</v></c>`;
       const t = v;
       if (t === '') return marked ? `<c r="${ref}" s="${styleOf('', true)}"/>` : '';
       const c = cols[k]!;

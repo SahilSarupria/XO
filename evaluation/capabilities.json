@@ -1342,6 +1342,34 @@
       "limits": "Nobody has looked at one of their decisions again yet. Letters wait for a yes and need addresses in a list. Tried with made-up offers and a made-up mailbox."
     },
     {
+      "id": "operate.sums-worked-out",
+      "area": "operate",
+      "capability": "A sum said in a sentence or pasted as formulas is worked out by a program, never by a model; it can be moved, turned round and laid out by hand, says what moves it most, names every number it did not use, and asks wherever it may have been meant otherwise (ADR 0160, 0161)",
+      "level": "tested",
+      "evidence": [
+        "packages/reckoning/test/work.test.ts",
+        "packages/reckoning/test/reading.test.ts",
+        "apps/api/test/sums.test.ts",
+        "apps/studio/test/ui/sum.test.tsx",
+        "docs/adr/0160-a-sum-that-can-be-moved.md",
+        "docs/adr/0161-read-in-words-and-what-is-left-out-is-named.md"
+      ],
+      "limits": "Of 100 sentences nobody had tuned it for 55 were read right, 33 of them asked about first, and 6 wrong without a word; before XO asked, 98 of 472 were. All were written by the one who built it. English only."
+    },
+    {
+      "id": "operate.calculators-and-price-page",
+      "area": "operate",
+      "capability": "A sum is kept as a calculator of the team, with figures out of its own lists and an Excel file made of formulas; a page lets customers set a few numbers and see the price without how it comes about, and whoever asks there stands on Home (ADR 0162, 0163)",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/sums.test.ts",
+        "apps/studio/test/ui/sum.test.tsx",
+        "docs/adr/0162-calculators-of-the-team.md",
+        "docs/adr/0163-a-price-page-for-customers.md"
+      ],
+      "limits": "No real customer has used a price page yet. No prices in steps or minimum prices. Letters to those who asked wait for a person."
+    },
+    {
       "id": "operate.next-paper",
       "area": "operate",
       "capability": "A place on a paper is shown once by pointing, and papers of that make are read there from then on; a table that is kept takes in the next paper by itself, dropped or brought by a connected folder, and its person is told once (ADR 0145)",

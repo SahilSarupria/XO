@@ -41,6 +41,16 @@ import {
   type ChoiceLineWire,
   type ChoiceWire,
 } from './wire-choices';
+import {
+  parseFigures,
+  parseSum,
+  parseSumChanged,
+  parseSums,
+  type FigureWire,
+  type SumChangedWire,
+  type SumKeptWire,
+  type SumWire,
+} from './wire-sums';
 import { parseListJobReply, parseListRecipes, parseTable, type ListJobWire, type ListRecipeWire, type TableWire } from './wire-lists';
 import {
   parseWholeLines,
@@ -2847,6 +2857,39 @@ export class XoClient {
   removeRoad(ws: string, id: string): Promise<Result<void>> {
     return this.call('DELETE', `/workspaces/${enc(ws)}/roads/${enc(id)}`, () => undefined);
   }
+  // ---- ADR 0160 to 0163: sums, calculators and the page for customers
+  sums(ws: string): Promise<Result<readonly SumKeptWire[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/sums`, parseSums);
+  }
+  sum(ws: string, id: string): Promise<Result<SumWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/sums/${enc(id)}`, (b) => parseSum(obj(b, 'body')['sum']));
+  }
+  /** `do`, `use`, `page`: the sum as it is after it, and what it comes to in words. */
+  sumDo(ws: string, id: string, what: 'do' | 'use' | 'page', b: Readonly<Record<string, unknown>> = {}): Promise<Result<SumChangedWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/sums/${enc(id)}/${what}`, parseSumChanged, this.json(b));
+  }
+  sumFigures(ws: string, id: string, quantity: string): Promise<Result<readonly FigureWire[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/sums/${enc(id)}/figures/${enc(quantity)}`, parseFigures);
+  }
+  sumFile(ws: string, id: string): Promise<Result<{ blob: Blob; filename?: string }>> {
+    return this.callFile(`/workspaces/${enc(ws)}/sums/${enc(id)}/file`);
+  }
+  sumLook(ws: string, id: string): Promise<Result<string>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/sums/${enc(id)}/look`, (b) => str(obj(b, 'body')['html'], 'html'));
+  }
+  /** A letter to somebody who asked for a price, to be read, changed and sent by a person. */
+  sumWrite(ws: string, id: string, enquiry: string): Promise<Result<{ readonly sum: SumWire; readonly draft: DraftWire }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/sums/${enc(id)}/enquiries/${enc(enquiry)}`,
+      (b) => ({ sum: parseSum(obj(b, 'body')['sum']), draft: parseDraftReply(b) }),
+      this.json({ write: true }),
+    );
+  }
+  removeSum(ws: string, id: string): Promise<Result<void>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/sums/${enc(id)}`, () => undefined);
+  }
+
   // ---- ADR 0156 to 0159: options to choose between
   choices(ws: string): Promise<Result<readonly ChoiceLineWire[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/choices`, parseChoices);

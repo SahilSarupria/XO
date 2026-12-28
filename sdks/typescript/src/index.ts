@@ -726,6 +726,16 @@ export class XoClient {
     return this.request<T>('GET', `/plugs/client`, query);
   }
 
+  /** GET /price/{token} — A price page of the business: a few numbers to set, and what that would cost (ADR 0163) */
+  getPrice<T = unknown>(token: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/price/${encodeURIComponent(token)}`, query);
+  }
+
+  /** POST /price/{token} — Ask the business for it, with a name and a way to be reached (ADR 0163) */
+  postPrice<T = unknown>(token: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/price/${encodeURIComponent(token)}`, query, body);
+  }
+
   /** POST /proofs/check — Whether a file was sealed by this XO and is unchanged (HTML; the file is read and not kept) */
   postProofsCheck<T = unknown>(query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/proofs/check`, query, body);
@@ -4359,6 +4369,66 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/standing-approvals/{id}/withdraw-changes — Withdraw a request for changes to a standing approval (V12) */
   postWorkspacesStandingApprovalsWithdrawChanges<T = unknown>(workspaceId: string, id: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/standing-approvals/${encodeURIComponent(id)}/withdraw-changes`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/sums — The team’s calculators, and how many asked for a price on their pages */
+  listWorkspacesSums<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/sums`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/sums — A sum from its words, or from formulas as another assistant writes them (ADR 0160, 0161) */
+  postWorkspacesSums<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/sums`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/sums/{sumId} — One sum, worked out as it stands; numbers from the business’s own lists are looked up again */
+  getWorkspacesSums<T = unknown>(workspaceId: string, sumId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/sums/${encodeURIComponent(sumId)}`, query);
+  }
+
+  /** DELETE /workspaces/{workspaceId}/sums/{sumId} — Take a sum away; its page opens nothing any more */
+  deleteWorkspacesSums<T = unknown>(workspaceId: string, sumId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/sums/${encodeURIComponent(sumId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/sums/{sumId}/do — One change to a sum */
+  postWorkspacesSumsDo<T = unknown>(workspaceId: string, sumId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/sums/${encodeURIComponent(sumId)}/do`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/sums/{sumId}/enquiries/{enquiryId} — Somebody who asked for a price: looked at, or answered with a letter to read and send */
+  postWorkspacesSumsEnquiries<T = unknown>(workspaceId: string, sumId: string, enquiryId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/sums/${encodeURIComponent(sumId)}/enquiries/${encodeURIComponent(enquiryId)}`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/sums/{sumId}/figures/{quantity} — Figures of the business’s own lists that a number could be (ADR 0162) */
+  getWorkspacesSumsFigures<T = unknown>(workspaceId: string, sumId: string, quantity: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/sums/${encodeURIComponent(sumId)}/figures/${encodeURIComponent(quantity)}`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/sums/{sumId}/file — The sum as an Excel file whose lines are formulas */
+  listWorkspacesSumsFile<T = unknown>(workspaceId: string, sumId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/sums/${encodeURIComponent(sumId)}/file`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/sums/{sumId}/look — What the page for customers looks like */
+  listWorkspacesSumsLook<T = unknown>(workspaceId: string, sumId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/sums/${encodeURIComponent(sumId)}/look`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/sums/{sumId}/page — The page customers see: opened or closed, what they may set and how far (ADR 0163) */
+  postWorkspacesSumsPage<T = unknown>(workspaceId: string, sumId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/sums/${encodeURIComponent(sumId)}/page`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/sums/{sumId}/say — What somebody says of a sum: “at £14”, “what price for 100 people?”, “£300 left over” */
+  postWorkspacesSumsSay<T = unknown>(workspaceId: string, sumId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/sums/${encodeURIComponent(sumId)}/say`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/sums/{sumId}/use — Use a calculator: a sum of its own, and the calculator stays as it is (ADR 0162) */
+  postWorkspacesSumsUse<T = unknown>(workspaceId: string, sumId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/sums/${encodeURIComponent(sumId)}/use`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/takeout — What a takeout of this workspace would hold, by count (ADR 0108) */

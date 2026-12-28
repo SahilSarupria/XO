@@ -1385,6 +1385,9 @@ const R_429_AUTH = ok('Too many attempts. The response is identical whether or n
 /** A choice, as every one of its routes gives it. */
 const C_CHOICE =
   '{ choice: { choiceId, name, at, by, how, today, currency?, people?, need, for, taxed, rate?, aspects: [{ id, name, kind, unit?, better, counts, must?, same? }], options: [{ id, name, has, low, high, blocks: [{ aspect, has, most, open }], cost?: { words, low, high }, parts: [{ id, label, words, per, sum?, tax, rate?, off?, said?, at?, by? }], cells, from?, mail?, out?, aside?, unsure?, beaten? }], first?, says, level, room?, turns: [{ words, kind, option?, change? }], gaps: [{ option, aspect, words, matters }], duel?: { first, other, gains, gives, no }, asks, answered, other?, decided?: { at, by, option, name, why?, first?, cost? }, look?, due?, went?, handed?, undo, views: [{ who, at, counts, pick?, why?, first? }], waits, links?, sent? }, said, option?, aspect?, open?, quiet? }';
+/** A sum, as every one of its routes gives it. */
+const C_SUM =
+  '{ sum: { sumId, name, at, by, how, handed?, byModel?, asked, currency?, says, big?: { words, name }, open, never?, tiles: [{ id, name, kind, words, value?, unit?, per?, whole?, off?, said?, guess?, from?: { asked, list, words, at, was? }, found?, side?, turns?, low, high, step }], lines: [{ id, name, words?, pieces, answer?, short? }], goal?: { name, value, words, op }, levers: [{ id, name, up, down, good?, size, far: { up, down } }], curves: [{ along, name, of, kind, points, now?, turn?, level? }], bars: [{ name, words, size, parts }], unused, unsure?, board?: { find, over?, chips, finds, comes?, missing? }, kept?, calculator?, undo, page?: { on, title, note?, asks, url? }, enquiries }, said, tile?, open?, quiet? }';
 export const passwordAuthPaths = {
   '/auth/password/login': {
     post: {
@@ -3309,6 +3312,125 @@ export const passwordAuthPaths = {
       responses: { '201': ok(C_CHOICE), '400': R_400, '412': R_412, ...standard() },
     },
   },
+  // ---- ADR 0160 to 0163: sums and the team’s calculators ----
+  '/workspaces/{workspaceId}/sums': {
+    post: {
+      summary: 'A sum from its words, or from formulas as another assistant writes them (ADR 0160, 0161)',
+      description:
+        'Body: `text`. A program reads the numbers and works out what is asked: a total, how many cover the costs, a price, what is left, how long it lasts. The answer is `{ sum: null }` where it reads none. Numbers that were said and are not used stand in `unused`.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(obj({ text: str, timezone: str }, ['text'])),
+      responses: { '201': ok(C_SUM), '400': R_400, ...standard() },
+    },
+    get: {
+      summary: 'The team’s calculators, and how many asked for a price on their pages',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ sums: [{ sumId, name, at, says, kept?, page?, waiting, enquiries }] }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/sums/{sumId}': {
+    get: {
+      summary: 'One sum, worked out as it stands; numbers from the business’s own lists are looked up again',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('sumId')],
+      responses: { '200': ok(C_SUM), ...standard() },
+    },
+    delete: {
+      summary: 'Take a sum away; its page opens nothing any more',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('sumId')],
+      responses: { '200': ok('{ removed }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/sums/{sumId}/say': {
+    post: {
+      summary: 'What somebody says of a sum: “at £14”, “what price for 100 people?”, “£300 left over”',
+      description: 'What follows is worked out and said in `said`. A question changes nothing and comes with `quiet`.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('sumId')],
+      requestBody: body(obj({ text: str }, ['text'])),
+      responses: { '200': ok(C_SUM), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/sums/{sumId}/do': {
+    post: {
+      summary: 'One change to a sum',
+      description:
+        'Body: `change`, one of `set`, `off`, `on`, `goal`, `turn`, `add`, `percent`, `name`, `call`, `keep`, `loose`, `sure`, `figure`, `own`, `board`, `undo`.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('sumId')],
+      requestBody: body(obj({ change: { type: 'object' } }, ['change'])),
+      responses: { '200': ok(C_SUM), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/sums/{sumId}/use': {
+    post: {
+      summary: 'Use a calculator: a sum of its own, and the calculator stays as it is (ADR 0162)',
+      description: 'Body: `text` says what is different this time, like “8 hours, £120 materials”.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('sumId')],
+      requestBody: body(obj({ text: str, timezone: str }, [])),
+      responses: { '201': ok(C_SUM), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/sums/{sumId}/figures/{quantity}': {
+    get: {
+      summary: 'Figures of the business’s own lists that a number could be (ADR 0162)',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('sumId'), pathParam('quantity')],
+      responses: { '200': ok('{ figures: [{ ask, shown, list, value }] }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/sums/{sumId}/file': {
+    get: {
+      summary: 'The sum as an Excel file whose lines are formulas',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('sumId')],
+      responses: { '200': ok('an .xlsx file'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/sums/{sumId}/page': {
+    post: {
+      summary: 'The page customers see: opened or closed, what they may set and how far (ADR 0163)',
+      description:
+        'Body: `on`, `title`, `note`, `asks` with `id`, `label`, `low`, `high`; `renew` gives a new link, and the old one opens nothing. How the price is worked out never stands on it.',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('sumId')],
+      requestBody: body(
+        obj(
+          {
+            on: { type: 'boolean' },
+            title: str,
+            note: str,
+            asks: { type: 'array', items: { type: 'object' } },
+            renew: { type: 'boolean' },
+          },
+          ['on'],
+        ),
+      ),
+      responses: { '200': ok(C_SUM), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/sums/{sumId}/look': {
+    get: {
+      summary: 'What the page for customers looks like',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('sumId')],
+      responses: { '200': ok('{ html }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/sums/{sumId}/enquiries/{enquiryId}': {
+    post: {
+      summary: 'Somebody who asked for a price: looked at, or answered with a letter to read and send',
+      description: 'Body: `write` true writes the letter; a person reads, changes and sends it.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('sumId'), pathParam('enquiryId')],
+      requestBody: body(obj({ write: { type: 'boolean' } }, [])),
+      responses: { '200': ok(C_SUM), '201': ok('{ sum, draft }'), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
   // ---- ADR 0148 to 0151: who goes where and when ----
   '/workspaces/{workspaceId}/placings': {
     post: {
@@ -3843,6 +3965,31 @@ export const passwordAuthPaths = {
       responses: {
         '200': ok('an HTML page that says what was decided'),
         '303': ok('Kept; where that leads'),
+        '404': ok('The link opens nothing'),
+        '422': ok('The page with what was wrong'),
+        '429': ok('Too many at once'),
+      },
+    },
+  },
+  '/price/{token}': {
+    get: {
+      summary: 'A price page of the business: a few numbers to set, and what that would cost (ADR 0163)',
+      description:
+        'A web page. The link is the key; one that opens nothing answers 404 without saying why. The numbers are given as `v_<id>`.',
+      security: [],
+      parameters: [pathParam('token')],
+      responses: { '200': ok('an HTML page'), '404': ok('The link opens nothing'), '422': ok('The page with what was wrong') },
+    },
+    post: {
+      summary: 'Ask the business for it, with a name and a way to be reached (ADR 0163)',
+      security: [],
+      parameters: [pathParam('token')],
+      requestBody: {
+        required: true,
+        content: { 'application/x-www-form-urlencoded': { schema: { type: 'object', additionalProperties: str } } },
+      },
+      responses: {
+        '303': ok('Kept'),
         '404': ok('The link opens nothing'),
         '422': ok('The page with what was wrong'),
         '429': ok('Too many at once'),

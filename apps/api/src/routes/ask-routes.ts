@@ -10,6 +10,7 @@ import { askForGather } from '../ask/gather.js';
 import { askForPlacing } from '../ask/placing.js';
 import { askForRoad, roadFromFile } from '../ask/roads.js';
 import { askForChoice, choiceFromFile, choiceFromPapers } from '../ask/choices.js';
+import { askForSum, asksForSum, sortForSum } from '../ask/sums.js';
 import { wantsChoice, wantsCompare } from '@xo/choosing';
 import { stepsByModel } from '../list-jobs/model.js';
 import { askJob, goOn, makeJob, showJob, type ListJob } from '../list-jobs/service.js';
@@ -156,6 +157,7 @@ function cardWords(a: Exclude<AskAnswer, { kind: 'answer' }>): string {
     case 'placing':
     case 'road':
     case 'choice':
+    case 'sum':
       return `${a.name}${a.said !== undefined && a.said !== '' ? `: ${a.said}` : ''}`.slice(0, 400);
     case 'gather':
       return `${a.plan.name}: ${a.draft === undefined || a.plan.mode === 'open' ? 'a page to answer on' : `${a.draft.count} people to ask`}`.slice(
@@ -215,16 +217,26 @@ const keptCard = (a: AskAnswer): Readonly<Record<string, unknown>> & { kind: str
                       ...(a.aspect !== undefined ? { aspect: a.aspect } : {}),
                       ...(a.open !== undefined ? { open: a.open } : {}),
                     }
-                  : a.kind === 'gather'
+                  : a.kind === 'sum'
                     ? {
                         kind: a.kind,
-                        asked: a.asked,
-                        plan: a.plan,
-                        refused: a.refused,
-                        doubts: a.doubts,
-                        ...(a.lists !== undefined ? { lists: a.lists } : {}),
+                        sumId: a.sumId,
+                        name: a.name,
+                        ...(a.said !== undefined ? { said: a.said } : {}),
+                        ...(a.quiet === true ? { quiet: true } : {}),
+                        ...(a.tile !== undefined ? { tile: a.tile } : {}),
+                        ...(a.open !== undefined ? { open: a.open } : {}),
                       }
-                    : (a as Readonly<Record<string, unknown>> & { kind: string });
+                    : a.kind === 'gather'
+                      ? {
+                          kind: a.kind,
+                          asked: a.asked,
+                          plan: a.plan,
+                          refused: a.refused,
+                          doubts: a.doubts,
+                          ...(a.lists !== undefined ? { lists: a.lists } : {}),
+                        }
+                      : (a as Readonly<Record<string, unknown>> & { kind: string });
 
 /** A figure asked of a file is a picture of it; everything else asked of its rows is work on it. */
 const FIGURE =
@@ -254,6 +266,12 @@ const lastRoad = (history: readonly { role: string; card?: Readonly<Record<strin
 const lastChoice = (history: readonly { role: string; card?: Readonly<Record<string, unknown>> }[]): string | undefined => {
   const card = [...history].reverse().find((m) => m.role === 'assistant')?.card;
   return card?.['kind'] === 'choice' && typeof card['choiceId'] === 'string' ? card['choiceId'] : undefined;
+};
+
+/** The sum the last answer was. */
+const lastSum = (history: readonly { role: string; card?: Readonly<Record<string, unknown>> }[]): string | undefined => {
+  const card = [...history].reverse().find((m) => m.role === 'assistant')?.card;
+  return card?.['kind'] === 'sum' && typeof card['sumId'] === 'string' ? card['sumId'] : undefined;
 };
 
 /** The table of papers the last answer was. */
@@ -807,9 +825,24 @@ export function registerAskRoutes(
     // ADR 0156 to 0158: options to choose between, what is said of them, and why something was chosen. What is said right after a plan is about the plan.
     const mayChoose =
       body['view'] === undefined && body['meaning'] === undefined && mayAct && context.documentId === undefined && onJob === undefined;
+    // ADR 0160 to 0162: a sum, said or pasted, a calculator of the team, or what is said of the sum that stands there. What is said right after a plan or a
+    // choice is about that.
+    const sumOptions = {
+      timezone,
+      last: lastSum(history),
+      model: () => modelFor(cx, providerFor, conversationId),
+      onModel: () => {
+        usedModel = true;
+        noteStep('deciding', 'Writing the sum down');
+      },
+    };
+    const sum =
+      offered === undefined && mayChoose && nothingElse && lastRoad(history) === undefined && lastChoice(history) === undefined
+        ? await askForSum(cx, me, text, sumOptions)
+        : undefined;
     const choice =
       offered ??
-      (!mayChoose || (lastRoad(history) !== undefined && !wantsChoice(text))
+      (!mayChoose || sum !== undefined || (lastRoad(history) !== undefined && !wantsChoice(text))
         ? undefined
         : nothingElse
           ? await askForChoice(cx, me, text, {
@@ -827,6 +860,7 @@ export function registerAskRoutes(
             : undefined);
     const road =
       choice !== undefined ||
+      sum !== undefined ||
       body['view'] !== undefined ||
       body['meaning'] !== undefined ||
       !mayAct ||
@@ -840,7 +874,14 @@ export function registerAskRoutes(
             : undefined;
     // ADR 0148: who goes where and when, and what is said about such a plan, comes before anything it could be taken for
     const placing =
-      choice === undefined && road === undefined && plainAsk && body['view'] === undefined && body['meaning'] === undefined && mayAct
+      choice === undefined &&
+      sum === undefined &&
+      !(asksForSum(text) && /[£$€₹]/.test(text)) &&
+      road === undefined &&
+      plainAsk &&
+      body['view'] === undefined &&
+      body['meaning'] === undefined &&
+      mayAct
         ? await askForPlacing(cx, me, text, {
             timezone,
             last: lastPlacing(history),
@@ -854,6 +895,7 @@ export function registerAskRoutes(
     // ADR 0146: something is wanted from people: who lacks it is asked, on a page of their own
     const gather =
       choice === undefined &&
+      sum === undefined &&
       road === undefined &&
       placing === undefined &&
       plainAsk &&
@@ -865,6 +907,7 @@ export function registerAskRoutes(
     // ADR 0142: several steps said in one go are one job, before any one of them is something by itself
     const whole =
       choice === undefined &&
+      sum === undefined &&
       road === undefined &&
       placing === undefined &&
       gather === undefined &&
@@ -884,6 +927,7 @@ export function registerAskRoutes(
     // ADR 0137: something to be written is a page, before it is a figure or work on a list
     const page =
       choice === undefined &&
+      sum === undefined &&
       road === undefined &&
       placing === undefined &&
       gather === undefined &&
@@ -901,6 +945,7 @@ export function registerAskRoutes(
     }
     const other =
       choice === undefined &&
+      sum === undefined &&
       road === undefined &&
       placing === undefined &&
       gather === undefined &&
@@ -914,6 +959,7 @@ export function registerAskRoutes(
     // work to be done, an aim or something to look out for comes before a picture of the same rows
     const wants =
       choice === undefined &&
+      sum === undefined &&
       road === undefined &&
       gather === undefined &&
       whole === undefined &&
@@ -954,7 +1000,9 @@ export function registerAskRoutes(
         if (job?.byModel === true) usedModel = true;
       }
     }
-    if (choice !== undefined) {
+    if (sum !== undefined) {
+      answer = sum;
+    } else if (choice !== undefined) {
       answer = choice;
     } else if (papers !== undefined) {
       answer = { kind: 'papers', tableId: papers.tableId, name: papers.name, table: await showTable(cx, papers) };
@@ -1044,6 +1092,9 @@ export function registerAskRoutes(
         reachable === undefined && plainAsk && mayAct && !asksWhy(text) && !toPlan(text)
           ? await askForWays(cx, me, text, { timezone, loose: true })
           : undefined;
+      // ADR 0161: a sum whose words XO cannot place: its numbers to be put where they belong
+      const sorted =
+        reachable === undefined && plainAsk && mayAct && !asksWhy(text) ? await sortForSum(cx, me, text, sumOptions) : undefined;
       // a page of a kind XO has no form for: a model writes it, from what the documents say
       if (reachable !== undefined && plainAsk && wantsWords(text)) {
         noteStep('deciding', 'Writing it');
@@ -1052,6 +1103,8 @@ export function registerAskRoutes(
       if (draft !== undefined) {
         usedModel = draft.byModel === true;
         answer = { kind: 'draft', draftId: draft.draftId, title: draft.title, draft: await showDraft(cx, draft, me) };
+      } else if (sorted !== undefined) {
+        answer = sorted;
       } else if (loose !== undefined && (wants || picture?.asked.unsure === undefined)) {
         // no model to ask: what the words alone give, with what was not understood said on the card
         answer = { kind: 'ways', ...loose };

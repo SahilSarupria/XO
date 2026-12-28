@@ -46,6 +46,7 @@
     { "path": "packages/placing" },
     { "path": "packages/roads" },
     { "path": "packages/choosing" },
+    { "path": "packages/reckoning" },
     { "path": "packages/papers" },
     { "path": "packages/whole-job" },
     { "path": "packages/house-writing" },

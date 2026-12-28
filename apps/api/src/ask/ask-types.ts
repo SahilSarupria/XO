@@ -17,6 +17,7 @@
  *   gathering people who were asked, and how far each of them is (ADR 0146)
  *   road      steps that lead to a day: brought from anywhere or asked for, and what was said about them (ADR 0152)
  *   choice    options to choose between: what each comes to by what counts, and what was said about them (ADR 0156)
+ *   sum       numbers and what comes of them: worked out by a program, moved, turned round or kept as a calculator (ADR 0160)
  *   placing   who goes where and when: a plan worked out from a list and the rules said, or changed by what was said (ADR 0148)
  *   ways      what the person wants, in parts they can change, and the ways to get there (ADR 0133)
  *   going     everything that is kept going, as pictures (ADR 0135)
@@ -37,6 +38,7 @@ import type { GatherDraft, GatherNow, GatherPlan } from '../gather/service.js';
 import type { PlacingNow } from '../placings/view.js';
 import type { RoadShown } from '../roads/view.js';
 import type { ChoiceShown } from '../choices/view.js';
+import type { SumShown } from '../sums/view.js';
 import type { WaysShown } from '../ways/service.js';
 import type { WorkDone } from '../work-done/service.js';
 import type { TellAsked } from './ways.js';
@@ -243,6 +245,20 @@ export type AskAnswer =
       /** What was wanted of it: what would change the answer, what is not said, the prices, the next question, colleagues, the reasons. */
       readonly open?: string;
       readonly choice?: ChoiceShown;
+    }
+  | {
+      /** ADR 0160: a sum; a conversation keeps only which one it was, and what was done to it. */
+      readonly kind: 'sum';
+      readonly sumId: string;
+      readonly name: string;
+      readonly said?: string;
+      /** Nothing was changed: it was only asked, or could not be done. */
+      readonly quiet?: true;
+      /** The number it is about: lit. */
+      readonly tile?: string;
+      /** What was wanted of it: what moves it most, how it was worked out, its numbers to lay out, to keep it, its page. */
+      readonly open?: string;
+      readonly sum?: SumShown;
     }
   | {
       /** ADR 0144: papers as a table; a conversation keeps only which one it was. */

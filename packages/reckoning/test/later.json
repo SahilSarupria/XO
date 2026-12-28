@@ -1,0 +1,338 @@
+[
+  {
+    "t": "How many tickets do we have to sell to cover the hall at £1,200 and the band at £800 if a ticket is £15?",
+    "said": [
+      ["what if the ticket is £18?", 112],
+      ["the band wants £900", 140],
+      ["we want £500 left over", 167],
+      ["add £150 for flyers", 144],
+      ["each guest gets a drink that costs us £2", 154],
+      ["leave out the band", 80],
+      ["at 100 tickets, what price?", 20],
+      ["what would we have to charge if 160 come?", 12.5],
+      ["10% cheaper tickets", 149],
+      ["hall £1,000", 120],
+      ["what moves it most?", "most"],
+      ["and if we sell 200?", 1000],
+      ["keep it as Evening break-even", "keep"],
+      ["undo", "undo"],
+      ["ticket £18 and the hall £1,000", 100],
+      ["raise the price by £3", 112],
+      ["how did you get that?", "why"],
+      ["we need to pay a sound engineer £120 too", 142]
+    ]
+  },
+  {
+    "t": "What should I charge for a job that takes 6 hours at £35 plus £80 of materials, with 20% on top?",
+    "said": [
+      ["8 hours", 432],
+      ["make it £40 an hour", 384],
+      ["materials £120", 396],
+      ["without the materials", 252],
+      ["plus £25 travel", 378],
+      ["15% on top", 333.5],
+      ["how many hours can I do for £500?", 9.619],
+      ["10% more hours", 373.2],
+      ["what rate do I need to get to £400?", 42.222],
+      ["8 hours and £120 of materials", 480],
+      ["add a 10% discount", 313.2],
+      ["call it Price of a job", "name"],
+      ["no VAT", 290]
+    ]
+  },
+  {
+    "t": "We sell 220 lunches a week at £8.50, each costs us £3.10 to make and the kitchen costs £640 a week. What is left?",
+    "said": [
+      ["what if we sell 250?", 710],
+      ["lunch at £9", 658],
+      ["ingredients go up to £3.40", 482],
+      ["kitchen £700", 488],
+      ["how many lunches do we need to have £1,000 left?", 304],
+      ["rent is £150 on top", 398],
+      ["price £1 higher", 768]
+    ]
+  },
+  {
+    "t": "Hours: 6\nRate: £35\nMaterials: £80\nTotal = (Hours × Rate + Materials) × 1.2",
+    "said": [
+      ["rate 40", 384],
+      ["10 hours", 516],
+      ["materials are £100", 372],
+      ["hours 8 and rate £30", 384]
+    ]
+  },
+  {
+    "t": "How many pizzas at £11 do we have to sell on Friday to cover two staff at £95 each and £60 of ingredients?",
+    "said": [
+      ["pizzas at £12.50", 20],
+      ["three staff", 32],
+      ["the oven rental is £45", 27],
+      ["what if we want to make £200 on top?", 41],
+      ["forget the ingredients", 18],
+      ["what if a pizza costs us £3 to make?", 32],
+      ["if we sell 40, what is left?", 190],
+      ["what price would do with 20 pizzas?", 12.5],
+      ["ingredients £80 and staff £100 each", 26]
+    ]
+  },
+  {
+    "t": "The new oven costs £6,800 and saves us £240 a month on gas. When has it paid for itself?",
+    "said": [
+      ["it saves £300", 23],
+      ["the oven is £5,900", 25],
+      ["installation is another £400", 30],
+      ["how much would it have to save to be paid off in 24 months?", 283.3333]
+    ]
+  },
+  {
+    "t": "What if we raise the price of a coffee from £3.20 to £3.50 and lose 5% of our customers?",
+    "said": [
+      ["lose 10% instead", -1.5625],
+      ["and if we went to £3.60?", 6.875],
+      ["nobody leaves", 9.375]
+    ]
+  },
+  {
+    "t": "A gardener works 26 hours at £24 and uses £180 of plants. What's the bill with 20% VAT?",
+    "said": [
+      ["30 hours", 1080],
+      ["£26 an hour", 1027.2],
+      ["he also needs £40 of compost", 1012.8],
+      ["take off the VAT", 804],
+      ["give 5% off", 916.56],
+      ["save this as Garden job", "keep"],
+      ["how many hours for a bill of £800?", 20.277777777777782]
+    ]
+  },
+  {
+    "t": "**Quote**\n- Rooms: 4\n- Price per room: £65\n- Travel: £30\n\nSubtotal = Rooms × Price per room + Travel\nVAT = Subtotal × 20%\nTotal = Subtotal + VAT",
+    "said": [
+      ["5 rooms", 426],
+      ["travel 45", 366],
+      ["£70 a room", 372],
+      ["6 rooms at £60", 468]
+    ]
+  },
+  {
+    "t": "£3,000 in the pot, £175 comes in and £430 goes out every month. When is it empty?",
+    "said": [
+      ["£500 goes out", 9.2308],
+      ["we find another £1,000", 15.6863],
+      ["how much can go out if it has to last 24 months?", 300]
+    ]
+  },
+  {
+    "t": "The band wants £600, the sound £250 and the licence £90. Tickets are £12 and each guest gets a drink that costs us £1.80. When do we break even?",
+    "said": [
+      ["the band only wants £450", 78],
+      ["we drop the free drink", 79],
+      ["tickets at £14", 78],
+      ["plus £110 for posters", 103],
+      ["and we'd like to have £300 at the end", 122],
+      ["what must a ticket cost if only 70 come?", 15.22857],
+      ["the drink is £2.50", 99],
+      ["how much is left with 120 people?", 284]
+    ]
+  },
+  {
+    "t": "A photographer charges $150 an hour for 4 hours and $20 per edited photo, 30 photos. Total?",
+    "said": [
+      ["5 hours", 1350],
+      ["only 20 photos", 1000],
+      ["$25 a photo", 1350],
+      ["she gives us 10% off", 1080],
+      ["how many photos can we have for $1,000?", 20],
+      ["and $80 for travel", 1280],
+      ["6 hours and 40 photos", 1700]
+    ]
+  },
+  {
+    "t": "I need to save £5,000 by putting away £350 a month. How long will that take?",
+    "said": [
+      ["£400 a month", 13],
+      ["I need £6,000", 18],
+      ["how much a month if it has to be there in 10 months?", 500]
+    ]
+  },
+  {
+    "t": "What should I charge for a job that takes 6 hours at £35 plus £80 of materials, with 20% on top?",
+    "said": [
+      ["it takes 7.5 hours", 411],
+      ["the materials cost £95", 366],
+      ["there's also a £40 call-out fee", 396],
+      ["15% instead of 20%", 333.5],
+      ["an hour less", 306],
+      ["what if I charge £45 an hour?", 420],
+      ["leave out the 20%", 290]
+    ]
+  },
+  {
+    "t": "We hire a marquee for £480, the caterer wants £16 a head and we charge £24. How many guests do we need to break even?",
+    "said": [
+      ["the caterer now wants £17.50", 74],
+      ["and £120 for a DJ", 75],
+      ["what if 90 come?", 240],
+      ["we want to be left with £200", 85],
+      ["charge £26", 48],
+      ["without the marquee", 0],
+      ["what would we have to charge for 40 guests?", 28]
+    ]
+  },
+  {
+    "t": "A website takes 26 hours at £55 plus £190 for photos. What does it cost with 20% tax?",
+    "said": [
+      ["make it 30 hours", 2208],
+      ["the rate goes up to £60", 2100],
+      ["no photos", 1716],
+      ["take 10% off", 1749.6],
+      ["how many hours can they do for £1,500?", 19.27],
+      ["photos cost £250 instead", 2016]
+    ]
+  },
+  {
+    "t": "We have £18,000 in the bank and spend £2,400 a month. How long does it last?",
+    "said": [
+      ["we cut spending to £2,000", 9],
+      ["£1,500 a month", 12],
+      ["we get another £3,000", 8.75]
+    ]
+  },
+  {
+    "t": "What is left when I sell 90 mugs at £13 that cost me £5.50 each and the stall costs £85?",
+    "said": [
+      ["only 60 mugs", 365],
+      ["raise the price by £1", 680],
+      ["the mugs cost me £6", 545],
+      ["how many do I need to sell to have £300 left?", 52],
+      ["plus £20 for parking", 570]
+    ]
+  },
+  {
+    "t": "The hall is £300, the band £420 and food £5 a head. How many tickets at £14 cover it?",
+    "said": [
+      ["what if the band only wants £350?", 73],
+      ["and if we have a sponsor who gives £200?", 58],
+      ["make tickets £16", 66],
+      ["what do tickets have to cost for 60 people?", 17],
+      ["we'd like to have £150 at the end", 97],
+      ["forget the food", 52],
+      ["food goes up by 50p", 85],
+      ["we also need insurance for £75", 89],
+      ["suppose 100 people come, how much is left?", 180]
+    ]
+  },
+  {
+    "t": "Price a job: 9 hours at £42, £160 of materials, and 20% on top",
+    "said": [
+      ["it takes 12 hours", 796.8],
+      ["materials are only £90", 561.6],
+      ["without the 20%", 538],
+      ["I need a helper for £120", 789.6],
+      ["what if I charge £50 an hour?", 732.0],
+      ["how many hours can I do for £900?", 14.047619047619047],
+      ["give them 5% off", 613.3199999999999],
+      ["two hours less", 544.8],
+      ["double the materials", 837.6],
+      ["add £25 travel", 675.6]
+    ]
+  },
+  {
+    "t": "I sell 80 candles at £14, each costs me £4.50 and the stall is £120. What's left?",
+    "said": [
+      ["what if I sell 100?", 830.0],
+      ["the stall is £150", 610.0],
+      ["price goes to £15", 720.0],
+      ["how many do I need to sell to cover the stall?", 13],
+      ["wax gets 40p dearer", 608.0],
+      ["what must they cost so I have £800 left?", 2.5],
+      ["half as many", 260.0],
+      ["the market takes 10%", 528.0]
+    ]
+  },
+  {
+    "t": "We have £5,200 in the bank and spend £650 a month. How long does it last?",
+    "said": [
+      ["what if we spend £520?", 10],
+      ["and £130 comes in every month", 10],
+      ["we got another £1,300", 10],
+      ["how much can we spend if it should last 12 months?", 433.3333333333333]
+    ]
+  },
+  {
+    "t": "What do I charge per person for 25 guests if the room is £250 and food is £8 a head?",
+    "said": [
+      ["30 guests", 16.333333333333336],
+      ["the room is free", 8],
+      ["and I want £200 for myself", 26],
+      ["if I charge £20, how many guests do I need?", 21],
+      ["plus £3 a head for drinks", 21],
+      ["food is £10 now", 20]
+    ]
+  },
+  {
+    "t": "Our workshop room is £140, the tutor £220 and materials £9 a head. How many people at £35 cover it?",
+    "said": [
+      ["the tutor now wants £260", 16],
+      ["charge £40", 12],
+      ["what if only 12 sign up?", -48],
+      ["materials cost £11", 15],
+      ["add £30 for biscuits", 15],
+      ["we want to earn £200", 22],
+      ["what should it cost with 10 people?", 45],
+      ["skip the room", 9],
+      ["room is 20% cheaper", 13],
+      ["price up by £5", 12]
+    ]
+  },
+  {
+    "t": "How much is 14 rooms at £88 less 8%?",
+    "said": [
+      ["16 rooms", 1295.3600000000001],
+      ["£92 a room", 1184.96],
+      ["make the discount 10%", 1108.8],
+      ["no discount", 1232],
+      ["add 20% VAT", 1360.128]
+    ]
+  },
+  {
+    "t": "Two trainers at £320 a day and lunch at £9 for 30 people, what does the day cost?",
+    "said": [
+      ["three trainers", 1230],
+      ["lunch is £11", 970],
+      ["only 24 people", 856],
+      ["the room costs £150 on top", 1060],
+      ["no lunch", 640],
+      ["trainers want £350", 970],
+      ["two more people", 928],
+      ["coffee is £2 a head as well", 970]
+    ]
+  },
+  {
+    "t": "What do I charge per person for 25 guests if the room is £250 and food is £8 a head?",
+    "said": [
+      ["make that 40 guests", 14.25],
+      ["and a DJ for £150", 24],
+      ["dessert £2 a head", 20],
+      ["the room went up to £300", 20],
+      ["add 10%", 19.8]
+    ]
+  },
+  {
+    "t": "I make candles for £3.40 and sell them for £11. The market takes 12%. What's left per candle?",
+    "said": [
+      ["sell them for £12", 7.16],
+      ["the market takes 15%", 5.949999999999999],
+      ["they cost me £4 to make", 5.68],
+      ["what if there was no market fee?", 7.6]
+    ]
+  },
+  {
+    "t": "How long does £9,000 last if we spend £750 a month?",
+    "said": [
+      ["£600 a month", 15],
+      ["we only have £6,000", 8],
+      ["spend £100 less", 13.847],
+      ["what can we spend if it should last 18 months?", 500]
+    ]
+  }
+]

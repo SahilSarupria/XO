@@ -31,6 +31,14 @@ export const ART = {
       )}
     </S>
   ),
+  slope: (
+    <S>
+      <path className="art-quiet" d="M14 40H54L14 60z" />
+      <path className="art-2" d="M54 40H106V14z" />
+      <path className="art-line-1" d="M14 40h92M14 60L106 14" />
+      <circle className="art-1" cx="54" cy="40" r="6" />
+    </S>
+  ),
   towers: (
     <S>
       <path className="art-line-1" d="M14 62h92" />

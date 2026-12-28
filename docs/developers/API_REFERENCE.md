@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-986 operations in 162 areas.
+1000 operations in 164 areas.
 
 ## .well-known
 
@@ -1218,6 +1218,13 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/precedents/rules/{policyId}` | Take the better rule the decisions show | `postWorkspacesPrecedentsRules` / `post_workspaces_precedents_rules` |
 | `POST /workspaces/{workspaceId}/precedents/{decisionId}/undo` | Take a decision back; the rule asks again from the next run on | `postWorkspacesPrecedentsUndo` / `post_workspaces_precedents_undo` |
 
+## price
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /price/{token}` | A price page of the business: a few numbers to set, and what that would cost (ADR 0163) | `getPrice` / `get_price` |
+| `POST /price/{token}` | Ask the business for it, with a name and a way to be reached (ADR 0163) | `postPrice` / `post_price` |
+
 ## procedure-executions
 
 | Operation | What it does | TypeScript / Python |
@@ -1523,6 +1530,23 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | --- | --- | --- |
 | `GET /steps/{token}` | Somebody’s own steps of a plan, where they say how far they are (ADR 0154) | `getSteps` / `get_steps` |
 | `POST /steps/{token}` | Say of one step: done, on track, done by another day, or stuck (ADR 0154) | `postSteps` / `post_steps` |
+
+## sums
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/sums` | The team’s calculators, and how many asked for a price on their pages | `listWorkspacesSums` / `list_workspaces_sums` |
+| `POST /workspaces/{workspaceId}/sums` | A sum from its words, or from formulas as another assistant writes them (ADR 0160, 0161) | `postWorkspacesSums` / `post_workspaces_sums` |
+| `GET /workspaces/{workspaceId}/sums/{sumId}` | One sum, worked out as it stands; numbers from the business’s own lists are looked up again | `getWorkspacesSums` / `get_workspaces_sums` |
+| `DELETE /workspaces/{workspaceId}/sums/{sumId}` | Take a sum away; its page opens nothing any more | `deleteWorkspacesSums` / `delete_workspaces_sums` |
+| `POST /workspaces/{workspaceId}/sums/{sumId}/do` | One change to a sum | `postWorkspacesSumsDo` / `post_workspaces_sums_do` |
+| `POST /workspaces/{workspaceId}/sums/{sumId}/enquiries/{enquiryId}` | Somebody who asked for a price: looked at, or answered with a letter to read and send | `postWorkspacesSumsEnquiries` / `post_workspaces_sums_enquiries` |
+| `GET /workspaces/{workspaceId}/sums/{sumId}/figures/{quantity}` | Figures of the business’s own lists that a number could be (ADR 0162) | `getWorkspacesSumsFigures` / `get_workspaces_sums_figures` |
+| `GET /workspaces/{workspaceId}/sums/{sumId}/file` | The sum as an Excel file whose lines are formulas | `listWorkspacesSumsFile` / `list_workspaces_sums_file` |
+| `GET /workspaces/{workspaceId}/sums/{sumId}/look` | What the page for customers looks like | `listWorkspacesSumsLook` / `list_workspaces_sums_look` |
+| `POST /workspaces/{workspaceId}/sums/{sumId}/page` | The page customers see: opened or closed, what they may set and how far (ADR 0163) | `postWorkspacesSumsPage` / `post_workspaces_sums_page` |
+| `POST /workspaces/{workspaceId}/sums/{sumId}/say` | What somebody says of a sum: “at £14”, “what price for 100 people?”, “£300 left over” | `postWorkspacesSumsSay` / `post_workspaces_sums_say` |
+| `POST /workspaces/{workspaceId}/sums/{sumId}/use` | Use a calculator: a sum of its own, and the calculator stays as it is (ADR 0162) | `postWorkspacesSumsUse` / `post_workspaces_sums_use` |
 
 ## support
 

@@ -589,6 +589,14 @@ class XoClient:
         """GET /plugs/client — Who XO is, for a server that signs people in to an app (an OAuth client ID metadata document)"""
         return self.request("GET", "/plugs/client", query)
 
+    def get_price(self, token: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /price/{token} — A price page of the business: a few numbers to set, and what that would cost (ADR 0163)"""
+        return self.request("GET", "/price/%s" % (urllib.parse.quote(token, safe=""),), query)
+
+    def post_price(self, token: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /price/{token} — Ask the business for it, with a name and a way to be reached (ADR 0163)"""
+        return self.request("POST", "/price/%s" % (urllib.parse.quote(token, safe=""),), query, body)
+
     def post_proofs_check(self, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /proofs/check — Whether a file was sealed by this XO and is unchanged (HTML; the file is read and not kept)"""
         return self.request("POST", "/proofs/check", query, body)
@@ -3496,6 +3504,54 @@ class XoClient:
     def post_workspaces_standing_approvals_withdraw_changes(self, workspace_id: str, id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/standing-approvals/{id}/withdraw-changes — Withdraw a request for changes to a standing approval (V12)"""
         return self.request("POST", "/workspaces/%s/standing-approvals/%s/withdraw-changes" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(id, safe="")), query, body)
+
+    def list_workspaces_sums(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/sums — The team’s calculators, and how many asked for a price on their pages"""
+        return self.request("GET", "/workspaces/%s/sums" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_sums(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/sums — A sum from its words, or from formulas as another assistant writes them (ADR 0160, 0161)"""
+        return self.request("POST", "/workspaces/%s/sums" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def get_workspaces_sums(self, workspace_id: str, sum_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/sums/{sumId} — One sum, worked out as it stands; numbers from the business’s own lists are looked up again"""
+        return self.request("GET", "/workspaces/%s/sums/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(sum_id, safe="")), query)
+
+    def delete_workspaces_sums(self, workspace_id: str, sum_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /workspaces/{workspaceId}/sums/{sumId} — Take a sum away; its page opens nothing any more"""
+        return self.request("DELETE", "/workspaces/%s/sums/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(sum_id, safe="")), query)
+
+    def post_workspaces_sums_do(self, workspace_id: str, sum_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/sums/{sumId}/do — One change to a sum"""
+        return self.request("POST", "/workspaces/%s/sums/%s/do" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(sum_id, safe="")), query, body)
+
+    def post_workspaces_sums_enquiries(self, workspace_id: str, sum_id: str, enquiry_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/sums/{sumId}/enquiries/{enquiryId} — Somebody who asked for a price: looked at, or answered with a letter to read and send"""
+        return self.request("POST", "/workspaces/%s/sums/%s/enquiries/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(sum_id, safe=""), urllib.parse.quote(enquiry_id, safe="")), query, body)
+
+    def get_workspaces_sums_figures(self, workspace_id: str, sum_id: str, quantity: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/sums/{sumId}/figures/{quantity} — Figures of the business’s own lists that a number could be (ADR 0162)"""
+        return self.request("GET", "/workspaces/%s/sums/%s/figures/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(sum_id, safe=""), urllib.parse.quote(quantity, safe="")), query)
+
+    def list_workspaces_sums_file(self, workspace_id: str, sum_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/sums/{sumId}/file — The sum as an Excel file whose lines are formulas"""
+        return self.request("GET", "/workspaces/%s/sums/%s/file" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(sum_id, safe="")), query)
+
+    def list_workspaces_sums_look(self, workspace_id: str, sum_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/sums/{sumId}/look — What the page for customers looks like"""
+        return self.request("GET", "/workspaces/%s/sums/%s/look" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(sum_id, safe="")), query)
+
+    def post_workspaces_sums_page(self, workspace_id: str, sum_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/sums/{sumId}/page — The page customers see: opened or closed, what they may set and how far (ADR 0163)"""
+        return self.request("POST", "/workspaces/%s/sums/%s/page" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(sum_id, safe="")), query, body)
+
+    def post_workspaces_sums_say(self, workspace_id: str, sum_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/sums/{sumId}/say — What somebody says of a sum: “at £14”, “what price for 100 people?”, “£300 left over”"""
+        return self.request("POST", "/workspaces/%s/sums/%s/say" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(sum_id, safe="")), query, body)
+
+    def post_workspaces_sums_use(self, workspace_id: str, sum_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/sums/{sumId}/use — Use a calculator: a sum of its own, and the calculator stays as it is (ADR 0162)"""
+        return self.request("POST", "/workspaces/%s/sums/%s/use" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(sum_id, safe="")), query, body)
 
     def list_workspaces_takeout(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/takeout — What a takeout of this workspace would hold, by count (ADR 0108)"""

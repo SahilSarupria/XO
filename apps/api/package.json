@@ -70,6 +70,7 @@
     "@xo/permissions": "0.1.0",
     "@xo/pictures": "0.1.0",
     "@xo/placing": "0.1.0",
+    "@xo/reckoning": "0.1.0",
     "@xo/roads": "0.1.0",
     "@xo/choosing": "0.1.0",
     "@xo/practice": "0.1.0",
