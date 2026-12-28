@@ -25,12 +25,9 @@ const lettersOf = (p: SeatWire): string => (p.name === 'me' ? '★' : initials(p
 function Sheets(props: { x: number; y: number; angle: number; sheets: readonly Sheet[]; lit: boolean }) {
   const all = props.sheets.slice(0, 5);
   const turn = (props.angle * 180) / Math.PI + 90;
+  const turned = turn > 90 && turn < 270 ? turn + 180 : turn;
   return (
-    <g
-      transform={`translate(${props.x} ${props.y}) rotate(${turn > 90 && turn < 270 ? turn + 180 : turn})`}
-      className="mt-sheets"
-      data-lit={props.lit}
-    >
+    <g transform={`translate(${props.x} ${props.y}) rotate(${turned})`} className="mt-sheets" data-lit={props.lit}>
       {all.map((s, i) => {
         const at = (i - (all.length - 1) / 2) * 18;
         return (
@@ -41,7 +38,8 @@ function Sheets(props: { x: number; y: number; angle: number; sheets: readonly S
             data-is={s}
           >
             <rect x="-7.5" y="-10" width="15" height="20" rx="2.5" />
-            {s === 'done' ? <path d="M-3.8 0.6l2.8 3 5-6.4" /> : <path d="M-4 -4h8M-4 0h8M-4 4h4.5" />}
+            {/* the tick stands upright, whichever way the sheet lies */}
+            {s === 'done' ? <path transform={`rotate(${-turned})`} d="M-3.8 0.6l2.8 3 5-6.4" /> : <path d="M-4 -4h8M-4 0h8M-4 4h4.5" />}
           </g>
         );
       })}
