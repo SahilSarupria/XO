@@ -45,6 +45,12 @@ import { dayOf as meetingDay, foundIn } from '../meetings/service.js';
 import { allMeetings, type KeptMeeting } from '../meetings/store.js';
 import { shape as meetingShape } from '../meetings/view.js';
 import { asksRoutine, readRoutine, readRoutineChange, routineIn, whenIn } from '@xo/routines';
+import { lineWords as trackedLine, readSaid, rootsOf as tracked, shownValue, trackIn } from '@xo/tracks';
+import { nameHere } from '../routines/service.js';
+import { recordTrack } from '../tracks/audit.js';
+import { answered, doSaid, showTrack, startTrack } from '../tracks/service.js';
+import { allTracks, inUse, type KeptTrack } from '../tracks/store.js';
+import { dayOf as dayThere } from '../tracks/view.js';
 import { keepAsked, routineNamed, routinesAlike } from '../ask/routines.js';
 import { answerTo, clockOf, showRoutine } from '../routines/service.js';
 import { allRoutines } from '../routines/store.js';
@@ -75,6 +81,8 @@ export type ToolName =
   | 'keep_meeting'
   | 'our_routines'
   | 'keep_routine'
+  | 'our_trackers'
+  | 'keep_track'
   | 'remember_for_the_team';
 interface Named extends Tool {
   readonly name: ToolName;
@@ -289,6 +297,30 @@ const TOOLS: readonly Named[] = [
     needs: 'author',
   },
   {
+    name: 'our_trackers',
+    title: 'What people here keep track of, and where each thing stands',
+    description:
+      'What this business keeps track of: repairs, things lent out, applicants, requests, orders. It says where one thing stands and since when, who has what, what is late, what has not moved for long and how many there are. Use it for “who still has something of ours?”, “where is Mrs Kay’s lamp?”, “which requests are late?”, before answering from memory or from an old conversation. Without a question it names all trackers and how each stands.',
+    input: {
+      question: { description: 'What is asked, as it was said', maxLength: 200, optional: true },
+      tracker: { description: 'Which tracker it is about, by its name, where that is known', maxLength: 80, optional: true },
+    },
+    readOnly: true,
+    needs: 'read',
+  },
+  {
+    name: 'keep_track',
+    title: 'Note something in a tracker',
+    description:
+      'Notes one thing in a tracker of XO, in the words the person used: a new line (“Mrs Kay, standing lamp, flickers, ready by Friday”) or news of one (“Tom brought the projector back”). Only when the person asks for it or plainly tells you such news to be kept. XO says what it noted, and a person can take it back there. Where nothing here fits yet, describe what is to be kept track of (“a tracker for repairs: customer, item, what is wrong, ready by”) and a person takes it up in XO. It takes nothing off a list.',
+    input: {
+      what: { description: 'What is to be noted, in the words of the person', maxLength: 2_000 },
+      tracker: { description: 'Which tracker it goes to, by its name, where that is known', maxLength: 80, optional: true },
+    },
+    readOnly: false,
+    needs: 'author',
+  },
+  {
     name: 'remember_for_the_team',
     title: 'Suggest something to remember',
     description:
@@ -301,6 +333,12 @@ const TOOLS: readonly Named[] = [
     needs: 'author',
   },
 ];
+const trackNamed = (name: string | undefined, all: readonly KeptTrack[]): KeptTrack | undefined => {
+  if (name === undefined) return undefined;
+  const n = name.trim().toLowerCase();
+  const w = tracked(n);
+  return all.find((r) => r.track.name.toLowerCase() === n) ?? all.find((r) => w.length > 0 && w.every((x) => tracked(`${r.track.name} ${r.track.one}`).includes(x))); // prettier-ignore
+};
 export const toolsFor = (o: { readonly may: readonly WorkspacePermission[]; readonly start: boolean }): readonly Named[] =>
   TOOLS.filter((t) => o.may.includes(t.needs) && (t.name !== 'start_workflow' || o.start));
 /** Who asks, with what the instance lets them do at this moment, and who they are to the systems that ask for themselves. */
@@ -914,6 +952,73 @@ export function hostFor(o: Asking, d: ToolDeps, now = () => new Date()): Host {
           ),
           { steps: r.steps.length, more },
         );
+      }
+      case 'our_trackers': {
+        const all = (await allTracks(here)).filter(inUse);
+        if (all.length === 0) return say('Nothing is kept track of in XO yet.', { trackers: [] });
+        const named = trackNamed(args['tracker'], all);
+        const q = args['question']?.trim() ?? '';
+        if (q !== '') {
+          const hits = (named === undefined ? all : [named]).flatMap((r) => {
+            const s = readSaid(q.endsWith('?') ? q : `${q}?`, r.track, r.lines, {
+              today: dayThere(r, now()),
+              own: named !== undefined || all.length === 1,
+            });
+            return s?.kind === 'ask' ? [{ r, s }] : [];
+          });
+          const sure = hits.filter((h) => h.s.sure);
+          const l = sure.length > 0 ? sure : hits;
+          if (l.length === 0)
+            return cannot(`XO found nothing to answer that with. Kept track of here: ${passage(all.map((r) => r.track.name).join(', '))}.`);
+          return say(passage(l.slice(0, 3).map((h) => `${h.r.track.name}: ${answered(h.r, h.s.ask, now()).said}`).join('\n')), { trackers: l.length }); // prettier-ignore
+        }
+        const l = (named === undefined ? all : [named]).slice(0, 12).map((r) => {
+          const s = showTrack(r, now());
+          const first = s.lines.filter((x) => x.stand !== 'over').slice(0, 8);
+          return `- ${s.name}: ${s.sum}${first.length > 0 ? `. ${first.map((x) => `${x.title}${x.sub !== undefined ? ` (${x.sub})` : ''}${x.stage !== undefined ? `, ${s.stages.find((y) => y.id === x.stage)!.name}` : ''}${x.due !== undefined ? `, ${x.due.words}` : ''}`).join('; ')}` : ''}`; // prettier-ignore
+        });
+        return say(passage(`${l.join('\n')}\n\nThey are seen and moved in XO: ${page('home')}`), { trackers: l.length });
+      }
+      case 'keep_track': {
+        const what = args['what']!.trim();
+        const all = (await allTracks(here)).filter(inUse);
+        const named = trackNamed(args['tracker'], all);
+        const hits = (named === undefined ? all : [named]).flatMap((r) => {
+          const s = readSaid(what, r.track, r.lines, { today: dayThere(r, now()), own: named !== undefined });
+          return s !== undefined && (s.kind === 'add' || s.kind === 'turn' ? s.sure || named !== undefined : s.kind === 'which' || s.kind === 'where') ? [{ r, s }] : []; // prettier-ignore
+        });
+        const strong = hits.filter((h) => h.s.kind !== 'add');
+        const l = strong.length > 0 ? strong : hits;
+        if (l.length === 0) {
+          const read = trackIn(what)?.read;
+          if (read === undefined)
+            return cannot(
+              all.length === 0
+                ? 'Nothing is kept track of in XO yet. Describe what should be, like “a tracker for repairs: customer, item, what is wrong, ready by”.'
+                : `XO did not see where that belongs. Name the tracker: ${passage(all.map((r) => r.track.name).join(', '))}.`,
+            );
+          const own = await readBriefPreference(c.workspace, c.dataConfig, me);
+          const r = await startTrack(here, me, read, { timezone: own.timeZone, handed: link.app, now: now() });
+          await recordTrack(here, me, 'track.made', r.trackId, {
+            how: 'handed',
+            fields: r.track.fields.length,
+            stages: r.track.stages.length,
+          });
+          return say(passage(`Handed over: “${r.track.name}”, with ${r.track.fields.map((f) => f.name.toLowerCase()).join(', ')}${r.track.stages.length > 0 ? `; it goes ${r.track.stages.map((s) => s.name).join(', ')}` : ''}. The person looks it over in XO and uses it: ${page('home')}`), { fields: r.track.fields.length, stages: r.track.stages.length }); // prettier-ignore
+        }
+        if (l.length > 1)
+          return cannot(`More than one tracker fits: ${passage(l.map((h) => h.r.track.name).join(', '))}. Name the one that is meant.`);
+        const { r, s } = l[0]!;
+        const title = (id: string): string => { const x = r.lines.find((y) => y.id === id); return x === undefined ? '' : trackedLine(r.track, x); }; // prettier-ignore
+        if (s.kind === 'which')
+          return cannot(`More than one line fits: ${passage(s.lines.map(title).join('; '))}. Say it with more of its words.`);
+        if (s.kind === 'where') return cannot(`XO knows no stage for “${passage(s.said)}”. There is: ${passage(r.track.stages.map((x) => x.name).join(', '))}.`); // prettier-ignore
+        if (s.kind === 'turn' && s.turn.off === true) return cannot(`A line is taken off the list in XO: ${page('home')}`);
+        const x = await doSaid(here, r.trackId, { by: me, name: await nameHere(here, me), via: link.app }, s, now());
+        await recordTrack(here, me, s.kind === 'add' ? 'track.added' : 'track.moved', r.trackId, { how: 'assistant', lines: 1 });
+        const line = x.line === undefined ? undefined : x.track.lines.find((y) => y.id === x.line);
+        const all2 = line === undefined ? '' : ` ${x.track.track.fields.flatMap((f) => ((line.values[f.id] ?? '') === '' ? [] : [`${f.name}: ${shownValue(f, line.values[f.id]!)}`])).join('; ')}.`; // prettier-ignore
+        return say(passage(`${r.track.name}: ${x.said}${s.kind === 'add' ? all2 : ''} It can be taken back in XO.`), { noted: 1 });
       }
       case 'why_we_chose': {
         const all = (await allChoices(here)).filter((r) => r.decided !== undefined);

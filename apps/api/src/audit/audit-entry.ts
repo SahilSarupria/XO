@@ -415,6 +415,18 @@ export const AUDIT_EVENTS = [
   'routine.link_changed',
   'routine.ended',
   'routine.removed',
+  // ADR 0172 to 0175: a tracker was made, changed, used; a line came, changed or was answered; its links were changed, its page opened or closed; it is over or was
+  // taken away (ids and counts only, never a name, a value or a word anybody wrote)
+  'track.made',
+  'track.changed',
+  'track.kept',
+  'track.added',
+  'track.moved',
+  'track.told',
+  'track.door',
+  'track.link_changed',
+  'track.ended',
+  'track.removed',
   /** ADR 0130: apps plugged in by their connector's address: how, and how many look-ups; never the address, a key or an answer. */
   'app.connected',
   'app.signed_in',

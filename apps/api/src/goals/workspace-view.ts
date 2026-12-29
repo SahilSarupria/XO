@@ -9,6 +9,7 @@ import { groupDatasets, ORGANISATION_LIMITS, type PlanFile, type PlanWorkspace }
 import { documentInputOf } from '../document-fields/input.js';
 import { FsSourceStore } from '../sources/fs-source-store.js';
 import type { SourceRecord } from '../sources/source.js';
+import { listsUpToDate } from '../tracks/list.js';
 import { documentsOf } from '../understanding/construct-design.js';
 import { workspaceSourcesStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
@@ -41,7 +42,8 @@ export function withoutReplaced(all: readonly SourceRecord[]): SourceRecord[] {
   const seriesOf = (r: SourceRecord): string => {
     // ADR 0139: a list XO put right stands in the place of the file it came from
     if (r.origin?.kind === 'list-work' && r.origin.series !== undefined) {
-      if (r.origin.series.startsWith('c:')) return r.origin.series;
+      // ADR 0174: what is kept track of here is a list of its own, whatever file has the same name
+      if (r.origin.series.startsWith('c:') || r.origin.series.startsWith('t:')) return r.origin.series;
       const from = byId.get(r.origin.sourceId);
       if (from !== undefined && from !== r) return seriesOf(from);
     }
@@ -64,6 +66,8 @@ export async function planWorkspace(
   dc: WorkspaceDataConfig,
   sources?: readonly SourceRecord[],
 ): Promise<PlanWorkspace> {
+  // ADR 0174: what is kept track of here is a list too, as it stands now
+  if (sources === undefined) await listsUpToDate({ workspace: w, dataConfig: dc });
   const current = withoutReplaced(sources ?? (await currentSources(w, dc)));
   // lists live in spreadsheets mostly; other documents may hold a table too. K17: every spreadsheet up to the organisation model's
   // bound on lists, the latest 40 other documents, and every file up to its bound on files

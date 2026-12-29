@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-1031 operations in 168 areas.
+1050 operations in 170 areas.
 
 ## .well-known
 
@@ -1642,6 +1642,28 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /workspaces/{workspaceId}/team-memory/mine` | What the caller left out of a download, as marks, and the copies they took for assistants (ADR 0125) | `listWorkspacesTeamMemoryMine` / `list_workspaces_team_memory_mine` |
 | `POST /workspaces/{workspaceId}/team-memory/mine` | Remember what the caller left out of a download, as marks of eight characters, never the lines; or, with `again`, forget it | `postWorkspacesTeamMemoryMine` / `post_workspaces_team_memory_mine` |
 
+## tracks
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/tracks` | What is kept track of, what needs somebody first | `listWorkspacesTracks` / `list_workspaces_tracks` |
+| `POST /workspaces/{workspaceId}/tracks` | A tracker out of a sentence, a pasted table or the code of a page an assistant made (ADR 0172) | `postWorkspacesTracks` / `post_workspaces_tracks` |
+| `GET /workspaces/{workspaceId}/tracks/{trackId}` | One tracker, with its lines | `getWorkspacesTracks` / `get_workspaces_tracks` |
+| `DELETE /workspaces/{workspaceId}/tracks/{trackId}` | Take a tracker away, with its lines | `deleteWorkspacesTracks` / `delete_workspaces_tracks` |
+| `POST /workspaces/{workspaceId}/tracks/{trackId}/end` | It is over: its links open nothing any more, and its lines stay | `postWorkspacesTracksEnd` / `post_workspaces_tracks_end` |
+| `GET /workspaces/{workspaceId}/tracks/{trackId}/file` | Every line and what was said of each, as an Excel file | `listWorkspacesTracksFile` / `list_workspaces_tracks_file` |
+| `POST /workspaces/{workspaceId}/tracks/{trackId}/keep` | It is used from now on, or not after all | `postWorkspacesTracksKeep` / `post_workspaces_tracks_keep` |
+| `POST /workspaces/{workspaceId}/tracks/{trackId}/lines` | One line, filled in by hand | `postWorkspacesTracksLinesByWorkspaceIdTrackId` / `post_workspaces_tracks_lines_by_workspace_id_track_id` |
+| `GET /workspaces/{workspaceId}/tracks/{trackId}/lines/{lineId}` | What was said of a line, and the link to the page of whoever it is for | `getWorkspacesTracksLines` / `get_workspaces_tracks_lines` |
+| `POST /workspaces/{workspaceId}/tracks/{trackId}/lines/{lineId}` | It got somewhere (`stage`), a value changed (`values`), a `note`, it is `still` as it was, or `off` the list | `postWorkspacesTracksLinesByWorkspaceIdTrackIdLineId` / `post_workspaces_tracks_lines_by_workspace_id_track_id_line_id` |
+| `POST /workspaces/{workspaceId}/tracks/{trackId}/lines/{lineId}/tell` | Something for whoever the line is for: it stands on their page | `postWorkspacesTracksLinesTell` / `post_workspaces_tracks_lines_tell` |
+| `GET /workspaces/{workspaceId}/tracks/{trackId}/link` | The link on which people outside add one, and the pages as they are seen (ADR 0175) | `listWorkspacesTracksLink` / `list_workspaces_tracks_link` |
+| `POST /workspaces/{workspaceId}/tracks/{trackId}/link` | The page is opened or closed; with `fresh`, new links, and the old ones open nothing any more | `postWorkspacesTracksLink` / `post_workspaces_tracks_link` |
+| `POST /workspaces/{workspaceId}/tracks/{trackId}/means` | What people here say for a stage: “sorted” is Done. With `line`, that line goes there | `postWorkspacesTracksMeans` / `post_workspaces_tracks_means` |
+| `POST /workspaces/{workspaceId}/tracks/{trackId}/say` | Something said about it: “Mrs Kay, lamp, flickers”, “the lamp is ready”, “what is late?”, “we also need the phone number” | `postWorkspacesTracksSay` / `post_workspaces_tracks_say` |
+| `POST /workspaces/{workspaceId}/tracks/{trackId}/shape` | One change to the tracker itself | `postWorkspacesTracksShape` / `post_workspaces_tracks_shape` |
+| `POST /workspaces/{workspaceId}/tracks/{trackId}/undo` | The last change is taken back | `postWorkspacesTracksUndo` / `post_workspaces_tracks_undo` |
+
 ## understanding
 
 | Operation | What it does | TypeScript / Python |
@@ -1706,6 +1728,13 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `POST /workspaces/{workspaceId}/what-if` | Past runs’ decisions made again with what is known now, every one that would change listed (RT8; read role) | `postWorkspacesWhatIf` / `post_workspaces_what_if` |
+
+## where
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /where/{token}` | The page to add one, or the page of one line that shows where it stands: no account and no script (HTML; ADR 0175) | `getWhere` / `get_where` |
+| `POST /where/{token}` | The page’s form: one more with up to four photos, or a word about one’s own | `postWhere` / `post_where` |
 
 ## whole-jobs
 

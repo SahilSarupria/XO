@@ -777,6 +777,14 @@ class XoClient:
         """POST /weigh/{token} — Say what counts, which one they would take, and why (ADR 0159)"""
         return self.request("POST", "/weigh/%s" % (urllib.parse.quote(token, safe=""),), query, body)
 
+    def get_where(self, token: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /where/{token} — The page to add one, or the page of one line that shows where it stands: no account and no script (HTML; ADR 0175)"""
+        return self.request("GET", "/where/%s" % (urllib.parse.quote(token, safe=""),), query)
+
+    def post_where(self, token: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /where/{token} — The page’s form: one more with up to four photos, or a word about one’s own"""
+        return self.request("POST", "/where/%s" % (urllib.parse.quote(token, safe=""),), query, body)
+
     def list_workspaces(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces — List workspaces owned by the authenticated identity"""
         return self.request("GET", "/workspaces", query)
@@ -3736,6 +3744,74 @@ class XoClient:
     def post_workspaces_team_memory_mine(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/team-memory/mine — Remember what the caller left out of a download, as marks of eight characters, never the lines; or, with `again`, forget it"""
         return self.request("POST", "/workspaces/%s/team-memory/mine" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def list_workspaces_tracks(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/tracks — What is kept track of, what needs somebody first"""
+        return self.request("GET", "/workspaces/%s/tracks" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_tracks(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/tracks — A tracker out of a sentence, a pasted table or the code of a page an assistant made (ADR 0172)"""
+        return self.request("POST", "/workspaces/%s/tracks" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def get_workspaces_tracks(self, workspace_id: str, track_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/tracks/{trackId} — One tracker, with its lines"""
+        return self.request("GET", "/workspaces/%s/tracks/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(track_id, safe="")), query)
+
+    def delete_workspaces_tracks(self, workspace_id: str, track_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /workspaces/{workspaceId}/tracks/{trackId} — Take a tracker away, with its lines"""
+        return self.request("DELETE", "/workspaces/%s/tracks/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(track_id, safe="")), query)
+
+    def post_workspaces_tracks_end(self, workspace_id: str, track_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/tracks/{trackId}/end — It is over: its links open nothing any more, and its lines stay"""
+        return self.request("POST", "/workspaces/%s/tracks/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(track_id, safe="")), query, body)
+
+    def list_workspaces_tracks_file(self, workspace_id: str, track_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/tracks/{trackId}/file — Every line and what was said of each, as an Excel file"""
+        return self.request("GET", "/workspaces/%s/tracks/%s/file" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(track_id, safe="")), query)
+
+    def post_workspaces_tracks_keep(self, workspace_id: str, track_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/tracks/{trackId}/keep — It is used from now on, or not after all"""
+        return self.request("POST", "/workspaces/%s/tracks/%s/keep" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(track_id, safe="")), query, body)
+
+    def post_workspaces_tracks_lines_by_workspace_id_track_id(self, workspace_id: str, track_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/tracks/{trackId}/lines — One line, filled in by hand"""
+        return self.request("POST", "/workspaces/%s/tracks/%s/lines" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(track_id, safe="")), query, body)
+
+    def get_workspaces_tracks_lines(self, workspace_id: str, track_id: str, line_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/tracks/{trackId}/lines/{lineId} — What was said of a line, and the link to the page of whoever it is for"""
+        return self.request("GET", "/workspaces/%s/tracks/%s/lines/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(track_id, safe=""), urllib.parse.quote(line_id, safe="")), query)
+
+    def post_workspaces_tracks_lines_by_workspace_id_track_id_line_id(self, workspace_id: str, track_id: str, line_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/tracks/{trackId}/lines/{lineId} — It got somewhere (`stage`), a value changed (`values`), a `note`, it is `still` as it was, or `off` the list"""
+        return self.request("POST", "/workspaces/%s/tracks/%s/lines/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(track_id, safe=""), urllib.parse.quote(line_id, safe="")), query, body)
+
+    def post_workspaces_tracks_lines_tell(self, workspace_id: str, track_id: str, line_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/tracks/{trackId}/lines/{lineId}/tell — Something for whoever the line is for: it stands on their page"""
+        return self.request("POST", "/workspaces/%s/tracks/%s/lines/%s/tell" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(track_id, safe=""), urllib.parse.quote(line_id, safe="")), query, body)
+
+    def list_workspaces_tracks_link(self, workspace_id: str, track_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/tracks/{trackId}/link — The link on which people outside add one, and the pages as they are seen (ADR 0175)"""
+        return self.request("GET", "/workspaces/%s/tracks/%s/link" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(track_id, safe="")), query)
+
+    def post_workspaces_tracks_link(self, workspace_id: str, track_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/tracks/{trackId}/link — The page is opened or closed; with `fresh`, new links, and the old ones open nothing any more"""
+        return self.request("POST", "/workspaces/%s/tracks/%s/link" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(track_id, safe="")), query, body)
+
+    def post_workspaces_tracks_means(self, workspace_id: str, track_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/tracks/{trackId}/means — What people here say for a stage: “sorted” is Done. With `line`, that line goes there"""
+        return self.request("POST", "/workspaces/%s/tracks/%s/means" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(track_id, safe="")), query, body)
+
+    def post_workspaces_tracks_say(self, workspace_id: str, track_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/tracks/{trackId}/say — Something said about it: “Mrs Kay, lamp, flickers”, “the lamp is ready”, “what is late?”, “we also need the phone number”"""
+        return self.request("POST", "/workspaces/%s/tracks/%s/say" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(track_id, safe="")), query, body)
+
+    def post_workspaces_tracks_shape(self, workspace_id: str, track_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/tracks/{trackId}/shape — One change to the tracker itself"""
+        return self.request("POST", "/workspaces/%s/tracks/%s/shape" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(track_id, safe="")), query, body)
+
+    def post_workspaces_tracks_undo(self, workspace_id: str, track_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/tracks/{trackId}/undo — The last change is taken back"""
+        return self.request("POST", "/workspaces/%s/tracks/%s/undo" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(track_id, safe="")), query, body)
 
     def list_workspaces_understanding_layouts(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/understanding/layouts — The document layouts people confirmed (read role; ADR 0079)"""

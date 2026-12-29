@@ -1,0 +1,3400 @@
+{
+  "first": {
+    "answer": {
+      "kind": "track",
+      "trackId": "tk_ce4e64a0def028e5b8c4",
+      "name": "Repairs",
+      "quiet": true,
+      "track": {
+        "trackId": "tk_ce4e64a0def028e5b8c4",
+        "name": "Repairs",
+        "one": "repair",
+        "many": "repairs",
+        "today": "2026-12-29",
+        "kept": false,
+        "ended": false,
+        "guessed": true,
+        "door": false,
+        "wantsDoor": true,
+        "fields": [
+          {
+            "id": "f1",
+            "name": "Customer",
+            "kind": "person"
+          },
+          {
+            "id": "f2",
+            "name": "Item",
+            "kind": "text"
+          },
+          {
+            "id": "f3",
+            "name": "What is wrong",
+            "kind": "text"
+          },
+          {
+            "id": "f4",
+            "name": "Ready by",
+            "kind": "date",
+            "due": true
+          }
+        ],
+        "stages": [
+          {
+            "id": "g1",
+            "name": "New",
+            "count": 0
+          },
+          {
+            "id": "g2",
+            "name": "In work",
+            "count": 0
+          },
+          {
+            "id": "g3",
+            "name": "Ready",
+            "count": 0
+          },
+          {
+            "id": "g4",
+            "name": "Done",
+            "end": true,
+            "count": 0
+          }
+        ],
+        "ideas": [
+          {
+            "id": "i1",
+            "name": "Contact",
+            "kind": "contact"
+          },
+          {
+            "id": "i2",
+            "name": "Where",
+            "kind": "text"
+          },
+          {
+            "id": "i3",
+            "name": "Priority",
+            "kind": "choice"
+          }
+        ],
+        "left": [],
+        "lines": [],
+        "counts": {
+          "open": 0,
+          "late": 0,
+          "today": 0,
+          "still": 0,
+          "over": 0
+        },
+        "sum": "No repair yet",
+        "undo": false,
+        "photo": true
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "shaped": {
+    "track": {
+      "trackId": "tk_ce4e64a0def028e5b8c4",
+      "name": "Repairs",
+      "one": "repair",
+      "many": "repairs",
+      "today": "2026-12-29",
+      "kept": false,
+      "ended": false,
+      "door": false,
+      "wantsDoor": true,
+      "fields": [
+        {
+          "id": "f1",
+          "name": "Customer",
+          "kind": "person"
+        },
+        {
+          "id": "f2",
+          "name": "Item",
+          "kind": "text"
+        },
+        {
+          "id": "f3",
+          "name": "What is wrong",
+          "kind": "text"
+        },
+        {
+          "id": "f4",
+          "name": "Ready by",
+          "kind": "date",
+          "due": true
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "New",
+          "count": 0
+        },
+        {
+          "id": "g2",
+          "name": "In work",
+          "count": 0
+        },
+        {
+          "id": "g5",
+          "name": "Waiting for parts",
+          "count": 0
+        },
+        {
+          "id": "g3",
+          "name": "Ready",
+          "count": 0
+        },
+        {
+          "id": "g4",
+          "name": "Done",
+          "end": true,
+          "count": 0
+        }
+      ],
+      "ideas": [
+        {
+          "id": "i1",
+          "name": "Contact",
+          "kind": "contact"
+        },
+        {
+          "id": "i2",
+          "name": "Where",
+          "kind": "text"
+        },
+        {
+          "id": "i3",
+          "name": "Priority",
+          "kind": "choice"
+        }
+      ],
+      "left": [],
+      "lines": [],
+      "counts": {
+        "open": 0,
+        "late": 0,
+        "today": 0,
+        "still": 0,
+        "over": 0
+      },
+      "sum": "No repair yet",
+      "undo": true,
+      "photo": true
+    },
+    "said": "“Waiting for parts” is there now, at place 3."
+  },
+  "kept": {
+    "track": {
+      "trackId": "tk_ce4e64a0def028e5b8c4",
+      "name": "Repairs",
+      "one": "repair",
+      "many": "repairs",
+      "today": "2026-12-29",
+      "kept": true,
+      "ended": false,
+      "door": true,
+      "fields": [
+        {
+          "id": "f1",
+          "name": "Customer",
+          "kind": "person"
+        },
+        {
+          "id": "f2",
+          "name": "Item",
+          "kind": "text"
+        },
+        {
+          "id": "f3",
+          "name": "What is wrong",
+          "kind": "text"
+        },
+        {
+          "id": "f4",
+          "name": "Ready by",
+          "kind": "date",
+          "due": true
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "New",
+          "count": 0
+        },
+        {
+          "id": "g2",
+          "name": "In work",
+          "count": 0
+        },
+        {
+          "id": "g5",
+          "name": "Waiting for parts",
+          "count": 0
+        },
+        {
+          "id": "g3",
+          "name": "Ready",
+          "count": 0
+        },
+        {
+          "id": "g4",
+          "name": "Done",
+          "end": true,
+          "count": 0
+        }
+      ],
+      "ideas": [
+        {
+          "id": "i1",
+          "name": "Contact",
+          "kind": "contact"
+        },
+        {
+          "id": "i2",
+          "name": "Where",
+          "kind": "text"
+        },
+        {
+          "id": "i3",
+          "name": "Priority",
+          "kind": "choice"
+        }
+      ],
+      "left": [],
+      "lines": [],
+      "counts": {
+        "open": 0,
+        "late": 0,
+        "today": 0,
+        "still": 0,
+        "over": 0
+      },
+      "sum": "No repair yet",
+      "undo": true,
+      "photo": true
+    },
+    "said": ""
+  },
+  "added": {
+    "track": {
+      "trackId": "tk_ce4e64a0def028e5b8c4",
+      "name": "Repairs",
+      "one": "repair",
+      "many": "repairs",
+      "today": "2026-12-29",
+      "kept": true,
+      "ended": false,
+      "door": true,
+      "fields": [
+        {
+          "id": "f1",
+          "name": "Customer",
+          "kind": "person"
+        },
+        {
+          "id": "f2",
+          "name": "Item",
+          "kind": "text"
+        },
+        {
+          "id": "f3",
+          "name": "What is wrong",
+          "kind": "text"
+        },
+        {
+          "id": "f4",
+          "name": "Ready by",
+          "kind": "date",
+          "due": true
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "New",
+          "count": 5,
+          "late": 1
+        },
+        {
+          "id": "g2",
+          "name": "In work",
+          "count": 0
+        },
+        {
+          "id": "g5",
+          "name": "Waiting for parts",
+          "count": 0
+        },
+        {
+          "id": "g3",
+          "name": "Ready",
+          "count": 0
+        },
+        {
+          "id": "g4",
+          "name": "Done",
+          "end": true,
+          "count": 0
+        }
+      ],
+      "ideas": [
+        {
+          "id": "i1",
+          "name": "Contact",
+          "kind": "contact"
+        },
+        {
+          "id": "i2",
+          "name": "Where",
+          "kind": "text"
+        },
+        {
+          "id": "i3",
+          "name": "Priority",
+          "kind": "choice"
+        }
+      ],
+      "left": [],
+      "lines": [
+        {
+          "id": "l30cea337c66672ce",
+          "no": 2,
+          "title": "Toaster",
+          "sub": "Tom Reed",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Tom Reed",
+              "shown": "Tom Reed"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Does not heat",
+              "shown": "Does not heat"
+            }
+          ],
+          "stage": "g1",
+          "stand": "late",
+          "due": {
+            "day": "2026-12-24",
+            "words": "5 days late"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "le97dea067d6d6f8d",
+          "no": 5,
+          "title": "Sewing machine",
+          "sub": "Priya Nair",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Priya Nair",
+              "shown": "Priya Nair"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Needle stuck",
+              "shown": "Needle stuck"
+            }
+          ],
+          "stage": "g1",
+          "stand": "today",
+          "due": {
+            "day": "2026-12-29",
+            "words": "today"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l1eb6708a87ae8944",
+          "no": 1,
+          "title": "Standing lamp",
+          "sub": "Mrs Kay",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Mrs Kay",
+              "shown": "Mrs Kay"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Flickers",
+              "shown": "Flickers"
+            }
+          ],
+          "stage": "g1",
+          "stand": "fine",
+          "due": {
+            "day": "2027-01-04",
+            "words": "Mon 4 Jan"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l32427e1641e65d03",
+          "no": 3,
+          "title": "Bike",
+          "sub": "Omar Haddad",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Omar Haddad",
+              "shown": "Omar Haddad"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Brakes squeak",
+              "shown": "Brakes squeak"
+            }
+          ],
+          "stage": "g1",
+          "stand": "fine",
+          "since": "since today"
+        },
+        {
+          "id": "l8caf5723450ab4ae",
+          "no": 4,
+          "title": "Kettle",
+          "sub": "Mrs Kay",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Mrs Kay",
+              "shown": "Mrs Kay"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Lid is loose",
+              "shown": "Lid is loose"
+            }
+          ],
+          "stage": "g1",
+          "stand": "fine",
+          "since": "since today"
+        }
+      ],
+      "counts": {
+        "open": 5,
+        "late": 1,
+        "today": 1,
+        "still": 0,
+        "over": 0
+      },
+      "sum": "5 open, 1 late, 1 today",
+      "undo": true,
+      "photo": true
+    },
+    "said": "Sewing machine (Priya Nair) is on the list.",
+    "line": "le97dea067d6d6f8d",
+    "opened": {
+      "id": "le97dea067d6d6f8d",
+      "marks": [
+        {
+          "kind": "made",
+          "at": "2026-12-29T08:30:36.440Z",
+          "day": "today",
+          "by": "Somebody in the office",
+          "to": "New"
+        }
+      ],
+      "url": "https://xo.example/api/where/link1"
+    }
+  },
+  "board": {
+    "track": {
+      "trackId": "tk_ce4e64a0def028e5b8c4",
+      "name": "Repairs",
+      "one": "repair",
+      "many": "repairs",
+      "today": "2026-12-29",
+      "kept": true,
+      "ended": false,
+      "door": true,
+      "fields": [
+        {
+          "id": "f1",
+          "name": "Customer",
+          "kind": "person"
+        },
+        {
+          "id": "f2",
+          "name": "Item",
+          "kind": "text"
+        },
+        {
+          "id": "f3",
+          "name": "What is wrong",
+          "kind": "text"
+        },
+        {
+          "id": "f4",
+          "name": "Ready by",
+          "kind": "date",
+          "due": true
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "New",
+          "count": 4,
+          "late": 1
+        },
+        {
+          "id": "g2",
+          "name": "In work",
+          "count": 1
+        },
+        {
+          "id": "g5",
+          "name": "Waiting for parts",
+          "count": 0
+        },
+        {
+          "id": "g3",
+          "name": "Ready",
+          "count": 0
+        },
+        {
+          "id": "g4",
+          "name": "Done",
+          "end": true,
+          "count": 0
+        }
+      ],
+      "ideas": [
+        {
+          "id": "i1",
+          "name": "Contact",
+          "kind": "contact"
+        },
+        {
+          "id": "i2",
+          "name": "Where",
+          "kind": "text"
+        },
+        {
+          "id": "i3",
+          "name": "Priority",
+          "kind": "choice"
+        }
+      ],
+      "left": [],
+      "lines": [
+        {
+          "id": "l30cea337c66672ce",
+          "no": 2,
+          "title": "Toaster",
+          "sub": "Tom Reed",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Tom Reed",
+              "shown": "Tom Reed"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Does not heat",
+              "shown": "Does not heat"
+            }
+          ],
+          "stage": "g1",
+          "stand": "late",
+          "due": {
+            "day": "2026-12-24",
+            "words": "5 days late"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "le97dea067d6d6f8d",
+          "no": 5,
+          "title": "Sewing machine",
+          "sub": "Priya Nair",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Priya Nair",
+              "shown": "Priya Nair"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Needle stuck",
+              "shown": "Needle stuck"
+            }
+          ],
+          "stage": "g1",
+          "stand": "today",
+          "due": {
+            "day": "2026-12-29",
+            "words": "today"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l1eb6708a87ae8944",
+          "no": 1,
+          "title": "Standing lamp",
+          "sub": "Mrs Kay",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Mrs Kay",
+              "shown": "Mrs Kay"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Flickers",
+              "shown": "Flickers"
+            }
+          ],
+          "stage": "g1",
+          "stand": "fine",
+          "due": {
+            "day": "2027-01-04",
+            "words": "Mon 4 Jan"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l32427e1641e65d03",
+          "no": 3,
+          "title": "Bike",
+          "sub": "Omar Haddad",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Omar Haddad",
+              "shown": "Omar Haddad"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Brakes squeak",
+              "shown": "Brakes squeak"
+            }
+          ],
+          "stage": "g2",
+          "stand": "fine",
+          "since": "since today"
+        },
+        {
+          "id": "l8caf5723450ab4ae",
+          "no": 4,
+          "title": "Kettle",
+          "sub": "Mrs Kay",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Mrs Kay",
+              "shown": "Mrs Kay"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Lid is loose",
+              "shown": "Lid is loose"
+            }
+          ],
+          "stage": "g1",
+          "stand": "fine",
+          "since": "since today"
+        }
+      ],
+      "counts": {
+        "open": 5,
+        "late": 1,
+        "today": 1,
+        "still": 0,
+        "over": 0
+      },
+      "sum": "5 open, 1 late, 1 today",
+      "undo": true,
+      "photo": true
+    },
+    "said": ""
+  },
+  "all": {
+    "answer": {
+      "kind": "track",
+      "trackId": "tk_ce4e64a0def028e5b8c4",
+      "name": "Repairs",
+      "said": "5 open, 1 late, 1 today.",
+      "quiet": true,
+      "track": {
+        "trackId": "tk_ce4e64a0def028e5b8c4",
+        "name": "Repairs",
+        "one": "repair",
+        "many": "repairs",
+        "today": "2026-12-29",
+        "kept": true,
+        "ended": false,
+        "door": true,
+        "fields": [
+          {
+            "id": "f1",
+            "name": "Customer",
+            "kind": "person"
+          },
+          {
+            "id": "f2",
+            "name": "Item",
+            "kind": "text"
+          },
+          {
+            "id": "f3",
+            "name": "What is wrong",
+            "kind": "text"
+          },
+          {
+            "id": "f4",
+            "name": "Ready by",
+            "kind": "date",
+            "due": true
+          }
+        ],
+        "stages": [
+          {
+            "id": "g1",
+            "name": "New",
+            "count": 4,
+            "late": 1
+          },
+          {
+            "id": "g2",
+            "name": "In work",
+            "count": 1
+          },
+          {
+            "id": "g5",
+            "name": "Waiting for parts",
+            "count": 0
+          },
+          {
+            "id": "g3",
+            "name": "Ready",
+            "count": 0
+          },
+          {
+            "id": "g4",
+            "name": "Done",
+            "end": true,
+            "count": 0
+          }
+        ],
+        "ideas": [
+          {
+            "id": "i1",
+            "name": "Contact",
+            "kind": "contact"
+          },
+          {
+            "id": "i2",
+            "name": "Where",
+            "kind": "text"
+          },
+          {
+            "id": "i3",
+            "name": "Priority",
+            "kind": "choice"
+          }
+        ],
+        "left": [],
+        "lines": [
+          {
+            "id": "l30cea337c66672ce",
+            "no": 2,
+            "title": "Toaster",
+            "sub": "Tom Reed",
+            "facts": [
+              {
+                "field": "f1",
+                "name": "Customer",
+                "value": "Tom Reed",
+                "shown": "Tom Reed"
+              },
+              {
+                "field": "f3",
+                "name": "What is wrong",
+                "value": "Does not heat",
+                "shown": "Does not heat"
+              }
+            ],
+            "stage": "g1",
+            "stand": "late",
+            "due": {
+              "day": "2026-12-24",
+              "words": "5 days late"
+            },
+            "since": "since today"
+          },
+          {
+            "id": "le97dea067d6d6f8d",
+            "no": 5,
+            "title": "Sewing machine",
+            "sub": "Priya Nair",
+            "facts": [
+              {
+                "field": "f1",
+                "name": "Customer",
+                "value": "Priya Nair",
+                "shown": "Priya Nair"
+              },
+              {
+                "field": "f3",
+                "name": "What is wrong",
+                "value": "Needle stuck",
+                "shown": "Needle stuck"
+              }
+            ],
+            "stage": "g1",
+            "stand": "today",
+            "due": {
+              "day": "2026-12-29",
+              "words": "today"
+            },
+            "since": "since today"
+          },
+          {
+            "id": "l1eb6708a87ae8944",
+            "no": 1,
+            "title": "Standing lamp",
+            "sub": "Mrs Kay",
+            "facts": [
+              {
+                "field": "f1",
+                "name": "Customer",
+                "value": "Mrs Kay",
+                "shown": "Mrs Kay"
+              },
+              {
+                "field": "f3",
+                "name": "What is wrong",
+                "value": "Flickers",
+                "shown": "Flickers"
+              }
+            ],
+            "stage": "g1",
+            "stand": "fine",
+            "due": {
+              "day": "2027-01-04",
+              "words": "Mon 4 Jan"
+            },
+            "since": "since today"
+          },
+          {
+            "id": "l32427e1641e65d03",
+            "no": 3,
+            "title": "Bike",
+            "sub": "Omar Haddad",
+            "facts": [
+              {
+                "field": "f1",
+                "name": "Customer",
+                "value": "Omar Haddad",
+                "shown": "Omar Haddad"
+              },
+              {
+                "field": "f3",
+                "name": "What is wrong",
+                "value": "Brakes squeak",
+                "shown": "Brakes squeak"
+              }
+            ],
+            "stage": "g2",
+            "stand": "fine",
+            "since": "since today"
+          },
+          {
+            "id": "l8caf5723450ab4ae",
+            "no": 4,
+            "title": "Kettle",
+            "sub": "Mrs Kay",
+            "facts": [
+              {
+                "field": "f1",
+                "name": "Customer",
+                "value": "Mrs Kay",
+                "shown": "Mrs Kay"
+              },
+              {
+                "field": "f3",
+                "name": "What is wrong",
+                "value": "Lid is loose",
+                "shown": "Lid is loose"
+              }
+            ],
+            "stage": "g1",
+            "stand": "fine",
+            "since": "since today"
+          }
+        ],
+        "counts": {
+          "open": 5,
+          "late": 1,
+          "today": 1,
+          "still": 0,
+          "over": 0
+        },
+        "sum": "5 open, 1 late, 1 today",
+        "undo": true,
+        "photo": true
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "late": {
+    "answer": {
+      "kind": "track",
+      "trackId": "tk_ce4e64a0def028e5b8c4",
+      "name": "Repairs",
+      "said": "One repair late: Toaster (Tom Reed), 5 days late.",
+      "quiet": true,
+      "only": ["l30cea337c66672ce"],
+      "track": {
+        "trackId": "tk_ce4e64a0def028e5b8c4",
+        "name": "Repairs",
+        "one": "repair",
+        "many": "repairs",
+        "today": "2026-12-29",
+        "kept": true,
+        "ended": false,
+        "door": true,
+        "fields": [
+          {
+            "id": "f1",
+            "name": "Customer",
+            "kind": "person"
+          },
+          {
+            "id": "f2",
+            "name": "Item",
+            "kind": "text"
+          },
+          {
+            "id": "f3",
+            "name": "What is wrong",
+            "kind": "text"
+          },
+          {
+            "id": "f4",
+            "name": "Ready by",
+            "kind": "date",
+            "due": true
+          }
+        ],
+        "stages": [
+          {
+            "id": "g1",
+            "name": "New",
+            "count": 4,
+            "late": 1
+          },
+          {
+            "id": "g2",
+            "name": "In work",
+            "count": 1
+          },
+          {
+            "id": "g5",
+            "name": "Waiting for parts",
+            "count": 0
+          },
+          {
+            "id": "g3",
+            "name": "Ready",
+            "count": 0
+          },
+          {
+            "id": "g4",
+            "name": "Done",
+            "end": true,
+            "count": 0
+          }
+        ],
+        "ideas": [
+          {
+            "id": "i1",
+            "name": "Contact",
+            "kind": "contact"
+          },
+          {
+            "id": "i2",
+            "name": "Where",
+            "kind": "text"
+          },
+          {
+            "id": "i3",
+            "name": "Priority",
+            "kind": "choice"
+          }
+        ],
+        "left": [],
+        "lines": [
+          {
+            "id": "l30cea337c66672ce",
+            "no": 2,
+            "title": "Toaster",
+            "sub": "Tom Reed",
+            "facts": [
+              {
+                "field": "f1",
+                "name": "Customer",
+                "value": "Tom Reed",
+                "shown": "Tom Reed"
+              },
+              {
+                "field": "f3",
+                "name": "What is wrong",
+                "value": "Does not heat",
+                "shown": "Does not heat"
+              }
+            ],
+            "stage": "g1",
+            "stand": "late",
+            "due": {
+              "day": "2026-12-24",
+              "words": "5 days late"
+            },
+            "since": "since today"
+          },
+          {
+            "id": "le97dea067d6d6f8d",
+            "no": 5,
+            "title": "Sewing machine",
+            "sub": "Priya Nair",
+            "facts": [
+              {
+                "field": "f1",
+                "name": "Customer",
+                "value": "Priya Nair",
+                "shown": "Priya Nair"
+              },
+              {
+                "field": "f3",
+                "name": "What is wrong",
+                "value": "Needle stuck",
+                "shown": "Needle stuck"
+              }
+            ],
+            "stage": "g1",
+            "stand": "today",
+            "due": {
+              "day": "2026-12-29",
+              "words": "today"
+            },
+            "since": "since today"
+          },
+          {
+            "id": "l1eb6708a87ae8944",
+            "no": 1,
+            "title": "Standing lamp",
+            "sub": "Mrs Kay",
+            "facts": [
+              {
+                "field": "f1",
+                "name": "Customer",
+                "value": "Mrs Kay",
+                "shown": "Mrs Kay"
+              },
+              {
+                "field": "f3",
+                "name": "What is wrong",
+                "value": "Flickers",
+                "shown": "Flickers"
+              }
+            ],
+            "stage": "g1",
+            "stand": "fine",
+            "due": {
+              "day": "2027-01-04",
+              "words": "Mon 4 Jan"
+            },
+            "since": "since today"
+          },
+          {
+            "id": "l32427e1641e65d03",
+            "no": 3,
+            "title": "Bike",
+            "sub": "Omar Haddad",
+            "facts": [
+              {
+                "field": "f1",
+                "name": "Customer",
+                "value": "Omar Haddad",
+                "shown": "Omar Haddad"
+              },
+              {
+                "field": "f3",
+                "name": "What is wrong",
+                "value": "Brakes squeak",
+                "shown": "Brakes squeak"
+              }
+            ],
+            "stage": "g2",
+            "stand": "fine",
+            "since": "since today"
+          },
+          {
+            "id": "l8caf5723450ab4ae",
+            "no": 4,
+            "title": "Kettle",
+            "sub": "Mrs Kay",
+            "facts": [
+              {
+                "field": "f1",
+                "name": "Customer",
+                "value": "Mrs Kay",
+                "shown": "Mrs Kay"
+              },
+              {
+                "field": "f3",
+                "name": "What is wrong",
+                "value": "Lid is loose",
+                "shown": "Lid is loose"
+              }
+            ],
+            "stage": "g1",
+            "stand": "fine",
+            "since": "since today"
+          }
+        ],
+        "counts": {
+          "open": 5,
+          "late": 1,
+          "today": 1,
+          "still": 0,
+          "over": 0
+        },
+        "sum": "5 open, 1 late, 1 today",
+        "undo": true,
+        "photo": true
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "ready": {
+    "answer": {
+      "kind": "track",
+      "trackId": "tk_ce4e64a0def028e5b8c4",
+      "name": "Repairs",
+      "said": "Kettle (Mrs Kay) is now in “Ready”.",
+      "line": "l8caf5723450ab4ae",
+      "opened": {
+        "id": "l8caf5723450ab4ae",
+        "marks": [
+          {
+            "kind": "stage",
+            "at": "2026-12-29T08:30:36.529Z",
+            "day": "today",
+            "by": "Somebody in the office",
+            "from": "New",
+            "to": "Ready"
+          },
+          {
+            "kind": "made",
+            "at": "2026-12-29T08:30:36.432Z",
+            "day": "today",
+            "by": "Somebody in the office",
+            "to": "New"
+          }
+        ],
+        "url": "https://xo.example/api/where/link2"
+      },
+      "track": {
+        "trackId": "tk_ce4e64a0def028e5b8c4",
+        "name": "Repairs",
+        "one": "repair",
+        "many": "repairs",
+        "today": "2026-12-29",
+        "kept": true,
+        "ended": false,
+        "door": true,
+        "fields": [
+          {
+            "id": "f1",
+            "name": "Customer",
+            "kind": "person"
+          },
+          {
+            "id": "f2",
+            "name": "Item",
+            "kind": "text"
+          },
+          {
+            "id": "f3",
+            "name": "What is wrong",
+            "kind": "text"
+          },
+          {
+            "id": "f4",
+            "name": "Ready by",
+            "kind": "date",
+            "due": true
+          }
+        ],
+        "stages": [
+          {
+            "id": "g1",
+            "name": "New",
+            "count": 3,
+            "late": 1
+          },
+          {
+            "id": "g2",
+            "name": "In work",
+            "count": 1
+          },
+          {
+            "id": "g5",
+            "name": "Waiting for parts",
+            "count": 0
+          },
+          {
+            "id": "g3",
+            "name": "Ready",
+            "count": 1
+          },
+          {
+            "id": "g4",
+            "name": "Done",
+            "end": true,
+            "count": 0
+          }
+        ],
+        "ideas": [
+          {
+            "id": "i1",
+            "name": "Contact",
+            "kind": "contact"
+          },
+          {
+            "id": "i2",
+            "name": "Where",
+            "kind": "text"
+          },
+          {
+            "id": "i3",
+            "name": "Priority",
+            "kind": "choice"
+          }
+        ],
+        "left": [],
+        "lines": [
+          {
+            "id": "l30cea337c66672ce",
+            "no": 2,
+            "title": "Toaster",
+            "sub": "Tom Reed",
+            "facts": [
+              {
+                "field": "f1",
+                "name": "Customer",
+                "value": "Tom Reed",
+                "shown": "Tom Reed"
+              },
+              {
+                "field": "f3",
+                "name": "What is wrong",
+                "value": "Does not heat",
+                "shown": "Does not heat"
+              }
+            ],
+            "stage": "g1",
+            "stand": "late",
+            "due": {
+              "day": "2026-12-24",
+              "words": "5 days late"
+            },
+            "since": "since today"
+          },
+          {
+            "id": "le97dea067d6d6f8d",
+            "no": 5,
+            "title": "Sewing machine",
+            "sub": "Priya Nair",
+            "facts": [
+              {
+                "field": "f1",
+                "name": "Customer",
+                "value": "Priya Nair",
+                "shown": "Priya Nair"
+              },
+              {
+                "field": "f3",
+                "name": "What is wrong",
+                "value": "Needle stuck",
+                "shown": "Needle stuck"
+              }
+            ],
+            "stage": "g1",
+            "stand": "today",
+            "due": {
+              "day": "2026-12-29",
+              "words": "today"
+            },
+            "since": "since today"
+          },
+          {
+            "id": "l1eb6708a87ae8944",
+            "no": 1,
+            "title": "Standing lamp",
+            "sub": "Mrs Kay",
+            "facts": [
+              {
+                "field": "f1",
+                "name": "Customer",
+                "value": "Mrs Kay",
+                "shown": "Mrs Kay"
+              },
+              {
+                "field": "f3",
+                "name": "What is wrong",
+                "value": "Flickers",
+                "shown": "Flickers"
+              }
+            ],
+            "stage": "g1",
+            "stand": "fine",
+            "due": {
+              "day": "2027-01-04",
+              "words": "Mon 4 Jan"
+            },
+            "since": "since today"
+          },
+          {
+            "id": "l32427e1641e65d03",
+            "no": 3,
+            "title": "Bike",
+            "sub": "Omar Haddad",
+            "facts": [
+              {
+                "field": "f1",
+                "name": "Customer",
+                "value": "Omar Haddad",
+                "shown": "Omar Haddad"
+              },
+              {
+                "field": "f3",
+                "name": "What is wrong",
+                "value": "Brakes squeak",
+                "shown": "Brakes squeak"
+              }
+            ],
+            "stage": "g2",
+            "stand": "fine",
+            "since": "since today"
+          },
+          {
+            "id": "l8caf5723450ab4ae",
+            "no": 4,
+            "title": "Kettle",
+            "sub": "Mrs Kay",
+            "facts": [
+              {
+                "field": "f1",
+                "name": "Customer",
+                "value": "Mrs Kay",
+                "shown": "Mrs Kay"
+              },
+              {
+                "field": "f3",
+                "name": "What is wrong",
+                "value": "Lid is loose",
+                "shown": "Lid is loose"
+              }
+            ],
+            "stage": "g3",
+            "stand": "fine",
+            "since": "since today"
+          }
+        ],
+        "counts": {
+          "open": 5,
+          "late": 1,
+          "today": 1,
+          "still": 0,
+          "over": 0
+        },
+        "sum": "5 open, 1 late, 1 today",
+        "undo": true,
+        "photo": true
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "undone": {
+    "track": {
+      "trackId": "tk_ce4e64a0def028e5b8c4",
+      "name": "Repairs",
+      "one": "repair",
+      "many": "repairs",
+      "today": "2026-12-29",
+      "kept": true,
+      "ended": false,
+      "door": true,
+      "fields": [
+        {
+          "id": "f1",
+          "name": "Customer",
+          "kind": "person"
+        },
+        {
+          "id": "f2",
+          "name": "Item",
+          "kind": "text"
+        },
+        {
+          "id": "f3",
+          "name": "What is wrong",
+          "kind": "text"
+        },
+        {
+          "id": "f4",
+          "name": "Ready by",
+          "kind": "date",
+          "due": true
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "New",
+          "count": 4,
+          "late": 1
+        },
+        {
+          "id": "g2",
+          "name": "In work",
+          "count": 1
+        },
+        {
+          "id": "g5",
+          "name": "Waiting for parts",
+          "count": 0
+        },
+        {
+          "id": "g3",
+          "name": "Ready",
+          "count": 0
+        },
+        {
+          "id": "g4",
+          "name": "Done",
+          "end": true,
+          "count": 0
+        }
+      ],
+      "ideas": [
+        {
+          "id": "i1",
+          "name": "Contact",
+          "kind": "contact"
+        },
+        {
+          "id": "i2",
+          "name": "Where",
+          "kind": "text"
+        },
+        {
+          "id": "i3",
+          "name": "Priority",
+          "kind": "choice"
+        }
+      ],
+      "left": [],
+      "lines": [
+        {
+          "id": "l30cea337c66672ce",
+          "no": 2,
+          "title": "Toaster",
+          "sub": "Tom Reed",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Tom Reed",
+              "shown": "Tom Reed"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Does not heat",
+              "shown": "Does not heat"
+            }
+          ],
+          "stage": "g1",
+          "stand": "late",
+          "due": {
+            "day": "2026-12-24",
+            "words": "5 days late"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "le97dea067d6d6f8d",
+          "no": 5,
+          "title": "Sewing machine",
+          "sub": "Priya Nair",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Priya Nair",
+              "shown": "Priya Nair"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Needle stuck",
+              "shown": "Needle stuck"
+            }
+          ],
+          "stage": "g1",
+          "stand": "today",
+          "due": {
+            "day": "2026-12-29",
+            "words": "today"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l1eb6708a87ae8944",
+          "no": 1,
+          "title": "Standing lamp",
+          "sub": "Mrs Kay",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Mrs Kay",
+              "shown": "Mrs Kay"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Flickers",
+              "shown": "Flickers"
+            }
+          ],
+          "stage": "g1",
+          "stand": "fine",
+          "due": {
+            "day": "2027-01-04",
+            "words": "Mon 4 Jan"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l32427e1641e65d03",
+          "no": 3,
+          "title": "Bike",
+          "sub": "Omar Haddad",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Omar Haddad",
+              "shown": "Omar Haddad"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Brakes squeak",
+              "shown": "Brakes squeak"
+            }
+          ],
+          "stage": "g2",
+          "stand": "fine",
+          "since": "since today"
+        },
+        {
+          "id": "l8caf5723450ab4ae",
+          "no": 4,
+          "title": "Kettle",
+          "sub": "Mrs Kay",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Mrs Kay",
+              "shown": "Mrs Kay"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Lid is loose",
+              "shown": "Lid is loose"
+            }
+          ],
+          "stage": "g1",
+          "stand": "fine",
+          "since": "since today"
+        }
+      ],
+      "counts": {
+        "open": 5,
+        "late": 1,
+        "today": 1,
+        "still": 0,
+        "over": 0
+      },
+      "sum": "5 open, 1 late, 1 today",
+      "undo": true,
+      "photo": true
+    },
+    "said": "Taken back."
+  },
+  "which": {
+    "track": {
+      "trackId": "tk_ce4e64a0def028e5b8c4",
+      "name": "Repairs",
+      "one": "repair",
+      "many": "repairs",
+      "today": "2026-12-29",
+      "kept": true,
+      "ended": false,
+      "door": true,
+      "fields": [
+        {
+          "id": "f1",
+          "name": "Customer",
+          "kind": "person"
+        },
+        {
+          "id": "f2",
+          "name": "Item",
+          "kind": "text"
+        },
+        {
+          "id": "f3",
+          "name": "What is wrong",
+          "kind": "text"
+        },
+        {
+          "id": "f4",
+          "name": "Ready by",
+          "kind": "date",
+          "due": true
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "New",
+          "count": 4,
+          "late": 1
+        },
+        {
+          "id": "g2",
+          "name": "In work",
+          "count": 1
+        },
+        {
+          "id": "g5",
+          "name": "Waiting for parts",
+          "count": 0
+        },
+        {
+          "id": "g3",
+          "name": "Ready",
+          "count": 0
+        },
+        {
+          "id": "g4",
+          "name": "Done",
+          "end": true,
+          "count": 0
+        }
+      ],
+      "ideas": [
+        {
+          "id": "i1",
+          "name": "Contact",
+          "kind": "contact"
+        },
+        {
+          "id": "i2",
+          "name": "Where",
+          "kind": "text"
+        },
+        {
+          "id": "i3",
+          "name": "Priority",
+          "kind": "choice"
+        }
+      ],
+      "left": [],
+      "lines": [
+        {
+          "id": "l30cea337c66672ce",
+          "no": 2,
+          "title": "Toaster",
+          "sub": "Tom Reed",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Tom Reed",
+              "shown": "Tom Reed"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Does not heat",
+              "shown": "Does not heat"
+            }
+          ],
+          "stage": "g1",
+          "stand": "late",
+          "due": {
+            "day": "2026-12-24",
+            "words": "5 days late"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "le97dea067d6d6f8d",
+          "no": 5,
+          "title": "Sewing machine",
+          "sub": "Priya Nair",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Priya Nair",
+              "shown": "Priya Nair"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Needle stuck",
+              "shown": "Needle stuck"
+            }
+          ],
+          "stage": "g1",
+          "stand": "today",
+          "due": {
+            "day": "2026-12-29",
+            "words": "today"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l1eb6708a87ae8944",
+          "no": 1,
+          "title": "Standing lamp",
+          "sub": "Mrs Kay",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Mrs Kay",
+              "shown": "Mrs Kay"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Flickers",
+              "shown": "Flickers"
+            }
+          ],
+          "stage": "g1",
+          "stand": "fine",
+          "due": {
+            "day": "2027-01-04",
+            "words": "Mon 4 Jan"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l32427e1641e65d03",
+          "no": 3,
+          "title": "Bike",
+          "sub": "Omar Haddad",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Omar Haddad",
+              "shown": "Omar Haddad"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Brakes squeak",
+              "shown": "Brakes squeak"
+            }
+          ],
+          "stage": "g2",
+          "stand": "fine",
+          "since": "since today"
+        },
+        {
+          "id": "l8caf5723450ab4ae",
+          "no": 4,
+          "title": "Kettle",
+          "sub": "Mrs Kay",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Mrs Kay",
+              "shown": "Mrs Kay"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Lid is loose",
+              "shown": "Lid is loose"
+            }
+          ],
+          "stage": "g1",
+          "stand": "fine",
+          "since": "since today"
+        }
+      ],
+      "counts": {
+        "open": 5,
+        "late": 1,
+        "today": 1,
+        "still": 0,
+        "over": 0
+      },
+      "sum": "5 open, 1 late, 1 today",
+      "undo": true,
+      "photo": true
+    },
+    "said": "Which one do you mean?",
+    "quiet": true,
+    "which": {
+      "lines": ["l1eb6708a87ae8944", "l8caf5723450ab4ae"],
+      "turn": {
+        "note": "Mrs Kay called"
+      }
+    }
+  },
+  "opened": {
+    "line": {
+      "id": "l30cea337c66672ce",
+      "marks": [
+        {
+          "kind": "made",
+          "at": "2026-12-29T08:30:36.411Z",
+          "day": "today",
+          "by": "Somebody in the office",
+          "to": "New"
+        }
+      ],
+      "url": "https://xo.example/api/where/link3"
+    }
+  },
+  "moved": {
+    "track": {
+      "trackId": "tk_ce4e64a0def028e5b8c4",
+      "name": "Repairs",
+      "one": "repair",
+      "many": "repairs",
+      "today": "2026-12-29",
+      "kept": true,
+      "ended": false,
+      "door": true,
+      "fields": [
+        {
+          "id": "f1",
+          "name": "Customer",
+          "kind": "person"
+        },
+        {
+          "id": "f2",
+          "name": "Item",
+          "kind": "text"
+        },
+        {
+          "id": "f3",
+          "name": "What is wrong",
+          "kind": "text"
+        },
+        {
+          "id": "f4",
+          "name": "Ready by",
+          "kind": "date",
+          "due": true
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "New",
+          "count": 3
+        },
+        {
+          "id": "g2",
+          "name": "In work",
+          "count": 2,
+          "late": 1
+        },
+        {
+          "id": "g5",
+          "name": "Waiting for parts",
+          "count": 0
+        },
+        {
+          "id": "g3",
+          "name": "Ready",
+          "count": 0
+        },
+        {
+          "id": "g4",
+          "name": "Done",
+          "end": true,
+          "count": 0
+        }
+      ],
+      "ideas": [
+        {
+          "id": "i1",
+          "name": "Contact",
+          "kind": "contact"
+        },
+        {
+          "id": "i2",
+          "name": "Where",
+          "kind": "text"
+        },
+        {
+          "id": "i3",
+          "name": "Priority",
+          "kind": "choice"
+        }
+      ],
+      "left": [],
+      "lines": [
+        {
+          "id": "l30cea337c66672ce",
+          "no": 2,
+          "title": "Toaster",
+          "sub": "Tom Reed",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Tom Reed",
+              "shown": "Tom Reed"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Does not heat",
+              "shown": "Does not heat"
+            }
+          ],
+          "stage": "g2",
+          "stand": "late",
+          "due": {
+            "day": "2026-12-24",
+            "words": "5 days late"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "le97dea067d6d6f8d",
+          "no": 5,
+          "title": "Sewing machine",
+          "sub": "Priya Nair",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Priya Nair",
+              "shown": "Priya Nair"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Needle stuck",
+              "shown": "Needle stuck"
+            }
+          ],
+          "stage": "g1",
+          "stand": "today",
+          "due": {
+            "day": "2026-12-29",
+            "words": "today"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l1eb6708a87ae8944",
+          "no": 1,
+          "title": "Standing lamp",
+          "sub": "Mrs Kay",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Mrs Kay",
+              "shown": "Mrs Kay"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Flickers",
+              "shown": "Flickers"
+            }
+          ],
+          "stage": "g1",
+          "stand": "fine",
+          "due": {
+            "day": "2027-01-04",
+            "words": "Mon 4 Jan"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l32427e1641e65d03",
+          "no": 3,
+          "title": "Bike",
+          "sub": "Omar Haddad",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Omar Haddad",
+              "shown": "Omar Haddad"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Brakes squeak",
+              "shown": "Brakes squeak"
+            }
+          ],
+          "stage": "g2",
+          "stand": "fine",
+          "since": "since today"
+        },
+        {
+          "id": "l8caf5723450ab4ae",
+          "no": 4,
+          "title": "Kettle",
+          "sub": "Mrs Kay",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Mrs Kay",
+              "shown": "Mrs Kay"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Lid is loose",
+              "shown": "Lid is loose"
+            }
+          ],
+          "stage": "g1",
+          "stand": "fine",
+          "since": "since today"
+        }
+      ],
+      "counts": {
+        "open": 5,
+        "late": 1,
+        "today": 1,
+        "still": 0,
+        "over": 0
+      },
+      "sum": "5 open, 1 late, 1 today",
+      "undo": true,
+      "photo": true
+    },
+    "said": "Toaster (Tom Reed) is now in “In work”.",
+    "line": "l30cea337c66672ce",
+    "opened": {
+      "id": "l30cea337c66672ce",
+      "marks": [
+        {
+          "kind": "stage",
+          "at": "2026-12-29T08:30:36.563Z",
+          "day": "today",
+          "by": "Somebody in the office",
+          "from": "New",
+          "to": "In work"
+        },
+        {
+          "kind": "made",
+          "at": "2026-12-29T08:30:36.411Z",
+          "day": "today",
+          "by": "Somebody in the office",
+          "to": "New"
+        }
+      ],
+      "url": "https://xo.example/api/where/link3"
+    }
+  },
+  "told": {
+    "track": {
+      "trackId": "tk_ce4e64a0def028e5b8c4",
+      "name": "Repairs",
+      "one": "repair",
+      "many": "repairs",
+      "today": "2026-12-29",
+      "kept": true,
+      "ended": false,
+      "door": true,
+      "fields": [
+        {
+          "id": "f1",
+          "name": "Customer",
+          "kind": "person"
+        },
+        {
+          "id": "f2",
+          "name": "Item",
+          "kind": "text"
+        },
+        {
+          "id": "f3",
+          "name": "What is wrong",
+          "kind": "text"
+        },
+        {
+          "id": "f4",
+          "name": "Ready by",
+          "kind": "date",
+          "due": true
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "New",
+          "count": 3
+        },
+        {
+          "id": "g2",
+          "name": "In work",
+          "count": 2,
+          "late": 1
+        },
+        {
+          "id": "g5",
+          "name": "Waiting for parts",
+          "count": 0
+        },
+        {
+          "id": "g3",
+          "name": "Ready",
+          "count": 0
+        },
+        {
+          "id": "g4",
+          "name": "Done",
+          "end": true,
+          "count": 0
+        }
+      ],
+      "ideas": [
+        {
+          "id": "i1",
+          "name": "Contact",
+          "kind": "contact"
+        },
+        {
+          "id": "i2",
+          "name": "Where",
+          "kind": "text"
+        },
+        {
+          "id": "i3",
+          "name": "Priority",
+          "kind": "choice"
+        }
+      ],
+      "left": [],
+      "lines": [
+        {
+          "id": "l30cea337c66672ce",
+          "no": 2,
+          "title": "Toaster",
+          "sub": "Tom Reed",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Tom Reed",
+              "shown": "Tom Reed"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Does not heat",
+              "shown": "Does not heat"
+            }
+          ],
+          "stage": "g2",
+          "stand": "late",
+          "due": {
+            "day": "2026-12-24",
+            "words": "5 days late"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "le97dea067d6d6f8d",
+          "no": 5,
+          "title": "Sewing machine",
+          "sub": "Priya Nair",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Priya Nair",
+              "shown": "Priya Nair"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Needle stuck",
+              "shown": "Needle stuck"
+            }
+          ],
+          "stage": "g1",
+          "stand": "today",
+          "due": {
+            "day": "2026-12-29",
+            "words": "today"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l1eb6708a87ae8944",
+          "no": 1,
+          "title": "Standing lamp",
+          "sub": "Mrs Kay",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Mrs Kay",
+              "shown": "Mrs Kay"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Flickers",
+              "shown": "Flickers"
+            }
+          ],
+          "stage": "g1",
+          "stand": "fine",
+          "due": {
+            "day": "2027-01-04",
+            "words": "Mon 4 Jan"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l32427e1641e65d03",
+          "no": 3,
+          "title": "Bike",
+          "sub": "Omar Haddad",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Omar Haddad",
+              "shown": "Omar Haddad"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Brakes squeak",
+              "shown": "Brakes squeak"
+            }
+          ],
+          "stage": "g2",
+          "stand": "fine",
+          "since": "since today"
+        },
+        {
+          "id": "l8caf5723450ab4ae",
+          "no": 4,
+          "title": "Kettle",
+          "sub": "Mrs Kay",
+          "facts": [
+            {
+              "field": "f1",
+              "name": "Customer",
+              "value": "Mrs Kay",
+              "shown": "Mrs Kay"
+            },
+            {
+              "field": "f3",
+              "name": "What is wrong",
+              "value": "Lid is loose",
+              "shown": "Lid is loose"
+            }
+          ],
+          "stage": "g1",
+          "stand": "fine",
+          "since": "since today"
+        }
+      ],
+      "counts": {
+        "open": 5,
+        "late": 1,
+        "today": 1,
+        "still": 0,
+        "over": 0
+      },
+      "sum": "5 open, 1 late, 1 today",
+      "undo": true,
+      "photo": true
+    },
+    "said": "It stands on their page now.",
+    "line": "l30cea337c66672ce",
+    "opened": {
+      "id": "l30cea337c66672ce",
+      "marks": [
+        {
+          "kind": "told",
+          "at": "2026-12-29T08:30:36.567Z",
+          "day": "today",
+          "by": "Somebody in the office",
+          "text": "Come by from 3 pm"
+        },
+        {
+          "kind": "stage",
+          "at": "2026-12-29T08:30:36.563Z",
+          "day": "today",
+          "by": "Somebody in the office",
+          "from": "New",
+          "to": "In work"
+        },
+        {
+          "kind": "made",
+          "at": "2026-12-29T08:30:36.411Z",
+          "day": "today",
+          "by": "Somebody in the office",
+          "to": "New"
+        }
+      ],
+      "url": "https://xo.example/api/where/link3"
+    }
+  },
+  "link": {
+    "link": {
+      "open": true,
+      "url": "https://xo.example/api/where/link4",
+      "asks": ["Item", "What is wrong", "Your name"],
+      "pages": ["<!DOCTYPE html><title>1</title><h1>New repair</h1>", "<!DOCTYPE html><title>2</title><h1>Where it stands</h1>"]
+    }
+  },
+  "closed": {
+    "link": {
+      "open": false,
+      "asks": ["Item", "What is wrong", "Your name"],
+      "pages": []
+    }
+  },
+  "brought": {
+    "answer": {
+      "kind": "track",
+      "trackId": "tk_3d51d07a155a69e01cfb",
+      "name": "Sales pipeline",
+      "quiet": true,
+      "track": {
+        "trackId": "tk_3d51d07a155a69e01cfb",
+        "name": "Sales pipeline",
+        "one": "lead",
+        "many": "leads",
+        "today": "2026-12-29",
+        "kept": false,
+        "ended": false,
+        "door": false,
+        "brought": {
+          "from": "what was pasted",
+          "lines": 4,
+          "odd": 0
+        },
+        "fields": [
+          {
+            "id": "f1",
+            "name": "Company",
+            "kind": "person"
+          },
+          {
+            "id": "f2",
+            "name": "Contact",
+            "kind": "person"
+          },
+          {
+            "id": "f3",
+            "name": "Value",
+            "kind": "number"
+          },
+          {
+            "id": "f4",
+            "name": "Next step",
+            "kind": "date",
+            "due": true
+          }
+        ],
+        "stages": [
+          {
+            "id": "g1",
+            "name": "New",
+            "count": 1
+          },
+          {
+            "id": "g2",
+            "name": "Contacted",
+            "count": 1
+          },
+          {
+            "id": "g3",
+            "name": "Proposal",
+            "count": 1,
+            "late": 1
+          },
+          {
+            "id": "g4",
+            "name": "Won",
+            "end": true,
+            "count": 1
+          },
+          {
+            "id": "g5",
+            "name": "Lost",
+            "end": true,
+            "count": 0
+          }
+        ],
+        "ideas": [
+          {
+            "id": "i1",
+            "name": "Worth",
+            "kind": "number"
+          },
+          {
+            "id": "i2",
+            "name": "Where from",
+            "kind": "text"
+          }
+        ],
+        "left": [],
+        "lines": [
+          {
+            "id": "la453eca82b7f9e55",
+            "no": 2,
+            "title": "Bluebird Hotel",
+            "sub": "Sam Cole",
+            "facts": [
+              {
+                "field": "f2",
+                "name": "Contact",
+                "value": "Sam Cole",
+                "shown": "Sam Cole"
+              },
+              {
+                "field": "f3",
+                "name": "Value",
+                "value": "9800",
+                "shown": "9,800"
+              }
+            ],
+            "stage": "g3",
+            "stand": "late",
+            "due": {
+              "day": "2026-12-22",
+              "words": "7 days late"
+            },
+            "since": "since today"
+          },
+          {
+            "id": "l8a5f34f66724bd30",
+            "no": 1,
+            "title": "Northwind Studio",
+            "sub": "Ana Ruiz",
+            "facts": [
+              {
+                "field": "f2",
+                "name": "Contact",
+                "value": "Ana Ruiz",
+                "shown": "Ana Ruiz"
+              },
+              {
+                "field": "f3",
+                "name": "Value",
+                "value": "4200",
+                "shown": "4,200"
+              }
+            ],
+            "stage": "g2",
+            "stand": "fine",
+            "due": {
+              "day": "2027-01-06",
+              "words": "Wed 6 Jan"
+            },
+            "since": "since today"
+          },
+          {
+            "id": "l9b7d8625293e36d4",
+            "no": 3,
+            "title": "Cedar Clinic",
+            "sub": "Dr. Mira Shah",
+            "facts": [
+              {
+                "field": "f2",
+                "name": "Contact",
+                "value": "Dr. Mira Shah",
+                "shown": "Dr. Mira Shah"
+              },
+              {
+                "field": "f3",
+                "name": "Value",
+                "value": "3100",
+                "shown": "3,100"
+              }
+            ],
+            "stage": "g1",
+            "stand": "fine",
+            "due": {
+              "day": "2027-01-12",
+              "words": "Tue 12 Jan"
+            },
+            "since": "since today"
+          },
+          {
+            "id": "l6f1191accc6c10c6",
+            "no": 4,
+            "title": "Fox & Co",
+            "sub": "Leo Fox",
+            "facts": [
+              {
+                "field": "f2",
+                "name": "Contact",
+                "value": "Leo Fox",
+                "shown": "Leo Fox"
+              },
+              {
+                "field": "f3",
+                "name": "Value",
+                "value": "12500",
+                "shown": "12,500"
+              }
+            ],
+            "stage": "g4",
+            "stand": "over",
+            "since": "since today"
+          }
+        ],
+        "counts": {
+          "open": 3,
+          "late": 1,
+          "today": 0,
+          "still": 0,
+          "over": 1
+        },
+        "sum": "3 open, 1 late",
+        "undo": false,
+        "photo": false
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "used": {
+    "track": {
+      "trackId": "tk_3d51d07a155a69e01cfb",
+      "name": "Sales pipeline",
+      "one": "lead",
+      "many": "leads",
+      "today": "2026-12-29",
+      "kept": true,
+      "ended": false,
+      "door": false,
+      "brought": {
+        "from": "what was pasted",
+        "lines": 4,
+        "odd": 0
+      },
+      "fields": [
+        {
+          "id": "f1",
+          "name": "Company",
+          "kind": "person"
+        },
+        {
+          "id": "f2",
+          "name": "Contact",
+          "kind": "person"
+        },
+        {
+          "id": "f3",
+          "name": "Value",
+          "kind": "number"
+        },
+        {
+          "id": "f4",
+          "name": "Next step",
+          "kind": "date",
+          "due": true
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "New",
+          "count": 1
+        },
+        {
+          "id": "g2",
+          "name": "Contacted",
+          "count": 1
+        },
+        {
+          "id": "g3",
+          "name": "Proposal",
+          "count": 1,
+          "late": 1
+        },
+        {
+          "id": "g4",
+          "name": "Won",
+          "end": true,
+          "count": 1
+        },
+        {
+          "id": "g5",
+          "name": "Lost",
+          "end": true,
+          "count": 0
+        }
+      ],
+      "ideas": [
+        {
+          "id": "i1",
+          "name": "Worth",
+          "kind": "number"
+        },
+        {
+          "id": "i2",
+          "name": "Where from",
+          "kind": "text"
+        }
+      ],
+      "left": [],
+      "lines": [
+        {
+          "id": "la453eca82b7f9e55",
+          "no": 2,
+          "title": "Bluebird Hotel",
+          "sub": "Sam Cole",
+          "facts": [
+            {
+              "field": "f2",
+              "name": "Contact",
+              "value": "Sam Cole",
+              "shown": "Sam Cole"
+            },
+            {
+              "field": "f3",
+              "name": "Value",
+              "value": "9800",
+              "shown": "9,800"
+            }
+          ],
+          "stage": "g3",
+          "stand": "late",
+          "due": {
+            "day": "2026-12-22",
+            "words": "7 days late"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l8a5f34f66724bd30",
+          "no": 1,
+          "title": "Northwind Studio",
+          "sub": "Ana Ruiz",
+          "facts": [
+            {
+              "field": "f2",
+              "name": "Contact",
+              "value": "Ana Ruiz",
+              "shown": "Ana Ruiz"
+            },
+            {
+              "field": "f3",
+              "name": "Value",
+              "value": "4200",
+              "shown": "4,200"
+            }
+          ],
+          "stage": "g2",
+          "stand": "fine",
+          "due": {
+            "day": "2027-01-06",
+            "words": "Wed 6 Jan"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l9b7d8625293e36d4",
+          "no": 3,
+          "title": "Cedar Clinic",
+          "sub": "Dr. Mira Shah",
+          "facts": [
+            {
+              "field": "f2",
+              "name": "Contact",
+              "value": "Dr. Mira Shah",
+              "shown": "Dr. Mira Shah"
+            },
+            {
+              "field": "f3",
+              "name": "Value",
+              "value": "3100",
+              "shown": "3,100"
+            }
+          ],
+          "stage": "g1",
+          "stand": "fine",
+          "due": {
+            "day": "2027-01-12",
+            "words": "Tue 12 Jan"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l6f1191accc6c10c6",
+          "no": 4,
+          "title": "Fox & Co",
+          "sub": "Leo Fox",
+          "facts": [
+            {
+              "field": "f2",
+              "name": "Contact",
+              "value": "Leo Fox",
+              "shown": "Leo Fox"
+            },
+            {
+              "field": "f3",
+              "name": "Value",
+              "value": "12500",
+              "shown": "12,500"
+            }
+          ],
+          "stage": "g4",
+          "stand": "over",
+          "since": "since today"
+        }
+      ],
+      "counts": {
+        "open": 3,
+        "late": 1,
+        "today": 0,
+        "still": 0,
+        "over": 1
+      },
+      "sum": "3 open, 1 late",
+      "undo": false,
+      "photo": false
+    },
+    "said": ""
+  },
+  "where": {
+    "track": {
+      "trackId": "tk_3d51d07a155a69e01cfb",
+      "name": "Sales pipeline",
+      "one": "lead",
+      "many": "leads",
+      "today": "2026-12-29",
+      "kept": true,
+      "ended": false,
+      "door": false,
+      "brought": {
+        "from": "what was pasted",
+        "lines": 4,
+        "odd": 0
+      },
+      "fields": [
+        {
+          "id": "f1",
+          "name": "Company",
+          "kind": "person"
+        },
+        {
+          "id": "f2",
+          "name": "Contact",
+          "kind": "person"
+        },
+        {
+          "id": "f3",
+          "name": "Value",
+          "kind": "number"
+        },
+        {
+          "id": "f4",
+          "name": "Next step",
+          "kind": "date",
+          "due": true
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "New",
+          "count": 1
+        },
+        {
+          "id": "g2",
+          "name": "Contacted",
+          "count": 1
+        },
+        {
+          "id": "g3",
+          "name": "Proposal",
+          "count": 1,
+          "late": 1
+        },
+        {
+          "id": "g4",
+          "name": "Won",
+          "end": true,
+          "count": 1
+        },
+        {
+          "id": "g5",
+          "name": "Lost",
+          "end": true,
+          "count": 0
+        }
+      ],
+      "ideas": [
+        {
+          "id": "i1",
+          "name": "Worth",
+          "kind": "number"
+        },
+        {
+          "id": "i2",
+          "name": "Where from",
+          "kind": "text"
+        }
+      ],
+      "left": [],
+      "lines": [
+        {
+          "id": "la453eca82b7f9e55",
+          "no": 2,
+          "title": "Bluebird Hotel",
+          "sub": "Sam Cole",
+          "facts": [
+            {
+              "field": "f2",
+              "name": "Contact",
+              "value": "Sam Cole",
+              "shown": "Sam Cole"
+            },
+            {
+              "field": "f3",
+              "name": "Value",
+              "value": "9800",
+              "shown": "9,800"
+            }
+          ],
+          "stage": "g3",
+          "stand": "late",
+          "due": {
+            "day": "2026-12-22",
+            "words": "7 days late"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l8a5f34f66724bd30",
+          "no": 1,
+          "title": "Northwind Studio",
+          "sub": "Ana Ruiz",
+          "facts": [
+            {
+              "field": "f2",
+              "name": "Contact",
+              "value": "Ana Ruiz",
+              "shown": "Ana Ruiz"
+            },
+            {
+              "field": "f3",
+              "name": "Value",
+              "value": "4200",
+              "shown": "4,200"
+            }
+          ],
+          "stage": "g2",
+          "stand": "fine",
+          "due": {
+            "day": "2027-01-06",
+            "words": "Wed 6 Jan"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l9b7d8625293e36d4",
+          "no": 3,
+          "title": "Cedar Clinic",
+          "sub": "Dr. Mira Shah",
+          "facts": [
+            {
+              "field": "f2",
+              "name": "Contact",
+              "value": "Dr. Mira Shah",
+              "shown": "Dr. Mira Shah"
+            },
+            {
+              "field": "f3",
+              "name": "Value",
+              "value": "3100",
+              "shown": "3,100"
+            }
+          ],
+          "stage": "g1",
+          "stand": "fine",
+          "due": {
+            "day": "2027-01-12",
+            "words": "Tue 12 Jan"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l6f1191accc6c10c6",
+          "no": 4,
+          "title": "Fox & Co",
+          "sub": "Leo Fox",
+          "facts": [
+            {
+              "field": "f2",
+              "name": "Contact",
+              "value": "Leo Fox",
+              "shown": "Leo Fox"
+            },
+            {
+              "field": "f3",
+              "name": "Value",
+              "value": "12500",
+              "shown": "12,500"
+            }
+          ],
+          "stage": "g4",
+          "stand": "over",
+          "since": "since today"
+        }
+      ],
+      "counts": {
+        "open": 3,
+        "late": 1,
+        "today": 0,
+        "still": 0,
+        "over": 1
+      },
+      "sum": "3 open, 1 late",
+      "undo": false,
+      "photo": false
+    },
+    "said": "Where is Cedar Clinic (Dr. Mira Shah) now?",
+    "quiet": true,
+    "where": {
+      "line": "l9b7d8625293e36d4",
+      "said": "is stuck"
+    },
+    "line": "l9b7d8625293e36d4",
+    "opened": {
+      "id": "l9b7d8625293e36d4",
+      "marks": [
+        {
+          "kind": "made",
+          "at": "2026-12-29T08:30:36.593Z",
+          "day": "today",
+          "by": "Somebody in the office",
+          "to": "New",
+          "text": "brought"
+        }
+      ],
+      "url": "https://xo.example/api/where/link5"
+    }
+  },
+  "meant": {
+    "track": {
+      "trackId": "tk_3d51d07a155a69e01cfb",
+      "name": "Sales pipeline",
+      "one": "lead",
+      "many": "leads",
+      "today": "2026-12-29",
+      "kept": true,
+      "ended": false,
+      "door": false,
+      "brought": {
+        "from": "what was pasted",
+        "lines": 4,
+        "odd": 0
+      },
+      "fields": [
+        {
+          "id": "f1",
+          "name": "Company",
+          "kind": "person"
+        },
+        {
+          "id": "f2",
+          "name": "Contact",
+          "kind": "person"
+        },
+        {
+          "id": "f3",
+          "name": "Value",
+          "kind": "number"
+        },
+        {
+          "id": "f4",
+          "name": "Next step",
+          "kind": "date",
+          "due": true
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "New",
+          "count": 0
+        },
+        {
+          "id": "g2",
+          "name": "Contacted",
+          "count": 2
+        },
+        {
+          "id": "g3",
+          "name": "Proposal",
+          "count": 1,
+          "late": 1
+        },
+        {
+          "id": "g4",
+          "name": "Won",
+          "end": true,
+          "count": 1
+        },
+        {
+          "id": "g5",
+          "name": "Lost",
+          "end": true,
+          "count": 0
+        }
+      ],
+      "ideas": [
+        {
+          "id": "i1",
+          "name": "Worth",
+          "kind": "number"
+        },
+        {
+          "id": "i2",
+          "name": "Where from",
+          "kind": "text"
+        }
+      ],
+      "left": [],
+      "lines": [
+        {
+          "id": "la453eca82b7f9e55",
+          "no": 2,
+          "title": "Bluebird Hotel",
+          "sub": "Sam Cole",
+          "facts": [
+            {
+              "field": "f2",
+              "name": "Contact",
+              "value": "Sam Cole",
+              "shown": "Sam Cole"
+            },
+            {
+              "field": "f3",
+              "name": "Value",
+              "value": "9800",
+              "shown": "9,800"
+            }
+          ],
+          "stage": "g3",
+          "stand": "late",
+          "due": {
+            "day": "2026-12-22",
+            "words": "7 days late"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l8a5f34f66724bd30",
+          "no": 1,
+          "title": "Northwind Studio",
+          "sub": "Ana Ruiz",
+          "facts": [
+            {
+              "field": "f2",
+              "name": "Contact",
+              "value": "Ana Ruiz",
+              "shown": "Ana Ruiz"
+            },
+            {
+              "field": "f3",
+              "name": "Value",
+              "value": "4200",
+              "shown": "4,200"
+            }
+          ],
+          "stage": "g2",
+          "stand": "fine",
+          "due": {
+            "day": "2027-01-06",
+            "words": "Wed 6 Jan"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l9b7d8625293e36d4",
+          "no": 3,
+          "title": "Cedar Clinic",
+          "sub": "Dr. Mira Shah",
+          "facts": [
+            {
+              "field": "f2",
+              "name": "Contact",
+              "value": "Dr. Mira Shah",
+              "shown": "Dr. Mira Shah"
+            },
+            {
+              "field": "f3",
+              "name": "Value",
+              "value": "3100",
+              "shown": "3,100"
+            }
+          ],
+          "stage": "g2",
+          "stand": "fine",
+          "due": {
+            "day": "2027-01-12",
+            "words": "Tue 12 Jan"
+          },
+          "since": "since today"
+        },
+        {
+          "id": "l6f1191accc6c10c6",
+          "no": 4,
+          "title": "Fox & Co",
+          "sub": "Leo Fox",
+          "facts": [
+            {
+              "field": "f2",
+              "name": "Contact",
+              "value": "Leo Fox",
+              "shown": "Leo Fox"
+            },
+            {
+              "field": "f3",
+              "name": "Value",
+              "value": "12500",
+              "shown": "12,500"
+            }
+          ],
+          "stage": "g4",
+          "stand": "over",
+          "since": "since today"
+        }
+      ],
+      "counts": {
+        "open": 3,
+        "late": 1,
+        "today": 0,
+        "still": 0,
+        "over": 1
+      },
+      "sum": "3 open, 1 late",
+      "undo": true,
+      "photo": false
+    },
+    "said": "Cedar Clinic (Dr. Mira Shah) is now in “Contacted”.",
+    "line": "l9b7d8625293e36d4",
+    "opened": {
+      "id": "l9b7d8625293e36d4",
+      "marks": [
+        {
+          "kind": "stage",
+          "at": "2026-12-29T08:30:36.633Z",
+          "day": "today",
+          "by": "Somebody in the office",
+          "from": "New",
+          "to": "Contacted"
+        },
+        {
+          "kind": "made",
+          "at": "2026-12-29T08:30:36.593Z",
+          "day": "today",
+          "by": "Somebody in the office",
+          "to": "New",
+          "text": "brought"
+        }
+      ],
+      "url": "https://xo.example/api/where/link5"
+    }
+  },
+  "lines": {
+    "tracks": [
+      {
+        "trackId": "tk_3d51d07a155a69e01cfb",
+        "name": "Sales pipeline",
+        "kept": true,
+        "sum": "3 open, 1 late",
+        "open": 3,
+        "late": 1,
+        "today": 0,
+        "fresh": 0,
+        "stages": [
+          {
+            "name": "New",
+            "count": 0
+          },
+          {
+            "name": "Contacted",
+            "count": 2
+          },
+          {
+            "name": "Proposal",
+            "count": 1,
+            "late": 1
+          },
+          {
+            "name": "Won",
+            "count": 1,
+            "end": true
+          },
+          {
+            "name": "Lost",
+            "count": 0,
+            "end": true
+          }
+        ]
+      },
+      {
+        "trackId": "tk_ce4e64a0def028e5b8c4",
+        "name": "Repairs",
+        "kept": true,
+        "sum": "5 open, 1 late, 1 today",
+        "open": 5,
+        "late": 1,
+        "today": 1,
+        "fresh": 0,
+        "stages": [
+          {
+            "name": "New",
+            "count": 3
+          },
+          {
+            "name": "In work",
+            "count": 2,
+            "late": 1
+          },
+          {
+            "name": "Waiting for parts",
+            "count": 0
+          },
+          {
+            "name": "Ready",
+            "count": 0
+          },
+          {
+            "name": "Done",
+            "count": 0,
+            "end": true
+          }
+        ]
+      }
+    ]
+  }
+}

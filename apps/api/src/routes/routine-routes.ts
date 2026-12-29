@@ -18,7 +18,6 @@
  *   GET  /do/:token    POST /do/:token                    the page it is gone through on (public: the link is the key)
  */
 import { createHash } from 'node:crypto';
-import { extname } from 'node:path';
 import { ErrorCode, XoError } from '@xo/errors';
 import {
   calledFor,
@@ -35,8 +34,8 @@ import {
 } from '@xo/routines';
 import type { AuditEventType } from '../audit/audit-entry.js';
 import { recordAudit } from '../audit/record.js';
-import { openWorkspaceAuditLog } from '../audit/workspace-audit-log.js';
 import { closedGathering, documentOf, goTo, pageOf, slowDown } from '../gather/page.js';
+import { keepPhotos, photosOf, plainName } from '../gather/photos.js';
 import { publicApi, tooMany } from '../gather/store.js';
 import type { Router } from '../http/router.js';
 import { json, type ApiRequest, type ApiResponse } from '../http/types.js';
@@ -79,8 +78,6 @@ import {
   type Opened,
 } from '../routines/store.js';
 import { askedOf, turnOf } from '../routines/view.js';
-import { storeSourceBytes } from '../sources/ingest.js';
-import { inferMediaType } from '../sources/source.js';
 import type { Where } from '../whole-jobs/service.js';
 import type { WorkspacePermission } from '../workspace/permissions.js';
 import { callerIdentityId, requireOwnedWorkspace, requirePermission, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
@@ -537,9 +534,16 @@ export function registerRoutineRoutes(
     };
     if (what === 'skip') return onward({ skipped: said('none') === '1' ? '' : said('v').slice(0, 300) });
     if (s.kind === 'photo') {
-      const files = await photosOf(form);
+      const files = await photosOf(form, ROUTINES.files);
       if (files.length === 0) return pageOf(422, stepPage(a, s, now, { problem: 'Take a photo or choose one' }));
-      const kept = await keepPhotos(o.c, o.r, a.run.day, s, files);
+      const kept = await keepPhotos(o.c, files, {
+        by: o.r.by,
+        actor: `routine:${o.r.routineId}`,
+        id: o.r.routineId,
+        folder: `Routines/${plainName(o.r.name).slice(0, 80)}`,
+        name: `${a.run.day} ${s.text}`,
+        bytes: ROUTINES.bytes,
+      });
       return typeof kept === 'string' ? pageOf(422, stepPage(a, s, now, { problem: kept })) : onward({ files: kept });
     }
     if (s.kind === 'words' && said('none') === '1') return onward({ value: 'Nothing' });
@@ -554,74 +558,4 @@ export function registerRoutineRoutes(
       ...(note !== '' ? { note } : {}),
     });
   });
-}
-const PHOTOS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.heic', '.heif']);
-const BY_TYPE: Readonly<Record<string, string>> = {
-  'image/jpeg': '.jpg',
-  'image/png': '.png',
-  'image/webp': '.webp',
-  'image/gif': '.gif',
-  'image/heic': '.heic',
-  'image/heif': '.heif',
-};
-interface Photo {
-  readonly name: string;
-  readonly type: string;
-  readonly bytes: Uint8Array;
-}
-async function photosOf(form: FormData): Promise<Photo[]> {
-  const out: Photo[] = [];
-  for (const f of form.getAll('file').slice(0, ROUTINES.files))
-    if (typeof f !== 'string' && f.size > 0)
-      out.push({ name: f.name.slice(0, 200), type: f.type, bytes: new Uint8Array(await f.arrayBuffer()) });
-  return out;
-}
-const plain = (s: string): string =>
-  s
-    .normalize('NFC')
-    .replace(/[^\p{L}\p{N} ._-]+/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-/** Kept as documents of this workspace, in a folder of the routine; no list is read out of them. */
-async function keepPhotos(
-  c: Where,
-  r: KeptRoutine,
-  day: string,
-  s: Step,
-  files: readonly Photo[],
-): Promise<readonly { readonly sourceId: string; readonly name: string }[] | string> {
-  const kept: { sourceId: string; name: string }[] = [];
-  for (const [i, f] of files.entries()) {
-    const ext = PHOTOS.has(extname(f.name).toLowerCase())
-      ? extname(f.name).toLowerCase()
-      : BY_TYPE[f.type.toLowerCase().split(';')[0]!.trim()];
-    if (ext === undefined) return 'That is no photo XO can keep. A JPG or PNG is';
-    if (f.bytes.length > ROUTINES.bytes) return 'That photo is too large: up to 15 MB';
-    const name = `${plain(`${day} ${s.text}`).slice(0, 100)}${files.length > 1 ? ` ${i + 1}` : ''}${ext}`;
-    try {
-      const source = await storeSourceBytes(
-        {
-          workspace: c.workspace,
-          dataConfig: c.dataConfig,
-          identityId: r.by,
-          audit: async (entry) => {
-            await openWorkspaceAuditLog(c.workspace, c.dataConfig).append({
-              ...entry,
-              actor: { identityId: `routine:${r.routineId}`, kind: 'system' },
-            });
-          },
-        },
-        name,
-        ext,
-        inferMediaType(ext, undefined),
-        f.bytes,
-        { kind: 'gathered', gatherId: r.routineId, folder: `Routines/${plain(r.name).slice(0, 80)}` },
-      );
-      kept.push({ sourceId: source.sourceId, name });
-    } catch (e) {
-      if (e instanceof XoError && e.code === ErrorCode.INVALID_ARGUMENT) return 'That photo cannot be opened. Please take it again';
-      throw e;
-    }
-  }
-  return kept;
 }

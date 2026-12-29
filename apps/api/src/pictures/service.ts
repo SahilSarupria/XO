@@ -29,6 +29,7 @@ import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { currentSources, readSource } from '../finished/service.js';
 import { ledgerStore } from '../routes/ledger-routes.js';
 import { listDocs, readDoc, updateDoc } from '../state/json-doc.js';
+import { listsUpToDate } from '../tracks/list.js';
 import { workspaceStateStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
 
@@ -50,6 +51,7 @@ export const todayOf = (now: Date): number => Math.floor(now.getTime() / 86_400_
 const laid = new Map<string, readonly Table[]>();
 /** Every table of the files here now, and what XO's own ledgers say. */
 export async function tablesHere(c: Where, now = new Date()): Promise<Table[]> {
+  await listsUpToDate(c);
   const files = [...(await currentSources(c)).values()]
     .filter((x) => /^\.(?:csv|xlsx|xlsb|docx|html?|md)$/.test(x.record.extension))
     .sort((a, b) => b.record.createdAt.localeCompare(a.record.createdAt))
@@ -383,7 +385,10 @@ export const changePin = async (c: Where, cur: Pin, f: (p: Pin) => Pin): Promise
 // ---- a first look --------------------------------------------------------------------------------------------------------------------
 
 /** A few pictures of what is here, for somebody who has not asked anything yet: one or two of each file, the newest first. */
-export function firstLook(tables: readonly Table[], today: number, most = 6): Drawn[] {
+export function firstLook(all: readonly Table[], today: number, most = 6): Drawn[] {
+  // what is kept track of has a board of its own; it is drawn here only where there is nothing else to look at
+  const others = all.filter((t) => !t.id.startsWith('t:'));
+  const tables = others.some((t) => suggestViews(t).length > 0) ? others : all;
   const each = tables.slice(0, 8).map((t) => suggestViews(t).map((view): Drawn => ({ view, picture: draw(view, t, today) })));
   const out: Drawn[] = [];
   for (let k = 0; k < 4 && out.length < most; k++) for (const e of each) if (e[k] !== undefined && out.length < most) out.push(e[k]!);

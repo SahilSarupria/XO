@@ -301,6 +301,12 @@ export const EVERYTHING: readonly { readonly want: string; readonly does: readon
         fill: 'Notes from our meeting:\n',
       },
       {
+        art: 'stations',
+        name: 'Keep track of it',
+        line: 'Say what it is about. Then say the news',
+        fill: 'Keep track of ',
+      },
+      {
         art: 'wall',
         name: 'The way we do it',
         line: 'Paste a checklist. See if it was done',

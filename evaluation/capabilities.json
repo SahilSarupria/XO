@@ -1420,6 +1420,29 @@
       "limits": "No real team has used it. The link does not prove who somebody is. Nobody is reminded by itself."
     },
     {
+      "id": "operate.kept-track-of",
+      "area": "operate",
+      "capability": "One sentence, a table, a spreadsheet or the page an assistant made becomes a tracker with its columns and the stages each thing goes through; what was not said is shown as XO's idea, and a person looks at it before it opens (ADR 0172)",
+      "level": "tested",
+      "evidence": ["packages/tracks/test/reading.test.ts", "apps/api/test/tracks.test.ts", "docs/adr/0172-things-kept-track-of.md"],
+      "limits": "Of the last 30 requests nobody had tuned it for, 14 were set up as meant, 9 needed one change and 7 were not understood. All were written by the one who built it. A live model was not tried. English only."
+    },
+    {
+      "id": "operate.said-and-asked",
+      "area": "operate",
+      "capability": "News is said in any conversation or to any assistant and finds its line, with one tap to take it back; what is asked is answered from the lines as they are, late and forgotten ones come up by themselves, and whoever waits for something sees on a page of their own where it stands (ADR 0173 to 0175)",
+      "level": "tested",
+      "evidence": [
+        "packages/tracks/test/reading.test.ts",
+        "apps/api/test/tracks.test.ts",
+        "apps/studio/test/ui/track.test.tsx",
+        "docs/adr/0173-said-not-typed-in.md",
+        "docs/adr/0174-nothing-goes-stale-unseen.md",
+        "docs/adr/0175-where-is-mine.md"
+      ],
+      "limits": "Of 89 things said later 55 did what was meant on the first try and 15 did something else, which can be taken back. No real team has used it. A link does not prove who somebody is, and nobody is told by itself."
+    },
+    {
       "id": "operate.next-paper",
       "area": "operate",
       "capability": "A place on a paper is shown once by pointing, and papers of that make are read there from then on; a table that is kept takes in the next paper by itself, dropped or brought by a connected folder, and its person is told once (ADR 0145)",

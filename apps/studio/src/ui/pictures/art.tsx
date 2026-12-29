@@ -186,6 +186,27 @@ export const ART = {
       <path className="art-line" d="M54 38l3 3 6-7" />
     </S>
   ),
+  stations: (
+    <S>
+      <path className="art-line" d="M20 16h72" />
+      {[20, 44, 68, 92].map((x, i) => (
+        <g key={x}>
+          <circle className={i === 1 ? 'art-2' : 'art-1'} cx={x} cy="16" r="6" />
+          {Array.from({ length: [3, 2, 1, 2][i]! }, (_v, k) => (
+            <rect
+              key={k}
+              className={i === 1 && k === 0 ? 'art-2' : 'art-card'}
+              x={x - 8}
+              y={28 + k * 11}
+              width="16"
+              height="8"
+              rx="2.500"
+            />
+          ))}
+        </g>
+      ))}
+    </S>
+  ),
   wall: (
     <S>
       {Array.from({ length: 15 }, (_v, i) => (

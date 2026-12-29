@@ -12,6 +12,7 @@ import { parsePlacing, type PlacingWire } from './wire-placing';
 import { parseRoad, showOf, type RoadShowWire, type RoadWire } from './wire-roads';
 import { meetingShowOf, parseFound, parseMeeting, type FoundWire, type MeetingShowWire, type MeetingWire } from './wire-meetings';
 import { parseRoutine, routineShowOf, type RoutineShowWire, type RoutineWire } from './wire-routines';
+import { parseLook, parseTrack, type TrackLookWire, type TrackWire } from './wire-tracks';
 import { parseSum, sumOpenOf, type SumOpenWire, type SumWire } from './wire-sums';
 import { choiceOpenOf, parseChoice, type ChoiceOpenWire, type ChoiceWire } from './wire-choices';
 import { WireParseError, arr, bool, num, obj, optStr, str, strArr } from './wire';
@@ -163,6 +164,15 @@ export type AskAnswer =
       readonly found?: readonly FoundWire[];
       readonly meeting?: MeetingWire;
     }
+  | ({
+      /** ADR 0172: things that are kept track of. */
+      readonly kind: 'track';
+      readonly trackId: string;
+      readonly name: string;
+      readonly said?: string;
+      readonly quiet?: true;
+      readonly track?: TrackWire;
+    } & TrackLookWire)
   | {
       /** ADR 0168: the way something is done, its days, or what these words did to it. */
       readonly kind: 'routine';
@@ -434,6 +444,16 @@ export function parseAskReply(body: unknown): AskAnswer {
         ...(a.meeting !== undefined ? { meeting: parseMeeting(a.meeting) } : {}),
       };
     }
+    case 'track':
+      return {
+        kind,
+        trackId: str(a.trackId, 'answer.trackId'),
+        name: str(a.name, 'answer.name'),
+        ...(optStr(a.said, 'answer.said') !== undefined ? { said: str(a.said, 'answer.said') } : {}),
+        ...(a.quiet === true ? { quiet: true as const } : {}),
+        ...parseLook(a as unknown as Record<string, unknown>),
+        ...(a.track !== undefined ? { track: parseTrack(a.track) } : {}),
+      };
     case 'routine': {
       const open = routineShowOf(a.open);
       return {

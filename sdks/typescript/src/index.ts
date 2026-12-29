@@ -961,6 +961,16 @@ export class XoClient {
     return this.request<T>('POST', `/weigh/${encodeURIComponent(token)}`, query, body);
   }
 
+  /** GET /where/{token} — The page to add one, or the page of one line that shows where it stands: no account and no script (HTML; ADR 0175) */
+  getWhere<T = unknown>(token: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/where/${encodeURIComponent(token)}`, query);
+  }
+
+  /** POST /where/{token} — The page’s form: one more with up to four photos, or a word about one’s own */
+  postWhere<T = unknown>(token: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/where/${encodeURIComponent(token)}`, query, body);
+  }
+
   /** GET /workspaces — List workspaces owned by the authenticated identity */
   listWorkspaces<T = unknown>(query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces`, query);
@@ -4659,6 +4669,91 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/team-memory/mine — Remember what the caller left out of a download, as marks of eight characters, never the lines; or, with `again`, forget it */
   postWorkspacesTeamMemoryMine<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/team-memory/mine`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/tracks — What is kept track of, what needs somebody first */
+  listWorkspacesTracks<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/tracks`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/tracks — A tracker out of a sentence, a pasted table or the code of a page an assistant made (ADR 0172) */
+  postWorkspacesTracks<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/tracks`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/tracks/{trackId} — One tracker, with its lines */
+  getWorkspacesTracks<T = unknown>(workspaceId: string, trackId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/tracks/${encodeURIComponent(trackId)}`, query);
+  }
+
+  /** DELETE /workspaces/{workspaceId}/tracks/{trackId} — Take a tracker away, with its lines */
+  deleteWorkspacesTracks<T = unknown>(workspaceId: string, trackId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/tracks/${encodeURIComponent(trackId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/tracks/{trackId}/end — It is over: its links open nothing any more, and its lines stay */
+  postWorkspacesTracksEnd<T = unknown>(workspaceId: string, trackId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/tracks/${encodeURIComponent(trackId)}/end`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/tracks/{trackId}/file — Every line and what was said of each, as an Excel file */
+  listWorkspacesTracksFile<T = unknown>(workspaceId: string, trackId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/tracks/${encodeURIComponent(trackId)}/file`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/tracks/{trackId}/keep — It is used from now on, or not after all */
+  postWorkspacesTracksKeep<T = unknown>(workspaceId: string, trackId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/tracks/${encodeURIComponent(trackId)}/keep`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/tracks/{trackId}/lines — One line, filled in by hand */
+  postWorkspacesTracksLinesByWorkspaceIdTrackId<T = unknown>(workspaceId: string, trackId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/tracks/${encodeURIComponent(trackId)}/lines`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/tracks/{trackId}/lines/{lineId} — What was said of a line, and the link to the page of whoever it is for */
+  getWorkspacesTracksLines<T = unknown>(workspaceId: string, trackId: string, lineId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/tracks/${encodeURIComponent(trackId)}/lines/${encodeURIComponent(lineId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/tracks/{trackId}/lines/{lineId} — It got somewhere (`stage`), a value changed (`values`), a `note`, it is `still` as it was, or `off` the list */
+  postWorkspacesTracksLinesByWorkspaceIdTrackIdLineId<T = unknown>(workspaceId: string, trackId: string, lineId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/tracks/${encodeURIComponent(trackId)}/lines/${encodeURIComponent(lineId)}`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/tracks/{trackId}/lines/{lineId}/tell — Something for whoever the line is for: it stands on their page */
+  postWorkspacesTracksLinesTell<T = unknown>(workspaceId: string, trackId: string, lineId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/tracks/${encodeURIComponent(trackId)}/lines/${encodeURIComponent(lineId)}/tell`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/tracks/{trackId}/link — The link on which people outside add one, and the pages as they are seen (ADR 0175) */
+  listWorkspacesTracksLink<T = unknown>(workspaceId: string, trackId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/tracks/${encodeURIComponent(trackId)}/link`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/tracks/{trackId}/link — The page is opened or closed; with `fresh`, new links, and the old ones open nothing any more */
+  postWorkspacesTracksLink<T = unknown>(workspaceId: string, trackId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/tracks/${encodeURIComponent(trackId)}/link`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/tracks/{trackId}/means — What people here say for a stage: “sorted” is Done. With `line`, that line goes there */
+  postWorkspacesTracksMeans<T = unknown>(workspaceId: string, trackId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/tracks/${encodeURIComponent(trackId)}/means`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/tracks/{trackId}/say — Something said about it: “Mrs Kay, lamp, flickers”, “the lamp is ready”, “what is late?”, “we also need the phone number” */
+  postWorkspacesTracksSay<T = unknown>(workspaceId: string, trackId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/tracks/${encodeURIComponent(trackId)}/say`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/tracks/{trackId}/shape — One change to the tracker itself */
+  postWorkspacesTracksShape<T = unknown>(workspaceId: string, trackId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/tracks/${encodeURIComponent(trackId)}/shape`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/tracks/{trackId}/undo — The last change is taken back */
+  postWorkspacesTracksUndo<T = unknown>(workspaceId: string, trackId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/tracks/${encodeURIComponent(trackId)}/undo`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/understanding/layouts — The document layouts people confirmed (read role; ADR 0079) */

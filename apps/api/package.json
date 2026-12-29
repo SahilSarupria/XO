@@ -87,6 +87,7 @@
     "@xo/sealed-files": "0.1.0",
     "@xo/side-by-side": "0.1.0",
     "@xo/storage": "0.1.0",
+    "@xo/tracks": "0.1.0",
     "@xo/types": "0.1.0",
     "@xo/understanding": "0.1.0",
     "@xo/ways": "0.1.0",

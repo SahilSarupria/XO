@@ -841,6 +841,20 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: each meeting is copied as text with one tap] **The one file for leaving XO (ADR 0108) does not hold meetings yet.**
 - [accepted: the English came first] **Read and shown in English only**, with a few German words for minutes.
 
+## Things kept track of (ADR 0172 to 0175)
+
+- [accepted: a tracker is looked at by a person before it opens, and what was not used is listed] **About half of new requests are set up as meant on the first try.** Of the last 30 nobody had tuned it for 14 were, 9 needed one change and 7 were not understood. A workspace's model reads those that the words leave open; how well a real model does it has not been measured.
+- [accepted: what was done stands on the card, with one tap to take it back] **Of 89 things said later, 15 were done to something other than was meant** on the first try, and 19 were only noted or done in part.
+- [accepted: each came with what it was tried on] **All requests, sentences and pages were written by the one who built it.** How it does with a real team's words is not known.
+- [accepted: the list is brought as it is now, and what is missing is counted] **From a page an assistant made XO takes the list that stands in its code**, not what people typed into the page afterwards: that is stored elsewhere, and has to be pasted or exported. Values the page works out as it runs are missing and counted.
+- [accepted: it is one tap to add or leave out a column] **What people outside are asked is chosen by XO** from the columns of the tracker; it cannot be put in other words yet.
+- [accepted: the link can be closed or changed with one tap] **Whoever has a link can add to the list, or see where that one thing stands.** It does not prove who somebody is.
+- [accepted: messages nobody asked for were left out on purpose] **Nobody is told by itself when something moves.** A letter is drafted from the line, and a person sends it.
+- [accepted: the photo opens from the line] **Photos are kept as they are and are not looked at.** On the list for the rest of XO only their number stands.
+- [accepted: XO asks which one] **News of several lines at once** ("everything for Acme has arrived") is not taken for all of them.
+- [accepted: each tracker has its own Excel file] **The one file for leaving XO (ADR 0108) does not hold trackers yet.**
+- [accepted: the English came first] **Read and shown in English only.**
+
 ## The way we do it, and done (ADR 0168 to 0171)
 
 - [accepted: a person looks the list over before anybody can open it, and one tap changes a step] **Of lists nobody had tuned it for, about one step in seven was read wrong on the first try.** Of 173 steps in 32 such lists 150 were right and 25 things were wrong without a word, mostly a tick where a number, a choice or a few words were meant. They were put right afterwards; what the next unknown list does is not known.

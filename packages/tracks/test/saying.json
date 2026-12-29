@@ -1,0 +1,1397 @@
+{
+  "trackers": {
+    "cars": {
+      "name": "Cars in the workshop",
+      "one": "car",
+      "fields": [
+        {
+          "id": "f1",
+          "name": "Plate",
+          "kind": "text"
+        },
+        {
+          "id": "f2",
+          "name": "Owner",
+          "kind": "person"
+        },
+        {
+          "id": "f3",
+          "name": "What to do",
+          "kind": "text"
+        },
+        {
+          "id": "f4",
+          "name": "Promised for",
+          "kind": "date",
+          "due": true
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "Arrived"
+        },
+        {
+          "id": "g2",
+          "name": "Being repaired"
+        },
+        {
+          "id": "g3",
+          "name": "Waiting for a part"
+        },
+        {
+          "id": "g4",
+          "name": "Finished"
+        },
+        {
+          "id": "g5",
+          "name": "Picked up",
+          "end": true
+        }
+      ]
+    },
+    "flats": {
+      "name": "Flats",
+      "one": "flat",
+      "fields": [
+        {
+          "id": "f1",
+          "name": "Address",
+          "kind": "text"
+        },
+        {
+          "id": "f2",
+          "name": "Agent",
+          "kind": "person"
+        },
+        {
+          "id": "f3",
+          "name": "Rent",
+          "kind": "number"
+        },
+        {
+          "id": "f4",
+          "name": "Viewing on",
+          "kind": "date",
+          "due": true
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "Seen online"
+        },
+        {
+          "id": "g2",
+          "name": "Viewing booked"
+        },
+        {
+          "id": "g3",
+          "name": "Viewed"
+        },
+        {
+          "id": "g4",
+          "name": "Applied"
+        },
+        {
+          "id": "g5",
+          "name": "Got it",
+          "end": true
+        },
+        {
+          "id": "g6",
+          "name": "Not for us",
+          "end": true
+        }
+      ]
+    },
+    "grants": {
+      "name": "Grants",
+      "one": "grant",
+      "fields": [
+        {
+          "id": "f1",
+          "name": "Funder",
+          "kind": "person"
+        },
+        {
+          "id": "f2",
+          "name": "Amount",
+          "kind": "number"
+        },
+        {
+          "id": "f3",
+          "name": "Deadline",
+          "kind": "date",
+          "due": true
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "To write"
+        },
+        {
+          "id": "g2",
+          "name": "Submitted"
+        },
+        {
+          "id": "g3",
+          "name": "Approved",
+          "end": true
+        },
+        {
+          "id": "g4",
+          "name": "Rejected",
+          "end": true
+        }
+      ]
+    },
+    "orders": {
+      "name": "Orders",
+      "one": "order",
+      "fields": [
+        {
+          "id": "f1",
+          "name": "Customer",
+          "kind": "person"
+        },
+        {
+          "id": "f2",
+          "name": "What",
+          "kind": "text"
+        },
+        {
+          "id": "f3",
+          "name": "How many",
+          "kind": "number"
+        },
+        {
+          "id": "f4",
+          "name": "Wanted by",
+          "kind": "date",
+          "due": true
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "Ordered"
+        },
+        {
+          "id": "g2",
+          "name": "Packed"
+        },
+        {
+          "id": "g3",
+          "name": "Shipped"
+        },
+        {
+          "id": "g4",
+          "name": "Delivered",
+          "end": true
+        }
+      ]
+    },
+    "bugs": {
+      "name": "Bugs",
+      "one": "bug",
+      "fields": [
+        {
+          "id": "f1",
+          "name": "Title",
+          "kind": "text"
+        },
+        {
+          "id": "f2",
+          "name": "Found by",
+          "kind": "person"
+        },
+        {
+          "id": "f3",
+          "name": "How bad",
+          "kind": "choice",
+          "choices": ["Low", "Medium", "High"]
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "Open"
+        },
+        {
+          "id": "g2",
+          "name": "In progress"
+        },
+        {
+          "id": "g3",
+          "name": "Fixed",
+          "end": true
+        },
+        {
+          "id": "g4",
+          "name": "Won't fix",
+          "end": true
+        }
+      ]
+    },
+    "wait": {
+      "name": "Waiting list",
+      "one": "person",
+      "fields": [
+        {
+          "id": "f1",
+          "name": "Name",
+          "kind": "person"
+        },
+        {
+          "id": "f2",
+          "name": "What for",
+          "kind": "text"
+        },
+        {
+          "id": "f3",
+          "name": "Phone",
+          "kind": "contact"
+        },
+        {
+          "id": "f4",
+          "name": "How many people",
+          "kind": "number"
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "Waiting"
+        },
+        {
+          "id": "g2",
+          "name": "Offered"
+        },
+        {
+          "id": "g3",
+          "name": "In",
+          "end": true
+        },
+        {
+          "id": "g4",
+          "name": "Not any more",
+          "end": true
+        }
+      ]
+    },
+    "jobs": {
+      "name": "Maintenance",
+      "one": "job",
+      "fields": [
+        {
+          "id": "f1",
+          "name": "What",
+          "kind": "text"
+        },
+        {
+          "id": "f2",
+          "name": "Where",
+          "kind": "text"
+        },
+        {
+          "id": "f3",
+          "name": "Who does it",
+          "kind": "person"
+        },
+        {
+          "id": "f4",
+          "name": "Done by",
+          "kind": "date",
+          "due": true
+        },
+        {
+          "id": "f5",
+          "name": "Urgency",
+          "kind": "choice",
+          "choices": ["Low", "Normal", "High"]
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "Reported"
+        },
+        {
+          "id": "g2",
+          "name": "Planned"
+        },
+        {
+          "id": "g3",
+          "name": "In work"
+        },
+        {
+          "id": "g4",
+          "name": "Done",
+          "end": true
+        }
+      ]
+    },
+    "gear": {
+      "name": "Camera gear",
+      "one": "loan",
+      "fields": [
+        {
+          "id": "f1",
+          "name": "What",
+          "kind": "text"
+        },
+        {
+          "id": "f2",
+          "name": "Who has it",
+          "kind": "person"
+        },
+        {
+          "id": "f3",
+          "name": "Back by",
+          "kind": "date",
+          "due": true
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "Out"
+        },
+        {
+          "id": "g2",
+          "name": "Back",
+          "end": true
+        }
+      ]
+    },
+    "parcels": {
+      "name": "Parcels",
+      "one": "parcel",
+      "fields": [
+        {
+          "id": "f1",
+          "name": "From",
+          "kind": "person"
+        },
+        {
+          "id": "f2",
+          "name": "What",
+          "kind": "text"
+        },
+        {
+          "id": "f3",
+          "name": "Expected",
+          "kind": "date",
+          "due": true
+        }
+      ],
+      "stages": [
+        {
+          "id": "g1",
+          "name": "Ordered"
+        },
+        {
+          "id": "g2",
+          "name": "On its way"
+        },
+        {
+          "id": "g3",
+          "name": "Arrived",
+          "end": true
+        }
+      ]
+    }
+  },
+  "lines": {
+    "cars": [
+      {
+        "id": "n1",
+        "no": 1,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "K-AB 123",
+          "f2": "Mr Petersen",
+          "f3": "brakes and oil",
+          "f4": "2026-12-30"
+        },
+        "stage": "g2",
+        "marks": []
+      },
+      {
+        "id": "n2",
+        "no": 2,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "M-XY 77",
+          "f2": "Farida Aziz",
+          "f3": "new clutch",
+          "f4": "2026-12-28"
+        },
+        "stage": "g3",
+        "marks": []
+      },
+      {
+        "id": "n3",
+        "no": 3,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "B-ZZ 9",
+          "f2": "Mr Petersen",
+          "f3": "winter tyres",
+          "f4": "2027-01-04"
+        },
+        "stage": "g1",
+        "marks": []
+      },
+      {
+        "id": "n4",
+        "no": 4,
+        "at": "2026-12-01T09:00:00Z",
+        "since": "2026-12-01T09:00:00Z",
+        "touched": "2026-12-01T09:00:00Z",
+        "values": {
+          "f1": "HH-LK 5",
+          "f2": "Jo Brandt",
+          "f3": "exhaust"
+        },
+        "stage": "g4",
+        "marks": []
+      }
+    ],
+    "flats": [
+      {
+        "id": "n1",
+        "no": 1,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "Lindenstrasse 4",
+          "f2": "Homely",
+          "f3": "980",
+          "f4": "2027-01-03"
+        },
+        "stage": "g2",
+        "marks": []
+      },
+      {
+        "id": "n2",
+        "no": 2,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "Harbour Road 17",
+          "f2": "Mrs Vance",
+          "f3": "1150"
+        },
+        "stage": "g3",
+        "marks": []
+      },
+      {
+        "id": "n3",
+        "no": 3,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "Old Mill Lane 2",
+          "f2": "Homely",
+          "f3": "870"
+        },
+        "stage": "g1",
+        "marks": []
+      }
+    ],
+    "grants": [
+      {
+        "id": "n1",
+        "no": 1,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "City Arts Fund",
+          "f2": "12000",
+          "f3": "2027-01-15"
+        },
+        "stage": "g1",
+        "marks": []
+      },
+      {
+        "id": "n2",
+        "no": 2,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "Lottery Foundation",
+          "f2": "40000",
+          "f3": "2026-12-20"
+        },
+        "stage": "g2",
+        "marks": []
+      },
+      {
+        "id": "n3",
+        "no": 3,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "Green Future Trust",
+          "f2": "5000",
+          "f3": "2027-02-28"
+        },
+        "stage": "g1",
+        "marks": []
+      }
+    ],
+    "orders": [
+      {
+        "id": "n1",
+        "no": 1,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "Bella Pizzeria",
+          "f2": "napkins",
+          "f3": "500",
+          "f4": "2026-12-31"
+        },
+        "stage": "g1",
+        "marks": []
+      },
+      {
+        "id": "n2",
+        "no": 2,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "Hotel Astoria",
+          "f2": "soap bars",
+          "f3": "200",
+          "f4": "2026-12-29"
+        },
+        "stage": "g2",
+        "marks": []
+      },
+      {
+        "id": "n3",
+        "no": 3,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "Bella Pizzeria",
+          "f2": "paper cups",
+          "f3": "1000",
+          "f4": "2027-01-08"
+        },
+        "stage": "g1",
+        "marks": []
+      },
+      {
+        "id": "n4",
+        "no": 4,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "Sunrise Yoga",
+          "f2": "mats",
+          "f3": "20"
+        },
+        "stage": "g3",
+        "marks": []
+      }
+    ],
+    "bugs": [
+      {
+        "id": "n1",
+        "no": 1,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "Login fails on tablets",
+          "f2": "Nina",
+          "f3": "High"
+        },
+        "stage": "g1",
+        "marks": []
+      },
+      {
+        "id": "n2",
+        "no": 2,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "Export is slow",
+          "f2": "Raj",
+          "f3": "Low"
+        },
+        "stage": "g1",
+        "marks": []
+      },
+      {
+        "id": "n3",
+        "no": 3,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "Wrong total on the receipt",
+          "f2": "Nina",
+          "f3": "Medium"
+        },
+        "stage": "g2",
+        "marks": []
+      }
+    ],
+    "wait": [
+      {
+        "id": "n1",
+        "no": 1,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "Hanna Vogel",
+          "f2": "pottery",
+          "f3": "0170 5550101",
+          "f4": "2"
+        },
+        "stage": "g1",
+        "marks": []
+      },
+      {
+        "id": "n2",
+        "no": 2,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "Samir Khan",
+          "f2": "pottery",
+          "f4": "1"
+        },
+        "stage": "g2",
+        "marks": []
+      },
+      {
+        "id": "n3",
+        "no": 3,
+        "at": "2026-11-30T09:00:00Z",
+        "since": "2026-11-30T09:00:00Z",
+        "touched": "2026-11-30T09:00:00Z",
+        "values": {
+          "f1": "Lucia Rossi",
+          "f2": "life drawing",
+          "f4": "1"
+        },
+        "stage": "g1",
+        "marks": []
+      }
+    ],
+    "jobs": [
+      {
+        "id": "n1",
+        "no": 1,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "tap drips",
+          "f2": "Flat 3",
+          "f3": "Bruno",
+          "f4": "2026-12-30",
+          "f5": "Normal"
+        },
+        "stage": "g2",
+        "marks": []
+      },
+      {
+        "id": "n2",
+        "no": 2,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "door lock is stiff",
+          "f2": "Flat 7",
+          "f5": "High"
+        },
+        "stage": "g1",
+        "marks": []
+      },
+      {
+        "id": "n3",
+        "no": 3,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "repaint the hallway",
+          "f2": "Main house",
+          "f3": "Ines",
+          "f4": "2027-01-20",
+          "f5": "Low"
+        },
+        "stage": "g3",
+        "marks": []
+      },
+      {
+        "id": "n4",
+        "no": 4,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "heating makes noise",
+          "f2": "Flat 1",
+          "f3": "Bruno",
+          "f4": "2026-12-22",
+          "f5": "High"
+        },
+        "stage": "g1",
+        "marks": []
+      }
+    ],
+    "gear": [
+      {
+        "id": "n1",
+        "no": 1,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "tripod",
+          "f2": "Yara",
+          "f3": "2026-12-28"
+        },
+        "stage": "g1",
+        "marks": []
+      },
+      {
+        "id": "n2",
+        "no": 2,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "50 mm lens",
+          "f2": "Pavel",
+          "f3": "2027-01-03"
+        },
+        "stage": "g1",
+        "marks": []
+      },
+      {
+        "id": "n3",
+        "no": 3,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "light kit",
+          "f2": "the drama club",
+          "f3": "2027-01-10"
+        },
+        "stage": "g1",
+        "marks": []
+      },
+      {
+        "id": "n4",
+        "no": 4,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "microphone",
+          "f2": "Yara",
+          "f3": "2026-12-15"
+        },
+        "stage": "g2",
+        "marks": []
+      }
+    ],
+    "parcels": [
+      {
+        "id": "n1",
+        "no": 1,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "Paperworks",
+          "f2": "printer ink",
+          "f3": "2026-12-27"
+        },
+        "stage": "g2",
+        "marks": []
+      },
+      {
+        "id": "n2",
+        "no": 2,
+        "at": "2026-12-22T09:00:00Z",
+        "since": "2026-12-22T09:00:00Z",
+        "touched": "2026-12-22T09:00:00Z",
+        "values": {
+          "f1": "Lumen",
+          "f2": "desk lamps",
+          "f3": "2027-01-02"
+        },
+        "stage": "g1",
+        "marks": []
+      }
+    ]
+  },
+  "said": [
+    {
+      "to": "cars",
+      "said": "the clutch has arrived, we can go on with Farida's car",
+      "own": "TURN #2 M-XY 77 (Farida Aziz) : note \"The clutch has arrived, we can go on with Farida's car\"",
+      "elsewhere": "—"
+    },
+    {
+      "to": "cars",
+      "said": "Mr Petersen's brakes are done",
+      "own": "TURN #1 K-AB 123 (Mr Petersen) : →Finished",
+      "elsewhere": "TURN #1 K-AB 123 (Mr Petersen) : →Finished"
+    },
+    {
+      "to": "cars",
+      "said": "Jo Brandt picked up his car this morning",
+      "own": "TURN #4 HH-LK 5 (Jo Brandt) : →Picked up",
+      "elsewhere": "—"
+    },
+    {
+      "to": "cars",
+      "said": "new one: S-PL 40, Greta Lund, windscreen, promised for Saturday",
+      "own": "ADD Plate=S-PL 40 | Owner=Greta Lund | What to do=Windscreen | Promised for=2027-01-02",
+      "elsewhere": "—"
+    },
+    {
+      "to": "cars",
+      "said": "K-AB 123 will take one day longer",
+      "own": "TURN #1 K-AB 123 (Mr Petersen) : Promised for=2026-12-31",
+      "elsewhere": "TURN #1 K-AB 123 (Mr Petersen) : Promised for=2026-12-31"
+    },
+    {
+      "to": "cars",
+      "said": "which cars are still waiting for a part?",
+      "own": "ASK {\"kind\":\"list\",\"stage\":\"g3\"} ⇒ One car in “Waiting for a part”: M-XY 77 (Farida Aziz).",
+      "elsewhere": "ASK {\"kind\":\"list\",\"stage\":\"g3\"} ⇒ One car in “Waiting for a part”: M-XY 77 (Farida Aziz)."
+    },
+    {
+      "to": "cars",
+      "said": "when is Farida's car ready?",
+      "own": "ASK {\"kind\":\"line\",\"lines\":[\"n2\"]} ⇒ M-XY 77 (Farida Aziz): Waiting for a part since Tue 22 Dec (7 days), promised for 1 day late.",
+      "elsewhere": "—"
+    },
+    {
+      "to": "cars",
+      "said": "anything overdue?",
+      "own": "ASK {\"kind\":\"list\",\"late\":true} ⇒ One car late: M-XY 77 (Farida Aziz), 1 day late.",
+      "elsewhere": "—"
+    },
+    {
+      "to": "flats",
+      "said": "we got Harbour Road!",
+      "own": "TURN #2 Harbour Road 17 (Mrs Vance) : →Got it",
+      "elsewhere": "TURN #2 Harbour Road 17 (Mrs Vance) : →Got it"
+    },
+    {
+      "to": "flats",
+      "said": "the viewing at Lindenstrasse is moved to 5 January",
+      "own": "TURN #1 Lindenstrasse 4 (Homely) : Viewing on=2027-01-05",
+      "elsewhere": "—"
+    },
+    {
+      "to": "flats",
+      "said": "Old Mill Lane is gone already",
+      "own": "WHERE #3 Old Mill Lane 2 (Homely) \"is gone\"",
+      "elsewhere": "WHERE #3 Old Mill Lane 2 (Homely) \"is gone\""
+    },
+    {
+      "to": "flats",
+      "said": "sent our papers for Harbour Road 17",
+      "own": "TURN #2 Harbour Road 17 (Mrs Vance) : →Applied",
+      "elsewhere": "TURN #2 Harbour Road 17 (Mrs Vance) : →Applied"
+    },
+    {
+      "to": "flats",
+      "said": "Station Square 8, agent Mr Kowalski, 1,020 a month, viewing Monday 4 pm",
+      "own": "ADD Address=Station Square 8 | Agent=Mr Kowalski | Rent=1020 | Viewing on=2027-01-04 NOTE Viewing 4 pm",
+      "elsewhere": "—"
+    },
+    {
+      "to": "flats",
+      "said": "which flats have we seen so far?",
+      "own": "ASK {\"kind\":\"list\",\"stage\":\"g3\"} ⇒ One flat in “Viewed”: Harbour Road 17 (Mrs Vance).",
+      "elsewhere": "ASK {\"kind\":\"list\",\"stage\":\"g3\"} ⇒ One flat in “Viewed”: Harbour Road 17 (Mrs Vance)."
+    },
+    {
+      "to": "flats",
+      "said": "what does Homely have for us?",
+      "own": "ASK {\"kind\":\"list\",\"of\":\"Homely\",\"open\":true} ⇒ 2 flats open for Homely: Lindenstrasse 4 and Old Mill Lane 2.",
+      "elsewhere": "—"
+    },
+    {
+      "to": "grants",
+      "said": "handed in the City Arts Fund application today",
+      "own": "TURN #1 City Arts Fund : →Submitted",
+      "elsewhere": "TURN #1 City Arts Fund : →Submitted"
+    },
+    {
+      "to": "grants",
+      "said": "Lottery said no",
+      "own": "TURN #2 Lottery Foundation : →Rejected",
+      "elsewhere": "TURN #2 Lottery Foundation : →Rejected"
+    },
+    {
+      "to": "grants",
+      "said": "the deadline for Green Future is now 14 February",
+      "own": "TURN #3 Green Future Trust : Deadline=2027-02-14",
+      "elsewhere": "TURN #3 Green Future Trust : Deadline=2027-02-14"
+    },
+    {
+      "to": "grants",
+      "said": "how much have we applied for?",
+      "own": "ASK {\"kind\":\"list\",\"stage\":\"g2\",\"sum\":\"f2\"} ⇒ 40,000: amount of 1 grant in “Submitted”.",
+      "elsewhere": "—"
+    },
+    {
+      "to": "grants",
+      "said": "which grants are due in January?",
+      "own": "ASK {\"kind\":\"list\",\"due\":{\"from\":\"2027-01-01\",\"to\":\"2027-01-31\",\"said\":\"in January\"},\"open\":true} ⇒ One grant due in January: City Arts Fund, Fri 15 Jan.",
+      "elsewhere": "ASK {\"kind\":\"list\",\"due\":{\"from\":\"2027-01-01\",\"to\":\"2027-01-31\",\"said\":\"in January\"},\"open\":true} ⇒ One grant due in January: City Arts Fund, Fri 15 Jan."
+    },
+    {
+      "to": "grants",
+      "said": "add the Nordic Culture Fund, 8000, due 1 March",
+      "own": "ADD Funder=Nordic Culture Fund | Amount=8000 | Deadline=2027-03-01",
+      "elsewhere": "—"
+    },
+    {
+      "to": "orders",
+      "said": "Bella's napkins went out today",
+      "own": "TURN #1 napkins (Bella Pizzeria) : →Shipped",
+      "elsewhere": "TURN #1 napkins (Bella Pizzeria) : →Shipped"
+    },
+    {
+      "to": "orders",
+      "said": "the Astoria order is on its way",
+      "own": "TURN #2 soap bars (Hotel Astoria) : →Shipped",
+      "elsewhere": "—"
+    },
+    {
+      "to": "orders",
+      "said": "the yoga mats were delivered",
+      "own": "TURN #4 mats (Sunrise Yoga) : →Delivered",
+      "elsewhere": "TURN #4 mats (Sunrise Yoga) : →Delivered"
+    },
+    {
+      "to": "orders",
+      "said": "Bella wants 1500 cups instead of 1000",
+      "own": "TURN #3 paper cups (Bella Pizzeria) : How many=1500",
+      "elsewhere": "TURN #3 paper cups (Bella Pizzeria) : How many=1500"
+    },
+    {
+      "to": "orders",
+      "said": "Corner Deli ordered 300 bags for next Friday",
+      "own": "ADD Customer=Corner Deli | What=Bags | How many=300 | Wanted by=2027-01-08",
+      "elsewhere": "—"
+    },
+    {
+      "to": "orders",
+      "said": "what do we have to send this week?",
+      "own": "ASK {\"kind\":\"list\",\"due\":{\"from\":\"2026-12-29\",\"to\":\"2027-01-03\",\"said\":\"this week\"},\"open\":true} ⇒ 2 orders due this week: soap bars (Hotel Astoria), today and napkins (Bella Pizzeria), Thu 31 Dec.",
+      "elsewhere": "—"
+    },
+    {
+      "to": "orders",
+      "said": "cancel the paper cups",
+      "own": "TURN #3 paper cups (Bella Pizzeria) : note \"Cancel the paper cups\"",
+      "elsewhere": "—"
+    },
+    {
+      "to": "orders",
+      "said": "how many orders are open?",
+      "own": "ASK {\"kind\":\"list\",\"open\":true,\"count\":true} ⇒ 4 orders open.",
+      "elsewhere": "ASK {\"kind\":\"list\",\"open\":true,\"count\":true} ⇒ 4 orders open."
+    },
+    {
+      "to": "orders",
+      "said": "what has Bella Pizzeria ordered?",
+      "own": "ASK {\"kind\":\"list\",\"of\":\"Bella Pizzeria\",\"open\":true} ⇒ 2 orders open for Bella Pizzeria: napkins and paper cups.",
+      "elsewhere": "—"
+    },
+    {
+      "to": "bugs",
+      "said": "the login bug is fixed",
+      "own": "TURN #1 Login fails on tablets (Nina) : →Fixed",
+      "elsewhere": "TURN #1 Login fails on tablets (Nina) : →Fixed"
+    },
+    {
+      "to": "bugs",
+      "said": "Raj is working on the export",
+      "own": "TURN #2 Export is slow (Raj) : →In progress",
+      "elsewhere": "TURN #2 Export is slow (Raj) : →In progress"
+    },
+    {
+      "to": "bugs",
+      "said": "dark mode has no contrast, found by Lea, medium",
+      "own": "ADD Title=Dark mode has no contrast | Found by=Lea | How bad=Medium",
+      "elsewhere": "—"
+    },
+    {
+      "to": "bugs",
+      "said": "we won't fix the slow export",
+      "own": "TURN #2 Export is slow (Raj) : →Won't fix",
+      "elsewhere": "TURN #2 Export is slow (Raj) : →Won't fix"
+    },
+    {
+      "to": "bugs",
+      "said": "what are the worst open bugs?",
+      "own": "ASK {\"kind\":\"list\",\"open\":true,\"of\":\"High\"} ⇒ One bug open for High: Login fails on tablets (Nina).",
+      "elsewhere": "ASK {\"kind\":\"list\",\"open\":true,\"of\":\"High\"} ⇒ One bug open for High: Login fails on tablets (Nina)."
+    },
+    {
+      "to": "bugs",
+      "said": "who found the receipt bug?",
+      "own": "ASK {\"kind\":\"line\",\"lines\":[\"n3\"]} ⇒ Wrong total on the receipt (Nina): In progress since Tue 22 Dec (7 days).",
+      "elsewhere": "—"
+    },
+    {
+      "to": "bugs",
+      "said": "the login bug is not that bad, make it low",
+      "own": "TURN #1 Login fails on tablets (Nina) : How bad=Low ; note \"Make it low\"",
+      "elsewhere": "—"
+    },
+    {
+      "to": "parcels",
+      "said": "the printer ink is here",
+      "own": "TURN #1 printer ink (Paperworks) : →Arrived",
+      "elsewhere": "TURN #1 printer ink (Paperworks) : →Arrived"
+    },
+    {
+      "to": "parcels",
+      "said": "Lumen shipped the lamps, they come on Thursday",
+      "own": "TURN #2 desk lamps (Lumen) : →On its way ; Expected=2026-12-31 ; note \"They come on Thursday\"",
+      "elsewhere": "TURN #2 desk lamps (Lumen) : →On its way ; Expected=2026-12-31 ; note \"They come on Thursday\""
+    },
+    {
+      "to": "parcels",
+      "said": "ordered 5 chairs from Sitwell, should be here by 10 January",
+      "own": "ADD From=Sitwell | What=5 chairs | Expected=2027-01-10 NOTE Should be here",
+      "elsewhere": "—"
+    },
+    {
+      "to": "parcels",
+      "said": "what are we still waiting for?",
+      "own": "ASK {\"kind\":\"list\",\"open\":true} ⇒ 2 parcels open: printer ink (Paperworks) and desk lamps (Lumen).",
+      "elsewhere": "—"
+    },
+    {
+      "to": "parcels",
+      "said": "the ink is still not here",
+      "own": "TURN #1 printer ink (Paperworks) : note \"The ink is still not here\"",
+      "elsewhere": "—"
+    },
+    {
+      "to": "parcels",
+      "said": "send the lamps back",
+      "own": "—",
+      "elsewhere": "—"
+    },
+    {
+      "to": "parcels",
+      "said": "did the ink arrive?",
+      "own": "ASK {\"kind\":\"line\",\"lines\":[\"n1\"]} ⇒ printer ink (Paperworks): On its way since Tue 22 Dec (7 days), expected 2 days late.",
+      "elsewhere": "—"
+    },
+    {
+      "to": "parcels",
+      "said": "who is on holiday next week?",
+      "own": "—",
+      "elsewhere": "—"
+    },
+    {
+      "to": "wait",
+      "said": "Hanna Vogel got a place",
+      "own": "TURN #1 Hanna Vogel (pottery) : →In",
+      "elsewhere": "TURN #1 Hanna Vogel (pottery) : →In"
+    },
+    {
+      "to": "wait",
+      "said": "Samir can't make it after all",
+      "own": "TURN #2 Samir Khan (pottery) : →Not any more",
+      "elsewhere": "TURN #2 Samir Khan (pottery) : →Not any more"
+    },
+    {
+      "to": "wait",
+      "said": "put Dora Lind on the list for life drawing, 0171 5550199",
+      "own": "ADD Name=Dora Lind | What for=Life drawing | Phone=0171 5550199",
+      "elsewhere": "—"
+    },
+    {
+      "to": "wait",
+      "said": "who is next for pottery?",
+      "own": "ASK {\"kind\":\"list\",\"open\":true,\"of\":\"pottery\"} ⇒ 2 people open with “pottery”: Hanna Vogel (pottery) and Samir Khan (pottery).",
+      "elsewhere": "—"
+    },
+    {
+      "to": "wait",
+      "said": "Lucia has not called back",
+      "own": "TURN #3 Lucia Rossi (life drawing) : note \"Lucia has not called back\"",
+      "elsewhere": "—"
+    },
+    {
+      "to": "wait",
+      "said": "how long has Lucia been waiting?",
+      "own": "ASK {\"kind\":\"line\",\"lines\":[\"n3\"]} ⇒ Lucia Rossi (life drawing): Waiting since Mon 30 Nov (29 days).",
+      "elsewhere": "—"
+    },
+    {
+      "to": "wait",
+      "said": "we offered Hanna the last spot",
+      "own": "TURN #1 Hanna Vogel (pottery) : →Offered",
+      "elsewhere": "TURN #1 Hanna Vogel (pottery) : →Offered"
+    },
+    {
+      "to": "wait",
+      "said": "Hanna comes with three people now, not two",
+      "own": "TURN #1 Hanna Vogel (pottery) : How many people=3",
+      "elsewhere": "—"
+    },
+    {
+      "to": "jobs",
+      "said": "Bruno fixed the tap in flat 3",
+      "own": "TURN #1 tap drips (Flat 3) : →Done",
+      "elsewhere": "TURN #1 tap drips (Flat 3) : →Done"
+    },
+    {
+      "to": "jobs",
+      "said": "the lock at flat 7 is getting worse, please do it by Monday",
+      "own": "TURN #2 door lock is stiff (Flat 7) : Done by=2027-01-04 ; note \"Please do it by Monday\"",
+      "elsewhere": "—"
+    },
+    {
+      "to": "jobs",
+      "said": "Ines finished the hallway",
+      "own": "TURN #3 repaint the hallway (Main house) : →Done",
+      "elsewhere": "TURN #3 repaint the hallway (Main house) : →Done"
+    },
+    {
+      "to": "jobs",
+      "said": "Bruno looks at the heating tomorrow",
+      "own": "TURN #4 heating makes noise (Flat 1) : note \"Bruno looks at the heating tomorrow\"",
+      "elsewhere": "—"
+    },
+    {
+      "to": "jobs",
+      "said": "light bulb broken in flat 5, Bruno, not urgent",
+      "own": "ADD What=Light bulb broken in flat 5 | Who does it=Bruno | Urgency=Low",
+      "elsewhere": "—"
+    },
+    {
+      "to": "jobs",
+      "said": "what is still open in flat 1?",
+      "own": "ASK {\"kind\":\"line\",\"lines\":[\"n4\"]} ⇒ heating makes noise (Flat 1): Reported since Tue 22 Dec (7 days), done by 7 days late.",
+      "elsewhere": "—"
+    },
+    {
+      "to": "jobs",
+      "said": "which jobs does Bruno have?",
+      "own": "ASK {\"kind\":\"list\",\"of\":\"Bruno\",\"open\":true} ⇒ 2 jobs open for Bruno: heating makes noise and tap drips.",
+      "elsewhere": "—"
+    },
+    {
+      "to": "jobs",
+      "said": "what's urgent?",
+      "own": "ASK {\"kind\":\"list\",\"open\":true,\"of\":\"High\"} ⇒ 2 jobs open for High: heating makes noise (Flat 1) and door lock is stiff (Flat 7).",
+      "elsewhere": "—"
+    },
+    {
+      "to": "jobs",
+      "said": "Ines takes over the door lock",
+      "own": "TURN #2 door lock is stiff (Flat 7) : Who does it=Ines",
+      "elsewhere": "TURN #2 door lock is stiff (Flat 7) : Who does it=Ines"
+    },
+    {
+      "to": "jobs",
+      "said": "the hallway can wait until February",
+      "own": "TURN #3 repaint the hallway (Main house) : Done by=2027-02-28",
+      "elsewhere": "—"
+    },
+    {
+      "to": "jobs",
+      "said": "we had to order a part for the heating",
+      "own": "TURN #4 heating makes noise (Flat 1) : note \"We had to order a part for the heating\"",
+      "elsewhere": "—"
+    },
+    {
+      "to": "jobs",
+      "said": "did anybody look at the lock yet?",
+      "own": "ASK {\"kind\":\"line\",\"lines\":[\"n2\"]} ⇒ door lock is stiff (Flat 7): Reported since Tue 22 Dec (7 days).",
+      "elsewhere": "ASK {\"kind\":\"line\",\"lines\":[\"n2\"]} ⇒ door lock is stiff (Flat 7): Reported since Tue 22 Dec (7 days)."
+    },
+    {
+      "to": "gear",
+      "said": "Yara returned the tripod",
+      "own": "TURN #1 tripod (Yara) : →Back",
+      "elsewhere": "TURN #1 tripod (Yara) : →Back"
+    },
+    {
+      "to": "gear",
+      "said": "the drama club still needs the light kit until the 17th",
+      "own": "TURN #3 light kit (the drama club) : Back by=2027-01-17",
+      "elsewhere": "TURN #3 light kit (the drama club) : Back by=2027-01-17"
+    },
+    {
+      "to": "gear",
+      "said": "Pavel lost the lens",
+      "own": "TURN #2 50 mm lens (Pavel) : note \"Pavel lost the lens\"",
+      "elsewhere": "—"
+    },
+    {
+      "to": "gear",
+      "said": "who has the microphone?",
+      "own": "ASK {\"kind\":\"line\",\"lines\":[\"n4\"]} ⇒ microphone (Yara): Back since Tue 22 Dec (7 days).",
+      "elsewhere": "ASK {\"kind\":\"line\",\"lines\":[\"n4\"]} ⇒ microphone (Yara): Back since Tue 22 Dec (7 days)."
+    },
+    {
+      "to": "gear",
+      "said": "Mika borrowed the microphone until Wednesday",
+      "own": "ADD What=Microphone | Who has it=Mika | Back by=2026-12-30",
+      "elsewhere": "ADD What=Microphone | Who has it=Mika | Back by=2026-12-30"
+    },
+    {
+      "to": "gear",
+      "said": "what should come back this week?",
+      "own": "ASK {\"kind\":\"list\",\"due\":{\"from\":\"2026-12-29\",\"to\":\"2027-01-03\",\"said\":\"this week\"},\"open\":true} ⇒ 2 loans due this week: tripod (Yara), 1 day late and 50 mm lens (Pavel), Sun 3 Jan.",
+      "elsewhere": "—"
+    },
+    {
+      "to": "gear",
+      "said": "give me everything Yara ever borrowed",
+      "own": "ASK {\"kind\":\"line\",\"lines\":[\"n1\",\"n4\"]} ⇒ 2 loans fit: tripod (Yara) and microphone (Yara).",
+      "elsewhere": "—"
+    },
+    {
+      "to": "gear",
+      "said": "the tripod came back with a broken leg",
+      "own": "TURN #1 tripod (Yara) : →Back ; note \"A broken leg\"",
+      "elsewhere": "TURN #1 tripod (Yara) : →Back ; note \"A broken leg\""
+    },
+    {
+      "to": "cars",
+      "said": "HH-LK 5 is paid and gone",
+      "own": "TURN #4 HH-LK 5 (Jo Brandt) : →Picked up",
+      "elsewhere": "TURN #4 HH-LK 5 (Jo Brandt) : →Picked up"
+    },
+    {
+      "to": "cars",
+      "said": "Mr Petersen wants his car back on the 2nd",
+      "own": "WHICH #1 K-AB 123 (Mr Petersen) / #3 B-ZZ 9 (Mr Petersen) : Promised for=2027-01-02",
+      "elsewhere": "—"
+    },
+    {
+      "to": "cars",
+      "said": "we are done with the winter tyres",
+      "own": "TURN #3 B-ZZ 9 (Mr Petersen) : →Finished",
+      "elsewhere": "—"
+    },
+    {
+      "to": "cars",
+      "said": "what do we have to do on the Aziz car?",
+      "own": "ASK {\"kind\":\"list\",\"of\":\"Aziz\",\"open\":true} ⇒ One car open for Aziz: M-XY 77.",
+      "elsewhere": "ASK {\"kind\":\"list\",\"open\":true,\"of\":\"Aziz\"} ⇒ One car open for Aziz: M-XY 77."
+    },
+    {
+      "to": "flats",
+      "said": "Homely called, Lindenstrasse is taken",
+      "own": "WHERE #1 Lindenstrasse 4 (Homely) \"is taken\"",
+      "elsewhere": "WHERE #1 Lindenstrasse 4 (Homely) \"is taken\""
+    },
+    {
+      "to": "flats",
+      "said": "we can see Old Mill Lane on 7 January at 5",
+      "own": "TURN #3 Old Mill Lane 2 (Homely) : Viewing on=2027-01-07",
+      "elsewhere": "TURN #3 Old Mill Lane 2 (Homely) : Viewing on=2027-01-07"
+    },
+    {
+      "to": "flats",
+      "said": "what is the cheapest one?",
+      "own": "ASK {\"kind\":\"line\",\"lines\":[\"n3\"],\"by\":\"f3\"} ⇒ Old Mill Lane 2 (Homely): Seen online since Tue 22 Dec (7 days). Rent: 870.",
+      "elsewhere": "—"
+    },
+    {
+      "to": "grants",
+      "said": "Green Future wants more documents",
+      "own": "TURN #3 Green Future Trust : note \"Green Future wants more documents\"",
+      "elsewhere": "—"
+    },
+    {
+      "to": "grants",
+      "said": "when do we hear from the lottery?",
+      "own": "ASK {\"kind\":\"line\",\"lines\":[\"n2\"]} ⇒ Lottery Foundation: Submitted since Tue 22 Dec (7 days), deadline 9 days late.",
+      "elsewhere": "ASK {\"kind\":\"line\",\"lines\":[\"n2\"]} ⇒ Lottery Foundation: Submitted since Tue 22 Dec (7 days), deadline 9 days late."
+    },
+    {
+      "to": "grants",
+      "said": "how many have we won?",
+      "own": "ASK {\"kind\":\"list\",\"stage\":\"g3\",\"count\":true} ⇒ No grant in “Approved”.",
+      "elsewhere": "—"
+    },
+    {
+      "to": "orders",
+      "said": "Hotel Astoria paid",
+      "own": "WHERE #2 soap bars (Hotel Astoria) \"paid\"",
+      "elsewhere": "—"
+    },
+    {
+      "to": "orders",
+      "said": "the cups are delayed by a week",
+      "own": "TURN #3 paper cups (Bella Pizzeria) : Wanted by=2027-01-15",
+      "elsewhere": "TURN #3 paper cups (Bella Pizzeria) : Wanted by=2027-01-15"
+    },
+    {
+      "to": "orders",
+      "said": "everything for Bella is delivered",
+      "own": "WHICH #1 napkins (Bella Pizzeria) / #3 paper cups (Bella Pizzeria) : →Delivered",
+      "elsewhere": "—"
+    },
+    {
+      "to": "bugs",
+      "said": "new: search finds nothing when you type two words, found by Raj, high",
+      "own": "ADD Title=Search finds nothing when you type two words | Found by=Raj | How bad=High",
+      "elsewhere": "—"
+    },
+    {
+      "to": "bugs",
+      "said": "receipt total is right again",
+      "own": "TURN #3 Wrong total on the receipt (Nina) : →Fixed",
+      "elsewhere": "TURN #3 Wrong total on the receipt (Nina) : →Fixed"
+    },
+    {
+      "to": "bugs",
+      "said": "how many bugs did Nina find?",
+      "own": "ASK {\"kind\":\"list\",\"open\":true,\"of\":\"Nina\",\"count\":true} ⇒ 2 bugs open for Nina.",
+      "elsewhere": "—"
+    }
+  ]
+}

@@ -55,7 +55,7 @@ export function message(m: Making): Page | undefined {
   let named1: string[] = [];
   if (t !== undefined && row !== undefined) {
     const cols = a.say !== undefined ? [] : columnsIn(a.text.replace(who!.name, ' '), t);
-    if (mine!.meant || o.row !== undefined || cols.length > 0) what = lineOf(m, t, row, a.say);
+    if (mine!.meant || o.row !== undefined || cols.length > 0) what = lineOf(m, t, row, a.say ?? a.about);
     // "about her next shift": the line is what that heading says
     if (cols.length > 0) {
       named1 = saysOf(m, t, row, cols);

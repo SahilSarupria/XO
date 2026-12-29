@@ -19,6 +19,7 @@
  *   choice    options to choose between: what each comes to by what counts, and what was said about them (ADR 0156)
  *   meeting   what was agreed in a meeting, from its notes, and what was said about it later (ADR 0164)
  *   routine   the way something is done here, its days, and what was said about it (ADR 0168)
+ *   track     things that are kept track of, where each stands, and what was said about it (ADR 0172)
  *   sum       numbers and what comes of them: worked out by a program, moved, turned round or kept as a calculator (ADR 0160)
  *   placing   who goes where and when: a plan worked out from a list and the rules said, or changed by what was said (ADR 0148)
  *   ways      what the person wants, in parts they can change, and the ways to get there (ADR 0133)
@@ -44,6 +45,8 @@ import type { SumShown } from '../sums/view.js';
 import type { Found } from '../meetings/service.js';
 import type { MeetingShown } from '../meetings/view.js';
 import type { RoutineShown } from '../routines/view.js';
+import type { Turn } from '@xo/tracks';
+import type { MarkShown, TrackShown } from '../tracks/view.js';
 import type { WaysShown } from '../ways/service.js';
 import type { WorkDone } from '../work-done/service.js';
 import type { TellAsked } from './ways.js';
@@ -300,6 +303,26 @@ export type AskAnswer =
       /** The steps that answer: lit. */
       readonly lit?: readonly string[];
       readonly routine?: RoutineShown;
+    }
+  | {
+      /** ADR 0172 to 0174: things that are kept track of; a conversation keeps only which list it was, and what was done or asked. */
+      readonly kind: 'track';
+      readonly trackId: string;
+      readonly name: string;
+      readonly said?: string;
+      readonly quiet?: true;
+      /** The line it is about: opened, with everything that was said of it. */
+      readonly line?: string;
+      readonly opened?: { readonly id: string; readonly marks: readonly MarkShown[]; readonly url?: string };
+      readonly open?: string;
+      readonly lit?: readonly string[];
+      /** Only these were asked for. */
+      readonly only?: readonly string[];
+      /** Several fit: a tap on one does to it what was said. */
+      readonly which?: { readonly lines: readonly string[]; readonly turn: Turn };
+      /** It got somewhere no stage is called by: a person says which it is. */
+      readonly where?: { readonly line: string; readonly said: string };
+      readonly track?: TrackShown;
     }
   | {
       /** ADR 0144: papers as a table; a conversation keeps only which one it was. */

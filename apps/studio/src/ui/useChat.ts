@@ -62,6 +62,9 @@ export interface ChatController {
   readonly decideRole: (connectionId: string, proposalId: string, decision: 'confirmed' | 'rejected') => Promise<boolean>;
 }
 
+/** ADR 0172: the code of a page an assistant made is read as text, for the list in it; it is never run. */
+export const asRead = (f: File): File => (/\.(?:jsx|tsx|js|mjs|ts|vue|svelte|py)$/i.test(f.name) ? new File([f], `${f.name}.txt`, { type: 'text/plain' }) : f); // prettier-ignore
+
 /**
  * Persisted chat for one workspace. Threads and messages live on the platform and are private to the caller; nothing
  * here is generated locally. The list is read when chat is first needed (`enabled`), not on every workspace view.
@@ -257,7 +260,7 @@ export function useChat(
 
   const upload = useCallback(
     async (file: File, onProgress?: (sent: number, total: number) => void): Promise<UploadOutcome> => {
-      const up = await client.uploadSource(workspaceId, file, onProgress);
+      const up = await client.uploadSource(workspaceId, asRead(file), onProgress);
       return up.ok ? { ok: true, sourceId: up.value.sourceId } : { ok: false, problem: up.problem };
     },
     [client, workspaceId],

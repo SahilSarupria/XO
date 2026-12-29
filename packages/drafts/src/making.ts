@@ -111,7 +111,14 @@ export function rowsFor(m: Making, who: Who, fit: (t: Table) => boolean = () => 
 /** The row in a few words: what it is of, its number and its day, but for what was said already. */
 export const lineOf = (m: Making, t: Table, row: number, but = ''): string =>
   [kindColumn(t), idColumn(t), dayColumn(t)]
-    .filter((c): c is Column => c !== undefined && cell(t, c, row) !== '' && !but.includes(shown(t, c, row)))
+    // the day somebody wrote a row down says nothing to whoever it is about
+    .filter(
+      (c): c is Column =>
+        c !== undefined &&
+        cell(t, c, row) !== '' &&
+        !but.toLowerCase().includes(shown(t, c, row).toLowerCase()) &&
+        !/^(?:added|created|entered|logged)\b/i.test(c.name),
+    ) // prettier-ignore
     .map((c) => m.value(t, c, row))
     .join(', ');
 /** "Your next shift is on 29 December 2026": what the person named of the row, said as a sentence. */

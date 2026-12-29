@@ -35,7 +35,10 @@ export function suggestViews(t: Table): View[] {
   if (day !== undefined) {
     const v = day.values.filter((n): n is number => n !== undefined);
     const long = v.reduce((a, b) => Math.max(a, b)) - v.reduce((a, b) => Math.min(a, b));
-    if (new Set(v).size >= 3) out.push({ ...on, as: 'line', ...first, by: { column: day.name, step: stepFor(long) } });
+    const step = stepFor(long);
+    // one on each day is a flat line that says nothing
+    const flat = first === count && step === 'day' && new Set(v).size === v.length;
+    if (new Set(v).size >= 3 && !flat) out.push({ ...on, as: 'line', ...first, by: { column: day.name, step } });
   }
   for (const k of kinds.slice(0, 2)) out.push({ ...on, as: 'bars', ...first, by: { column: k.name } });
   if (main !== undefined && kinds[0] !== undefined)

@@ -62,6 +62,18 @@ import {
   type RoutineWire,
 } from './wire-routines';
 import {
+  parseOpened,
+  parseTrack,
+  parseTrackChanged,
+  parseTrackLink,
+  parseTracks,
+  type OpenedWire,
+  type TrackChangedWire,
+  type TrackLineWire,
+  type TrackLinkWire,
+  type TrackWire,
+} from './wire-tracks';
+import {
   parseFigures,
   parseSum,
   parseSumChanged,
@@ -2907,6 +2919,47 @@ export class XoClient {
     );
   }
   // ---- ADR 0168 to 0171: the way something is done here, and whether it was
+  // ADR 0172 to 0175: things that are kept track of
+  tracks(ws: string): Promise<Result<readonly TrackLineWire[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/tracks`, parseTracks);
+  }
+  track(ws: string, id: string): Promise<Result<TrackWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/tracks/${enc(id)}`, (b) => parseTrack(obj(b, 'body')['track']));
+  }
+  /** `say`, `shape`, `keep`, `lines`, `undo`, `means`, `end`: the tracker as it is after it, and what it did in words. */
+  trackDo(ws: string, id: string, what: string, b: Readonly<Record<string, unknown>> = {}): Promise<Result<TrackChangedWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/tracks/${enc(id)}/${enc(what)}`, parseTrackChanged, this.json(b));
+  }
+  trackLine(ws: string, id: string, line: string): Promise<Result<OpenedWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/tracks/${enc(id)}/lines/${enc(line)}`, (b) => parseOpened(obj(b, 'body')['line']));
+  }
+  /** It got somewhere, a value changed, a note; or, with `tell`, something for whoever it is for. */
+  turnTrackLine(
+    ws: string,
+    id: string,
+    line: string,
+    b: Readonly<Record<string, unknown>>,
+    tell = false,
+  ): Promise<Result<TrackChangedWire>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/tracks/${enc(id)}/lines/${enc(line)}${tell ? '/tell' : ''}`,
+      parseTrackChanged,
+      this.json(b),
+    );
+  }
+  trackLink(ws: string, id: string): Promise<Result<TrackLinkWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/tracks/${enc(id)}/link`, parseTrackLink);
+  }
+  changeTrackLink(ws: string, id: string, b: { open?: boolean; fresh?: boolean }): Promise<Result<TrackLinkWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/tracks/${enc(id)}/link`, parseTrackLink, this.json(b));
+  }
+  trackFile(ws: string, id: string): Promise<Result<{ blob: Blob; filename?: string }>> {
+    return this.callFile(`/workspaces/${enc(ws)}/tracks/${enc(id)}/file`);
+  }
+  removeTrack(ws: string, id: string): Promise<Result<void>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/tracks/${enc(id)}`, () => undefined);
+  }
   routines(ws: string): Promise<Result<readonly RoutineLineWire[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/routines`, parseRoutines);
   }

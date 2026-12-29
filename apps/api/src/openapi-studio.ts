@@ -1388,6 +1388,8 @@ const C_CHOICE =
 /** A sum, as every one of its routes gives it. */
 const C_MEETING =
   '{ meeting: { meetingId, name, day, next?, kept, people: [{ name, open, done, late }], items: [{ id, kind, text, who, by?, stand, line, ask?, times }], asks, left, since?, maybe?, agenda, text }, said?, quiet? }';
+const C_TRACK =
+  '{ track: { trackId, name, one, many, today, kept, ended, guessed?, door, wantsDoor?, handed?, brought?: { from, lines, odd }, fields: [{ id, name, kind, unit?, choices?, due? }], stages: [{ id, name, end?, fell?, count, late? }], ideas: [{ id, name, kind }], left, lines: [{ id, no, title, sub?, facts: [{ field, name, shown, value }], stage?, stand, due?: { day, words }, since, long?: { days, usual }, still?: { days }, word?: { text, who?, day }, fresh?, from?, photos? }], counts: { open, late, today, still, over }, sum, undo, photo }, said, line?, opened?: { id, marks: [{ kind, at, day, by?, via?, from?, to?, field?, text? }], url? }, lit?, only?, show?, which?: { lines, turn }, where?: { line, said }, quiet? }';
 const C_ROUTINE =
   '{ routine: { routineId, name, when, whenSays, often?, whenever?, who?, needs?, steps: [{ id, text, kind, asks, unit?, min?, max?, choices?, odd?, note?, otherwise?, part?, only?, ask?, count?, reads?, readsSays? }], asks, left, ideas, kept, since?, ended?, now?: { state, says, day?, run?, done, of, who }, wall: { how, cells: [{ day, slot?, stand, run?, late?, says }], times? }, sum?, runs: [{ id, day, when, for?, who, stand, done?, count, answers }], open: [{ run, for, done, of, since }], matters: [{ id, day, when, who?, about?, text, shown?, times?, answer?, settled? }], better: [{ key, kind, says, does, step? }], back, text }, said, step?, run?, show?, lit?, quiet? }';
 const C_SUM =
@@ -3438,6 +3440,184 @@ export const passwordAuthPaths = {
       parameters: [WS, pathParam('meetingId')],
       requestBody: body(obj({ to: { type: 'array', items: str }, sendFrom: str, message: { type: 'object' } }, [])),
       responses: { '201': ok(C_MEETING), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  // ---- ADR 0172 to 0175: things that are kept track of, and where each stands ----
+  '/workspaces/{workspaceId}/tracks': {
+    post: {
+      summary: 'A tracker out of a sentence, a pasted table or the code of a page an assistant made (ADR 0172)',
+      description:
+        'A program reads what is known of each line and what each goes through. Stages nobody named are proposed (`guessed`), and what such lists often have as well stands in `ideas` until it is tapped. Of a page’s code only its longest list of plain values is read, and nothing of it is run.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(obj({ text: str, name: str, timezone: str }, ['text'])),
+      responses: { '201': ok(C_TRACK), '400': R_400, ...standard() },
+    },
+    get: {
+      summary: 'What is kept track of, what needs somebody first',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ tracks: [{ trackId, name, kept, handed?, sum, open, late, today, fresh, stages: [{ name, count, late?, end?, fell? }] }] }',
+        ),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/tracks/{trackId}': {
+    get: {
+      summary: 'One tracker, with its lines',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('trackId')],
+      responses: { '200': ok(C_TRACK), ...standard() },
+    },
+    delete: {
+      summary: 'Take a tracker away, with its lines',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('trackId')],
+      responses: { '200': ok('{ removed }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/tracks/{trackId}/say': {
+    post: {
+      summary: 'Something said about it: “Mrs Kay, lamp, flickers”, “the lamp is ready”, “what is late?”, “we also need the phone number”',
+      description:
+        'What is understood is done and can be taken back. Where several lines fit, `which` names them and what would be done; where no stage is called by what was said, `where` asks.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('trackId')],
+      requestBody: body(obj({ text: str, line: str }, ['text'])),
+      responses: { '200': ok(C_TRACK), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/tracks/{trackId}/shape': {
+    post: {
+      summary: 'One change to the tracker itself',
+      description:
+        '`change.kind`: name (`name`), field (`name`, `as`, `choices`, `unit`, `due`), no_field (`field`), field_name (`field`, `name`), stage (`name`, `after` or `before`), no_stage (`stage`), stage_name (`stage`, `name`), stages (`names`) or ideas (`ids`). Lines keep their stage; those of a stage that is taken away go to the one that says as much.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('trackId')],
+      requestBody: body(obj({ change: { type: 'object' } }, ['change'])),
+      responses: { '200': ok(C_TRACK), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/tracks/{trackId}/keep': {
+    post: {
+      summary: 'It is used from now on, or not after all',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('trackId')],
+      requestBody: body(obj({ on: { type: 'boolean' } }, [])),
+      responses: { '200': ok(C_TRACK), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/tracks/{trackId}/lines': {
+    post: {
+      summary: 'One line, filled in by hand',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('trackId')],
+      requestBody: body(obj({ values: { type: 'object' }, stage: str }, ['values'])),
+      responses: { '200': ok(C_TRACK), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/tracks/{trackId}/lines/{lineId}': {
+    get: {
+      summary: 'What was said of a line, and the link to the page of whoever it is for',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('trackId'), pathParam('lineId')],
+      responses: { '200': ok('{ line: { id, marks, url? } }'), ...standard() },
+    },
+    post: {
+      summary: 'It got somewhere (`stage`), a value changed (`values`), a `note`, it is `still` as it was, or `off` the list',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('trackId'), pathParam('lineId')],
+      requestBody: body(
+        obj({ stage: str, values: { type: 'object' }, note: str, still: { type: 'boolean' }, off: { type: 'boolean' } }, []),
+      ),
+      responses: { '200': ok(C_TRACK), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/tracks/{trackId}/lines/{lineId}/tell': {
+    post: {
+      summary: 'Something for whoever the line is for: it stands on their page',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('trackId'), pathParam('lineId')],
+      requestBody: body(obj({ text: str }, ['text'])),
+      responses: { '200': ok(C_TRACK), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/tracks/{trackId}/undo': {
+    post: {
+      summary: 'The last change is taken back',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('trackId')],
+      requestBody: body(obj({}, [])),
+      responses: { '200': ok(C_TRACK), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/tracks/{trackId}/means': {
+    post: {
+      summary: 'What people here say for a stage: “sorted” is Done. With `line`, that line goes there',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('trackId')],
+      requestBody: body(obj({ said: str, stage: str, line: str }, ['said', 'stage'])),
+      responses: { '200': ok(C_TRACK), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/tracks/{trackId}/link': {
+    get: {
+      summary: 'The link on which people outside add one, and the pages as they are seen (ADR 0175)',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('trackId')],
+      responses: { '200': ok('{ link: { open, url?, asks, pages } }'), ...standard() },
+    },
+    post: {
+      summary: 'The page is opened or closed; with `fresh`, new links, and the old ones open nothing any more',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('trackId')],
+      requestBody: body(obj({ open: { type: 'boolean' }, fresh: { type: 'boolean' } }, [])),
+      responses: { '200': ok('{ link: { open, url?, asks, pages } }'), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/tracks/{trackId}/end': {
+    post: {
+      summary: 'It is over: its links open nothing any more, and its lines stay',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('trackId')],
+      requestBody: body(obj({}, [])),
+      responses: { '200': ok(C_TRACK), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/tracks/{trackId}/file': {
+    get: {
+      summary: 'Every line and what was said of each, as an Excel file',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('trackId')],
+      responses: { '200': ok('an .xlsx file'), ...standard() },
+    },
+  },
+  '/where/{token}': {
+    get: {
+      summary: 'The page to add one, or the page of one line that shows where it stands: no account and no script (HTML; ADR 0175)',
+      description:
+        'No credential: the token in the address is the key to one page. The page of a line shows what whoever wrote it gave, its stage, the day it is meant to be done by and what was said to them; no note, and nobody else. Every token that opens nothing gets the same 404 page.',
+      security: [],
+      parameters: [pathParam('token')],
+      responses: { '200': ok('The page (text/html)'), '404': ok('The link opens nothing') },
+    },
+    post: {
+      summary: 'The page’s form: one more with up to four photos, or a word about one’s own',
+      security: [],
+      parameters: [pathParam('token')],
+      requestBody: {
+        required: true,
+        content: { 'multipart/form-data': { schema: { type: 'object', additionalProperties: str } } },
+      },
+      responses: {
+        '303': ok('Kept: on to the page that shows where it stands'),
+        '404': ok('The link opens nothing'),
+        '422': ok('The page again, saying what to correct'),
+        '429': ok('Too many at once'),
+      },
     },
   },
   // ---- ADR 0168 to 0171: the way something is done here, and whether it was ----

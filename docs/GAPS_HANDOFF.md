@@ -323,6 +323,20 @@ The twenty-third round, the same day, on how something is done and whether it wa
 - ADR 0171: the wall of days, the reading line, what was raised and answered, rings for each new one. `apps/studio/src/ui/routines`.
 - "What was done this month" did not name meetings that were kept (ADR 0164); it does now.
 
+The twenty-fourth round, the same day, on what people keep track of.
+
+- ADR 0172: a tracker from one sentence, a table, a spreadsheet or the page an assistant made; what was not said is said to be a guess.
+  `packages/tracks/src/{read,wanted,bring,shape}.ts`, `apps/api/src/tracks/model.ts`, `apps/api/src/ask/tracks.ts`.
+- ADR 0173: news is said and finds its line, in any conversation; which one is asked where two fit; a stage's other names are learned.
+  `packages/tracks/src/{said,find,line,stage}.ts`, `apps/api/src/tracks/service.ts`.
+- ADR 0174: questions, also those that name no list; late and still; the same list for pictures, letters, watches and jobs; tools `our_trackers` and `keep_track`.
+  `packages/tracks/src/{asks,stand,words}.ts`, `apps/api/src/tracks/list.ts`.
+- ADR 0175: stations with a dot for each line in Forge, and the pages for people outside. Public: `/where/<token>`, to add one and to see where it stands.
+  `apps/studio/src/ui/tracks`, `apps/api/src/tracks/{page,file}.ts`.
+
+Left to do for the twenty-fourth round: one real list of the pilot for four weeks, with how much of it was said and how much typed in; ten real trackers brought as
+they are; a live model on requests in many words; several lines at once; the questions for people outside in one's own words; trackers in the file for leaving.
+
 Left to do for the twenty-third round: one real list of the pilot for four weeks, with what its people raise and how soon it is answered; ten real checklists read as
 they are; a live model naming ideas; done ahead of its day; the page in the language of whoever opens it; lists in the file for leaving.
 

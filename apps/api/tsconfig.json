@@ -29,6 +29,7 @@
     { "path": "../../packages/choosing" },
     { "path": "../../packages/agreed" },
     { "path": "../../packages/routines" },
+    { "path": "../../packages/tracks" },
     { "path": "../../packages/reckoning" },
     { "path": "../../packages/papers" },
     { "path": "../../packages/house-writing" },

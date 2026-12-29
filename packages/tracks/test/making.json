@@ -1,0 +1,965 @@
+[
+  {
+    "said": "Keep track of who has borrowed our equipment",
+    "read": ["Lent out", "loan", "What:text, Who has it:person, Back by:date!", "Out > Back. ?"]
+  },
+  {
+    "said": "Make me a tracker for repairs: customer, item, what's wrong, status, ready by",
+    "read": ["Repairs", "repair", "Customer:person, Item:text, What's wrong:text, Ready by:date!", "New > In work > Ready > Done. ?"]
+  },
+  {
+    "said": "Track job applicants through applied, interview, offer, hired",
+    "read": ["Job applicants", "applicant", "Name:person, Role:text, Next step on:date!", "Applied > Interview > Offer > Hired."]
+  },
+  {
+    "said": "I need a simple CRM for our wholesale customers",
+    "read": [
+      "Wholesale customers",
+      "customer",
+      "Who:person, What they want:text, Next contact on:date!",
+      "New > In contact > Offer > Won. > Lost. ?"
+    ]
+  },
+  {
+    "said": "Keep a list of maintenance requests so nothing gets forgotten",
+    "read": ["Maintenance requests", "request", "What:text, Who asked:person, Needed by:date!", "New > In work > Done. > Declined. ?"]
+  },
+  {
+    "said": "People should be able to report a problem and see what happens with it",
+    "read": ["Problems", "problem", "What happened:text, Who said so:person, Answer by:date!", "New > Looking into it > Solved. ?"],
+    "door": true
+  },
+  {
+    "said": "Board with to do, doing and done for our spring campaign ideas",
+    "read": ["Spring campaign ideas", "idea", "What:text, Who:person, By:date!", "To do > Doing > Done."]
+  },
+  {
+    "said": "Build a kanban board: idea → drafting → review → published",
+    "read": ["List", "line", "What:text, Who:person, By:date!", "Idea > Drafting > Review > Published."]
+  },
+  {
+    "said": "Can you make a tracker for our subscriptions with the price, renewal date and who uses it?",
+    "read": [
+      "Subscriptions",
+      "subscription",
+      "Subscription:text, Price:number, Renewal date:date!, Who uses it:person",
+      "Running > To renew > Ended. ?"
+    ]
+  },
+  {
+    "said": "I want a waiting list for the pottery course with name, phone and how many people",
+    "read": [
+      "Waiting list for pottery course",
+      "person",
+      "Name:person, Phone:contact, How many people:number",
+      "Waiting > Offered > In. > Not any more. ?"
+    ]
+  },
+  {
+    "said": "Create a complaints log with date, customer, what happened, what we did and status (new, answered, closed)",
+    "read": ["Complaints", "complaint", "Date:date!, Customer:person, What happened:text, What we did:text", "New > Answered > Closed."]
+  },
+  {
+    "said": "Set up a lead tracker. Fields: company, contact person, email, value in £, next call on, stage (new / called / quote sent / won / lost)",
+    "read": [
+      "Leads",
+      "lead",
+      "Company:person, Contact person:person, Email:contact, Value:number, Next call on:date!",
+      "New > Called > Quote sent > Won. > Lost."
+    ]
+  },
+  {
+    "said": "keep track of the keys: who has which key and since when",
+    "read": ["Keys", "key", "Key:text, Who has which key:person, Since when:date", ""]
+  },
+  {
+    "said": "help me keep track of the books I want to read",
+    "read": ["Books", "book", "Title:text, Author:person", "To read > Reading > Read. ?"]
+  },
+  {
+    "said": "We lend out tools and never know who has what",
+    "read": ["Lent out", "loan", "What:text, Who has it:person, Back by:date!", "Out > Back. ?"],
+    "sure": false
+  },
+  {
+    "said": "Track all parcels we are waiting for",
+    "read": ["Parcels", "parcel", "What:text, From whom:person, Expected by:date!", "Ordered > On its way > Arrived. ?"]
+  },
+  {
+    "said": "Tenants can report repairs in their flat, with a photo, and see how far it is",
+    "read": ["Repairs in their flat", "repair", "What:text, What is wrong:text, Ready by:date!", "New > In work > Ready > Done. ?"],
+    "door": true
+  },
+  {
+    "said": "I need a place to log our volunteers' hours: name, date, hours, what they did",
+    "read": ["Volunteers' hours", "entry", "Name:person, Date:date, Hours:number, What they did:text", ""]
+  },
+  {
+    "said": "Inventory for the bar: item, how many, where, reorder below",
+    "read": ["Bar", "thing", "Item:text, How many:number, Where:text, Reorder below:text", ""]
+  },
+  {
+    "said": "Track our grant applications – funder, amount, deadline, status: planned, submitted, approved, rejected",
+    "read": [
+      "Grant applications",
+      "application",
+      "Funder:text, Amount:number, Deadline:date!",
+      "Planned > Submitted > Approved. > Rejected."
+    ]
+  },
+  {
+    "said": "make a table to track sponsor talks",
+    "read": ["Sponsor talks", "talk", "Who:person, What they want:text, Next contact on:date!", "New > In contact > Offer > Won. > Lost. ?"]
+  },
+  {
+    "said": "Give me a tracker to manage freelancers and what they are working on",
+    "read": ["Freelancers", "freelancer", "Name:person, What they are working on:text", ""]
+  },
+  {
+    "said": "Start a register of visitors with name, company, who they visit, arrival and departure",
+    "read": ["Visitors", "visitor", "Name:person, Company:person, Who they visit:person, Arrival:date, Departure:date", ""]
+  },
+  {
+    "said": "Keep track of customer orders from ordered to packed to shipped to delivered",
+    "read": ["Customer orders", "order", "What:text, From whom:person, Expected by:date!", "Ordered > Packed > Shipped > Delivered."]
+  },
+  {
+    "said": "an overview where we can see which contracts run out when",
+    "read": ["Contracts", "contract", "What:text, With whom:person, Runs until:date!", "Running > To renew > Ended. ?"]
+  },
+  {
+    "said": "a form where parents can request days off for their child",
+    "read": ["Days off for their child", "request", "Who asked:person, What:text, From when:date!", "Asked for > Approved. > Declined. ?"],
+    "door": true
+  },
+  {
+    "said": "Log every complaint we get",
+    "read": ["Complaints", "complaint", "What happened:text, Who said so:person, Answer by:date!", "New > Looking into it > Solved. ?"],
+    "sure": false
+  },
+  {
+    "said": "Manage our bookings: guest, date, number of people, deposit paid?, notes",
+    "read": [
+      "Bookings",
+      "booking",
+      "Guest:person, Date:date!, Number of people:number, Deposit paid?:yes_no, Notes:text",
+      "Asked for > Confirmed > Over. > Cancelled. ?"
+    ]
+  },
+  {
+    "said": "I'd like to track my job search: company, role, applied on, salary, status, next step",
+    "read": [
+      "Job search",
+      "application",
+      "Company:person, Role:text, Applied on:date!, Salary:number, Next step:text",
+      "To apply > Applied > Interview > Offer. > No. ?"
+    ]
+  },
+  {
+    "said": "Content calendar tracker: title, channel (blog, newsletter, instagram), author, publish date, status (idea, writing, ready, live)",
+    "read": ["Content calendar", "idea", "Title:text, Channel:choice, Author:person, Publish date:date!", "Idea > Writing > Ready > Live."]
+  },
+  {
+    "said": "Project tracker with owner, due date, priority (low/medium/high) and status",
+    "read": ["Projects", "project", "Project:text, Owner:person, Due date:date!, Priority:choice", "To do > Doing > Done. ?"]
+  },
+  {
+    "said": "we need something to keep an eye on which rooms still have to be painted",
+    "read": ["Rooms", "room", "Room:text, Who:person, By:date!", "To be painted > Painted."]
+  },
+  {
+    "said": "Can you set me up a tracker for warranty claims with the product, the customer, date bought and what the manufacturer says",
+    "read": [
+      "Warranty claims",
+      "claim",
+      "Product:text, Customer:person, Date bought:date, What the manufacturer says:text",
+      "To hand in > Handed in > Approved. > Refused. ?"
+    ]
+  },
+  {
+    "said": "tracker: lost property. what was found, where, when, claimed by",
+    "read": ["Lost property", "property", "What was found:text, Where:text, When:date, Claimed by:person", ""]
+  },
+  {
+    "said": "I'm chasing six sponsors for our summer fair and lose the thread, help me stay on top of them",
+    "read": ["Sponsors", "sponsor", "Who:person, What they want:text, Next contact on:date!", "New > In contact > Offer > Won. > Lost. ?"],
+    "sure": false
+  },
+  {
+    "said": "Make a board for our newsletter: ideas, being written, with the editor, sent",
+    "read": ["Newsletter", "task", "What:text, Who:person, By:date!", "Ideas > Being written > With the editor > Sent"]
+  },
+  {
+    "said": "I want to log every call we get: who called, about what, who calls back",
+    "read": ["Calls", "call", "Who called:person, About what:text, Who calls back:person", ""]
+  },
+  {
+    "said": "Set up a system where staff can request holidays and see if it was approved",
+    "read": ["Holidays", "holiday", "Who asked:person, What:text, From when:date!", "Asked for > Approved. > Declined. ?"],
+    "door": true
+  },
+  {
+    "said": "Track my freelance projects, client, deadline, fee, whether the invoice was sent and paid",
+    "read": [
+      "Freelance projects",
+      "project",
+      "Client:person, Deadline:date!, Fee:number, Invoice sent:yes_no, Paid:yes_no",
+      "To do > Doing > Done. ?"
+    ]
+  },
+  {
+    "said": "Keep a record of all the passwords of our team",
+    "read": ["Passwords of our team", "password", "Who:person, By:date!", "New > In work > Done. ?"],
+    "no": true
+  },
+  {
+    "said": "We have 14 laptops. I need to know who has which one and when it is due back",
+    "read": ["Laptops", "laptop", "What:text, Who has it:person, Back by:date!", "Out > Back. ?"],
+    "sure": false
+  },
+  {
+    "said": "Give me a place for all our supplier contracts with end date and notice period",
+    "read": ["Supplier contracts", "contract", "What:text, End date:date!, Notice period:text", "Running > To renew > Ended. ?"]
+  },
+  {
+    "said": "Please build a visitor log for the front desk (name, company, visiting, time in, time out)",
+    "read": ["Visitors", "visitor", "Name:person, Company:person, Visiting:text, Time in:text, Time out:text", ""]
+  },
+  {
+    "said": "a simple board for house viewings: address, agent, date of viewing, price, my rating, status",
+    "read": [
+      "House viewings",
+      "viewing",
+      "Address:text, Agent:person, Date of viewing:date!, Price:number, My rating:number",
+      "Asked for > Confirmed > Over. > Cancelled. ?"
+    ]
+  },
+  {
+    "said": "Track deliveries: ordered / shipped / arrived / checked",
+    "read": ["Deliveries", "delivery", "What:text, From whom:person, Expected by:date!", "Ordered > Shipped > Arrived > Checked."]
+  },
+  {
+    "said": "I'd like an overview of all the grants we applied for, how much, when we hear back and whether we got it",
+    "read": ["Grants", "grant", "Who:person, How much:number, When we hear back:date!", "New > In contact > Offer > Won. > Lost. ?"],
+    "sure": false
+  },
+  {
+    "said": "Create a table to manage volunteers for the festival with name, phone, shirt size and which day",
+    "read": ["Volunteers for the festival", "volunteer", "Name:person, Phone:contact, Shirt size:text, Which day:date!", ""]
+  },
+  {
+    "said": "I need a bug tracker for our app: title, how bad it is, who found it, who fixes it, open/fixed/won't fix",
+    "read": ["Bugs", "bug", "Title:text, How bad it is:choice, Who found it:person, Who fixes it:person", "Open > Fixed > Won't fix."]
+  },
+  {
+    "said": "let parents tell us about allergies of their children in one place",
+    "read": ["Allergies of their children", "allergy", "Allergy:text, Who:person, By:date!", "New > In work > Done. ?"],
+    "door": true
+  },
+  {
+    "said": "keep track of cars in the workshop from arrival to pickup",
+    "read": ["Cars in the workshop", "car", "Car:text, Who:person, By:date!", "Arrival > Pickup."]
+  },
+  {
+    "said": "Can XO keep a list of customers who want to be told when the new tea is in?",
+    "read": ["Customers", "customer", "Name:person, Contact:contact, What we know:text", ""]
+  },
+  {
+    "said": "Wedding guests: name, plus one, coming or not, dietary wishes, table number",
+    "read": ["Wedding guests", "guest", "Name:person, Plus one:text, Coming:yes_no, Dietary wishes:text, Table number:text", ""],
+    "sure": false
+  },
+  {
+    "said": "Start tracking which invoices were disputed and why",
+    "read": ["Disputed invoices", "invoice", "Invoice:text, Why:text", "New > In work > Done. ?"]
+  },
+  {
+    "said": "a content pipeline for our youtube channel - idea, script, filmed, edited, uploaded",
+    "read": ["Content", "idea", "What:text, Who:person, By:date!", "Idea > Script > Filmed > Edited > Uploaded."]
+  },
+  {
+    "said": "Our keys keep disappearing. Who has which?",
+    "read": ["Keys", "key", "What:text, Who has it:person, Back by:date!", "Out > Back. ?"],
+    "sure": false
+  },
+  {
+    "said": "inventory of the first aid box with expiry dates",
+    "read": ["First aid box", "thing", "What:text, Expiry date:date!", ""]
+  },
+  {
+    "said": "Set up a reading list",
+    "read": ["Reading list", "book", "Title:text, Author:person", "To read > Reading > Read. ?"]
+  },
+  {
+    "said": "people keep asking me how far their order is",
+    "read": ["Orders", "order", "What:text, From whom:person, Expected by:date!", "Ordered > On its way > Arrived. ?"],
+    "sure": false,
+    "door": true
+  },
+  {
+    "said": "Make me a tracker for my kids' vaccinations with date and next due",
+    "read": ["Kids' vaccinations", "vaccination", "Vaccination:text, Date:date, Next due:date!", ""]
+  },
+  {
+    "said": "track the apprentices: name, department, start date, supervisor, next review",
+    "read": ["Apprentices", "apprentice", "Name:person, Department:text, Start date:date, Supervisor:person, Next review:date!", ""]
+  },
+  {
+    "said": "I need to follow 30 properties through first contact, visit, offer, notary, sold",
+    "read": ["Properties", "property", "Property:text, Who:person, By:date!", "First contact > Visit > Offer > Notary > Sold."]
+  },
+  {
+    "said": "tracker for returns with order number, reason, refund amount and status: received, checked, refunded",
+    "read": ["Returns", "return", "Return:text, Order number:text, Reason:text, Refund amount:number", "Received > Checked > Refunded."]
+  },
+  {
+    "said": "Keep tabs on open questions from the audit, with who answers and by when",
+    "read": ["Questions from the audit", "question", "Question:text, Who answers:person, By when:date!", "New > In work > Done. ?"]
+  },
+  {
+    "said": "We want a suggestion box for staff",
+    "read": ["Suggestions", "suggestion", "What:text, Who asked:person, Needed by:date!", "New > In work > Done. > Declined. ?"],
+    "door": true
+  },
+  {
+    "said": "A kanban for the shop refit please",
+    "read": ["Shop refit", "task", "What:text, Who:person, By:date!", "New > In work > Done. ?"]
+  },
+  {
+    "said": "log the fridge temperature every morning",
+    "read": null
+  },
+  {
+    "said": "Track how many steps I walk each day",
+    "read": ["Steps", "entry", "Steps:number, Day:date, Note:text", ""]
+  },
+  {
+    "said": "What is a good CRM for a bakery?",
+    "read": null
+  },
+  {
+    "said": "Make a checklist for opening the shop",
+    "read": null
+  },
+  {
+    "said": "plan who does which shift next week",
+    "read": null
+  },
+  {
+    "said": "draw a chart of repairs per month",
+    "read": null
+  },
+  {
+    "said": "We need to keep on top of our open positions: job title, department, hiring manager, how many applied, stage",
+    "read": ["Positions", "position", "Job title:text, Department:text, Hiring manager:person, How many applied:number", ""]
+  },
+  {
+    "said": "can you build me something like Trello for our kitchen renovation",
+    "read": ["Kitchen renovation", "task", "What:text, Who:person, By:date!", "New > In work > Done. ?"]
+  },
+  {
+    "said": "Keep a log of customer complaints with date, name, what went wrong and how we made up for it",
+    "read": [
+      "Customer complaints",
+      "complaint",
+      "Date:date!, Name:person, What went wrong:text, How we made up for it:text",
+      "New > Looking into it > Solved. ?"
+    ]
+  },
+  {
+    "said": "Tracking sheet for rental bikes: bike number, renter, out since, back on",
+    "read": ["Rental bikes", "bike", "Bike number:text, Renter:person, Out since:date, Back on:date!", ""]
+  },
+  {
+    "said": "Please note down every key we hand out and who got it",
+    "read": ["Keys", "key", "Key:text, Who got it:person", "Out > Back. ?"],
+    "sure": false
+  },
+  {
+    "said": "Make a tool to follow our patent applications from filing to grant",
+    "read": ["Patent applications", "application", "What:text, With whom:person, Answer by:date!", "Filing > Grant."]
+  },
+  {
+    "said": "track podcast episodes (guest, topic, recorded, edited, online)",
+    "read": ["Podcast episodes", "episode", "Guest:person, Topic:text, Recorded:yes_no, Edited:yes_no, Online:yes_no", ""]
+  },
+  {
+    "said": "Set up a register for incoming mail: sender, subject, handed to, done?",
+    "read": ["Mail", "task", "Sender:person, Subject:text, Handed to:person", ""]
+  },
+  {
+    "said": "Help us stay on top of maintenance in our 8 holiday flats",
+    "read": [
+      "Maintenance in our 8 holiday flats",
+      "repair",
+      "What:text, What is wrong:text, Ready by:date!",
+      "New > In work > Ready > Done. ?"
+    ]
+  },
+  {
+    "said": "A pipeline for partnership talks, stages: first chat, terms, contract, live",
+    "read": ["Partnership talks", "talk", "Who:person, What they want:text, Next contact on:date!", "First chat > Terms > Contract > Live."]
+  },
+  {
+    "said": "Where can guests tell us that something in their room is broken?",
+    "read": ["Something in their room is broken", "task", "What:text, Who:person, By:date!", "New > In work > Done. ?"],
+    "sure": false,
+    "door": true
+  },
+  {
+    "said": "Our members should be able to suggest events",
+    "read": ["Suggestions", "suggestion", "Who:person, What:text, When:date!", "Asked for > Confirmed > Over. > Cancelled. ?"],
+    "door": true
+  },
+  {
+    "said": "keep an overview of machine inspections: machine, last inspection, next one, inspector",
+    "read": ["Machine inspections", "inspection", "Machine:text, Last inspection:date, Next one:date!, Inspector:person", ""]
+  },
+  {
+    "said": "i need a list where i can put down what i lent to friends",
+    "read": ["Lent out", "loan", "What:text, Who has it:person, Back by:date!", "Out > Back. ?"]
+  },
+  {
+    "said": "Create a fundraising tracker with donor name, pledged amount, received amount, thank-you letter sent",
+    "read": ["Fundraising", "task", "Donor name:person, Pledged amount:number, Received amount:number, Thank-you letter sent:yes_no", ""]
+  },
+  {
+    "said": "Track the status of building permits: submitted, in review, approved, refused",
+    "read": ["Building permits", "permit", "Permit:text, Who:person, By:date!", "Submitted > In review > Approved. > Refused."]
+  },
+  {
+    "said": "One board for all customer wishes, sorted by how often they come up",
+    "read": ["Customer wishes", "wish", "What:text, Who asked:person, Needed by:date!", "New > In work > Done. > Declined. ?"]
+  },
+  {
+    "said": "Track my son's homework: subject, what, due, done",
+    "read": ["Son's homework", "task", "Subject:text, What:text, Due:date!", "New > In work > Done. ?"]
+  },
+  {
+    "said": "keep track of samples we sent out: which shop, which product, when, feedback",
+    "read": ["Samples", "sample", "Which shop:text, Which product:text, When:date!, Feedback:text", ""]
+  },
+  {
+    "said": "Build an asset register with serial number, location, purchase date and value",
+    "read": ["Assets", "asset", "Asset:text, Serial number:text, Location:text, Purchase date:date!, Value:number", ""]
+  },
+  {
+    "said": "could you make a waitlist for the summer camp? child, age, parent's phone",
+    "read": [
+      "Waiting list for summer camp",
+      "person",
+      "Child:person, Age:number, Parent's phone:contact",
+      "Waiting > Offered > In. > Not any more. ?"
+    ]
+  },
+  {
+    "said": "Manage our 12 allotments: plot number, tenant, rent, paid until",
+    "read": ["Allotments", "allotment", "Plot number:text, Tenant:person, Rent:text, Paid until:date!", "New > In work > Done. ?"]
+  },
+  {
+    "said": "Start an incident log",
+    "read": ["Incidents", "incident", "What happened:text, Who said so:person, Answer by:date!", "New > Looking into it > Solved. ?"]
+  },
+  {
+    "said": "follow up on quotes: customer, amount, sent on, answer",
+    "read": ["Quotes", "quote", "Customer:person, Amount:number, Sent on:date, Answer:text", ""]
+  },
+  {
+    "said": "We are moving house. Keep track of the boxes: number, room, what is in it, unpacked?",
+    "read": ["Boxes", "box", "Number:text, Room:text, What is in it:text, Unpacked?:yes_no", ""]
+  },
+  {
+    "said": "I want to record my blood pressure every day",
+    "read": ["Blood pressure", "entry", "Blood pressure:number, Day:date, Note:text", ""]
+  },
+  {
+    "said": "How do I keep track of my goals?",
+    "read": null
+  },
+  {
+    "said": "Show me all orders from last month",
+    "read": null
+  },
+  {
+    "said": "Remind me every Friday to update the CRM",
+    "read": null
+  },
+  {
+    "said": "What is the status of the Miller project?",
+    "read": null
+  },
+  {
+    "said": "I'd love a place to keep all our recipes with ingredients cost and allergens",
+    "read": null
+  },
+  {
+    "said": "make a tracker for equipment inspections with machine, last check, next check, result",
+    "read": ["Equipment inspections", "inspection", "Machine:text, Last check:date, Next check:date!, Result:text", ""]
+  },
+  {
+    "said": "Who is cleaning what? I need a list of cleaning jobs with who, where and how often",
+    "read": ["Cleaning jobs", "job", "Who:person, Where:text, How often:text", "To do > Doing > Done. ?"],
+    "sure": false
+  },
+  {
+    "said": "Track our open orders with suppliers: supplier, what we ordered, expected date, arrived or not",
+    "read": ["Orders with suppliers", "order", "Supplier:person, What we ordered:text, Expected date:date!, Arrived:yes_no", ""]
+  },
+  {
+    "said": "Set up a board to see where each customer project is: briefing, design, build, handover",
+    "read": ["Customer projects", "project", "What:text, Who:person, By:date!", "Briefing > Design > Build > Handover."]
+  },
+  {
+    "said": "We get requests from teachers by mail and lose half of them",
+    "read": ["Requests", "request", "What:text, Who asked:person, Needed by:date!", "New > In work > Done. > Declined. ?"],
+    "sure": false
+  },
+  {
+    "said": "a register of all our licences incl. holder, valid until and cost",
+    "read": ["Licences", "licence", "Holder:text, Valid until:date!, Cost:number", "Running > To renew > Ended. ?"]
+  },
+  {
+    "said": "start a tracker for lost and found items",
+    "read": ["Lost and found items", "item", "Item:text, Who:person, By:date!", "New > In work > Done. ?"]
+  },
+  {
+    "said": "Can you create a pipeline for new franchise partners (first call, visit, contract, opened)?",
+    "read": [
+      "Franchise partners",
+      "partner",
+      "Who:person, What they want:text, Next contact on:date!",
+      "First call > Visit > Contract > Opened."
+    ]
+  },
+  {
+    "said": "keep track of who paid the membership fee",
+    "read": ["Membership fee", "person", "Name:person", "Not yet > Paid."]
+  },
+  {
+    "said": "I need to log mileage: date, from, to, km, purpose",
+    "read": ["Mileage", "entry", "Date:date, From:text, To:text, Km:number, Purpose:text", ""]
+  },
+  {
+    "said": "Track the progress of our 5 building sites",
+    "read": ["Building sites", "site", "Site:text, Who:person, By:date!", "New > In work > Done. ?"]
+  },
+  {
+    "said": "follow-up list for trade fair contacts: name, company, what they want, call back on",
+    "read": ["Trade fair contacts", "contact", "Name:person, Company:person, What they want:text, Call back on:date!", ""]
+  },
+  {
+    "said": "Let customers send us their returns and follow what happens",
+    "read": ["Returns", "return", "Return:text, Who:person, By:date!", "New > In work > Done. ?"],
+    "door": true
+  },
+  {
+    "said": "Tracker for plant orders. Columns: variety, pots, grower, week, state (ordered, growing, ready, delivered)",
+    "read": ["Plant orders", "order", "Variety:text, Pots:text, Grower:text, Week:text", "Ordered > Growing > Ready > Delivered."]
+  },
+  {
+    "said": "Give me an easy way to track what I eat",
+    "read": ["What I eat", "entry", "What:text, Day:date!", ""]
+  },
+  {
+    "said": "our lost luggage cases need tracking: passenger, flight, bag colour, status reported/found/returned",
+    "read": ["Lost luggage cases", "case", "Passenger:text, Flight:text, Bag colour:text", "Reported > Found > Returned."]
+  },
+  {
+    "said": "Make a simple stock list for our paint shop: colour, tins left, shelf",
+    "read": ["Stock", "thing", "Colour:text, Tins left:number, Shelf:text", ""]
+  },
+  {
+    "said": "Record every visitor with name and time",
+    "read": ["Visitors", "visitor", "Name:person, Time:text", ""]
+  },
+  {
+    "said": "I would like to have an overview of which employees did their safety training",
+    "read": ["Safety training", "employee", "Name:person", "Not yet > Done."],
+    "sure": false
+  },
+  {
+    "said": "create a list to manage our loaner cars",
+    "read": ["Loaner cars", "car", "Car:text, Who:person, By:date!", "New > In work > Done. ?"]
+  },
+  {
+    "said": "Track books our reading group wants to read, who suggested it and when we meet about it",
+    "read": ["Reading list", "book", "Title:text, Who suggested it:person, When we meet about it:date!", "To read > Reading > Read. ?"]
+  },
+  {
+    "said": "set up something where the team can log bugs",
+    "read": ["Bugs", "bug", "What happened:text, Who said so:person, Answer by:date!", "New > Looking into it > Solved. ?"]
+  },
+  {
+    "said": "Keep an eye on the deadlines of our clients' tax filings",
+    "read": ["Deadlines of our clients' tax filings", "deadline", "Deadline:text, Who:person, By:date!", "New > In work > Done. ?"]
+  },
+  {
+    "said": "Notion-style table for content ideas with format, owner, publish date, status",
+    "read": ["Content ideas", "idea", "Format:text, Owner:person, Publish date:date!", "To do > Doing > Done. ?"],
+    "sure": false
+  },
+  {
+    "said": "Trade show leads: name, company, interest (hot/warm/cold), next step",
+    "read": [
+      "Trade show leads",
+      "lead",
+      "Name:person, Company:person, Interest:choice, Next step:text",
+      "New > In contact > Offer > Won. > Lost. ?"
+    ],
+    "sure": false
+  },
+  {
+    "said": "Monitor how our apprentices are doing: name, year, grade, last talk",
+    "read": ["Apprentices", "apprentice", "Name:person, Year:text, Grade:text, Last talk:date", ""]
+  },
+  {
+    "said": "I want a wishlist for the office",
+    "read": ["Wish list for office", "request", "What:text, Who asked:person, Needed by:date!", "New > In work > Done. > Declined. ?"]
+  },
+  {
+    "said": "Which orders are late?",
+    "read": null
+  },
+  {
+    "said": "Write a tracker article for our blog",
+    "read": null
+  },
+  {
+    "said": "Compare these two trackers",
+    "read": null
+  },
+  {
+    "said": "Can you track my parcel DHL 00340434?",
+    "read": null
+  },
+  {
+    "said": "Make me a workout plan for four weeks",
+    "read": null
+  },
+  {
+    "said": "Could we have a simple tracker for our choir's sheet music: title, voice, copies, who has it",
+    "read": ["Choir's sheet music", "task", "Title:text, Voice:text, Copies:text, Who has it:person", ""]
+  },
+  {
+    "said": "I run a small nursery and need to know which seedlings need potting",
+    "read": ["Seedlings", "seedling", "Seedling:text, Who:person, By:date!", "Needs potting > Done."],
+    "sure": false
+  },
+  {
+    "said": "Set me up with a board for hiring drivers: applied, test drive, papers checked, starts",
+    "read": ["Hiring drivers", "driver", "Name:person, Role:text, Next step on:date!", "Applied > Test drive > Papers checked > Starts."]
+  },
+  {
+    "said": "track guest reviews we still have to answer",
+    "read": ["Guest reviews", "review", "Review:text, Who:person, By:date!", "To answer > Done."]
+  },
+  {
+    "said": "We'd like to keep a record of our board decisions with date, decision, who does it",
+    "read": ["Board decisions", "decision", "Date:date!, Decision:text, Who does it:person", ""]
+  },
+  {
+    "said": "tracking table for lab samples (sample id, patient initials, taken on, sent to, result back?)",
+    "read": [
+      "Lab samples",
+      "sample",
+      "Sample id:text, Patient initials:text, Taken on:date!, Sent to:person, Result back:text",
+      "New > In work > Done. ?"
+    ]
+  },
+  {
+    "said": "I want to keep track of gifts we gave to staff: person, gift, occasion, value",
+    "read": ["Gifts", "gift", "Person:person, Gift:text, Occasion:text, Value:number", ""]
+  },
+  {
+    "said": "give me a list to track tasks for moving office, who and until when",
+    "read": ["Tasks for moving office", "task", "Who:person, Until when:date!", "To do > Doing > Done. ?"]
+  },
+  {
+    "said": "A tracker for vaccinations of our horses, with vaccine, last given, next due",
+    "read": ["Vaccinations of our horses", "vaccination", "Vaccine:text, Last given:date, Next due:date!", ""]
+  },
+  {
+    "said": "Please set up a complaints book",
+    "read": ["Complaints", "complaint", "What happened:text, Who said so:person, Answer by:date!", "New > Looking into it > Solved. ?"]
+  },
+  {
+    "said": "Track planning applications: address, submitted on, council contact, decision",
+    "read": [
+      "Planning applications",
+      "application",
+      "Address:text, Submitted on:date!, Council contact:contact, Decision:text",
+      "To hand in > Handed in > Approved. > Refused. ?"
+    ]
+  },
+  {
+    "said": "can people sign up for our workshops somewhere and see if they got a place?",
+    "read": ["Workshops", "workshop", "Workshop:text, Who:person, By:date!", "New > In work > Done. ?"],
+    "sure": false,
+    "door": true
+  },
+  {
+    "said": "Our interns need a place to put their weekly hours",
+    "read": ["Weekly hours", "entry", "What for:text, Amount:number, Who:person, Day:date", ""],
+    "door": true
+  },
+  {
+    "said": "Follow the shipments of our three containers from port to warehouse",
+    "read": ["Shipments of our three containers", "shipment", "What:text, From whom:person, Expected by:date!", "Port > Warehouse."]
+  },
+  {
+    "said": "Create a table with all our software licences, seats, price per year, renews on",
+    "read": [
+      "Software licences",
+      "licence",
+      "Licence:text, Seats:number, Price per year:number, Renews on:date!",
+      "Running > To renew > Ended. ?"
+    ],
+    "sure": false
+  },
+  {
+    "said": "keep an eye on open quotes",
+    "read": ["Quotes", "quote", "Quote:text, Who:person, By:date!", "New > In work > Done. ?"]
+  },
+  {
+    "said": "I'd like a tracker for my garden: plant, bed, sown, harvested",
+    "read": ["Garden", "task", "Plant:text, Bed:text, Sown:text, Harvested:yes_no", ""]
+  },
+  {
+    "said": "Set up a pipeline: lead, demo, trial, paying, churned",
+    "read": ["Leads", "lead", "Who:person, What they want:text, Next contact on:date!", "Lead > Demo > Trial > Paying > Churned."]
+  },
+  {
+    "said": "Track the 24 exhibitors of our fair: booth, contact, power needed, contract signed",
+    "read": [
+      "Exhibitors of our fair",
+      "exhibitor",
+      "Name:person, Booth:text, Contact:contact, Power needed:text, Contract signed:yes_no",
+      ""
+    ]
+  },
+  {
+    "said": "where did we put what? keep a list of our storage boxes with content and shelf",
+    "read": ["Storage boxes", "box", "Content:text, Shelf:text", "New > In work > Done. ?"]
+  },
+  {
+    "said": "I need to manage loans of our camera gear between departments",
+    "read": ["Lent out", "loan", "What:text, Who has it:person, Back by:date!", "Out > Back. ?"],
+    "sure": false
+  },
+  {
+    "said": "Start a tracker on blocked accounts: customer, reason, since, unblock on",
+    "read": ["Blocked accounts", "account", "Customer:person, Reason:text, Since:date, Unblock on:date", ""]
+  },
+  {
+    "said": "Make a wish list for new library books",
+    "read": [
+      "Wish list for library books",
+      "request",
+      "What:text, Who asked:person, Needed by:date!",
+      "New > In work > Done. > Declined. ?"
+    ]
+  },
+  {
+    "said": "keep tabs on which suppliers have sent their certificate",
+    "read": ["Certificate", "supplier", "Name:person", "Not yet > Sent."]
+  },
+  {
+    "said": "a daily log of what the kids ate",
+    "read": ["What the kids ate", "entry", "What:text, Day:date!", ""]
+  },
+  {
+    "said": "How many repairs did we finish last month?",
+    "read": null
+  },
+  {
+    "said": "Send the tracker to Anna",
+    "read": null
+  },
+  {
+    "said": "Book the pottery course for me",
+    "read": null
+  },
+  {
+    "said": "What's the best way to track sales?",
+    "read": null
+  },
+  {
+    "said": "I need something to track the uniforms we hand out to staff",
+    "read": ["Uniforms", "uniform", "What:text, Who has it:person, Back by:date!", "Out > Back. ?"]
+  },
+  {
+    "said": "Make a tracker for our beehives: hive, last inspection, queen seen, honey taken",
+    "read": ["Beehives", "beehive", "Hive:text, Last inspection:date, Queen seen:yes_no, Honey taken:yes_no", ""]
+  },
+  {
+    "said": "please keep track of all parking permits, who has one and until when it is valid",
+    "read": ["Parking permits", "permit", "Permit:text, Who has one:person, Until when it is valid:date!", ""]
+  },
+  {
+    "said": "Set up a board for our wedding shop's alterations: received, pinned, sewn, ready, collected",
+    "read": [
+      "Wedding shop's alterations",
+      "alteration",
+      "Alteration:text, Who:person, By:date!",
+      "Received > Pinned > Sewn > Ready > Collected."
+    ]
+  },
+  {
+    "said": "track calls to potential landlords with name, phone, what they said, call again on",
+    "read": [
+      "Calls to potential landlords",
+      "call",
+      "Name:person, Phone:contact, What they said:text, Call again on:date!",
+      "New > In work > Done. ?"
+    ]
+  },
+  {
+    "said": "Can you help me keep track of birthday presents I still have to buy",
+    "read": ["Birthday presents", "present", "Present:text, Who:person, By:date!", "To buy > Done."]
+  },
+  {
+    "said": "an overview of the costumes we rented for the play: costume, shop, cost, return by",
+    "read": ["Costumes", "costume", "Costume:text, Shop:text, Cost:number, Return by:date!", "New > In work > Done. ?"]
+  },
+  {
+    "said": "Give our volunteers a way to report broken street lamps",
+    "read": ["Broken street lamps", "lamp", "What:text, What is wrong:text, Ready by:date!", "New > In work > Ready > Done. ?"],
+    "door": true
+  },
+  {
+    "said": "Track thesis students: name, topic, supervisor, submitted?, grade",
+    "read": ["Thesis students", "student", "Name:person, Topic:text, Supervisor:person, Submitted?:yes_no, Grade:text", ""]
+  },
+  {
+    "said": "Build me a small database for our wine cellar with wine, year, bottles left, drink by",
+    "read": ["Wine cellar", "task", "Wine:text, Year:text, Bottles left:number, Drink by:date!", ""]
+  },
+  {
+    "said": "Follow all visa applications from documents collected to decision",
+    "read": ["Visa applications", "application", "What:text, With whom:person, Answer by:date!", "Documents collected > Decision."]
+  },
+  {
+    "said": "I keep forgetting which plants I watered",
+    "read": ["Plants", "plant", "Plant:text, Last watered:date", ""]
+  },
+  {
+    "said": "A register of first aiders with name, floor, certificate valid until",
+    "read": ["First aiders", "aider", "Name:person, Floor:text, Certificate valid until:date!", ""]
+  },
+  {
+    "said": "Keep a list of all the bugs our testers find, severity and who fixes them",
+    "read": [
+      "Bugs our testers find",
+      "problem",
+      "What happened:text, Severity:choice, Who fixes them:person",
+      "New > Looking into it > Solved. ?"
+    ]
+  },
+  {
+    "said": "create a tracker for charity collection boxes, where each one is and when it was last emptied",
+    "read": ["Charity collection boxes", "box", "Box:text, Where:text, When it was last emptied:date", "New > In work > Done. ?"]
+  },
+  {
+    "said": "Set up a tracker for press contacts",
+    "read": ["Press contacts", "contact", "Name:person, Contact:contact, What we know:text", ""]
+  },
+  {
+    "said": "Our choir wants to track who paid for the trip",
+    "read": ["Trip", "person", "Name:person", "Not yet > Paid."]
+  },
+  {
+    "said": "track rehearsal dates for the band: date, place, who can't come",
+    "read": ["Rehearsal dates for the band", "date", "What:text, Date:date!, Place:text, Who can't come:person", ""]
+  },
+  {
+    "said": "A simple log for generator hours",
+    "read": ["Generator hours", "entry", "What for:text, Amount:number, Who:person, Day:date", ""]
+  },
+  {
+    "said": "Make a waiting list for the allotment gardens",
+    "read": [
+      "Waiting list for allotment gardens",
+      "person",
+      "Name:person, What for:text, Contact:contact",
+      "Waiting > Offered > In. > Not any more. ?"
+    ]
+  },
+  {
+    "said": "I want to see where every translation job stands: sent, translating, checking, delivered",
+    "read": ["Translation jobs", "job", "Job:text, Who:person, By:date!", "Sent > Translating > Checking > Delivered."]
+  },
+  {
+    "said": "Track competitors' price changes: product, old price, new price, seen on",
+    "read": [
+      "Competitors' price changes",
+      "change",
+      "Product:text, Old price:number, New price:number, Seen on:date!",
+      "New > In work > Done. ?"
+    ]
+  },
+  {
+    "said": "Collect complaints from tenants in one place, with photo",
+    "read": [
+      "Complaints from tenants",
+      "complaint",
+      "What happened:text, Who said so:person, Answer by:date!",
+      "New > Looking into it > Solved. ?"
+    ],
+    "door": true
+  },
+  {
+    "said": "Keep track of sick days: employee, from, until, note received",
+    "read": ["Sick days", "day", "Employee:person, From:text, Until:date!", ""]
+  },
+  {
+    "said": "We need a table to track shipments to Norway (order no., carrier, left on, arrived on)",
+    "read": [
+      "Shipments to Norway",
+      "shipment",
+      "Order no:text, Carrier:text, Left on:date, Arrived on:date",
+      "Ordered > On its way > Arrived. ?"
+    ]
+  },
+  {
+    "said": "set up a tracker for our podcast sponsors",
+    "read": [
+      "Podcast sponsors",
+      "sponsor",
+      "Who:person, What they want:text, Next contact on:date!",
+      "New > In contact > Offer > Won. > Lost. ?"
+    ]
+  },
+  {
+    "said": "Track open invitations: who, invited on, yes/no",
+    "read": ["Invitations", "invitation", "Who:person, Invited on:date!", "Yes. > No."]
+  },
+  {
+    "said": "Please track feedback on the new menu",
+    "read": [
+      "Feedback on the new menu",
+      "problem",
+      "What happened:text, Who said so:person, Answer by:date!",
+      "New > Looking into it > Solved. ?"
+    ]
+  },
+  {
+    "said": "What did we decide about the new menu?",
+    "read": null
+  },
+  {
+    "said": "Write an email to all volunteers",
+    "read": null
+  },
+  {
+    "said": "Make a chart of sales by region",
+    "read": null
+  },
+  {
+    "said": "When is the next inspection?",
+    "read": null
+  },
+  {
+    "said": "Turn this into a checklist: lock doors, set alarm",
+    "read": null
+  }
+]

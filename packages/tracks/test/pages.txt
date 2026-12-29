@@ -1,0 +1,105 @@
+### 1
+import React, { useState } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
+const STATUSES = ['Applied', 'Interview', 'Offer', 'Rejected'];
+const COLORS = { Applied: 'bg-blue-100', Interview: 'bg-amber-100' };
+export default function JobTracker() {
+  const [jobs, setJobs] = useState([
+    { id: 1, company: 'Acme', role: 'Baker', status: 'Applied', date: '2026-12-01', notes: 'Friendly' },
+    { id: 2, company: "Harbour's", role: 'Cook', status: 'Interview', date: '2026-12-10', notes: '' },
+    { id: 3, company: 'Mill', role: 'Waiter', status: 'Rejected', date: '2026-11-20', notes: 'Too far' },
+  ]);
+  const [filter, setFilter] = useState('All');
+  return (<div className="p-4"><h1 className="text-xl">Job Application Tracker</h1>{jobs.map(j => <div key={j.id}>{j.company}</div>)}</div>);
+}
+### 2
+<!DOCTYPE html><html><head><title>🔧 Tool Lending Tracker</title><style>body{color:red}</style></head><body><h1>Tools</h1><script>
+const columns = [{id:'out', title:'Lent out'},{id:'back', title:'Returned'}];
+let loans = JSON.parse(localStorage.getItem('loans')) || [
+ {id:'a1', tool:'Cordless drill', borrower:'Sam Reed', since:'2026-12-12', dueBack:'2027-01-02', status:'out'},
+ {id:'a2', tool:'Hedge trimmer', borrower:'Ines', since:'2026-11-30', dueBack:'2026-12-14', status:'back'}];
+function render(){ document.body.innerHTML = loans.map(l => `<p>${l.tool}</p>`).join('') }
+</script></body></html>
+### 3
+[{"title":"Fix door","assignee":"Kim","dueDate":"2027-01-10","status":"in_progress","priority":"high"},{"title":"Paint wall","assignee":"Omar","dueDate":"2027-02-01","status":"todo","priority":"low"}]
+### 4
+Here is our list:
+
+| Customer | Item | Problem | Status | Ready by |
+|---|---|---|---|---|
+| Mrs Kay | Lamp | Flickers | In progress | 5 Jan |
+| Tom Reed | Toaster | No heat | New | |
+| Ada | Laptop | Screen | Done | 20/12/2026 |
+### 5
+Name,Company,Email,Stage,Value
+Lena Ford,Acme,lena@acme.example,Proposal sent,1200
+Ben Moss,Harbour,ben@harbour.example,Won,800
+Kim Oke,Mill,kim@mill.example,Contacted,
+### 6
+Item	Qty	Where
+Cups	40	Shelf 2
+Plates	25	Shelf 1
+### 7
+"use client";
+import { useMemo, useState } from "react";
+type Lead = { id: string; name: string; phone: string; source: string; stage: "new" | "contacted" | "quoted" | "won" | "lost"; followUp: string };
+const seed: Lead[] = [
+  { id: "l1", name: "Priya Nair", phone: "+44 7700 900111", source: "Website", stage: "new", followUp: "2027-01-04" },
+  { id: "l2", name: "Tom Ashby", phone: "+44 7700 900112", source: "Referral", stage: "quoted", followUp: "2026-12-30" },
+  { id: "l3", name: "Greta Lund", phone: "+44 7700 900113", source: "Fair", stage: "lost", followUp: "" },
+];
+const STAGE_LABELS: Record<string, string> = { new: "New", contacted: "Contacted", quoted: "Quoted", won: "Won", lost: "Lost" };
+export default function LeadTracker() { const [leads, setLeads] = useState<Lead[]>(seed); return <main><h1>Lead Tracker</h1></main>; }
+### 8
+<!DOCTYPE html><html><head><title>Volunteer hours</title></head><body><h1>Volunteer hours</h1><table><thead><tr><th>Name</th><th>Date</th><th>Hours</th><th>Task</th></tr></thead><tbody>
+<tr><td>Ana</td><td>2026-12-12</td><td>3.5</td><td>Kitchen</td></tr><tr><td>Ben</td><td>2026-12-13</td><td>2</td><td>Garden</td></tr></tbody></table></body></html>
+### 9
+const initialBoard = {
+  columns: {
+    todo: { title: "To do", cards: [{ id: 1, text: "Order chairs", owner: "Mia", due: "2027-01-08" }, { id: 2, text: "Print menus", owner: "Leo", due: "2027-01-11" }] },
+    doing: { title: "Doing", cards: [{ id: 3, text: "Paint the sign", owner: "Mia", due: "2026-12-28" }] },
+    done: { title: "Done", cards: [{ id: 4, text: "Book the band", owner: "Zoe", due: "2026-12-10" }] },
+  },
+};
+function App() { const [board, setBoard] = useState(initialBoard); return null; }
+### 10
+items = [
+    {'Book': 'Dune', 'Lent to': 'Marta', 'Date': '2026-11-02', 'Returned': False},
+    {'Book': 'Emma', 'Lent to': 'Joel', 'Date': '2026-12-01', 'Returned': True},
+]
+for i in items:
+    print(i['Book'])
+### 11
+**Subscriptions**
+
+| Service | Cost/mo | Renewal | Owner | Status |
+|:--|--:|:--|:--|:--|
+| Mail tool | €29.00 | 14 Feb 2027 | Dana | ✅ Active |
+| Photo library | €12.50 | 3 Jan 2027 | Omar | ⚠️ To cancel |
+| Old hosting | €80.00 | 30 Nov 2026 | Dana | ❌ Cancelled |
+### 12
+Kunde;Artikel;Betrag;Fällig;Status
+Bäckerei Roth;Kaffee 10 kg;189,90;15.01.2027;offen
+Hotel Linde;Tassen;1.240,00;02.12.2026;bezahlt
+Café Mond;Filter;45,00;20.01.2027;offen
+### 13
+Guest	Table	Coming	Diet
+Anna Berg	3	yes	vegan
+Marco Pilo	3	no	
+Lea Holt	5	yes	no nuts
+Jon Dee	5
+### 14
+{"exported":"2026-12-20","tickets":[{"number":101,"title":"Printer offline","reporter":{"name":"Kim"},"state":"open","created":"2026-12-18"},{"number":102,"title":"New badge","reporter":{"name":"Raj"},"state":"closed","created":"2026-12-11"}]}
+### 15
+<template><div>{{ title }}</div></template>
+<script>
+export default { data() { return { title: 'Plant care', plants: [
+  { name: 'Monstera', room: 'Hall', lastWatered: '2026-12-24', nextWatering: '2026-12-31', notes: "Don't move" },
+  { name: 'Fern', room: 'Bath', lastWatered: '2026-12-27', nextWatering: '2026-12-30', notes: '' } ] } } }
+</script>
+### 16
+const today = new Date();
+const tasks = [
+  { id: crypto.randomUUID(), title: "Call the bank", due: addDays(today, 3), done: false },
+  { id: crypto.randomUUID(), title: "Send the forms", due: addDays(today, 5), done: true },
+];
