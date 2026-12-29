@@ -3893,6 +3893,62 @@ class XoClient:
         """GET /workspaces/{workspaceId}/value — What every workflow’s decisions in this workspace cost and saved (read role; ADR 0084)"""
         return self.request("GET", "/workspaces/%s/value" % (urllib.parse.quote(workspace_id, safe=""),), query)
 
+    def list_workspaces_voices(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/voices — The piles that are kept, those with something not to be overlooked first"""
+        return self.request("GET", "/workspaces/%s/voices" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_voices(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/voices — A pile of what people said, out of a text or a document: sorted by what it is about and how it was meant (ADR 0180)"""
+        return self.request("POST", "/workspaces/%s/voices" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def get_workspaces_voices(self, workspace_id: str, pile_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/voices/{pileId} — One of them, as it stands"""
+        return self.request("GET", "/workspaces/%s/voices/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(pile_id, safe="")), query)
+
+    def delete_workspaces_voices(self, workspace_id: str, pile_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /workspaces/{workspaceId}/voices/{pileId} — Take it away; a document it was read from stays among the sources"""
+        return self.request("DELETE", "/workspaces/%s/voices/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(pile_id, safe="")), query)
+
+    def post_workspaces_voices_add(self, workspace_id: str, pile_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/voices/{pileId}/add — More of the same: what is new is sorted into the groups that are there"""
+        return self.request("POST", "/workspaces/%s/voices/%s/add" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(pile_id, safe="")), query, body)
+
+    def post_workspaces_voices_ask(self, workspace_id: str, pile_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/voices/{pileId}/ask — A question about it, answered from what was counted, with the words behind the answer (ADR 0181)"""
+        return self.request("POST", "/workspaces/%s/voices/%s/ask" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(pile_id, safe="")), query, body)
+
+    def post_workspaces_voices_end(self, workspace_id: str, pile_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/voices/{pileId}/end — It does not go on any more; it stays to be read"""
+        return self.request("POST", "/workspaces/%s/voices/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(pile_id, safe="")), query, body)
+
+    def list_workspaces_voices_file(self, workspace_id: str, pile_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/voices/{pileId}/file — Everything said as a spreadsheet, a line for each thing, with what it is about and how it was meant"""
+        return self.request("GET", "/workspaces/%s/voices/%s/file" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(pile_id, safe="")), query)
+
+    def post_workspaces_voices_keep(self, workspace_id: str, pile_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/voices/{pileId}/keep — Keep it, so that the next ones are added to it"""
+        return self.request("POST", "/workspaces/%s/voices/%s/keep" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(pile_id, safe="")), query, body)
+
+    def post_workspaces_voices_letter(self, workspace_id: str, pile_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/voices/{pileId}/letter — A letter to the one who said `said`, or, without it, a page for all of them: you said, we did. It becomes a draft; nothing is sent"""
+        return self.request("POST", "/workspaces/%s/voices/%s/letter" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(pile_id, safe="")), query, body)
+
+    def post_workspaces_voices_mark(self, workspace_id: str, pile_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/voices/{pileId}/mark — Somebody was read, or answered; or not after all"""
+        return self.request("POST", "/workspaces/%s/voices/%s/mark" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(pile_id, safe="")), query, body)
+
+    def post_workspaces_voices_name(self, workspace_id: str, pile_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/voices/{pileId}/name — What it is called here"""
+        return self.request("POST", "/workspaces/%s/voices/%s/name" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(pile_id, safe="")), query, body)
+
+    def list_workspaces_voices_said(self, workspace_id: str, pile_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/voices/{pileId}/said — The words behind a number: those of a group, of one way of meaning it, of a month or with a word in them; 24 at a time"""
+        return self.request("GET", "/workspaces/%s/voices/%s/said" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(pile_id, safe="")), query)
+
+    def post_workspaces_voices_sort(self, workspace_id: str, pile_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/voices/{pileId}/sort — What a person puts right in the groups, or did about one of them"""
+        return self.request("POST", "/workspaces/%s/voices/%s/sort" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(pile_id, safe="")), query, body)
+
     def list_workspaces_waivers(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/waivers — List the workspace's source-quality waivers (PX-2)"""
         return self.request("GET", "/workspaces/%s/waivers" % (urllib.parse.quote(workspace_id, safe=""),), query)

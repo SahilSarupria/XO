@@ -61,6 +61,7 @@ import {
   type RoutineLinkWire,
   type RoutineWire,
 } from './wire-routines';
+import { parsePile, parsePileLines, parseSaids, type PileLineWire, type PileWire, type SaidWire } from './wire-voices';
 import { parsePrint, parsePrintLines, type PrintLineWire, type PrintWire } from './wire-prints';
 import {
   parseOpened,
@@ -2921,6 +2922,40 @@ export class XoClient {
     );
   }
   // ---- ADR 0168 to 0171: the way something is done here, and whether it was
+  // ADR 0180 to 0182: what people said in their own words
+  piles(ws: string): Promise<Result<readonly PileLineWire[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/voices`, (b) => parsePileLines(b));
+  }
+  pile(ws: string, id: string): Promise<Result<PileWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/voices/${enc(id)}`, (b) => parsePile(obj(b, 'body')['pile']));
+  }
+  /** The words behind a number. */
+  pileSaid(
+    ws: string,
+    id: string,
+    q: Readonly<Record<string, string | undefined>>,
+  ): Promise<Result<{ readonly said: readonly SaidWire[]; readonly all: number }>> {
+    const s = Object.entries(q).flatMap(([k, v]) => (v === undefined ? [] : [`${enc(k)}=${enc(v)}`])).join('&'); // prettier-ignore
+    return this.call('GET', `/workspaces/${enc(ws)}/voices/${enc(id)}/said${s === '' ? '' : `?${s}`}`, parseSaids);
+  }
+  /** `sort`, `keep`, `name`, `end`, `mark`, `add`: the pile as it is after it. */
+  pileDo(ws: string, id: string, what: string, b: Readonly<Record<string, unknown>> = {}): Promise<Result<PileWire>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/voices/${enc(id)}/${enc(what)}`,
+      (x) => parsePile(obj(x, 'body')['pile']),
+      this.json(b),
+    );
+  }
+  pileLetter(ws: string, id: string, said?: string): Promise<Result<DraftWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/voices/${enc(id)}/letter`, (x) => parsePage(obj(x, 'body')['draft']), this.json(said === undefined ? {} : { said })); // prettier-ignore
+  }
+  pileFile(ws: string, id: string): Promise<Result<{ blob: Blob; filename?: string }>> {
+    return this.callFile(`/workspaces/${enc(ws)}/voices/${enc(id)}/file`);
+  }
+  removePile(ws: string, id: string): Promise<Result<void>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/voices/${enc(id)}`, () => undefined);
+  }
   // ADR 0176 to 0179: letters and contracts others wrote
   prints(ws: string): Promise<Result<readonly PrintLineWire[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/prints`, (b) => parsePrintLines(b));

@@ -30,6 +30,7 @@ import { meetingsIn } from '../meetings/service.js';
 import { allMeetings } from '../meetings/store.js';
 import { monthsUsed } from '../routines/store.js';
 import { printsKept } from '../small-print/store.js';
+import { monthsHeard } from '../voices/store.js';
 import { monthsTracked } from '../tracks/store.js';
 import { allWatches } from '../watches/service.js';
 import type { Where } from '../ways/service.js';
@@ -52,6 +53,7 @@ export const PIECES = [
   'routine',
   'track',
   'print',
+  'voices',
 ] as const;
 export type Piece = (typeof PIECES)[number];
 export interface WorkDone {
@@ -93,6 +95,8 @@ const MINUTES_OF: Readonly<Record<Piece, number>> = {
   track: 20,
   // a letter or a contract read through, its days worked out and written into a calendar
   print: 20,
+  // a month of comments read one by one, sorted, counted and held against the month before
+  voices: 30,
 };
 
 export async function workDone(c: Where, month: string): Promise<WorkDone> {
@@ -197,6 +201,10 @@ export async function workDone(c: Where, month: string): Promise<WorkDone> {
   let prints = 0;
   for (const x of await printsKept(c)) prints += add('print', x.at);
   if (prints > 0) from.push({ name: 'Letters and contracts kept', count: prints });
+  // ADR 0181: a month in which words were added to a pile, once for each, however many people spoke
+  let heard = 0;
+  for (const x of await monthsHeard(c)) heard += add('voices', x.at);
+  if (heard > 0) from.push({ name: 'What people told you, read and sorted', count: heard });
   if (sums.calculator > 0) from.push({ name: 'Calculators kept', count: sums.calculator });
   if (sums.enquiry > 0) from.push({ name: 'Prices asked for on your page', count: sums.enquiry });
   return {

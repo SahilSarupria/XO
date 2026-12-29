@@ -122,6 +122,7 @@ import { registerSumRoutes } from './sum-routes.js';
 import { registerMeetingRoutes } from './meeting-routes.js';
 import { registerRoutineRoutes } from './routine-routes.js';
 import { registerPrintRoutes } from './print-routes.js';
+import { registerVoiceRoutes } from './voice-routes.js';
 import { registerTrackRoutes } from './track-routes.js';
 import { registerWholeJobRoutes } from './whole-job-routes.js';
 import { registerPlugRoutes } from './plug-routes.js';
@@ -317,6 +318,8 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerRoutineRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   // ADR 0176 to 0178: letters and contracts others wrote, what counts in them and what was changed
   registerPrintRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
+  // ADR 0180, 0181: what people said in their own words, sorted into groups that stay
+  registerVoiceRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   // ADR 0172 to 0175: things that are kept track of, and the pages on which people outside add one and see where it stands
   registerTrackRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   // ADR 0142, 0143: several steps said in one go, and seen through to the end

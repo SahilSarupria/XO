@@ -49,6 +49,7 @@
     { "path": "packages/agreed" },
     { "path": "packages/routines" },
     { "path": "packages/small-print" },
+    { "path": "packages/voices" },
     { "path": "packages/tracks" },
     { "path": "packages/reckoning" },
     { "path": "packages/papers" },

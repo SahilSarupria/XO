@@ -4856,6 +4856,76 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/value`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/voices — The piles that are kept, those with something not to be overlooked first */
+  listWorkspacesVoices<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/voices`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/voices — A pile of what people said, out of a text or a document: sorted by what it is about and how it was meant (ADR 0180) */
+  postWorkspacesVoices<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/voices`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/voices/{pileId} — One of them, as it stands */
+  getWorkspacesVoices<T = unknown>(workspaceId: string, pileId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/voices/${encodeURIComponent(pileId)}`, query);
+  }
+
+  /** DELETE /workspaces/{workspaceId}/voices/{pileId} — Take it away; a document it was read from stays among the sources */
+  deleteWorkspacesVoices<T = unknown>(workspaceId: string, pileId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/voices/${encodeURIComponent(pileId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/voices/{pileId}/add — More of the same: what is new is sorted into the groups that are there */
+  postWorkspacesVoicesAdd<T = unknown>(workspaceId: string, pileId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/voices/${encodeURIComponent(pileId)}/add`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/voices/{pileId}/ask — A question about it, answered from what was counted, with the words behind the answer (ADR 0181) */
+  postWorkspacesVoicesAsk<T = unknown>(workspaceId: string, pileId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/voices/${encodeURIComponent(pileId)}/ask`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/voices/{pileId}/end — It does not go on any more; it stays to be read */
+  postWorkspacesVoicesEnd<T = unknown>(workspaceId: string, pileId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/voices/${encodeURIComponent(pileId)}/end`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/voices/{pileId}/file — Everything said as a spreadsheet, a line for each thing, with what it is about and how it was meant */
+  listWorkspacesVoicesFile<T = unknown>(workspaceId: string, pileId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/voices/${encodeURIComponent(pileId)}/file`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/voices/{pileId}/keep — Keep it, so that the next ones are added to it */
+  postWorkspacesVoicesKeep<T = unknown>(workspaceId: string, pileId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/voices/${encodeURIComponent(pileId)}/keep`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/voices/{pileId}/letter — A letter to the one who said `said`, or, without it, a page for all of them: you said, we did. It becomes a draft; nothing is sent */
+  postWorkspacesVoicesLetter<T = unknown>(workspaceId: string, pileId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/voices/${encodeURIComponent(pileId)}/letter`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/voices/{pileId}/mark — Somebody was read, or answered; or not after all */
+  postWorkspacesVoicesMark<T = unknown>(workspaceId: string, pileId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/voices/${encodeURIComponent(pileId)}/mark`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/voices/{pileId}/name — What it is called here */
+  postWorkspacesVoicesName<T = unknown>(workspaceId: string, pileId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/voices/${encodeURIComponent(pileId)}/name`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/voices/{pileId}/said — The words behind a number: those of a group, of one way of meaning it, of a month or with a word in them; 24 at a time */
+  listWorkspacesVoicesSaid<T = unknown>(workspaceId: string, pileId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/voices/${encodeURIComponent(pileId)}/said`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/voices/{pileId}/sort — What a person puts right in the groups, or did about one of them */
+  postWorkspacesVoicesSort<T = unknown>(workspaceId: string, pileId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/voices/${encodeURIComponent(pileId)}/sort`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/waivers — List the workspace's source-quality waivers (PX-2) */
   listWorkspacesWaivers<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/waivers`, query);

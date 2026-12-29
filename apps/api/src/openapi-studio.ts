@@ -1388,6 +1388,8 @@ const C_CHOICE =
 /** A sum, as every one of its routes gives it. */
 const C_MEETING =
   '{ meeting: { meetingId, name, day, next?, kept, people: [{ name, open, done, late }], items: [{ id, kind, text, who, by?, stand, line, ask?, times }], asks, left, since?, maybe?, agenda, text }, said?, quiet? }';
+const C_PILE =
+  '{ pile: { pileId, name, kept, people, mark?, counts, groups: [{ id, name, people, good, bad, wish, ask, plain, mark?, dots, shift?, did? }], alone, serious, months, overall?, ideas, sum } }';
 const C_PRINT =
   '{ print: { printId, name, kind, file?, ocr?, cut?, today, day?, kept, handed?, ended?, replaced?, sum, us: { name?, called? }, them: { name?, called }, guessed?, contact?, points: [{ id, kind, who, what, items?, cond?, day?, days?, away?, by?, clock?, rule?, counted?: { words, from, day }, money?, how?, at: { b, from, to }, quote, late?, done?, byModel? }], tiles: [{ topic, big, small?, silent?, points, places }], flags: [{ day, to?, words, away, kind, what, point?, how?, past?, done? }], ask?, start?, opens: [{ id, ask, why, at? }], left: [{ at, text }], blocks: [{ no?, head?, item?, text }], against?: { printId, name, same, changes: [{ id, kind, small?, no?, under?, parts, swaps, a?, b?, at? }], pairs, was, tiles, far? } } }';
 const C_TRACK =
@@ -3560,6 +3562,156 @@ export const passwordAuthPaths = {
       'x-xo-permission': 'read',
       parameters: [WS, pathParam('printId')],
       responses: { '200': ok('an .ics file'), '412': R_412, ...standard() },
+    },
+  },
+  // ---- ADR 0180, 0181: what people said in their own words ----
+  '/workspaces/{workspaceId}/voices': {
+    post: {
+      summary: 'A pile of what people said, out of a text or a document: sorted by what it is about and how it was meant (ADR 0180)',
+      description:
+        'Every person keeps their own words. A program takes them apart into things said, each praise, a complaint, a wish, a question or a mention, and puts each into one group. `dots` holds a letter for each person of a group (g, b, w, a, p; a capital where it must not be overlooked). The groups stay as they are when more is added. No model counts anything.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(obj({ text: str, documentId: str, name: str, timezone: str }, [])),
+      responses: { '201': ok(C_PILE), '400': R_400, '412': R_412, ...standard() },
+    },
+    get: {
+      summary: 'The piles that are kept, those with something not to be overlooked first',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ piles: [{ pileId, name, people, sum, serious, counts, news }] }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/voices/{pileId}': {
+    get: {
+      summary: 'One of them, as it stands',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('pileId')],
+      responses: { '200': ok(C_PILE), ...standard() },
+    },
+    delete: {
+      summary: 'Take it away; a document it was read from stays among the sources',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('pileId')],
+      responses: { '200': ok('{ removed }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/voices/{pileId}/said': {
+    get: {
+      summary: 'The words behind a number: those of a group, of one way of meaning it, of a month or with a word in them; 24 at a time',
+      'x-xo-permission': 'read',
+      parameters: [
+        WS,
+        pathParam('pileId'),
+        ...['group', 'tone', 'month', 'word', 'ids', 'skip'].map((name) => ({ name, in: 'query', required: false, schema: str })),
+      ],
+      responses: {
+        '200': ok('{ said: [{ id, voice, text, from, to, tone, group?, who?, day?, mark?, serious? }], all }'),
+        '400': R_400,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/voices/{pileId}/file': {
+    get: {
+      summary: 'Everything said as a spreadsheet, a line for each thing, with what it is about and how it was meant',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('pileId')],
+      responses: { '200': ok('a .csv file'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/voices/{pileId}/ask': {
+    post: {
+      summary: 'A question about it, answered from what was counted, with the words behind the answer (ADR 0181)',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('pileId')],
+      requestBody: body(obj({ text: str }, ['text'])),
+      responses: {
+        '200': ok('{ answer: { said, groups?, tone?, lit?, only?, open?, none?, words?, pile } }'),
+        '400': R_400,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/voices/{pileId}/add': {
+    post: {
+      summary: 'More of the same: what is new is sorted into the groups that are there',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('pileId')],
+      requestBody: body(obj({ text: str, documentId: str }, [])),
+      responses: { '200': ok('{ pile, added }'), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/voices/{pileId}/sort': {
+    post: {
+      summary: 'What a person puts right in the groups, or did about one of them',
+      description:
+        'name: a group is called otherwise. join: `group` takes in `with`. add: a group of its own, by its `words`. teach: whatever speaks of `words` goes into `group` from now on. drop: the group is taken apart. put: one thing said (`said`) goes into `group`, or into none (null), or was meant otherwise (`tone`). did: something was done about it on `day`, so that before and after are held against each other. All of it holds for what is added later.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('pileId')],
+      requestBody: body(
+        obj(
+          {
+            do: { type: 'string', enum: ['name', 'join', 'add', 'teach', 'drop', 'put', 'did', 'undid'] },
+            group: str,
+            with: str,
+            name: str,
+            words: { type: 'array', items: str },
+            said: str,
+            tone: str,
+            day: str,
+            note: str,
+          },
+          ['do'],
+        ),
+      ),
+      responses: { '200': ok(C_PILE), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/voices/{pileId}/keep': {
+    post: {
+      summary: 'Keep it, so that the next ones are added to it',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('pileId')],
+      requestBody: body(obj({ on: { type: 'boolean' } }, [])),
+      responses: { '200': ok(C_PILE), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/voices/{pileId}/name': {
+    post: {
+      summary: 'What it is called here',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('pileId')],
+      requestBody: body(obj({ name: str }, ['name'])),
+      responses: { '200': ok(C_PILE), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/voices/{pileId}/end': {
+    post: {
+      summary: 'It does not go on any more; it stays to be read',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('pileId')],
+      requestBody: body(obj({ on: { type: 'boolean' } }, [])),
+      responses: { '200': ok(C_PILE), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/voices/{pileId}/mark': {
+    post: {
+      summary: 'Somebody was read, or answered; or not after all',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('pileId')],
+      requestBody: body(obj({ voice: str, as: { type: 'string', enum: ['seen', 'answered'] }, on: { type: 'boolean' } }, ['voice', 'as'])),
+      responses: { '200': ok(C_PILE), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/voices/{pileId}/letter': {
+    post: {
+      summary:
+        'A letter to the one who said `said`, or, without it, a page for all of them: you said, we did. It becomes a draft; nothing is sent',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('pileId')],
+      requestBody: body(obj({ said: str }, [])),
+      responses: { '201': ok('{ draft }'), '400': R_400, '412': R_412, ...standard() },
     },
   },
   // ---- ADR 0172 to 0175: things that are kept track of, and where each stands ----

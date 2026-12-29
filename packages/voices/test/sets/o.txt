@@ -1,0 +1,26 @@
+# why people cancelled a planning tool
+Too expensive for a team of three. | price-
+We only used a tenth of what it can do. | toomuch-
+Moved to the tool our parent company uses. | moved=
+Nobody in the team opened it after the first week. | unused-
+Price doubled at renewal without a warning. | price- told-
+The phone app is a joke, half the buttons do nothing. | app-
+Import of our old lists never worked. | import-
+Support answered after eight days. | support-
+Project is over, we may be back. | over=
+could not get my colleagues to use it | unused-
+Missing a calendar view, we asked for it twice. | calendar?
+It was slow with more than 200 tasks. | slow-
+Too complicated for what we need. | toomuch-
+Loved it, but we ran out of money. | money=
+No German version. | lang-
+App logs me out every morning | app-
+Our data was gone after an update, support shrugged. | lost- support-
+Cheaper one does the same. | price-
+takes ages to load on our connection | slow-
+The export is a mess, columns in the wrong order. | export-
+You removed the calendar we used every day! | calendar-
+Setup took our admin two full days. | setup-
+Great tool, wrong time. We will come back in spring. | over=
+Learning it took longer than doing the work by hand. | toomuch-
+No one replied to my three tickets. | support-

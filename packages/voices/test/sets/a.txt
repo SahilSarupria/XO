@@ -1,0 +1,43 @@
+# café, reviews. text | gold: topic+ praise, topic- complaint, topic? wish/question, topic= mention only
+2026-10-02 | 5 | Best cinnamon buns in town and such friendly staff! | buns+ staff+
+2026-10-03 | 2 | Waited 25 minutes for two coffees while three people chatted behind the counter. | wait-
+2026-10-04 | 4 | Lovely spot by the water. Coffee was a bit cold though. | view+ coffee-
+2026-10-05 | 5 | The oat flat white is perfect. | coffee+
+2026-10-07 | 3 | Nice food but far too expensive for what you get. | food+ price-
+2026-10-08 | 1 | The toilet was dirty and there was no soap. | toilet-
+2026-10-10 | 4 | Great cakes, slow service on a Saturday. | cakes+ wait-
+2026-10-11 | 5 | Anna remembered my order from last week, that made my day. | staff+
+2026-10-12 | 2 | The music was so loud we could not hear each other. | noise-
+2026-10-14 | 4 | Good coffee, would be nice to have more vegan options. | coffee+ vegan?
+2026-10-15 | 3 | Could you open earlier on weekdays? I need my coffee before the 7.30 train. | hours?
+2026-10-17 | 1 | My daughter had an allergic reaction, the nuts were not marked on the menu. | allergy-
+2026-10-18 | 5 | Wonderful view of the harbour and really kind people. | view+ staff+
+2026-10-19 | 2 | Queue out of the door and only one till open. | wait-
+2026-10-21 | 4 | The new terrace is great but it is freezing without the heaters. | terrace+ heating-
+2026-10-22 | 5 | Kids loved the hot chocolate! | drinks+
+2026-10-24 | 3 | Prices have gone up again, £4.80 for a cappuccino. | price-
+2026-10-25 | 2 | Sat there for ten minutes before anyone took our order. | wait-
+2026-10-27 | 5 | Buns to die for. | buns+
+2026-10-28 | 4 | Friendly service, but please fix the wifi. | staff+ wifi-
+2026-10-30 | 1 | Rude woman at the till, never again. | staff-
+2026-10-31 | 5 | Everything was great as always. | -
+2026-11-01 | 3 | Wifi dropped out all the time, could not work. | wifi-
+2026-11-03 | 4 | Lovely cakes and a warm welcome. | cakes+ staff+
+2026-11-04 | 2 | Too crowded at lunch, no seats at all. | space-
+2026-11-06 | 5 | Coffee is excellent, buns even better. | coffee+ buns+
+2026-11-07 | 3 | The soup was lukewarm and the bread was stale. | food-
+2026-11-09 | 4 | Dog friendly, thank you! | dogs+
+2026-11-10 | 2 | We waited ages for the bill. | wait-
+2026-11-12 | 5 | Quiet corner upstairs is perfect for reading. | quiet+
+2026-11-13 | 3 | Why don't you take cards under £5? | payment?
+2026-11-15 | 4 | Tasty lunch, fair prices. | food+ price+
+2026-11-16 | 2 | Toilets need a proper clean. | toilet-
+2026-11-18 | 5 | Staff went out of their way to help my mother with her wheelchair. | staff+
+2026-11-19 | 1 | No ramp, so my husband could not get in with his wheelchair. | access-
+2026-11-21 | 4 | Good value breakfast. | price+ food+
+2026-11-22 | 3 | It was cold inside, we kept our coats on. | heating-
+2026-11-24 | 5 | Love the oat milk options and the playlist. | vegan+ music+
+2026-11-25 | 2 | Coffee was burnt and nobody seemed to care. | coffee- staff-
+2026-11-27 | 4 | Nice atmosphere, parking is a nightmare. | atmosphere+ parking-
+2026-11-28 | 3 | Nowhere to park on Saturdays. | parking-
+2026-11-30 | 5 | Cinnamon buns were still warm. Heaven. | buns+

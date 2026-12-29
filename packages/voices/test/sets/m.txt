@@ -1,0 +1,31 @@
+# parents about an after-school club
+Pick up at 5.30 is impossible for people who work in the city. | pickup-
+Our boy talks about nothing else, he adores Mr Lang. | staff+
+Snacks are mostly sweets, could there be fruit? | snacks?
+We found out about the trip the evening before. | info-
+Homework help is brilliant, her maths marks went up. | homework+
+Can pick up be until six? | pickup?
+Too many children for two adults. | ratio-
+Nobody told us that the club was closed on Friday. | info-
+He came home with a bruise and no one could say what happened. | hurt-
+She has made so many friends. | friends+
+They are on tablets half the time. | screens-
+The fee went up again and we get the same. | fee-
+football on wednesdays is his favourite | sport+
+Homework is never finished when we collect them. | homework-
+Less screen time please. | screens?
+Sweets every day!! | snacks-
+Staff change every few months, my daughter is upset each time. | staff-
+Thank you for looking after them so well during the storm. | staff+
+I would pay more for a cooked meal. | meal?
+A WhatsApp group for parents would help a lot. | info?
+Very expensive for two hours a day. | fee-
+My daughter is bored, it is all for the little ones. | age-
+The older kids push the small ones around. | bullying-
+Drawing class was a great idea. | art+
+Would love some music or drama. | art?
+They forgot to give him his inhaler. | hurt-
+Easy to sign up, easy to cancel for a day. | booking+
+Always smiling faces when we come in. | staff+
+Garden is wonderful in summer. | garden+
+No idea what they do all afternoon, a short message now and then would be nice. | info?

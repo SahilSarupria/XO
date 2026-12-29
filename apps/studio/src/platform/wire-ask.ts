@@ -12,6 +12,7 @@ import { parsePlacing, type PlacingWire } from './wire-placing';
 import { parseRoad, showOf, type RoadShowWire, type RoadWire } from './wire-roads';
 import { meetingShowOf, parseFound, parseMeeting, type FoundWire, type MeetingShowWire, type MeetingWire } from './wire-meetings';
 import { parseRoutine, routineShowOf, type RoutineShowWire, type RoutineWire } from './wire-routines';
+import { parsePile, parsePileLines, parseVoicesLook, type PileLineWire, type PileWire, type VoicesLookWire } from './wire-voices';
 import { parsePrint, parsePrintLines, parsePrintLook, type PrintLineWire, type PrintLookWire, type PrintWire } from './wire-prints';
 import { parseLook, parseTrack, type TrackLookWire, type TrackWire } from './wire-tracks';
 import { parseSum, sumOpenOf, type SumOpenWire, type SumWire } from './wire-sums';
@@ -174,6 +175,16 @@ export type AskAnswer =
       readonly quiet?: true;
       readonly print?: PrintWire;
     } & PrintLookWire)
+  | ({
+      /** ADR 0180: what people said in their own words. */
+      readonly kind: 'voices';
+      readonly pileId: string;
+      readonly name: string;
+      readonly said?: string;
+      readonly quiet?: true;
+      readonly pile?: PileWire;
+    } & VoicesLookWire)
+  | { readonly kind: 'piles'; readonly lines: readonly PileLineWire[] }
   /** ADR 0177: all of those that are kept, by their days. */
   | { readonly kind: 'prints'; readonly today: string; readonly lines: readonly PrintLineWire[] }
   | ({
@@ -466,6 +477,18 @@ export function parseAskReply(body: unknown): AskAnswer {
         ...parsePrintLook(a as unknown as Record<string, unknown>),
         ...(a.print !== undefined ? { print: parsePrint(a.print) } : {}),
       };
+    case 'voices':
+      return {
+        kind,
+        pileId: str(a.pileId, 'answer.pileId'),
+        name: str(a.name, 'answer.name'),
+        ...(optStr(a.said, 'answer.said') !== undefined ? { said: str(a.said, 'answer.said') } : {}),
+        ...(a.quiet === true ? { quiet: true as const } : {}),
+        ...parseVoicesLook(a as unknown as Record<string, unknown>),
+        ...(a.pile !== undefined ? { pile: parsePile(a.pile) } : {}),
+      };
+    case 'piles':
+      return { kind, lines: parsePileLines(a, 'lines') };
     case 'prints':
       return { kind, today: str(a.today, 'answer.today'), lines: parsePrintLines(a, 'lines') };
     case 'track':

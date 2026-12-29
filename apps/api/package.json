@@ -88,6 +88,7 @@
     "@xo/side-by-side": "0.1.0",
     "@xo/storage": "0.1.0",
     "@xo/small-print": "0.1.0",
+    "@xo/voices": "0.1.0",
     "@xo/tracks": "0.1.0",
     "@xo/types": "0.1.0",
     "@xo/understanding": "0.1.0",

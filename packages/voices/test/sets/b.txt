@@ -1,0 +1,41 @@
+# staff survey, joinery workshop: "How is it to work here, and what should change?"
+I like my colleagues, we have a good laugh. | team+
+Pay is below what others in town offer. | pay-
+The dust extraction has been broken since June and nobody fixes it. | dust-
+Would love some training on the new CNC machine. | training?
+Tools are never where they should be. | tools-
+Flexible hours make life with kids possible, thank you. | hours+
+My manager listens, which I can't say of my last job. | boss+
+Meetings on Monday morning are a waste of time. | meetings-
+We need a second forklift, waiting for it costs an hour a day. | forklift?
+It is freezing in the hall in winter. | cold-
+Good mix of jobs, never boring. | work+
+Nobody tells us what is going on, we hear about new orders from the drivers. | info-
+The overtime isn't paid on time. | pay-
+I sliced my hand on the bandsaw last month because the guard was off. | safety-
+Lunch room is grim. | kitchen-
+Proud of what we make. | work+
+Too many rush jobs lately, quality suffers. | pressure-
+Better coffee please! | coffee?
+Holiday requests take weeks to be answered. | holiday-
+Great apprentices this year. | team+
+Rota comes out too late to plan anything. | rota-
+The hall is ice cold until ten in the morning. | cold-
+I would like to learn how to use the CNC. | training?
+Communication between office and workshop could be much better. | info-
+Fair boss, says thank you. | boss+
+Wages haven't moved in three years. | pay-
+Always looking for a clamp or a drill, half of the tools are gone. | tools-
+There is too much pressure, two of us were off sick with stress. | pressure-
+Please send the rota out at least two weeks ahead. | rota?
+The team is the best thing about this place. | team+
+Dust everywhere, I cough all evening. | dust-
+Being able to start at six suits me well. | hours+
+We find out about changes last. | info-
+Kitchen has one broken microwave for 18 people. | kitchen-
+No complaints. | -
+The new saw is brilliant. | tools+
+It would help to have a proper induction for new people. | training?
+Heating would be nice. | cold?
+You never know on Friday what you work on Monday. | rota-
+Interesting projects and I can take the van home. | work+ van+

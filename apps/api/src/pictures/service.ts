@@ -30,6 +30,7 @@ import { currentSources, readSource } from '../finished/service.js';
 import { ledgerStore } from '../routes/ledger-routes.js';
 import { listDocs, readDoc, updateDoc } from '../state/json-doc.js';
 import { listsUpToDate } from '../tracks/list.js';
+import { pileListsUpToDate } from '../voices/list.js';
 import { workspaceStateStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
 
@@ -52,6 +53,7 @@ const laid = new Map<string, readonly Table[]>();
 /** Every table of the files here now, and what XO's own ledgers say. */
 export async function tablesHere(c: Where, now = new Date()): Promise<Table[]> {
   await listsUpToDate(c);
+  await pileListsUpToDate(c);
   const files = [...(await currentSources(c)).values()]
     .filter((x) => /^\.(?:csv|xlsx|xlsb|docx|html?|md)$/.test(x.record.extension))
     .sort((a, b) => b.record.createdAt.localeCompare(a.record.createdAt))

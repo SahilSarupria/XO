@@ -1,0 +1,26 @@
+# a bicycle workshop, reviews. text | gold
+2026-09-03 | 5 | Brakes fixed while I had a coffee next door. Fair price too. | speed+ price+
+2026-09-05 | 1 | They kept my bike for three weeks and never called once. | speed- told-
+2026-09-08 | 4 | Knows his trade. Bit pricey. | skill+ price-
+2026-09-11 | 2 | Gears started slipping again after two days. | repair-
+2026-09-15 | 5 | Honest guy: told me I did not need a new chain. | honest+
+2026-09-19 | 5 | same day service, unbelievable | speed+
+2026-09-22 | 3 | Repair ok but they scratched the frame and said nothing | damage- told-
+2026-09-26 | 1 | Paid 180 for a service and the brakes still squeal. | repair- price-
+2026-10-01 | 5 | Cheapest in town and really good work | price+ skill+
+2026-10-04 | 4 | Friendly, quick, no nonsense. | staff+ speed+
+2026-10-07 | 2 | Impossible to reach by phone. | phone-
+2026-10-10 | 5 | They stayed open late so I could pick up my bike before my holiday. | hours+
+2026-10-14 | 1 | Front wheel came loose on the way home. I could have been killed. | danger-
+2026-10-18 | 5 | Explained everything in words I understood. | told+
+2026-10-21 | 3 | Good mechanics, chaotic shop. Nobody could find my order. | skill+ order-
+2026-10-25 | 4 | Would be great if one could book online. | booking?
+2026-10-29 | 2 | Rang five times, no answer, went elsewhere. | phone-
+2026-11-02 | 5 | Mechanic is a wizard. My old Peugeot rides like new! | skill+
+2026-11-05 | 2 | Waited two weeks for a tyre. A tyre! | speed-
+2026-11-09 | 4 | Nice selection of second hand bikes. | used+
+2026-11-13 | 1 | Bought a used bike here, the frame was cracked. | used- damage-
+2026-11-17 | 5 | They lent me a bike while mine was in, brilliant idea | loan+
+2026-11-20 | 3 | You need an appointment for everything now. Annoying. | booking-
+2026-11-24 | 5 | Loan bike was a life saver. | loan+
+2026-11-28 | 4 | Good work, but tell people the price before, not after. | skill+ price-

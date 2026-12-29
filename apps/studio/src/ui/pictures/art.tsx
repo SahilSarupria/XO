@@ -186,6 +186,19 @@ export const ART = {
       <path className="art-line" d="M54 38l3 3 6-7" />
     </S>
   ),
+  crowd: (
+    <S>
+      <circle className="art-1" cx="26" cy="26" r="5" />
+      <circle className="art-1" cx="38" cy="20" r="5" />
+      <circle className="art-1" cx="38" cy="33" r="5" />
+      <circle className="art-1" cx="50" cy="27" r="5" />
+      <circle className="art-1" cx="27" cy="40" r="5" />
+      <circle className="art-2" cx="74" cy="40" r="5" />
+      <circle className="art-2" cx="86" cy="46" r="5" />
+      <circle className="art-2" cx="75" cy="53" r="5" />
+      <path className="art-line" d="M22 54h30M68 66h26M66 18h28v10H76l-6 6v-6h-4z" />
+    </S>
+  ),
   fineprint: (
     <S>
       <path className="art-card" d="M34 6h36l12 12v52H34z" />

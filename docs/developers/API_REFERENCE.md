@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-1062 operations in 171 areas.
+1076 operations in 172 areas.
 
 ## .well-known
 
@@ -1709,6 +1709,25 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /version` | The API's version and which optional parts this instance offers (S1-3) | `listVersion` / `list_version` |
+
+## voices
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/voices` | The piles that are kept, those with something not to be overlooked first | `listWorkspacesVoices` / `list_workspaces_voices` |
+| `POST /workspaces/{workspaceId}/voices` | A pile of what people said, out of a text or a document: sorted by what it is about and how it was meant (ADR 0180) | `postWorkspacesVoices` / `post_workspaces_voices` |
+| `GET /workspaces/{workspaceId}/voices/{pileId}` | One of them, as it stands | `getWorkspacesVoices` / `get_workspaces_voices` |
+| `DELETE /workspaces/{workspaceId}/voices/{pileId}` | Take it away; a document it was read from stays among the sources | `deleteWorkspacesVoices` / `delete_workspaces_voices` |
+| `POST /workspaces/{workspaceId}/voices/{pileId}/add` | More of the same: what is new is sorted into the groups that are there | `postWorkspacesVoicesAdd` / `post_workspaces_voices_add` |
+| `POST /workspaces/{workspaceId}/voices/{pileId}/ask` | A question about it, answered from what was counted, with the words behind the answer (ADR 0181) | `postWorkspacesVoicesAsk` / `post_workspaces_voices_ask` |
+| `POST /workspaces/{workspaceId}/voices/{pileId}/end` | It does not go on any more; it stays to be read | `postWorkspacesVoicesEnd` / `post_workspaces_voices_end` |
+| `GET /workspaces/{workspaceId}/voices/{pileId}/file` | Everything said as a spreadsheet, a line for each thing, with what it is about and how it was meant | `listWorkspacesVoicesFile` / `list_workspaces_voices_file` |
+| `POST /workspaces/{workspaceId}/voices/{pileId}/keep` | Keep it, so that the next ones are added to it | `postWorkspacesVoicesKeep` / `post_workspaces_voices_keep` |
+| `POST /workspaces/{workspaceId}/voices/{pileId}/letter` | A letter to the one who said `said`, or, without it, a page for all of them: you said, we did. It becomes a draft; nothing is sent | `postWorkspacesVoicesLetter` / `post_workspaces_voices_letter` |
+| `POST /workspaces/{workspaceId}/voices/{pileId}/mark` | Somebody was read, or answered; or not after all | `postWorkspacesVoicesMark` / `post_workspaces_voices_mark` |
+| `POST /workspaces/{workspaceId}/voices/{pileId}/name` | What it is called here | `postWorkspacesVoicesName` / `post_workspaces_voices_name` |
+| `GET /workspaces/{workspaceId}/voices/{pileId}/said` | The words behind a number: those of a group, of one way of meaning it, of a month or with a word in them; 24 at a time | `listWorkspacesVoicesSaid` / `list_workspaces_voices_said` |
+| `POST /workspaces/{workspaceId}/voices/{pileId}/sort` | What a person puts right in the groups, or did about one of them | `postWorkspacesVoicesSort` / `post_workspaces_voices_sort` |
 
 ## waivers
 

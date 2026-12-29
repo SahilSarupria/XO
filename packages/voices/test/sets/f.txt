@@ -1,0 +1,41 @@
+# after a two-day conference: "What did you like, what should we do differently?"
+Food was amazing, especially the vegetarian lunch. | food+
+Room B was far too small, people stood in the corridor. | rooms-
+Great line-up of speakers | speakers+
+Talks ran over so we missed the coffee break. | schedule-
+More time for networking please. | networking?
+Couldn't hear a thing at the back. | sound-
+The app with the programme was super handy. | app+
+Loved meeting people from other countries. | networking+
+Keynote was a sales pitch. | keynote-
+Vegan options ran out both days. | food-
+Please share the slides! | slides?
+Badge printing took 40 minutes, I missed the opening. | registration-
+Venue is a pain to reach by public transport. | venue-
+Very well organised, thank you to the volunteers. | organisation+
+No space to sit down and work. | seats-
+The workshop on day two was the highlight. | workshops+
+Too many parallel sessions, impossible to choose. | schedule-
+Air conditioning was brutal, I was shivering. | cold-
+Microphones kept failing in the main hall. | sound-
+Will the recordings be available? | slides?
+Hands-on workshops were excellent. | workshops+
+Long queue at registration. | registration-
+Fewer talks, longer breaks. | schedule?
+Ticket price is steep for freelancers. | price-
+Speakers were inspiring. | speakers+
+It was so cold in room A that I left. | cold-
+The evening party was fun. | party+
+Lunch queue was endless. | food-
+Not enough women on stage. | speakers-
+Lovely venue by the river. | venue+
+A quiet room would be great. | quiet?
+The panel was boring. | speakers-
+Wifi didn't cope. | wifi-
+I would have liked to get the slides beforehand | slides?
+Really good coffee! | food+
+Somebody fainted in room B and there was no first aid. | safety-
+Sound was awful in the workshop area. | sound-
+See you next year! | -
+Volunteers were so kind and helpful. | volunteers+
+Hotel was far away from the venue | venue-

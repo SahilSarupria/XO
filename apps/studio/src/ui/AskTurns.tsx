@@ -18,6 +18,7 @@ import { ChoiceById, ChoiceCard } from './choices/ChoiceCard';
 import { MeetingById, MeetingCard } from './meetings/MeetingCard';
 import { RoutineById, RoutineCard } from './routines/RoutineCard';
 import { PrintById, PrintCard, PrintsCard } from './prints/PrintCard';
+import { PileById, PileCard, PilesCard } from './voices/PileCard';
 import { TrackById, TrackCard } from './tracks/TrackCard';
 import { SumById, SumCard } from './sums/SumCard';
 import { PlanCard } from './whole/PlanCard';
@@ -169,6 +170,18 @@ export function AnswerCard(props: {
         <PrintById printId={printId} name={name} see={see} {...said} />
       );
     }
+    case 'voices': {
+      const { kind: _k, pileId, name, pile, ...said } = a;
+      return see === undefined ? (
+        <p>{name}</p>
+      ) : pile !== undefined ? (
+        <PileCard pile={pile} see={see} {...said} />
+      ) : (
+        <PileById pileId={pileId} name={name} see={see} {...said} />
+      );
+    }
+    case 'piles':
+      return see === undefined ? <p>{a.lines.map((x) => x.name).join(', ')}</p> : <PilesCard lines={a.lines} see={see} />;
     case 'prints':
       return see === undefined ? <p>{a.lines.map((x) => x.name).join(', ')}</p> : <PrintsCard lines={a.lines} see={see} />;
     case 'track': {

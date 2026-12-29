@@ -1,0 +1,41 @@
+# messages to the makers of a small time-tracking app
+The app logs me out every morning. | login-
+Export to Excel is exactly what I needed, thank you | export+
+Would be great if I could enter times without internet. | offline?
+crashes when i open the calendar on my samsung | crash-
+How do I delete a project? | howto?
+Invoices show the wrong VAT since the last update | vat-
+Super simple, my whole crew understood it in five minutes. | easy+
+I was charged twice in November. | billing-
+Dark mode pls | dark?
+Since the update everything is so slow | slow-
+Can't log in, the reset mail never arrives | login-
+The support answered within ten minutes, wow. | support+
+Is there a German version? | german?
+It takes 20 seconds to load one day. | slow-
+Reports are confusing, I don't understand what the total means. | reports-
+We lost two weeks of entries!!! | loss-
+Love the widget. | widget+
+please add a way to copy last week | copy?
+I have written to you three times and heard nothing | support-
+Offline mode would be a lifesaver on building sites | offline?
+Really intuitive. | easy+
+The calendar freezes when I scroll. | crash-
+You bill us for people who left the company months ago | billing-
+Forgot my password and there is no way back in. | login-
+dark theme for night shifts would be awesome | dark?
+Hours are rounded wrongly, 7:50 becomes 7:30. | rounding-
+Works like a charm | -
+Can several people work on one timesheet? | howto?
+Slow, slow, slow. | slow-
+Cancelled because it costs more than our accounting software. | price-
+My data from March is gone. | loss-
+CSV export cuts off long names | export-
+Best 6 euros I spend each month | price+
+Would like to see who is on holiday in the calendar. | holidays?
+Friendly and quick help by Marta. | support+
+The app closes by itself when I add a photo. | crash-
+I'm thinking of switching to another tool if this isn't fixed by January. | leave-
+Totals in the report don't match the timesheet. | reports-
+Please let me duplicate a week. | copy?
+Too expensive for a team of three. | price-

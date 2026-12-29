@@ -1470,6 +1470,28 @@
       "limits": "Of 96 everyday questions 51 were answered right on the first try and 15 with something else. It does not say whether a change is good or bad. Nobody is reminded by email. No real team has used it."
     },
     {
+      "id": "operate.what-people-say",
+      "area": "operate",
+      "capability": "Reviews, answers and comments are taken apart into the things said and sorted into groups that stay the same the next time, counted by a program with the words behind every number; somebody hurt or wronged stands first, and what was not sorted is shown as such (ADR 0180)",
+      "level": "tested",
+      "evidence": ["packages/voices/test/reading.test.ts", "apps/api/test/voices.test.ts", "docs/adr/0180-what-people-say.md"],
+      "limits": "Of 360 things that several people spoke of in 14 small piles it had not seen, 161 were sorted right on the first try, 96 wrong and 103 left unsorted. All were written by the one who built it. No live model and no real reviews were tried. English only."
+    },
+    {
+      "id": "operate.then-and-now",
+      "area": "operate",
+      "capability": "A kept pile of comments goes on with the next file; months are held against each other, and what was done about a group is held against what came before, with a difference that chance could make called one; it is asked about in any chat or by any assistant, put right by a tap, and answered with letters a person sends (ADR 0181, 0182)",
+      "level": "tested",
+      "evidence": [
+        "packages/voices/test/reading.test.ts",
+        "apps/api/test/voices.test.ts",
+        "apps/studio/test/ui/voices.test.tsx",
+        "docs/adr/0181-then-and-now.md",
+        "docs/adr/0182-a-crowd-you-can-see.md"
+      ],
+      "limits": "Of 72 everyday questions 35 were answered right and in full on the first try, and 21 with something else or not at all. It never says why something changed. Nothing is fetched from or posted to review sites. No real team has used it."
+    },
+    {
       "id": "operate.next-paper",
       "area": "operate",
       "capability": "A place on a paper is shown once by pointing, and papers of that make are read there from then on; a table that is kept takes in the next paper by itself, dropped or brought by a connected folder, and its person is told once (ADR 0145)",

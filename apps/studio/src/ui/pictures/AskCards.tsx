@@ -349,6 +349,12 @@ export const EVERYTHING: readonly { readonly want: string; readonly does: readon
         fill: 'Get everyone’s ',
       },
       {
+        art: 'crowd',
+        name: 'What people say',
+        line: 'Reviews, answers, comments: seen as a crowd',
+        fill: 'What do people say? ',
+      },
+      {
         art: 'fineprint',
         name: 'The small print',
         line: 'Drop a letter or a contract. See what counts',

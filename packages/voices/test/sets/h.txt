@@ -1,0 +1,37 @@
+# learners at an evening language school
+Our teacher Lucía explains grammar so that even I get it. | teacher+
+Too much homework if you work full time. | homework-
+The book is boring and from 2009. | book-
+I finally dared to order in Spanish on holiday. Thank you! | progress+
+Classes get cancelled at the last minute. | cancelled-
+More speaking, less grammar please | speaking?
+The room is stuffy and the chairs hurt my back. | room-
+Small groups are great, you get to talk a lot. | groups+ speaking+
+18 people in one group is too many. | groups-
+Can I switch to the Thursday course? | switch?
+certificate took two months | certificate-
+Love the conversation evenings | speaking+
+The online platform is a mess, I never find the exercises. | platform-
+New teacher every month. | teacher-
+The audio files don't play on my phone. | platform-
+Price is ok for what you get. | price+
+I'd love a course for complete beginners in the morning. | times?
+teacher speaks way too fast for A1 | teacher-
+Coffee machine in the break room would be a dream. | coffee?
+Learnt more in ten weeks than in three years of school. | progress+
+Not enough speaking practice. | speaking-
+Nobody told us that the building was closed on the 1st of November. | info- cancelled-
+Good mix of ages and nice atmosphere. | atmosphere+
+Homework is never corrected. | homework-
+We should have a break in the middle. | break?
+Level test put me in the wrong class. | level-
+It's easy to reach by tram. | place+
+Paid for the exam and never got a date. | exam-
+Fun games, time flies! | fun+
+Lights in room 4 buzz the whole evening. | room-
+Teacher is always late. | teacher-
+could you record the lessons for those who are sick | recording?
+Quite expensive compared with an app. | price-
+The class is too mixed, some are fluent and others can't say hello | level-
+Friendly office, quick answers. | office+
+When does the next course start? | dates?

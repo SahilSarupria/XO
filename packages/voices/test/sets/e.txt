@@ -1,0 +1,41 @@
+# online shop for handmade lamps
+Arrived in pieces. The box was far too thin. | packaging- broken-
+Stunning lamp, even prettier than in the photo. | product+
+Delivery took five weeks instead of ten days. | delivery-
+The light is wonderfully warm. | light+
+No bulb included, that should be written on the page. | bulb-
+Came beautifully wrapped, with a handwritten card. | packaging+
+Cable is much too short. | cable-
+I never got a tracking number and nobody answered my emails. | delivery- service-
+Smells of glue even after a month. | smell-
+Lovely craftsmanship. | product+
+The green one looks yellow in real life. | colour-
+Quick delivery, great quality! | delivery+ product+
+Shade was cracked when I opened the parcel. | broken-
+Sent it back in October and still waiting for my money. | refund-
+It gets very hot, my curtain has a burn mark now. | safety-
+Could you make it in blue as well? | colour?
+We bought three more for the office. | product+
+A longer cord would be useful. | cable?
+The instructions are only in Danish. | instructions-
+Parcel was left in the rain. | delivery-
+Pricey but worth every penny. | price+
+Customer service sent a new shade the very next day, amazing. | service+
+Wobbly base, had to put cardboard under it. | base-
+my husband hates it, i love it | product+
+Colour is not what I ordered. | colour-
+Is there a smaller version? | size?
+The switch broke after two weeks | switch-
+Refund took ages. | refund-
+Easy to put together. | assembly+
+Took an hour to assemble, screws did not fit. | assembly-
+Glass was broken on arrival, second time now. | broken-
+Delivered a day early. | delivery+
+I got an electric shock when I changed the bulb. | safety-
+Would buy again. | product+
+So much plastic in the box, please use paper. | packaging-
+Shipping costs more than the lamp to Norway | shipping-
+Bigger than I thought. | size=
+Nice people on the phone. | service+
+The dimmer hums. | dimmer-
+Three emails, no reply. | service-

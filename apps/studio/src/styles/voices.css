@@ -1,0 +1,551 @@
+/* ADR 0182 — what people say: each person a small figure in the crowd of those who spoke of the same, and their own words one tap away. */
+.vc-box {
+  gap: 16px;
+}
+.vc-one rect,
+.vc-one circle {
+  fill: var(--text-3);
+}
+.vc-one[data-tone='good'] circle {
+  fill: var(--chart-1);
+}
+.vc-one[data-tone='bad'] rect {
+  fill: var(--chart-3);
+}
+.vc-one[data-tone='wish'] circle,
+.vc-one[data-tone='ask'] circle {
+  fill: var(--surface-1);
+  stroke: var(--chart-2);
+  stroke-width: 2;
+}
+.vc-one[data-tone='ask'] circle {
+  stroke: var(--text-2);
+}
+.vc-one[data-tone='ask'] .vc-dot {
+  fill: var(--text-2);
+  stroke: none;
+}
+.vc-one[data-tone='plain'] circle {
+  opacity: 0.55;
+}
+.vc-one path {
+  fill: none;
+  stroke: var(--surface-1);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+.vc-one .vc-ring,
+.vc-one[data-tone] .vc-ring {
+  fill: none;
+  stroke: var(--danger);
+  stroke-width: 1.8;
+}
+.vc-one {
+  transition: opacity var(--motion);
+}
+.vc-one[data-dim='true'] {
+  opacity: 0.18;
+}
+.vc-sample,
+.vc-mini,
+.vc-cluster {
+  flex: none;
+}
+.vc-stars {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+}
+.vc-stars i {
+  width: 7px;
+  height: 11px;
+  background: var(--surface-3);
+  border-radius: 2px;
+}
+.vc-stars i[data-on='true'] {
+  background: var(--chart-3);
+}
+.vc-stars i[data-half='true'] {
+  background: linear-gradient(to right, var(--chart-3) 50%, var(--surface-3) 50%);
+}
+.pb-head small.vc-mark {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.pr-tabs.vc-looks button {
+  min-height: 44px;
+}
+
+/* the crowds */
+.vc-crowd {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+.vc-crowd > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.vc-crowd li {
+  flex: 0 1 auto;
+  min-width: 92px;
+  max-width: 100%;
+}
+.vc-crowd li > button {
+  display: grid;
+  gap: 1px;
+  justify-items: center;
+  width: 100%;
+  min-height: 84px;
+  padding: 10px 8px 8px;
+  font: inherit;
+  color: var(--text-1);
+  text-align: center;
+  cursor: pointer;
+  background: none;
+  border: 1.5px solid transparent;
+  border-radius: 18px;
+}
+.vc-crowd li > button:hover {
+  background: var(--surface-2);
+}
+.vc-crowd li > button[aria-expanded='true'] {
+  background: var(--accent-wash);
+  border-color: var(--accent);
+}
+.vc-crowd li[data-lit='true'] > button {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+.vc-crowd li b {
+  max-width: 104px;
+  margin-top: 4px;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: var(--fw-medium);
+  line-height: 1.25;
+  text-overflow: ellipsis;
+}
+.vc-crowd li > button > span {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.vc-crowd li i {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  font-size: 12px;
+  font-style: normal;
+  color: var(--text-2);
+}
+.vc-crowd i[data-kind='new'] {
+  padding: 0 6px;
+  color: var(--accent-strong);
+  background: var(--accent-wash);
+  border-radius: 99px;
+}
+.vc-crowd i[data-kind='more'] svg,
+.vc-then i[data-moved='more'] svg {
+  transform: rotate(-90deg);
+}
+.vc-crowd i[data-kind='fewer'] svg,
+.vc-then i[data-moved='fewer'] svg {
+  transform: rotate(90deg);
+}
+.vc-crowd i[data-kind='did'] {
+  color: var(--positive);
+}
+
+/* one crowd, opened */
+.vc-panel {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  background: var(--surface-2);
+  border-radius: 16px;
+}
+.vc-panel h5 {
+  margin: 0;
+  font-size: 17px;
+}
+.vc-panel header p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.vc-panel header p > span {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+.vc-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.vc-acts .chat-link {
+  min-height: 40px;
+  font-size: 14.5px;
+}
+.vc-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+.vc-ideas > .wy-soft {
+  flex: 1 1 100%;
+}
+.vc-pick {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-1);
+  cursor: pointer;
+  background: var(--surface-1);
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+}
+.vc-pick[aria-pressed='true'] {
+  background: var(--accent-wash);
+  border-color: var(--accent);
+}
+.vc-only {
+  justify-self: start;
+}
+.vc-pick:disabled {
+  opacity: 0.5;
+}
+
+/* their words */
+.vc-quotes {
+  display: grid;
+  gap: 10px;
+  max-height: 460px;
+  padding: 0;
+  margin: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.vc-quotes[data-few='true'] {
+  max-height: none;
+}
+.vc-quote {
+  display: grid;
+  gap: 8px;
+  padding: 12px 8px 8px 14px;
+  background: var(--surface-1);
+  border-left: 4px solid var(--border-strong);
+  border-radius: 4px 14px 14px 4px;
+}
+.vc-quote[data-tone='good'] {
+  border-left-color: var(--chart-1);
+}
+.vc-quote[data-tone='bad'] {
+  border-left-color: var(--chart-3);
+}
+.vc-quote[data-tone='wish'] {
+  border-left-color: var(--chart-2);
+}
+.vc-quote[data-grave='true'] {
+  border-left-color: var(--danger);
+}
+.vc-quote blockquote {
+  padding: 0 6px 0 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  border: 0;
+}
+.vc-quote [data-look='rest'] {
+  color: var(--text-3);
+}
+.vc-quote [data-look='lit'] {
+  padding: 0 2px;
+  background: var(--marker);
+  border-radius: 4px;
+}
+.vc-quote > footer {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 32px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.vc-quote > footer > small {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+.vc-quote > footer > em {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  font-style: normal;
+  color: var(--positive);
+}
+.vc-quote > footer > span {
+  display: inline-flex;
+}
+.vc-quote > footer > button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -6px 0;
+  color: var(--text-2);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 99px;
+}
+.vc-quote > footer .vc-stars {
+  flex: none;
+}
+.vc-first .vc-quote > footer > span {
+  gap: 16px;
+  align-items: center;
+}
+.vc-put {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 4px 6px 6px 0;
+}
+.vc-put > div {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.vc-put > div > small {
+  flex: 1 1 100%;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.vc-first {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  background: var(--danger-wash);
+  border-radius: 16px;
+}
+.vc-first > .chat-link {
+  justify-self: start;
+  min-height: 36px;
+}
+.wy-card .vc-first > p {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  color: var(--danger);
+}
+.vc-first > p b {
+  color: var(--text-1);
+}
+
+/* then and now */
+.vc-time {
+  display: grid;
+  gap: 10px;
+}
+.vc-time > .chat-link {
+  justify-self: start;
+  min-height: 40px;
+}
+.vc-thens {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  background: var(--surface-2);
+  border-radius: 16px;
+}
+.vc-then {
+  display: grid;
+  gap: 4px;
+}
+.vc-then + .vc-then {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.wy-card .vc-then > p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  margin: 0;
+}
+.vc-then > p i {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  padding: 2px 9px;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: var(--fw-medium);
+  color: var(--text-2);
+  background: var(--neutral-wash);
+  border-radius: 99px;
+}
+.vc-then > p i[data-moved='fewer'] {
+  color: var(--positive);
+  background: var(--positive-wash);
+}
+.vc-then > p i[data-moved='more'] {
+  color: var(--attention);
+  background: var(--attention-wash);
+}
+.vc-ten {
+  display: grid;
+  grid-template-columns: minmax(84px, 0.9fr) minmax(0, 1.4fr) minmax(62px, auto);
+  gap: 8px;
+  align-items: center;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.vc-ten small {
+  font-size: 13px;
+}
+.vc-ten svg {
+  width: 100%;
+  max-width: 180px;
+}
+.vc-ten > span {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.vc-ten b {
+  color: var(--text-1);
+}
+.vc-did {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding: 12px;
+  background: var(--surface-1);
+  border-radius: 14px;
+}
+.vc-did .vc-then {
+  width: 100%;
+}
+.vc-did .chat-link {
+  min-height: 36px;
+  font-size: 13.5px;
+}
+.vc-months {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.vc-months button {
+  display: grid;
+  flex: 1 0 44px;
+  gap: 4px;
+  align-content: end;
+  justify-items: center;
+  min-width: 44px;
+  max-width: 84px;
+  min-height: 96px;
+  padding: 4px 2px;
+  font: inherit;
+  color: var(--text-2);
+  cursor: pointer;
+  background: none;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+}
+.vc-months button[aria-pressed='true'] {
+  background: var(--accent-wash);
+  border-color: var(--accent);
+}
+.vc-months button > span {
+  display: flex;
+  align-items: flex-end;
+  width: 22px;
+  overflow: hidden;
+  background: var(--border-strong);
+  border-radius: 5px 5px 2px 2px;
+}
+.vc-months button > span > i {
+  width: 100%;
+  background: var(--chart-3);
+  border-top: 2px solid var(--surface-1);
+}
+.vc-months small {
+  font-size: 12px;
+}
+.vc-form {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin: 0;
+}
+.vc-form label {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.vc-form input,
+.vc-form textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--text-1);
+  background: var(--surface-1);
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+}
+.vc-form input[type='date'] {
+  width: auto;
+}
+.vc-lanes > li > button {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+.vc-lanes > li[data-late='true'] > button {
+  border-color: var(--danger);
+}
+@media (width >= 720px) {
+  .vc-crowd li {
+    min-width: 112px;
+  }
+  .vc-crowd li b {
+    max-width: 140px;
+  }
+  .vc-crowd > ul {
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vc-one {
+    transition: none;
+  }
+}

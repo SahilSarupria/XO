@@ -841,6 +841,22 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: each meeting is copied as text with one tap] **The one file for leaving XO (ADR 0108) does not hold meetings yet.**
 - [accepted: the English came first] **Read and shown in English only**, with a few German words for minutes.
 
+## What people say in their own words (ADR 0180 to 0182)
+
+- [accepted: what was not sorted is shown as a crowd of its own, and a tap puts one right for good] **Of what several people of a new small pile speak of, fewer than half stood together on the first try.** Of 360 things in 14 piles 161 were right, 33 were taken for another tone, 63 stood with others and 103 were left unsorted. After repairs it is 278 of 404 in all 15; the next unknown pile will be closer to the first figure. In larger piles more is said often enough to find each other; that has not been measured.
+- [accepted: said here] **How much a live model adds** by sorting what is left over has not been measured. Without one, XO does not understand; it knows words.
+- [accepted: every answer opens to the words behind it] **Of 72 everyday questions 35 were answered right and in full on the first try.** 16 missed some of the people or how they meant it, and 21 were answered with something else or not found.
+- [accepted: it is found by words, and never the only look] **What must be read first is found by some hundreds of words.** Somebody hurt who says it in other words is not found. "Read this first" being empty does not mean that nothing happened.
+- [accepted: irony is rare in what people write to a business, and a tap turns it round] **Irony is taken at its word**, and so is a complaint put politely ("the locker ate my euro").
+- [accepted: a comment is what is counted] **One comment is counted as one person.** Somebody who writes twice is counted twice.
+- [accepted: shown on the card] **A difference between two times is told only between months**, and it says nothing of why.
+- [accepted: the groups a person kept stay] **When XO learns new words with a later version**, comments that had no group may get one.
+- [accepted: each came with what it was tried on] **All piles and questions were written by the one who built it.** No real reviews and no public collection of them were used.
+- [accepted: a business brings them] **Nothing is fetched from review sites, and nothing is posted to them.** Names of staff in comments get no score.
+- [accepted: five thousand is a lot for one team] **5,000 comments are the most one pile holds**, and 40 groups.
+- [accepted: a pile can be taken out as a file] **The one file for leaving XO (ADR 0108) does not hold kept piles yet.**
+- [accepted: the English came first] **Read and shown in English only.** A comment in another language is kept, counted and not sorted.
+
 ## Letters and contracts from others (ADR 0176 to 0179)
 
 - [accepted: each point opens at its place in the paper, and what nothing was read from is listed] **Of what new papers say, about one thing in seven was read wrong on the first try.** Of 316 things in 36 papers 225 were right, 46 wrong without a word, 39 listed as not read and 6 missing. In the last set, read after all repairs to the others, it was 27 right, 5 wrong and 3 listed of 35. They were put right afterwards; what the next unknown paper does is not known.

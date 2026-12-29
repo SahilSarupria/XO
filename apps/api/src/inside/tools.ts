@@ -56,6 +56,11 @@ import { answerTo, clockOf, showRoutine } from '../routines/service.js';
 import { allRoutines } from '../routines/store.js';
 import { shape } from '../roads/view.js';
 import { recordPrint } from '../small-print/audit.js';
+import { recordVoices } from '../voices/audit.js';
+import { fromText as wordsFrom } from '../voices/bring.js';
+import { askPile, saidIn, startPile } from '../voices/service.js';
+import { allPiles, inUse as pileInUse } from '../voices/store.js';
+import { sumOf as sumOfPile, todayOf as todayAt } from '../voices/view.js';
 import { asked as askedPaper, asksAll, listPrints, meantBy, namePrint, startPrint } from '../small-print/service.js';
 import { allPrints, inForce } from '../small-print/store.js';
 import { printLine, quoteOf, todayOf, wholeOf } from '../small-print/view.js';
@@ -89,6 +94,8 @@ export type ToolName =
   | 'keep_track'
   | 'our_papers'
   | 'keep_paper'
+  | 'what_people_say'
+  | 'keep_words'
   | 'remember_for_the_team';
 interface Named extends Tool {
   readonly name: ToolName;
@@ -350,6 +357,30 @@ const TOOLS: readonly Named[] = [
     input: {
       text: { description: 'The whole text of the paper, word for word', maxLength: 120_000 },
       name: { description: 'What it is called here, if it should have a name of its own', maxLength: 80, optional: true },
+    },
+    readOnly: false,
+    needs: 'author',
+  },
+  {
+    name: 'what_people_say',
+    title: 'What people told this business, counted',
+    description:
+      'What customers, guests, staff or others said about this business in their own words, as XO keeps it: each comment sorted into groups that stay the same from month to month, counted by a program, with the words behind every number. Use it for “what do our customers complain about?”, “how many mention the parking?”, “is it getting better?”, “was anybody hurt?” before reading comments yourself: the groups and the counts are the same each time it is asked. Without a question it names the piles there are.',
+    input: {
+      question: { description: 'What is asked, as it was said', maxLength: 300, optional: true },
+      pile: { description: 'Whose words, by the name of the pile, where there is more than one', maxLength: 80, optional: true },
+    },
+    readOnly: true,
+    needs: 'read',
+  },
+  {
+    name: 'keep_words',
+    title: 'Hand over what people said',
+    description:
+      'Hands comments, reviews or answers of a survey over to XO, so that they are sorted, counted and held against the next ones. Only when the person asks for it. Give each comment word for word on a line of its own, with its day and its stars in front if there are any, and no summary: XO counts them itself. A person looks at it in XO and keeps it there.',
+    input: {
+      text: { description: 'The comments, one on each line, word for word', maxLength: 120_000 },
+      name: { description: 'What they are: “Guest reviews”, “Staff survey 2026”', maxLength: 80, optional: true },
     },
     readOnly: false,
     needs: 'author',
@@ -1107,6 +1138,33 @@ export function hostFor(o: Asking, d: ToolDeps, now = () => new Date()): Host {
           ),
           { points: kept.print.points.length, unread: kept.print.left.length },
         );
+      }
+      case 'what_people_say': {
+        const all = (await allPiles(here)).filter(pileInUse);
+        if (all.length === 0) return say('Nothing people said is kept in XO yet.', { piles: [] });
+        const about = args['pile']?.trim().toLowerCase() ?? '';
+        const q = args['question']?.trim() ?? '';
+        const l = about === '' ? all : all.filter((r) => r.name.toLowerCase().includes(about) || about.includes(r.name.toLowerCase()));
+        const names = passage(all.map((r) => r.name).join(', '));
+        if (l.length === 0) return cannot(`Nothing kept here goes by that. There is: ${names}.`);
+        if (q === '') return say(passage(`${l.map((r) => `- ${r.name}: ${sumOfPile(r)}`).join('\n')}\n\nThey are seen in XO: ${page('home')}`), { piles: l.length }); // prettier-ignore
+        if (l.length > 1) return cannot(`Say whose words are meant: ${names}.`);
+        const r = l[0]!;
+        const a = askPile(r, q, now());
+        const behind = a.said.length > 0 ? saidIn(r, { ids: a.said }, 0, now()).said : a.groups[0] !== undefined ? saidIn(r, { group: a.groups[0], tone: a.tone }, 0, now()).said : []; // prettier-ignore
+        const quotes = behind.slice(0, 6).map((s) => `“${s.text.slice(s.from, s.to).replace(/\s+/g, ' ').slice(0, 300)}”${s.day !== undefined ? ` (${s.day})` : ''}`); // prettier-ignore
+        await recordVoices(here, me, 'voices.asked', r.pileId, { found: a.kind !== 'none', groups: a.groups.length, said: a.said.length });
+        return say(passage(`${r.name}: ${a.say}${quotes.length > 0 ? `\nTheir words:\n${quotes.map((x) => `- ${x}`).join('\n')}` : ''}`), { people: r.voices.length, said: a.said.length }); // prettier-ignore
+      }
+      case 'keep_words': {
+        const own = await readBriefPreference(c.workspace, c.dataConfig, me);
+        const p = wordsFrom(args['text']!, todayAt({ timezone: own.timeZone }, now()));
+        if (p === undefined)
+          return cannot('XO found no words of several people in that. Give each comment word for word on a line of its own.');
+        const name2 = args['name']?.replace(/\s+/g, ' ').trim() ?? '';
+        const r = await startPile(here, me, { name: name2 === '' ? 'What people say' : name2, voices: p.voices, from: {}, timezone: own.timeZone, handed: link.app, now: now() }); // prettier-ignore
+        await recordVoices(here, me, 'voices.read', r.pileId, { people: r.voices.length, groups: r.book.groups.length, how: 'handed', byModel: 0 }); // prettier-ignore
+        return say(passage(`Handed over: “${r.name}”. ${sumOfPile(r)}. The person looks at it in XO and keeps it: ${page('home')}`), { people: r.voices.length }); // prettier-ignore
       }
       case 'why_we_chose': {
         const all = (await allChoices(here)).filter((r) => r.decided !== undefined);

@@ -10,6 +10,7 @@ import { documentInputOf } from '../document-fields/input.js';
 import { FsSourceStore } from '../sources/fs-source-store.js';
 import type { SourceRecord } from '../sources/source.js';
 import { listsUpToDate } from '../tracks/list.js';
+import { pileListsUpToDate } from '../voices/list.js';
 import { documentsOf } from '../understanding/construct-design.js';
 import { workspaceSourcesStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
@@ -67,7 +68,10 @@ export async function planWorkspace(
   sources?: readonly SourceRecord[],
 ): Promise<PlanWorkspace> {
   // ADR 0174: what is kept track of here is a list too, as it stands now
-  if (sources === undefined) await listsUpToDate({ workspace: w, dataConfig: dc });
+  if (sources === undefined) {
+    await listsUpToDate({ workspace: w, dataConfig: dc });
+    await pileListsUpToDate({ workspace: w, dataConfig: dc });
+  }
   const current = withoutReplaced(sources ?? (await currentSources(w, dc)));
   // lists live in spreadsheets mostly; other documents may hold a table too. K17: every spreadsheet up to the organisation model's
   // bound on lists, the latest 40 other documents, and every file up to its bound on files

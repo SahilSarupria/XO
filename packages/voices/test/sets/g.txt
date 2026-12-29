@@ -1,0 +1,37 @@
+# residents of a block of flats
+The lift has been out of order for three weeks and I live on the fifth floor with a pram. | lift-
+Thanks to Mr Obi for clearing the snow so early! | caretaker+
+Bins are overflowing every weekend, it attracts rats. | bins-
+bike cellar is full of junk nobody uses | bikes-
+Hallway lights flicker | lights-
+Our neighbours above us party until 3 in the morning. | neighbours-
+The new playground is wonderful. | playground+
+Heating bill doubled and nobody can explain why | bill-
+I would be happy to help with the garden if someone lends me tools. | garden?
+Front door does not close properly, anyone can walk in. | door-
+Radiators stay cold on the third floor. | heating-
+Caretaker is always friendly and fixes things fast. | caretaker+
+Stairs are swept every Friday, thank you. | stairs+
+no parking for visitors | parking-
+Could we have a second washing machine in the basement? | laundry?
+Washing machine eats coins. | laundry-
+Someone keeps leaving rubbish next to the bins | bins-
+There was no hot water for two days and no notice. | heating- info-
+Please paint the stairwell, it looks awful. | stairs?
+We smelled gas in the cellar on Sunday night. | gas-
+The lift smells and stops between floors. | lift-
+I like living here. | general+
+Dog mess on the lawn again!!! | dogs-
+Mould in the bathroom, my son has asthma. I wrote twice. | mould- answer-
+When will the windows be replaced? | windows?
+Bike racks at the front would help. | bikes?
+The managing company never answers the phone. | answer-
+Rent is fair for the area. | rent+
+Loud drilling on Sundays. | noise-
+Flowers in the courtyard are lovely this year. | garden+
+Front door lock is broken again. | door-
+Could the notices be in Turkish too? | info?
+The water pressure in the shower is a joke. | water-
+More light in the garage please, I'm scared there at night. | lights?
+Letters get lost, the postboxes are too small. | post-
+Emailed three times about the balcony, still no answer. | answer- balcony-

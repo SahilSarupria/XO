@@ -1,0 +1,3796 @@
+{
+  "first": {
+    "answer": {
+      "kind": "voices",
+      "pileId": "vp_2249d8e02a9845a41e31",
+      "name": "Guest reviews",
+      "quiet": true,
+      "pile": {
+        "pileId": "vp_2249d8e02a9845a41e31",
+        "name": "Guest reviews",
+        "today": "2026-12-29",
+        "kept": false,
+        "people": 27,
+        "mark": 3.4,
+        "from": "2 Oct",
+        "to": "7 Nov",
+        "counts": {
+          "good": 15,
+          "bad": 15,
+          "wish": 3,
+          "ask": 0
+        },
+        "groups": [
+          {
+            "id": "u:food",
+            "name": "Food and drink",
+            "people": 7,
+            "good": 5,
+            "bad": 1,
+            "wish": 1,
+            "ask": 0,
+            "plain": 0,
+            "mark": 4,
+            "dots": "bwggggg"
+          },
+          {
+            "id": "u:people",
+            "name": "Staff",
+            "people": 6,
+            "good": 5,
+            "bad": 1,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 4,
+            "dots": "bggggg"
+          },
+          {
+            "id": "u:wait",
+            "name": "Waiting",
+            "people": 4,
+            "good": 0,
+            "bad": 4,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 2.5,
+            "dots": "bbbb"
+          },
+          {
+            "id": "w:coffe",
+            "name": "Coffee",
+            "people": 4,
+            "good": 2,
+            "bad": 1,
+            "wish": 1,
+            "ask": 0,
+            "plain": 0,
+            "mark": 4,
+            "dots": "bwgg"
+          },
+          {
+            "id": "w:bun",
+            "name": "Buns",
+            "people": 3,
+            "good": 3,
+            "bad": 0,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 5,
+            "dots": "ggg"
+          },
+          {
+            "id": "u:all",
+            "name": "All in all",
+            "people": 2,
+            "good": 1,
+            "bad": 1,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bg"
+          },
+          {
+            "id": "u:net",
+            "name": "Wifi",
+            "people": 2,
+            "good": 0,
+            "bad": 1,
+            "wish": 1,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bw"
+          },
+          {
+            "id": "u:place",
+            "name": "Location",
+            "people": 2,
+            "good": 2,
+            "bad": 0,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "gg"
+          },
+          {
+            "id": "u:price",
+            "name": "Price",
+            "people": 2,
+            "good": 0,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bb"
+          }
+        ],
+        "alone": {
+          "people": 6,
+          "dots": "bbBbbw"
+        },
+        "serious": [
+          {
+            "id": "g0n12.0",
+            "voice": "g0n12",
+            "text": "My daughter had an allergic reaction, the nuts were not marked on the menu.",
+            "from": 0,
+            "to": 75,
+            "tone": "bad",
+            "who": "Sue P",
+            "day": "17 Oct",
+            "mark": 1,
+            "rest": ["sue@x.example"],
+            "serious": "hurt"
+          }
+        ],
+        "months": [
+          {
+            "key": "2026-10",
+            "words": "Oct",
+            "people": 22,
+            "good": 13,
+            "unhappy": 15,
+            "mark": 3.4
+          },
+          {
+            "key": "2026-11",
+            "words": "Nov",
+            "people": 5,
+            "good": 2,
+            "unhappy": 3,
+            "mark": 3.4
+          }
+        ],
+        "between": ["Oct", "Nov"],
+        "overall": {
+          "before": {
+            "people": 15,
+            "of": 22
+          },
+          "now": {
+            "people": 3,
+            "of": 5
+          },
+          "moved": "unsure",
+          "marks": [3.4, 3.4]
+        },
+        "ideas": [],
+        "mails": 27,
+        "came": 1,
+        "sum": "27 people, to improve: waiting (4), liked: food and drink (5)"
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "waiting": {
+    "said": [
+      {
+        "id": "g0n18.0",
+        "voice": "g0n18",
+        "text": "Sat there for ten minutes before anyone took our order.",
+        "from": 0,
+        "to": 55,
+        "tone": "bad",
+        "lit": {
+          "from": 26,
+          "to": 44
+        },
+        "group": "u:wait",
+        "who": "Sue P",
+        "day": "25 Oct",
+        "mark": 2,
+        "rest": ["sue@x.example"]
+      },
+      {
+        "id": "g0n14.0",
+        "voice": "g0n14",
+        "text": "Queue out of the door and only one till open.",
+        "from": 0,
+        "to": 45,
+        "tone": "bad",
+        "lit": {
+          "from": 0,
+          "to": 5
+        },
+        "group": "u:wait",
+        "who": "Tom Reed",
+        "day": "19 Oct",
+        "mark": 2,
+        "rest": ["tom@x.example"]
+      },
+      {
+        "id": "g0n7.13",
+        "voice": "g0n7",
+        "text": "Great cakes, slow service on a Saturday.",
+        "from": 13,
+        "to": 40,
+        "tone": "bad",
+        "lit": {
+          "from": 13,
+          "to": 17
+        },
+        "group": "u:wait",
+        "who": "Anna Berg",
+        "day": "10 Oct",
+        "mark": 4,
+        "rest": ["anna@x.example"]
+      },
+      {
+        "id": "g0n2.0",
+        "voice": "g0n2",
+        "text": "Waited 25 minutes for two coffees while three people chatted behind the counter.",
+        "from": 0,
+        "to": 80,
+        "tone": "bad",
+        "lit": {
+          "from": 0,
+          "to": 6
+        },
+        "group": "u:wait",
+        "who": "Tom Reed",
+        "day": "3 Oct",
+        "mark": 2,
+        "rest": ["tom@x.example"]
+      }
+    ],
+    "all": 4
+  },
+  "alone": {
+    "said": [
+      {
+        "id": "g0n12.0",
+        "voice": "g0n12",
+        "text": "My daughter had an allergic reaction, the nuts were not marked on the menu.",
+        "from": 0,
+        "to": 75,
+        "tone": "bad",
+        "who": "Sue P",
+        "day": "17 Oct",
+        "mark": 1,
+        "rest": ["sue@x.example"],
+        "serious": "hurt"
+      },
+      {
+        "id": "g0n25.0",
+        "voice": "g0n25",
+        "text": "Too crowded at lunch, no seats at all.",
+        "from": 0,
+        "to": 38,
+        "tone": "bad",
+        "who": "Anna Berg",
+        "day": "4 Nov",
+        "mark": 2,
+        "rest": ["anna@x.example"]
+      },
+      {
+        "id": "g0n15.0",
+        "voice": "g0n15",
+        "text": "The new terrace is great but it is freezing without the heaters.",
+        "from": 0,
+        "to": 24,
+        "tone": "good",
+        "who": "Priya N",
+        "day": "21 Oct",
+        "mark": 4,
+        "rest": ["priya@x.example"]
+      },
+      {
+        "id": "g0n15.29",
+        "voice": "g0n15",
+        "text": "The new terrace is great but it is freezing without the heaters.",
+        "from": 29,
+        "to": 64,
+        "tone": "bad",
+        "who": "Priya N",
+        "day": "21 Oct",
+        "mark": 4,
+        "rest": ["priya@x.example"]
+      },
+      {
+        "id": "g0n11.0",
+        "voice": "g0n11",
+        "text": "Could you open earlier on weekdays? I need my coffee before the 7.30 train.",
+        "from": 0,
+        "to": 35,
+        "tone": "wish",
+        "who": "Ivo L",
+        "day": "15 Oct",
+        "mark": 3,
+        "rest": ["ivo@x.example"]
+      },
+      {
+        "id": "g0n9.0",
+        "voice": "g0n9",
+        "text": "The music was so loud we could not hear each other.",
+        "from": 0,
+        "to": 51,
+        "tone": "bad",
+        "who": "Priya N",
+        "day": "12 Oct",
+        "mark": 2,
+        "rest": ["priya@x.example"]
+      },
+      {
+        "id": "g0n6.0",
+        "voice": "g0n6",
+        "text": "The toilet was dirty and there was no soap.",
+        "from": 0,
+        "to": 43,
+        "tone": "bad",
+        "who": "Sue P",
+        "day": "8 Oct",
+        "mark": 1,
+        "rest": ["sue@x.example"]
+      }
+    ],
+    "all": 7
+  },
+  "november": {
+    "said": [
+      {
+        "id": "g0n27.0",
+        "voice": "g0n27",
+        "text": "The soup was lukewarm and the bread was stale.",
+        "from": 0,
+        "to": 46,
+        "tone": "bad",
+        "lit": {
+          "from": 4,
+          "to": 8
+        },
+        "group": "u:food",
+        "who": "Priya N",
+        "day": "7 Nov",
+        "mark": 3,
+        "rest": ["priya@x.example"]
+      },
+      {
+        "id": "g0n26.0",
+        "voice": "g0n26",
+        "text": "Coffee is excellent, buns even better.",
+        "from": 0,
+        "to": 19,
+        "tone": "good",
+        "lit": {
+          "from": 0,
+          "to": 6
+        },
+        "group": "w:coffe",
+        "who": "Tom Reed",
+        "day": "6 Nov",
+        "mark": 5,
+        "rest": ["tom@x.example"]
+      },
+      {
+        "id": "g0n26.21",
+        "voice": "g0n26",
+        "text": "Coffee is excellent, buns even better.",
+        "from": 21,
+        "to": 38,
+        "tone": "good",
+        "lit": {
+          "from": 21,
+          "to": 25
+        },
+        "group": "w:bun",
+        "who": "Tom Reed",
+        "day": "6 Nov",
+        "mark": 5,
+        "rest": ["tom@x.example"]
+      },
+      {
+        "id": "g0n25.0",
+        "voice": "g0n25",
+        "text": "Too crowded at lunch, no seats at all.",
+        "from": 0,
+        "to": 38,
+        "tone": "bad",
+        "who": "Anna Berg",
+        "day": "4 Nov",
+        "mark": 2,
+        "rest": ["anna@x.example"]
+      },
+      {
+        "id": "g0n24.0",
+        "voice": "g0n24",
+        "text": "Lovely cakes and a warm welcome.",
+        "from": 0,
+        "to": 12,
+        "tone": "good",
+        "lit": {
+          "from": 7,
+          "to": 12
+        },
+        "group": "u:food",
+        "who": "Sue P",
+        "day": "3 Nov",
+        "mark": 4,
+        "rest": ["sue@x.example"]
+      },
+      {
+        "id": "g0n24.17",
+        "voice": "g0n24",
+        "text": "Lovely cakes and a warm welcome.",
+        "from": 17,
+        "to": 32,
+        "tone": "good",
+        "lit": {
+          "from": 19,
+          "to": 31
+        },
+        "group": "u:people",
+        "who": "Sue P",
+        "day": "3 Nov",
+        "mark": 4,
+        "rest": ["sue@x.example"]
+      },
+      {
+        "id": "g0n23.0",
+        "voice": "g0n23",
+        "text": "Wifi dropped out all the time, could not work.",
+        "from": 0,
+        "to": 46,
+        "tone": "bad",
+        "lit": {
+          "from": 0,
+          "to": 4
+        },
+        "group": "u:net",
+        "who": "Ivo L",
+        "day": "1 Nov",
+        "mark": 3,
+        "rest": ["ivo@x.example"]
+      }
+    ],
+    "all": 7
+  },
+  "read": {
+    "pile": {
+      "pileId": "vp_2249d8e02a9845a41e31",
+      "name": "Guest reviews",
+      "today": "2026-12-29",
+      "kept": false,
+      "people": 27,
+      "mark": 3.4,
+      "from": "2 Oct",
+      "to": "7 Nov",
+      "counts": {
+        "good": 15,
+        "bad": 15,
+        "wish": 3,
+        "ask": 0
+      },
+      "groups": [
+        {
+          "id": "u:food",
+          "name": "Food and drink",
+          "people": 7,
+          "good": 5,
+          "bad": 1,
+          "wish": 1,
+          "ask": 0,
+          "plain": 0,
+          "mark": 4,
+          "dots": "bwggggg"
+        },
+        {
+          "id": "u:people",
+          "name": "Staff",
+          "people": 6,
+          "good": 5,
+          "bad": 1,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "mark": 4,
+          "dots": "bggggg"
+        },
+        {
+          "id": "u:wait",
+          "name": "Waiting",
+          "people": 4,
+          "good": 0,
+          "bad": 4,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "mark": 2.5,
+          "dots": "bbbb"
+        },
+        {
+          "id": "w:coffe",
+          "name": "Coffee",
+          "people": 4,
+          "good": 2,
+          "bad": 1,
+          "wish": 1,
+          "ask": 0,
+          "plain": 0,
+          "mark": 4,
+          "dots": "bwgg"
+        },
+        {
+          "id": "w:bun",
+          "name": "Buns",
+          "people": 3,
+          "good": 3,
+          "bad": 0,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "mark": 5,
+          "dots": "ggg"
+        },
+        {
+          "id": "u:all",
+          "name": "All in all",
+          "people": 2,
+          "good": 1,
+          "bad": 1,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "dots": "bg"
+        },
+        {
+          "id": "u:net",
+          "name": "Wifi",
+          "people": 2,
+          "good": 0,
+          "bad": 1,
+          "wish": 1,
+          "ask": 0,
+          "plain": 0,
+          "dots": "bw"
+        },
+        {
+          "id": "u:place",
+          "name": "Location",
+          "people": 2,
+          "good": 2,
+          "bad": 0,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "dots": "gg"
+        },
+        {
+          "id": "u:price",
+          "name": "Price",
+          "people": 2,
+          "good": 0,
+          "bad": 2,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "dots": "bb"
+        }
+      ],
+      "alone": {
+        "people": 6,
+        "dots": "bbBbbw"
+      },
+      "serious": [
+        {
+          "id": "g0n12.0",
+          "voice": "g0n12",
+          "text": "My daughter had an allergic reaction, the nuts were not marked on the menu.",
+          "from": 0,
+          "to": 75,
+          "tone": "bad",
+          "who": "Sue P",
+          "day": "17 Oct",
+          "mark": 1,
+          "rest": ["sue@x.example"],
+          "serious": "hurt",
+          "seen": true
+        }
+      ],
+      "months": [
+        {
+          "key": "2026-10",
+          "words": "Oct",
+          "people": 22,
+          "good": 13,
+          "unhappy": 15,
+          "mark": 3.4
+        },
+        {
+          "key": "2026-11",
+          "words": "Nov",
+          "people": 5,
+          "good": 2,
+          "unhappy": 3,
+          "mark": 3.4
+        }
+      ],
+      "between": ["Oct", "Nov"],
+      "overall": {
+        "before": {
+          "people": 15,
+          "of": 22
+        },
+        "now": {
+          "people": 3,
+          "of": 5
+        },
+        "moved": "unsure",
+        "marks": [3.4, 3.4]
+      },
+      "ideas": [],
+      "mails": 27,
+      "came": 1,
+      "sum": "27 people, to improve: waiting (4), liked: food and drink (5)"
+    }
+  },
+  "named": {
+    "pile": {
+      "pileId": "vp_2249d8e02a9845a41e31",
+      "name": "Guest reviews",
+      "today": "2026-12-29",
+      "kept": false,
+      "people": 27,
+      "mark": 3.4,
+      "from": "2 Oct",
+      "to": "7 Nov",
+      "counts": {
+        "good": 15,
+        "bad": 15,
+        "wish": 3,
+        "ask": 0
+      },
+      "groups": [
+        {
+          "id": "u:food",
+          "name": "Food and drink",
+          "people": 7,
+          "good": 5,
+          "bad": 1,
+          "wish": 1,
+          "ask": 0,
+          "plain": 0,
+          "mark": 4,
+          "dots": "bwggggg"
+        },
+        {
+          "id": "u:people",
+          "name": "Staff",
+          "people": 6,
+          "good": 5,
+          "bad": 1,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "mark": 4,
+          "dots": "bggggg"
+        },
+        {
+          "id": "u:wait",
+          "name": "The queue",
+          "people": 4,
+          "good": 0,
+          "bad": 4,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "mark": 2.5,
+          "dots": "bbbb"
+        },
+        {
+          "id": "w:coffe",
+          "name": "Coffee",
+          "people": 4,
+          "good": 2,
+          "bad": 1,
+          "wish": 1,
+          "ask": 0,
+          "plain": 0,
+          "mark": 4,
+          "dots": "bwgg"
+        },
+        {
+          "id": "w:bun",
+          "name": "Buns",
+          "people": 3,
+          "good": 3,
+          "bad": 0,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "mark": 5,
+          "dots": "ggg"
+        },
+        {
+          "id": "u:all",
+          "name": "All in all",
+          "people": 2,
+          "good": 1,
+          "bad": 1,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "dots": "bg"
+        },
+        {
+          "id": "u:net",
+          "name": "Wifi",
+          "people": 2,
+          "good": 0,
+          "bad": 1,
+          "wish": 1,
+          "ask": 0,
+          "plain": 0,
+          "dots": "bw"
+        },
+        {
+          "id": "u:place",
+          "name": "Location",
+          "people": 2,
+          "good": 2,
+          "bad": 0,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "dots": "gg"
+        },
+        {
+          "id": "u:price",
+          "name": "Price",
+          "people": 2,
+          "good": 0,
+          "bad": 2,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "dots": "bb"
+        }
+      ],
+      "alone": {
+        "people": 6,
+        "dots": "bbBbbw"
+      },
+      "serious": [
+        {
+          "id": "g0n12.0",
+          "voice": "g0n12",
+          "text": "My daughter had an allergic reaction, the nuts were not marked on the menu.",
+          "from": 0,
+          "to": 75,
+          "tone": "bad",
+          "who": "Sue P",
+          "day": "17 Oct",
+          "mark": 1,
+          "rest": ["sue@x.example"],
+          "serious": "hurt",
+          "seen": true
+        }
+      ],
+      "months": [
+        {
+          "key": "2026-10",
+          "words": "Oct",
+          "people": 22,
+          "good": 13,
+          "unhappy": 15,
+          "mark": 3.4
+        },
+        {
+          "key": "2026-11",
+          "words": "Nov",
+          "people": 5,
+          "good": 2,
+          "unhappy": 3,
+          "mark": 3.4
+        }
+      ],
+      "between": ["Oct", "Nov"],
+      "overall": {
+        "before": {
+          "people": 15,
+          "of": 22
+        },
+        "now": {
+          "people": 3,
+          "of": 5
+        },
+        "moved": "unsure",
+        "marks": [3.4, 3.4]
+      },
+      "ideas": [],
+      "mails": 27,
+      "came": 1,
+      "sum": "27 people, to improve: the queue (4), liked: food and drink (5)"
+    }
+  },
+  "did": {
+    "pile": {
+      "pileId": "vp_2249d8e02a9845a41e31",
+      "name": "Guest reviews",
+      "today": "2026-12-29",
+      "kept": false,
+      "people": 27,
+      "mark": 3.4,
+      "from": "2 Oct",
+      "to": "7 Nov",
+      "counts": {
+        "good": 15,
+        "bad": 15,
+        "wish": 3,
+        "ask": 0
+      },
+      "groups": [
+        {
+          "id": "u:food",
+          "name": "Food and drink",
+          "people": 7,
+          "good": 5,
+          "bad": 1,
+          "wish": 1,
+          "ask": 0,
+          "plain": 0,
+          "mark": 4,
+          "dots": "bwggggg"
+        },
+        {
+          "id": "u:people",
+          "name": "Staff",
+          "people": 6,
+          "good": 5,
+          "bad": 1,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "mark": 4,
+          "dots": "bggggg"
+        },
+        {
+          "id": "u:wait",
+          "name": "The queue",
+          "people": 4,
+          "good": 0,
+          "bad": 4,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "mark": 2.5,
+          "dots": "bbbb",
+          "did": [
+            {
+              "day": "2026-11-01",
+              "words": "1 Nov",
+              "note": "opened a second till",
+              "shift": {
+                "before": {
+                  "people": 4,
+                  "of": 22
+                },
+                "now": {
+                  "people": 0,
+                  "of": 5
+                },
+                "moved": "unsure"
+              }
+            }
+          ]
+        },
+        {
+          "id": "w:coffe",
+          "name": "Coffee",
+          "people": 4,
+          "good": 2,
+          "bad": 1,
+          "wish": 1,
+          "ask": 0,
+          "plain": 0,
+          "mark": 4,
+          "dots": "bwgg"
+        },
+        {
+          "id": "w:bun",
+          "name": "Buns",
+          "people": 3,
+          "good": 3,
+          "bad": 0,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "mark": 5,
+          "dots": "ggg"
+        },
+        {
+          "id": "u:all",
+          "name": "All in all",
+          "people": 2,
+          "good": 1,
+          "bad": 1,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "dots": "bg"
+        },
+        {
+          "id": "u:net",
+          "name": "Wifi",
+          "people": 2,
+          "good": 0,
+          "bad": 1,
+          "wish": 1,
+          "ask": 0,
+          "plain": 0,
+          "dots": "bw"
+        },
+        {
+          "id": "u:place",
+          "name": "Location",
+          "people": 2,
+          "good": 2,
+          "bad": 0,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "dots": "gg"
+        },
+        {
+          "id": "u:price",
+          "name": "Price",
+          "people": 2,
+          "good": 0,
+          "bad": 2,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "dots": "bb"
+        }
+      ],
+      "alone": {
+        "people": 6,
+        "dots": "bbBbbw"
+      },
+      "serious": [
+        {
+          "id": "g0n12.0",
+          "voice": "g0n12",
+          "text": "My daughter had an allergic reaction, the nuts were not marked on the menu.",
+          "from": 0,
+          "to": 75,
+          "tone": "bad",
+          "who": "Sue P",
+          "day": "17 Oct",
+          "mark": 1,
+          "rest": ["sue@x.example"],
+          "serious": "hurt",
+          "seen": true
+        }
+      ],
+      "months": [
+        {
+          "key": "2026-10",
+          "words": "Oct",
+          "people": 22,
+          "good": 13,
+          "unhappy": 15,
+          "mark": 3.4
+        },
+        {
+          "key": "2026-11",
+          "words": "Nov",
+          "people": 5,
+          "good": 2,
+          "unhappy": 3,
+          "mark": 3.4
+        }
+      ],
+      "between": ["Oct", "Nov"],
+      "overall": {
+        "before": {
+          "people": 15,
+          "of": 22
+        },
+        "now": {
+          "people": 3,
+          "of": 5
+        },
+        "moved": "unsure",
+        "marks": [3.4, 3.4]
+      },
+      "ideas": [],
+      "mails": 27,
+      "came": 1,
+      "sum": "27 people, to improve: the queue (4), liked: food and drink (5)"
+    }
+  },
+  "put": {
+    "pile": {
+      "pileId": "vp_2249d8e02a9845a41e31",
+      "name": "Guest reviews",
+      "today": "2026-12-29",
+      "kept": false,
+      "people": 27,
+      "mark": 3.4,
+      "from": "2 Oct",
+      "to": "7 Nov",
+      "counts": {
+        "good": 15,
+        "bad": 15,
+        "wish": 3,
+        "ask": 0
+      },
+      "groups": [
+        {
+          "id": "u:food",
+          "name": "Food and drink",
+          "people": 7,
+          "good": 5,
+          "bad": 1,
+          "wish": 1,
+          "ask": 0,
+          "plain": 0,
+          "mark": 4,
+          "dots": "bwggggg"
+        },
+        {
+          "id": "u:people",
+          "name": "Staff",
+          "people": 7,
+          "good": 5,
+          "bad": 2,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "mark": 3.7,
+          "dots": "bbggggg"
+        },
+        {
+          "id": "u:wait",
+          "name": "The queue",
+          "people": 4,
+          "good": 0,
+          "bad": 4,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "mark": 2.5,
+          "dots": "bbbb",
+          "did": [
+            {
+              "day": "2026-11-01",
+              "words": "1 Nov",
+              "note": "opened a second till",
+              "shift": {
+                "before": {
+                  "people": 4,
+                  "of": 22
+                },
+                "now": {
+                  "people": 0,
+                  "of": 5
+                },
+                "moved": "unsure"
+              }
+            }
+          ]
+        },
+        {
+          "id": "w:coffe",
+          "name": "Coffee",
+          "people": 4,
+          "good": 2,
+          "bad": 1,
+          "wish": 1,
+          "ask": 0,
+          "plain": 0,
+          "mark": 4,
+          "dots": "bwgg"
+        },
+        {
+          "id": "w:bun",
+          "name": "Buns",
+          "people": 3,
+          "good": 3,
+          "bad": 0,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "mark": 5,
+          "dots": "ggg"
+        },
+        {
+          "id": "u:all",
+          "name": "All in all",
+          "people": 2,
+          "good": 1,
+          "bad": 1,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "dots": "bg"
+        },
+        {
+          "id": "u:net",
+          "name": "Wifi",
+          "people": 2,
+          "good": 0,
+          "bad": 1,
+          "wish": 1,
+          "ask": 0,
+          "plain": 0,
+          "dots": "bw"
+        },
+        {
+          "id": "u:place",
+          "name": "Location",
+          "people": 2,
+          "good": 2,
+          "bad": 0,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "dots": "gg"
+        },
+        {
+          "id": "u:price",
+          "name": "Price",
+          "people": 2,
+          "good": 0,
+          "bad": 2,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "dots": "bb"
+        }
+      ],
+      "alone": {
+        "people": 5,
+        "dots": "bbBbw"
+      },
+      "serious": [
+        {
+          "id": "g0n12.0",
+          "voice": "g0n12",
+          "text": "My daughter had an allergic reaction, the nuts were not marked on the menu.",
+          "from": 0,
+          "to": 75,
+          "tone": "bad",
+          "who": "Sue P",
+          "day": "17 Oct",
+          "mark": 1,
+          "rest": ["sue@x.example"],
+          "serious": "hurt",
+          "seen": true
+        }
+      ],
+      "months": [
+        {
+          "key": "2026-10",
+          "words": "Oct",
+          "people": 22,
+          "good": 13,
+          "unhappy": 15,
+          "mark": 3.4
+        },
+        {
+          "key": "2026-11",
+          "words": "Nov",
+          "people": 5,
+          "good": 2,
+          "unhappy": 3,
+          "mark": 3.4
+        }
+      ],
+      "between": ["Oct", "Nov"],
+      "overall": {
+        "before": {
+          "people": 15,
+          "of": 22
+        },
+        "now": {
+          "people": 3,
+          "of": 5
+        },
+        "moved": "unsure",
+        "marks": [3.4, 3.4]
+      },
+      "ideas": [],
+      "mails": 27,
+      "came": 1,
+      "sum": "27 people, to improve: the queue (4), liked: food and drink (5)"
+    }
+  },
+  "joined": {
+    "pile": {
+      "pileId": "vp_2249d8e02a9845a41e31",
+      "name": "Guest reviews",
+      "today": "2026-12-29",
+      "kept": false,
+      "people": 27,
+      "mark": 3.4,
+      "from": "2 Oct",
+      "to": "7 Nov",
+      "counts": {
+        "good": 15,
+        "bad": 15,
+        "wish": 3,
+        "ask": 0
+      },
+      "groups": [
+        {
+          "id": "w:coffe",
+          "name": "Food and drink",
+          "people": 10,
+          "good": 7,
+          "bad": 2,
+          "wish": 2,
+          "ask": 0,
+          "plain": 0,
+          "mark": 4,
+          "dots": "bbwwgggggg"
+        },
+        {
+          "id": "u:people",
+          "name": "Staff",
+          "people": 7,
+          "good": 5,
+          "bad": 2,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "mark": 3.7,
+          "dots": "bbggggg"
+        },
+        {
+          "id": "u:wait",
+          "name": "The queue",
+          "people": 4,
+          "good": 0,
+          "bad": 4,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "mark": 2.5,
+          "dots": "bbbb",
+          "did": [
+            {
+              "day": "2026-11-01",
+              "words": "1 Nov",
+              "note": "opened a second till",
+              "shift": {
+                "before": {
+                  "people": 4,
+                  "of": 22
+                },
+                "now": {
+                  "people": 0,
+                  "of": 5
+                },
+                "moved": "unsure"
+              }
+            }
+          ]
+        },
+        {
+          "id": "w:bun",
+          "name": "Buns",
+          "people": 3,
+          "good": 3,
+          "bad": 0,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "mark": 5,
+          "dots": "ggg"
+        },
+        {
+          "id": "u:all",
+          "name": "All in all",
+          "people": 2,
+          "good": 1,
+          "bad": 1,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "dots": "bg"
+        },
+        {
+          "id": "u:net",
+          "name": "Wifi",
+          "people": 2,
+          "good": 0,
+          "bad": 1,
+          "wish": 1,
+          "ask": 0,
+          "plain": 0,
+          "dots": "bw"
+        },
+        {
+          "id": "u:place",
+          "name": "Location",
+          "people": 2,
+          "good": 2,
+          "bad": 0,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "dots": "gg"
+        },
+        {
+          "id": "u:price",
+          "name": "Price",
+          "people": 2,
+          "good": 0,
+          "bad": 2,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "dots": "bb"
+        }
+      ],
+      "alone": {
+        "people": 5,
+        "dots": "bbBbw"
+      },
+      "serious": [
+        {
+          "id": "g0n12.0",
+          "voice": "g0n12",
+          "text": "My daughter had an allergic reaction, the nuts were not marked on the menu.",
+          "from": 0,
+          "to": 75,
+          "tone": "bad",
+          "who": "Sue P",
+          "day": "17 Oct",
+          "mark": 1,
+          "rest": ["sue@x.example"],
+          "serious": "hurt",
+          "seen": true
+        }
+      ],
+      "months": [
+        {
+          "key": "2026-10",
+          "words": "Oct",
+          "people": 22,
+          "good": 13,
+          "unhappy": 15,
+          "mark": 3.4
+        },
+        {
+          "key": "2026-11",
+          "words": "Nov",
+          "people": 5,
+          "good": 2,
+          "unhappy": 3,
+          "mark": 3.4
+        }
+      ],
+      "between": ["Oct", "Nov"],
+      "overall": {
+        "before": {
+          "people": 15,
+          "of": 22
+        },
+        "now": {
+          "people": 3,
+          "of": 5
+        },
+        "moved": "unsure",
+        "marks": [3.4, 3.4]
+      },
+      "ideas": [],
+      "mails": 27,
+      "came": 1,
+      "sum": "27 people, to improve: food and drink (4), liked: food and drink (7)"
+    }
+  },
+  "letter": {
+    "draft": {
+      "draftId": "dr_22a37b862ef87ce7a07a",
+      "asked": "answer Anna Berg about Guest reviews",
+      "at": "2026-12-29T13:20:54.614Z",
+      "what": "message",
+      "called": "letter",
+      "title": "To Anna Berg",
+      "subject": "What you told us",
+      "to": {
+        "name": "Anna Berg",
+        "email": "anna@x.example"
+      },
+      "text": "Dear Anna Berg,\n\nthank you for telling us on 4 Nov 2026: “Too crowded at lunch, no seats at all”.\n\n[what you want to say]\n\nKind regards,\nHarbour Café",
+      "spans": [
+        {
+          "from": 45,
+          "to": 55,
+          "is": "fact",
+          "fact": "f1"
+        },
+        {
+          "from": 58,
+          "to": 95,
+          "is": "fact",
+          "fact": "f2"
+        },
+        {
+          "from": 99,
+          "to": 121,
+          "is": "blank"
+        }
+      ],
+      "facts": [
+        {
+          "id": "f1",
+          "label": "The day they wrote",
+          "as": "4 Nov 2026",
+          "kind": "name"
+        },
+        {
+          "id": "f2",
+          "label": "What they wrote",
+          "as": "Too crowded at lunch, no seats at all",
+          "kind": "name"
+        }
+      ],
+      "blanks": [
+        {
+          "label": "what you want to say",
+          "say": []
+        }
+      ],
+      "rules": [],
+      "open": [],
+      "sends": true,
+      "many": false
+    }
+  },
+  "all": {
+    "draft": {
+      "draftId": "dr_8d5fecd03aba88450445",
+      "asked": "you said, we did: Guest reviews",
+      "at": "2026-12-29T13:20:54.644Z",
+      "what": "notice",
+      "called": "notice",
+      "title": "You said, we did",
+      "subject": "You said, we did",
+      "text": "27 of you told us how you found it. Thank you. This is what we heard, and what we do about it.\n\nWhat you like\n\n- Food and drink: 7 of you\n- Staff: 5 of you\n- Buns: 3 of you\n\nWhat we do about the rest\n\n- Food and drink (4 of you): [what you do about food and drink]\n- The queue (4 of you): opened a second till\n- Staff (2 of you): [what you do about staff]\n- Wifi (2 of you): [what you do about wifi]\n\nHarbour Café",
+      "spans": [
+        {
+          "from": 0,
+          "to": 2,
+          "is": "fact",
+          "fact": "f1"
+        },
+        {
+          "from": 129,
+          "to": 130,
+          "is": "fact",
+          "fact": "f2"
+        },
+        {
+          "from": 147,
+          "to": 148,
+          "is": "fact",
+          "fact": "f3"
+        },
+        {
+          "from": 164,
+          "to": 165,
+          "is": "fact",
+          "fact": "f4"
+        },
+        {
+          "from": 219,
+          "to": 220,
+          "is": "fact",
+          "fact": "f5"
+        },
+        {
+          "from": 230,
+          "to": 264,
+          "is": "blank"
+        },
+        {
+          "from": 278,
+          "to": 279,
+          "is": "fact",
+          "fact": "f5"
+        },
+        {
+          "from": 319,
+          "to": 320,
+          "is": "fact",
+          "fact": "f6"
+        },
+        {
+          "from": 330,
+          "to": 355,
+          "is": "blank"
+        },
+        {
+          "from": 364,
+          "to": 365,
+          "is": "fact",
+          "fact": "f6"
+        },
+        {
+          "from": 375,
+          "to": 399,
+          "is": "blank"
+        }
+      ],
+      "facts": [
+        {
+          "id": "f1",
+          "label": "How many spoke",
+          "as": "27",
+          "kind": "name"
+        },
+        {
+          "id": "f2",
+          "label": "Food and drink",
+          "as": "7",
+          "kind": "name"
+        },
+        {
+          "id": "f3",
+          "label": "Staff",
+          "as": "5",
+          "kind": "name"
+        },
+        {
+          "id": "f4",
+          "label": "Buns",
+          "as": "3",
+          "kind": "name"
+        },
+        {
+          "id": "f5",
+          "label": "Food and drink",
+          "as": "4",
+          "kind": "name"
+        },
+        {
+          "id": "f6",
+          "label": "Staff",
+          "as": "2",
+          "kind": "name"
+        }
+      ],
+      "blanks": [
+        {
+          "label": "what you do about food and drink",
+          "say": []
+        },
+        {
+          "label": "what you do about staff",
+          "say": []
+        },
+        {
+          "label": "what you do about wifi",
+          "say": []
+        }
+      ],
+      "rules": [],
+      "open": [],
+      "sends": true,
+      "many": false
+    }
+  },
+  "kept": {
+    "pile": {
+      "pileId": "vp_2249d8e02a9845a41e31",
+      "name": "Guest reviews",
+      "today": "2026-12-29",
+      "kept": true,
+      "people": 27,
+      "mark": 3.4,
+      "from": "2 Oct",
+      "to": "7 Nov",
+      "counts": {
+        "good": 15,
+        "bad": 15,
+        "wish": 3,
+        "ask": 0
+      },
+      "groups": [
+        {
+          "id": "w:coffe",
+          "name": "Food and drink",
+          "people": 10,
+          "good": 7,
+          "bad": 2,
+          "wish": 2,
+          "ask": 0,
+          "plain": 0,
+          "mark": 4,
+          "dots": "bbwwgggggg"
+        },
+        {
+          "id": "u:people",
+          "name": "Staff",
+          "people": 7,
+          "good": 5,
+          "bad": 2,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "mark": 3.7,
+          "dots": "bbggggg"
+        },
+        {
+          "id": "u:wait",
+          "name": "The queue",
+          "people": 4,
+          "good": 0,
+          "bad": 4,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "mark": 2.5,
+          "dots": "bbbb",
+          "did": [
+            {
+              "day": "2026-11-01",
+              "words": "1 Nov",
+              "note": "opened a second till",
+              "shift": {
+                "before": {
+                  "people": 4,
+                  "of": 22
+                },
+                "now": {
+                  "people": 0,
+                  "of": 5
+                },
+                "moved": "unsure"
+              }
+            }
+          ]
+        },
+        {
+          "id": "w:bun",
+          "name": "Buns",
+          "people": 3,
+          "good": 3,
+          "bad": 0,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "mark": 5,
+          "dots": "ggg"
+        },
+        {
+          "id": "u:all",
+          "name": "All in all",
+          "people": 2,
+          "good": 1,
+          "bad": 1,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "dots": "bg"
+        },
+        {
+          "id": "u:net",
+          "name": "Wifi",
+          "people": 2,
+          "good": 0,
+          "bad": 1,
+          "wish": 1,
+          "ask": 0,
+          "plain": 0,
+          "dots": "bw"
+        },
+        {
+          "id": "u:place",
+          "name": "Location",
+          "people": 2,
+          "good": 2,
+          "bad": 0,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "dots": "gg"
+        },
+        {
+          "id": "u:price",
+          "name": "Price",
+          "people": 2,
+          "good": 0,
+          "bad": 2,
+          "wish": 0,
+          "ask": 0,
+          "plain": 0,
+          "dots": "bb"
+        }
+      ],
+      "alone": {
+        "people": 5,
+        "dots": "bbBbw"
+      },
+      "serious": [
+        {
+          "id": "g0n12.0",
+          "voice": "g0n12",
+          "text": "My daughter had an allergic reaction, the nuts were not marked on the menu.",
+          "from": 0,
+          "to": 75,
+          "tone": "bad",
+          "who": "Sue P",
+          "day": "17 Oct",
+          "mark": 1,
+          "rest": ["sue@x.example"],
+          "serious": "hurt",
+          "seen": true
+        }
+      ],
+      "months": [
+        {
+          "key": "2026-10",
+          "words": "Oct",
+          "people": 22,
+          "good": 13,
+          "unhappy": 15,
+          "mark": 3.4
+        },
+        {
+          "key": "2026-11",
+          "words": "Nov",
+          "people": 5,
+          "good": 2,
+          "unhappy": 3,
+          "mark": 3.4
+        }
+      ],
+      "between": ["Oct", "Nov"],
+      "overall": {
+        "before": {
+          "people": 15,
+          "of": 22
+        },
+        "now": {
+          "people": 3,
+          "of": 5
+        },
+        "moved": "unsure",
+        "marks": [3.4, 3.4]
+      },
+      "ideas": [],
+      "mails": 27,
+      "came": 1,
+      "sum": "27 people, to improve: food and drink (4), liked: food and drink (7)"
+    }
+  },
+  "more": {
+    "answer": {
+      "kind": "voices",
+      "pileId": "vp_2249d8e02a9845a41e31",
+      "name": "Guest reviews",
+      "said": "15 new voices in Guest reviews, sorted into the groups that are there.",
+      "open": "change",
+      "pile": {
+        "pileId": "vp_2249d8e02a9845a41e31",
+        "name": "Guest reviews",
+        "today": "2026-12-29",
+        "kept": true,
+        "people": 42,
+        "mark": 3.4,
+        "from": "2 Oct",
+        "to": "30 Nov",
+        "counts": {
+          "good": 23,
+          "bad": 21,
+          "wish": 5,
+          "ask": 0
+        },
+        "groups": [
+          {
+            "id": "w:coffe",
+            "name": "Food and drink",
+            "people": 14,
+            "good": 10,
+            "bad": 3,
+            "wish": 2,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.9,
+            "dots": "bbbwwggggggggg"
+          },
+          {
+            "id": "u:people",
+            "name": "Staff",
+            "people": 10,
+            "good": 7,
+            "bad": 3,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.7,
+            "dots": "bbbggggggg"
+          },
+          {
+            "id": "u:wait",
+            "name": "The queue",
+            "people": 5,
+            "good": 0,
+            "bad": 5,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 2.4,
+            "dots": "bbbbb",
+            "did": [
+              {
+                "day": "2026-11-01",
+                "words": "1 Nov",
+                "note": "opened a second till",
+                "shift": {
+                  "before": {
+                    "people": 4,
+                    "of": 22
+                  },
+                  "now": {
+                    "people": 1,
+                    "of": 20
+                  },
+                  "moved": "unsure"
+                }
+              }
+            ]
+          },
+          {
+            "id": "w:bun",
+            "name": "Buns",
+            "people": 4,
+            "good": 4,
+            "bad": 0,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 5,
+            "dots": "gggg"
+          },
+          {
+            "id": "u:price",
+            "name": "Price",
+            "people": 3,
+            "good": 1,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.3,
+            "dots": "bbg"
+          },
+          {
+            "id": "u:all",
+            "name": "All in all",
+            "people": 2,
+            "good": 1,
+            "bad": 1,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bg"
+          },
+          {
+            "id": "u:net",
+            "name": "Wifi",
+            "people": 2,
+            "good": 0,
+            "bad": 1,
+            "wish": 1,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bw"
+          },
+          {
+            "id": "u:noise",
+            "name": "Sound and noise",
+            "people": 2,
+            "good": 1,
+            "bad": 1,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bg"
+          },
+          {
+            "id": "u:parking",
+            "name": "Parking",
+            "people": 2,
+            "good": 0,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bb",
+            "shift": {
+              "before": {
+                "people": 0,
+                "of": 22
+              },
+              "now": {
+                "people": 2,
+                "of": 20
+              },
+              "moved": "unsure"
+            },
+            "fresh": true
+          },
+          {
+            "id": "u:place",
+            "name": "Location",
+            "people": 2,
+            "good": 2,
+            "bad": 0,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "gg"
+          },
+          {
+            "id": "u:toilets",
+            "name": "Toilets",
+            "people": 2,
+            "good": 0,
+            "bad": 1,
+            "wish": 1,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bw"
+          },
+          {
+            "id": "u:warmth",
+            "name": "Too cold or too hot",
+            "people": 2,
+            "good": 0,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bb"
+          }
+        ],
+        "alone": {
+          "people": 6,
+          "dots": "Bbwwgg"
+        },
+        "serious": [
+          {
+            "id": "g0n12.0",
+            "voice": "g0n12",
+            "text": "My daughter had an allergic reaction, the nuts were not marked on the menu.",
+            "from": 0,
+            "to": 75,
+            "tone": "bad",
+            "who": "Sue P",
+            "day": "17 Oct",
+            "mark": 1,
+            "rest": ["sue@x.example"],
+            "serious": "hurt",
+            "seen": true
+          }
+        ],
+        "months": [
+          {
+            "key": "2026-10",
+            "words": "Oct",
+            "people": 22,
+            "good": 13,
+            "unhappy": 15,
+            "mark": 3.4
+          },
+          {
+            "key": "2026-11",
+            "words": "Nov",
+            "people": 20,
+            "good": 10,
+            "unhappy": 11,
+            "mark": 3.5
+          }
+        ],
+        "between": ["Oct", "Nov"],
+        "overall": {
+          "before": {
+            "people": 15,
+            "of": 22
+          },
+          "now": {
+            "people": 11,
+            "of": 20
+          },
+          "moved": "unsure",
+          "marks": [3.4, 3.5]
+        },
+        "ideas": [],
+        "mails": 42,
+        "came": 2,
+        "sum": "42 people, to improve: food and drink (5), liked: food and drink (10)"
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "queue": {
+    "answer": {
+      "kind": "voices",
+      "pileId": "vp_2249d8e02a9845a41e31",
+      "name": "Guest reviews",
+      "said": "5 of 42 speak of the queue: 5 complain.",
+      "quiet": true,
+      "groups": ["u:wait"],
+      "lit": ["g0n2.0", "g0n7.13", "g0n14.0", "g0n18.0", "g1n2.0"],
+      "pile": {
+        "pileId": "vp_2249d8e02a9845a41e31",
+        "name": "Guest reviews",
+        "today": "2026-12-29",
+        "kept": true,
+        "people": 42,
+        "mark": 3.4,
+        "from": "2 Oct",
+        "to": "30 Nov",
+        "counts": {
+          "good": 23,
+          "bad": 21,
+          "wish": 5,
+          "ask": 0
+        },
+        "groups": [
+          {
+            "id": "w:coffe",
+            "name": "Food and drink",
+            "people": 14,
+            "good": 10,
+            "bad": 3,
+            "wish": 2,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.9,
+            "dots": "bbbwwggggggggg"
+          },
+          {
+            "id": "u:people",
+            "name": "Staff",
+            "people": 10,
+            "good": 7,
+            "bad": 3,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.7,
+            "dots": "bbbggggggg"
+          },
+          {
+            "id": "u:wait",
+            "name": "The queue",
+            "people": 5,
+            "good": 0,
+            "bad": 5,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 2.4,
+            "dots": "bbbbb",
+            "did": [
+              {
+                "day": "2026-11-01",
+                "words": "1 Nov",
+                "note": "opened a second till",
+                "shift": {
+                  "before": {
+                    "people": 4,
+                    "of": 22
+                  },
+                  "now": {
+                    "people": 1,
+                    "of": 20
+                  },
+                  "moved": "unsure"
+                }
+              }
+            ]
+          },
+          {
+            "id": "w:bun",
+            "name": "Buns",
+            "people": 4,
+            "good": 4,
+            "bad": 0,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 5,
+            "dots": "gggg"
+          },
+          {
+            "id": "u:price",
+            "name": "Price",
+            "people": 3,
+            "good": 1,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.3,
+            "dots": "bbg"
+          },
+          {
+            "id": "u:all",
+            "name": "All in all",
+            "people": 2,
+            "good": 1,
+            "bad": 1,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bg"
+          },
+          {
+            "id": "u:net",
+            "name": "Wifi",
+            "people": 2,
+            "good": 0,
+            "bad": 1,
+            "wish": 1,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bw"
+          },
+          {
+            "id": "u:noise",
+            "name": "Sound and noise",
+            "people": 2,
+            "good": 1,
+            "bad": 1,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bg"
+          },
+          {
+            "id": "u:parking",
+            "name": "Parking",
+            "people": 2,
+            "good": 0,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bb",
+            "shift": {
+              "before": {
+                "people": 0,
+                "of": 22
+              },
+              "now": {
+                "people": 2,
+                "of": 20
+              },
+              "moved": "unsure"
+            },
+            "fresh": true
+          },
+          {
+            "id": "u:place",
+            "name": "Location",
+            "people": 2,
+            "good": 2,
+            "bad": 0,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "gg"
+          },
+          {
+            "id": "u:toilets",
+            "name": "Toilets",
+            "people": 2,
+            "good": 0,
+            "bad": 1,
+            "wish": 1,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bw"
+          },
+          {
+            "id": "u:warmth",
+            "name": "Too cold or too hot",
+            "people": 2,
+            "good": 0,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bb"
+          }
+        ],
+        "alone": {
+          "people": 6,
+          "dots": "Bbwwgg"
+        },
+        "serious": [
+          {
+            "id": "g0n12.0",
+            "voice": "g0n12",
+            "text": "My daughter had an allergic reaction, the nuts were not marked on the menu.",
+            "from": 0,
+            "to": 75,
+            "tone": "bad",
+            "who": "Sue P",
+            "day": "17 Oct",
+            "mark": 1,
+            "rest": ["sue@x.example"],
+            "serious": "hurt",
+            "seen": true
+          }
+        ],
+        "months": [
+          {
+            "key": "2026-10",
+            "words": "Oct",
+            "people": 22,
+            "good": 13,
+            "unhappy": 15,
+            "mark": 3.4
+          },
+          {
+            "key": "2026-11",
+            "words": "Nov",
+            "people": 20,
+            "good": 10,
+            "unhappy": 11,
+            "mark": 3.5
+          }
+        ],
+        "between": ["Oct", "Nov"],
+        "overall": {
+          "before": {
+            "people": 15,
+            "of": 22
+          },
+          "now": {
+            "people": 11,
+            "of": 20
+          },
+          "moved": "unsure",
+          "marks": [3.4, 3.5]
+        },
+        "ideas": [],
+        "mails": 42,
+        "came": 2,
+        "sum": "42 people, to improve: food and drink (5), liked: food and drink (10)"
+      },
+      "words": [
+        {
+          "id": "g1n2.0",
+          "voice": "g1n2",
+          "text": "We waited ages for the bill.",
+          "from": 0,
+          "to": 28,
+          "tone": "bad",
+          "lit": {
+            "from": 3,
+            "to": 9
+          },
+          "group": "u:wait",
+          "who": "Ivo L",
+          "day": "10 Nov",
+          "mark": 2,
+          "rest": ["ivo@x.example"]
+        },
+        {
+          "id": "g0n18.0",
+          "voice": "g0n18",
+          "text": "Sat there for ten minutes before anyone took our order.",
+          "from": 0,
+          "to": 55,
+          "tone": "bad",
+          "lit": {
+            "from": 26,
+            "to": 44
+          },
+          "group": "u:wait",
+          "who": "Sue P",
+          "day": "25 Oct",
+          "mark": 2,
+          "rest": ["sue@x.example"]
+        },
+        {
+          "id": "g0n14.0",
+          "voice": "g0n14",
+          "text": "Queue out of the door and only one till open.",
+          "from": 0,
+          "to": 45,
+          "tone": "bad",
+          "lit": {
+            "from": 0,
+            "to": 5
+          },
+          "group": "u:wait",
+          "who": "Tom Reed",
+          "day": "19 Oct",
+          "mark": 2,
+          "rest": ["tom@x.example"]
+        },
+        {
+          "id": "g0n7.13",
+          "voice": "g0n7",
+          "text": "Great cakes, slow service on a Saturday.",
+          "from": 13,
+          "to": 40,
+          "tone": "bad",
+          "lit": {
+            "from": 13,
+            "to": 17
+          },
+          "group": "u:wait",
+          "who": "Anna Berg",
+          "day": "10 Oct",
+          "mark": 4,
+          "rest": ["anna@x.example"]
+        },
+        {
+          "id": "g0n2.0",
+          "voice": "g0n2",
+          "text": "Waited 25 minutes for two coffees while three people chatted behind the counter.",
+          "from": 0,
+          "to": 80,
+          "tone": "bad",
+          "lit": {
+            "from": 0,
+            "to": 6
+          },
+          "group": "u:wait",
+          "who": "Tom Reed",
+          "day": "3 Oct",
+          "mark": 2,
+          "rest": ["tom@x.example"]
+        }
+      ]
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "hurt": {
+    "answer": {
+      "kind": "voices",
+      "pileId": "vp_2249d8e02a9845a41e31",
+      "name": "Guest reviews",
+      "said": "One is to be read first.",
+      "quiet": true,
+      "lit": ["g0n12.0"],
+      "open": "serious",
+      "pile": {
+        "pileId": "vp_2249d8e02a9845a41e31",
+        "name": "Guest reviews",
+        "today": "2026-12-29",
+        "kept": true,
+        "people": 42,
+        "mark": 3.4,
+        "from": "2 Oct",
+        "to": "30 Nov",
+        "counts": {
+          "good": 23,
+          "bad": 21,
+          "wish": 5,
+          "ask": 0
+        },
+        "groups": [
+          {
+            "id": "w:coffe",
+            "name": "Food and drink",
+            "people": 14,
+            "good": 10,
+            "bad": 3,
+            "wish": 2,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.9,
+            "dots": "bbbwwggggggggg"
+          },
+          {
+            "id": "u:people",
+            "name": "Staff",
+            "people": 10,
+            "good": 7,
+            "bad": 3,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.7,
+            "dots": "bbbggggggg"
+          },
+          {
+            "id": "u:wait",
+            "name": "The queue",
+            "people": 5,
+            "good": 0,
+            "bad": 5,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 2.4,
+            "dots": "bbbbb",
+            "did": [
+              {
+                "day": "2026-11-01",
+                "words": "1 Nov",
+                "note": "opened a second till",
+                "shift": {
+                  "before": {
+                    "people": 4,
+                    "of": 22
+                  },
+                  "now": {
+                    "people": 1,
+                    "of": 20
+                  },
+                  "moved": "unsure"
+                }
+              }
+            ]
+          },
+          {
+            "id": "w:bun",
+            "name": "Buns",
+            "people": 4,
+            "good": 4,
+            "bad": 0,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 5,
+            "dots": "gggg"
+          },
+          {
+            "id": "u:price",
+            "name": "Price",
+            "people": 3,
+            "good": 1,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.3,
+            "dots": "bbg"
+          },
+          {
+            "id": "u:all",
+            "name": "All in all",
+            "people": 2,
+            "good": 1,
+            "bad": 1,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bg"
+          },
+          {
+            "id": "u:net",
+            "name": "Wifi",
+            "people": 2,
+            "good": 0,
+            "bad": 1,
+            "wish": 1,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bw"
+          },
+          {
+            "id": "u:noise",
+            "name": "Sound and noise",
+            "people": 2,
+            "good": 1,
+            "bad": 1,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bg"
+          },
+          {
+            "id": "u:parking",
+            "name": "Parking",
+            "people": 2,
+            "good": 0,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bb",
+            "shift": {
+              "before": {
+                "people": 0,
+                "of": 22
+              },
+              "now": {
+                "people": 2,
+                "of": 20
+              },
+              "moved": "unsure"
+            },
+            "fresh": true
+          },
+          {
+            "id": "u:place",
+            "name": "Location",
+            "people": 2,
+            "good": 2,
+            "bad": 0,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "gg"
+          },
+          {
+            "id": "u:toilets",
+            "name": "Toilets",
+            "people": 2,
+            "good": 0,
+            "bad": 1,
+            "wish": 1,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bw"
+          },
+          {
+            "id": "u:warmth",
+            "name": "Too cold or too hot",
+            "people": 2,
+            "good": 0,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bb"
+          }
+        ],
+        "alone": {
+          "people": 6,
+          "dots": "Bbwwgg"
+        },
+        "serious": [
+          {
+            "id": "g0n12.0",
+            "voice": "g0n12",
+            "text": "My daughter had an allergic reaction, the nuts were not marked on the menu.",
+            "from": 0,
+            "to": 75,
+            "tone": "bad",
+            "who": "Sue P",
+            "day": "17 Oct",
+            "mark": 1,
+            "rest": ["sue@x.example"],
+            "serious": "hurt",
+            "seen": true
+          }
+        ],
+        "months": [
+          {
+            "key": "2026-10",
+            "words": "Oct",
+            "people": 22,
+            "good": 13,
+            "unhappy": 15,
+            "mark": 3.4
+          },
+          {
+            "key": "2026-11",
+            "words": "Nov",
+            "people": 20,
+            "good": 10,
+            "unhappy": 11,
+            "mark": 3.5
+          }
+        ],
+        "between": ["Oct", "Nov"],
+        "overall": {
+          "before": {
+            "people": 15,
+            "of": 22
+          },
+          "now": {
+            "people": 11,
+            "of": 20
+          },
+          "moved": "unsure",
+          "marks": [3.4, 3.5]
+        },
+        "ideas": [],
+        "mails": 42,
+        "came": 2,
+        "sum": "42 people, to improve: food and drink (5), liked: food and drink (10)"
+      },
+      "words": [
+        {
+          "id": "g0n12.0",
+          "voice": "g0n12",
+          "text": "My daughter had an allergic reaction, the nuts were not marked on the menu.",
+          "from": 0,
+          "to": 75,
+          "tone": "bad",
+          "who": "Sue P",
+          "day": "17 Oct",
+          "mark": 1,
+          "rest": ["sue@x.example"],
+          "serious": "hurt",
+          "seen": true
+        }
+      ]
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "better": {
+    "answer": {
+      "kind": "voices",
+      "pileId": "vp_2249d8e02a9845a41e31",
+      "name": "Guest reviews",
+      "said": "Cannot tell yet: the difference is one that chance could make. Not happy: 11 of 20 in November, 15 of 22 in October. Marks: 3.5 of 5, 3.4 before. Parking is new.",
+      "quiet": true,
+      "groups": ["u:parking"],
+      "open": "change",
+      "pile": {
+        "pileId": "vp_2249d8e02a9845a41e31",
+        "name": "Guest reviews",
+        "today": "2026-12-29",
+        "kept": true,
+        "people": 42,
+        "mark": 3.4,
+        "from": "2 Oct",
+        "to": "30 Nov",
+        "counts": {
+          "good": 23,
+          "bad": 21,
+          "wish": 5,
+          "ask": 0
+        },
+        "groups": [
+          {
+            "id": "w:coffe",
+            "name": "Food and drink",
+            "people": 14,
+            "good": 10,
+            "bad": 3,
+            "wish": 2,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.9,
+            "dots": "bbbwwggggggggg"
+          },
+          {
+            "id": "u:people",
+            "name": "Staff",
+            "people": 10,
+            "good": 7,
+            "bad": 3,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.7,
+            "dots": "bbbggggggg"
+          },
+          {
+            "id": "u:wait",
+            "name": "The queue",
+            "people": 5,
+            "good": 0,
+            "bad": 5,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 2.4,
+            "dots": "bbbbb",
+            "did": [
+              {
+                "day": "2026-11-01",
+                "words": "1 Nov",
+                "note": "opened a second till",
+                "shift": {
+                  "before": {
+                    "people": 4,
+                    "of": 22
+                  },
+                  "now": {
+                    "people": 1,
+                    "of": 20
+                  },
+                  "moved": "unsure"
+                }
+              }
+            ]
+          },
+          {
+            "id": "w:bun",
+            "name": "Buns",
+            "people": 4,
+            "good": 4,
+            "bad": 0,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 5,
+            "dots": "gggg"
+          },
+          {
+            "id": "u:price",
+            "name": "Price",
+            "people": 3,
+            "good": 1,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.3,
+            "dots": "bbg"
+          },
+          {
+            "id": "u:all",
+            "name": "All in all",
+            "people": 2,
+            "good": 1,
+            "bad": 1,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bg"
+          },
+          {
+            "id": "u:net",
+            "name": "Wifi",
+            "people": 2,
+            "good": 0,
+            "bad": 1,
+            "wish": 1,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bw"
+          },
+          {
+            "id": "u:noise",
+            "name": "Sound and noise",
+            "people": 2,
+            "good": 1,
+            "bad": 1,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bg"
+          },
+          {
+            "id": "u:parking",
+            "name": "Parking",
+            "people": 2,
+            "good": 0,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bb",
+            "shift": {
+              "before": {
+                "people": 0,
+                "of": 22
+              },
+              "now": {
+                "people": 2,
+                "of": 20
+              },
+              "moved": "unsure"
+            },
+            "fresh": true
+          },
+          {
+            "id": "u:place",
+            "name": "Location",
+            "people": 2,
+            "good": 2,
+            "bad": 0,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "gg"
+          },
+          {
+            "id": "u:toilets",
+            "name": "Toilets",
+            "people": 2,
+            "good": 0,
+            "bad": 1,
+            "wish": 1,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bw"
+          },
+          {
+            "id": "u:warmth",
+            "name": "Too cold or too hot",
+            "people": 2,
+            "good": 0,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bb"
+          }
+        ],
+        "alone": {
+          "people": 6,
+          "dots": "Bbwwgg"
+        },
+        "serious": [
+          {
+            "id": "g0n12.0",
+            "voice": "g0n12",
+            "text": "My daughter had an allergic reaction, the nuts were not marked on the menu.",
+            "from": 0,
+            "to": 75,
+            "tone": "bad",
+            "who": "Sue P",
+            "day": "17 Oct",
+            "mark": 1,
+            "rest": ["sue@x.example"],
+            "serious": "hurt",
+            "seen": true
+          }
+        ],
+        "months": [
+          {
+            "key": "2026-10",
+            "words": "Oct",
+            "people": 22,
+            "good": 13,
+            "unhappy": 15,
+            "mark": 3.4
+          },
+          {
+            "key": "2026-11",
+            "words": "Nov",
+            "people": 20,
+            "good": 10,
+            "unhappy": 11,
+            "mark": 3.5
+          }
+        ],
+        "between": ["Oct", "Nov"],
+        "overall": {
+          "before": {
+            "people": 15,
+            "of": 22
+          },
+          "now": {
+            "people": 11,
+            "of": 20
+          },
+          "moved": "unsure",
+          "marks": [3.4, 3.5]
+        },
+        "ideas": [],
+        "mails": 42,
+        "came": 2,
+        "sum": "42 people, to improve: food and drink (5), liked: food and drink (10)"
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "praise": {
+    "answer": {
+      "kind": "voices",
+      "pileId": "vp_2249d8e02a9845a41e31",
+      "name": "Guest reviews",
+      "said": "Most praise: food and drink (10), staff (7) and buns (4).",
+      "quiet": true,
+      "groups": ["w:coffe", "u:people", "w:bun", "u:place", "u:price", "u:all", "u:noise"],
+      "tone": "good",
+      "pile": {
+        "pileId": "vp_2249d8e02a9845a41e31",
+        "name": "Guest reviews",
+        "today": "2026-12-29",
+        "kept": true,
+        "people": 42,
+        "mark": 3.4,
+        "from": "2 Oct",
+        "to": "30 Nov",
+        "counts": {
+          "good": 23,
+          "bad": 21,
+          "wish": 5,
+          "ask": 0
+        },
+        "groups": [
+          {
+            "id": "w:coffe",
+            "name": "Food and drink",
+            "people": 14,
+            "good": 10,
+            "bad": 3,
+            "wish": 2,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.9,
+            "dots": "bbbwwggggggggg"
+          },
+          {
+            "id": "u:people",
+            "name": "Staff",
+            "people": 10,
+            "good": 7,
+            "bad": 3,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.7,
+            "dots": "bbbggggggg"
+          },
+          {
+            "id": "u:wait",
+            "name": "The queue",
+            "people": 5,
+            "good": 0,
+            "bad": 5,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 2.4,
+            "dots": "bbbbb",
+            "did": [
+              {
+                "day": "2026-11-01",
+                "words": "1 Nov",
+                "note": "opened a second till",
+                "shift": {
+                  "before": {
+                    "people": 4,
+                    "of": 22
+                  },
+                  "now": {
+                    "people": 1,
+                    "of": 20
+                  },
+                  "moved": "unsure"
+                }
+              }
+            ]
+          },
+          {
+            "id": "w:bun",
+            "name": "Buns",
+            "people": 4,
+            "good": 4,
+            "bad": 0,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 5,
+            "dots": "gggg"
+          },
+          {
+            "id": "u:price",
+            "name": "Price",
+            "people": 3,
+            "good": 1,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.3,
+            "dots": "bbg"
+          },
+          {
+            "id": "u:all",
+            "name": "All in all",
+            "people": 2,
+            "good": 1,
+            "bad": 1,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bg"
+          },
+          {
+            "id": "u:net",
+            "name": "Wifi",
+            "people": 2,
+            "good": 0,
+            "bad": 1,
+            "wish": 1,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bw"
+          },
+          {
+            "id": "u:noise",
+            "name": "Sound and noise",
+            "people": 2,
+            "good": 1,
+            "bad": 1,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bg"
+          },
+          {
+            "id": "u:parking",
+            "name": "Parking",
+            "people": 2,
+            "good": 0,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bb",
+            "shift": {
+              "before": {
+                "people": 0,
+                "of": 22
+              },
+              "now": {
+                "people": 2,
+                "of": 20
+              },
+              "moved": "unsure"
+            },
+            "fresh": true
+          },
+          {
+            "id": "u:place",
+            "name": "Location",
+            "people": 2,
+            "good": 2,
+            "bad": 0,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "gg"
+          },
+          {
+            "id": "u:toilets",
+            "name": "Toilets",
+            "people": 2,
+            "good": 0,
+            "bad": 1,
+            "wish": 1,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bw"
+          },
+          {
+            "id": "u:warmth",
+            "name": "Too cold or too hot",
+            "people": 2,
+            "good": 0,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bb"
+          }
+        ],
+        "alone": {
+          "people": 6,
+          "dots": "Bbwwgg"
+        },
+        "serious": [
+          {
+            "id": "g0n12.0",
+            "voice": "g0n12",
+            "text": "My daughter had an allergic reaction, the nuts were not marked on the menu.",
+            "from": 0,
+            "to": 75,
+            "tone": "bad",
+            "who": "Sue P",
+            "day": "17 Oct",
+            "mark": 1,
+            "rest": ["sue@x.example"],
+            "serious": "hurt",
+            "seen": true
+          }
+        ],
+        "months": [
+          {
+            "key": "2026-10",
+            "words": "Oct",
+            "people": 22,
+            "good": 13,
+            "unhappy": 15,
+            "mark": 3.4
+          },
+          {
+            "key": "2026-11",
+            "words": "Nov",
+            "people": 20,
+            "good": 10,
+            "unhappy": 11,
+            "mark": 3.5
+          }
+        ],
+        "between": ["Oct", "Nov"],
+        "overall": {
+          "before": {
+            "people": 15,
+            "of": 22
+          },
+          "now": {
+            "people": 11,
+            "of": 20
+          },
+          "moved": "unsure",
+          "marks": [3.4, 3.5]
+        },
+        "ideas": [],
+        "mails": 42,
+        "came": 2,
+        "sum": "42 people, to improve: food and drink (5), liked: food and drink (10)"
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "nobody": {
+    "answer": {
+      "kind": "voices",
+      "pileId": "vp_2249d8e02a9845a41e31",
+      "name": "Guest reviews",
+      "said": "XO found nobody who speaks of swimming pool.",
+      "quiet": true,
+      "none": true,
+      "pile": {
+        "pileId": "vp_2249d8e02a9845a41e31",
+        "name": "Guest reviews",
+        "today": "2026-12-29",
+        "kept": true,
+        "people": 42,
+        "mark": 3.4,
+        "from": "2 Oct",
+        "to": "30 Nov",
+        "counts": {
+          "good": 23,
+          "bad": 21,
+          "wish": 5,
+          "ask": 0
+        },
+        "groups": [
+          {
+            "id": "w:coffe",
+            "name": "Food and drink",
+            "people": 14,
+            "good": 10,
+            "bad": 3,
+            "wish": 2,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.9,
+            "dots": "bbbwwggggggggg"
+          },
+          {
+            "id": "u:people",
+            "name": "Staff",
+            "people": 10,
+            "good": 7,
+            "bad": 3,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.7,
+            "dots": "bbbggggggg"
+          },
+          {
+            "id": "u:wait",
+            "name": "The queue",
+            "people": 5,
+            "good": 0,
+            "bad": 5,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 2.4,
+            "dots": "bbbbb",
+            "did": [
+              {
+                "day": "2026-11-01",
+                "words": "1 Nov",
+                "note": "opened a second till",
+                "shift": {
+                  "before": {
+                    "people": 4,
+                    "of": 22
+                  },
+                  "now": {
+                    "people": 1,
+                    "of": 20
+                  },
+                  "moved": "unsure"
+                }
+              }
+            ]
+          },
+          {
+            "id": "w:bun",
+            "name": "Buns",
+            "people": 4,
+            "good": 4,
+            "bad": 0,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 5,
+            "dots": "gggg"
+          },
+          {
+            "id": "u:price",
+            "name": "Price",
+            "people": 3,
+            "good": 1,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.3,
+            "dots": "bbg"
+          },
+          {
+            "id": "u:all",
+            "name": "All in all",
+            "people": 2,
+            "good": 1,
+            "bad": 1,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bg"
+          },
+          {
+            "id": "u:net",
+            "name": "Wifi",
+            "people": 2,
+            "good": 0,
+            "bad": 1,
+            "wish": 1,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bw"
+          },
+          {
+            "id": "u:noise",
+            "name": "Sound and noise",
+            "people": 2,
+            "good": 1,
+            "bad": 1,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bg"
+          },
+          {
+            "id": "u:parking",
+            "name": "Parking",
+            "people": 2,
+            "good": 0,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bb",
+            "shift": {
+              "before": {
+                "people": 0,
+                "of": 22
+              },
+              "now": {
+                "people": 2,
+                "of": 20
+              },
+              "moved": "unsure"
+            },
+            "fresh": true
+          },
+          {
+            "id": "u:place",
+            "name": "Location",
+            "people": 2,
+            "good": 2,
+            "bad": 0,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "gg"
+          },
+          {
+            "id": "u:toilets",
+            "name": "Toilets",
+            "people": 2,
+            "good": 0,
+            "bad": 1,
+            "wish": 1,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bw"
+          },
+          {
+            "id": "u:warmth",
+            "name": "Too cold or too hot",
+            "people": 2,
+            "good": 0,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bb"
+          }
+        ],
+        "alone": {
+          "people": 6,
+          "dots": "Bbwwgg"
+        },
+        "serious": [
+          {
+            "id": "g0n12.0",
+            "voice": "g0n12",
+            "text": "My daughter had an allergic reaction, the nuts were not marked on the menu.",
+            "from": 0,
+            "to": 75,
+            "tone": "bad",
+            "who": "Sue P",
+            "day": "17 Oct",
+            "mark": 1,
+            "rest": ["sue@x.example"],
+            "serious": "hurt",
+            "seen": true
+          }
+        ],
+        "months": [
+          {
+            "key": "2026-10",
+            "words": "Oct",
+            "people": 22,
+            "good": 13,
+            "unhappy": 15,
+            "mark": 3.4
+          },
+          {
+            "key": "2026-11",
+            "words": "Nov",
+            "people": 20,
+            "good": 10,
+            "unhappy": 11,
+            "mark": 3.5
+          }
+        ],
+        "between": ["Oct", "Nov"],
+        "overall": {
+          "before": {
+            "people": 15,
+            "of": 22
+          },
+          "now": {
+            "people": 11,
+            "of": 20
+          },
+          "moved": "unsure",
+          "marks": [3.4, 3.5]
+        },
+        "ideas": [],
+        "mails": 42,
+        "came": 2,
+        "sum": "42 people, to improve: food and drink (5), liked: food and drink (10)"
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "worst": {
+    "answer": {
+      "kind": "voices",
+      "pileId": "vp_2249d8e02a9845a41e31",
+      "name": "Guest reviews",
+      "said": "These are the harshest.",
+      "quiet": true,
+      "tone": "bad",
+      "lit": ["g0n12.0", "g0n6.0", "g0n21.0"],
+      "pile": {
+        "pileId": "vp_2249d8e02a9845a41e31",
+        "name": "Guest reviews",
+        "today": "2026-12-29",
+        "kept": true,
+        "people": 42,
+        "mark": 3.4,
+        "from": "2 Oct",
+        "to": "30 Nov",
+        "counts": {
+          "good": 23,
+          "bad": 21,
+          "wish": 5,
+          "ask": 0
+        },
+        "groups": [
+          {
+            "id": "w:coffe",
+            "name": "Food and drink",
+            "people": 14,
+            "good": 10,
+            "bad": 3,
+            "wish": 2,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.9,
+            "dots": "bbbwwggggggggg"
+          },
+          {
+            "id": "u:people",
+            "name": "Staff",
+            "people": 10,
+            "good": 7,
+            "bad": 3,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.7,
+            "dots": "bbbggggggg"
+          },
+          {
+            "id": "u:wait",
+            "name": "The queue",
+            "people": 5,
+            "good": 0,
+            "bad": 5,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 2.4,
+            "dots": "bbbbb",
+            "did": [
+              {
+                "day": "2026-11-01",
+                "words": "1 Nov",
+                "note": "opened a second till",
+                "shift": {
+                  "before": {
+                    "people": 4,
+                    "of": 22
+                  },
+                  "now": {
+                    "people": 1,
+                    "of": 20
+                  },
+                  "moved": "unsure"
+                }
+              }
+            ]
+          },
+          {
+            "id": "w:bun",
+            "name": "Buns",
+            "people": 4,
+            "good": 4,
+            "bad": 0,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 5,
+            "dots": "gggg"
+          },
+          {
+            "id": "u:price",
+            "name": "Price",
+            "people": 3,
+            "good": 1,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "mark": 3.3,
+            "dots": "bbg"
+          },
+          {
+            "id": "u:all",
+            "name": "All in all",
+            "people": 2,
+            "good": 1,
+            "bad": 1,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bg"
+          },
+          {
+            "id": "u:net",
+            "name": "Wifi",
+            "people": 2,
+            "good": 0,
+            "bad": 1,
+            "wish": 1,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bw"
+          },
+          {
+            "id": "u:noise",
+            "name": "Sound and noise",
+            "people": 2,
+            "good": 1,
+            "bad": 1,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bg"
+          },
+          {
+            "id": "u:parking",
+            "name": "Parking",
+            "people": 2,
+            "good": 0,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bb",
+            "shift": {
+              "before": {
+                "people": 0,
+                "of": 22
+              },
+              "now": {
+                "people": 2,
+                "of": 20
+              },
+              "moved": "unsure"
+            },
+            "fresh": true
+          },
+          {
+            "id": "u:place",
+            "name": "Location",
+            "people": 2,
+            "good": 2,
+            "bad": 0,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "gg"
+          },
+          {
+            "id": "u:toilets",
+            "name": "Toilets",
+            "people": 2,
+            "good": 0,
+            "bad": 1,
+            "wish": 1,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bw"
+          },
+          {
+            "id": "u:warmth",
+            "name": "Too cold or too hot",
+            "people": 2,
+            "good": 0,
+            "bad": 2,
+            "wish": 0,
+            "ask": 0,
+            "plain": 0,
+            "dots": "bb"
+          }
+        ],
+        "alone": {
+          "people": 6,
+          "dots": "Bbwwgg"
+        },
+        "serious": [
+          {
+            "id": "g0n12.0",
+            "voice": "g0n12",
+            "text": "My daughter had an allergic reaction, the nuts were not marked on the menu.",
+            "from": 0,
+            "to": 75,
+            "tone": "bad",
+            "who": "Sue P",
+            "day": "17 Oct",
+            "mark": 1,
+            "rest": ["sue@x.example"],
+            "serious": "hurt",
+            "seen": true
+          }
+        ],
+        "months": [
+          {
+            "key": "2026-10",
+            "words": "Oct",
+            "people": 22,
+            "good": 13,
+            "unhappy": 15,
+            "mark": 3.4
+          },
+          {
+            "key": "2026-11",
+            "words": "Nov",
+            "people": 20,
+            "good": 10,
+            "unhappy": 11,
+            "mark": 3.5
+          }
+        ],
+        "between": ["Oct", "Nov"],
+        "overall": {
+          "before": {
+            "people": 15,
+            "of": 22
+          },
+          "now": {
+            "people": 11,
+            "of": 20
+          },
+          "moved": "unsure",
+          "marks": [3.4, 3.5]
+        },
+        "ideas": [],
+        "mails": 42,
+        "came": 2,
+        "sum": "42 people, to improve: food and drink (5), liked: food and drink (10)"
+      },
+      "words": [
+        {
+          "id": "g0n12.0",
+          "voice": "g0n12",
+          "text": "My daughter had an allergic reaction, the nuts were not marked on the menu.",
+          "from": 0,
+          "to": 75,
+          "tone": "bad",
+          "who": "Sue P",
+          "day": "17 Oct",
+          "mark": 1,
+          "rest": ["sue@x.example"],
+          "serious": "hurt",
+          "seen": true
+        },
+        {
+          "id": "g0n21.0",
+          "voice": "g0n21",
+          "text": "Rude woman at the till, never again.",
+          "from": 0,
+          "to": 22,
+          "tone": "bad",
+          "lit": {
+            "from": 0,
+            "to": 4
+          },
+          "group": "u:people",
+          "who": "Priya N",
+          "day": "30 Oct",
+          "mark": 1,
+          "rest": ["priya@x.example"]
+        },
+        {
+          "id": "g0n6.0",
+          "voice": "g0n6",
+          "text": "The toilet was dirty and there was no soap.",
+          "from": 0,
+          "to": 43,
+          "tone": "bad",
+          "lit": {
+            "from": 4,
+            "to": 10
+          },
+          "group": "u:toilets",
+          "who": "Sue P",
+          "day": "8 Oct",
+          "mark": 1,
+          "rest": ["sue@x.example"]
+        }
+      ]
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "lines": {
+    "piles": [
+      {
+        "pileId": "vp_2249d8e02a9845a41e31",
+        "name": "Guest reviews",
+        "kept": true,
+        "people": 42,
+        "sum": "42 people, to improve: food and drink (5), liked: food and drink (10)",
+        "counts": {
+          "good": 23,
+          "bad": 21,
+          "wish": 5,
+          "ask": 0
+        },
+        "serious": 0,
+        "news": ["Parking: new"]
+      }
+    ]
+  }
+}

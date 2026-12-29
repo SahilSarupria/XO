@@ -1,0 +1,25 @@
+# a hairdresser, reviews. text | gold
+2026-10-02 | 5 | Finally someone who listens! Exactly the cut I asked for. | cut+ staff+
+2026-10-04 | 2 | Came out with a completely different colour than on the picture. | colour-
+2026-10-06 | 4 | Good cut, but the chat about politics I can do without. | cut+ chat-
+2026-10-07 | 1 | My scalp was burning for two days after the bleach. | hurt-
+2026-10-09 | 5 | Love my new colour, got so many compliments. | colour+
+2026-10-11 | 3 | Nice result. 140 euros though... | price- cut+
+2026-10-14 | 2 | Appointment at ten, sat down in the chair at ten forty. | wait-
+2026-10-16 | 5 | Mia is an artist. | staff+
+2026-10-19 | 1 | Fringe crooked, had to cut it myself at home. | cut-
+2026-10-22 | 4 | Lovely head massage while they wash your hair. | wash+
+2026-10-23 | 3 | Parking is a nightmare around there. | parking-
+2026-10-27 | 5 | They fixed what another place had ruined. | cut+
+2026-10-30 | 2 | You cannot get an appointment under three weeks. | booking-
+2026-11-02 | 5 | booked online at midnight, sat in the chair at nine. perfect | booking+
+2026-11-05 | 4 | Coffee and a magazine, felt looked after. | coffee+
+2026-11-08 | 2 | They tried to sell me three shampoos. | selling-
+2026-11-11 | 1 | Double what they said on the phone. | price-
+2026-11-13 | 5 | Fair price for a great cut | price+ cut+
+2026-11-16 | 3 | The salon next to the station is hard to find. | way-
+2026-11-19 | 4 | No loud music, thank god. | music+
+2026-11-21 | 2 | Pushy about products again. | selling-
+2026-11-25 | 5 | My daughter was scared and they were so patient with her. | staff+ kids+
+2026-11-27 | 1 | Nobody said a word when I came in, waited ten minutes at the door. | wait- staff-
+2026-11-30 | 4 | Would be great if you opened on Mondays. | hours?

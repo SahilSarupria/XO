@@ -343,11 +343,22 @@ The twenty-fifth round, the same day, on letters and contracts from others.
 - ADR 0178: two versions held against each other by a program. `packages/small-print/src/compare.ts`.
 - ADR 0179: the line of days, the paper with its places lit, ribbons between two versions. `apps/studio/src/ui/prints`.
 
+The twenty-sixth round, the same day, on what people say in their own words.
+
+- ADR 0180: comments taken apart into things said, sorted into groups that stay, the serious ones first; what was not sorted is shown as such. `packages/voices/src/{read,tone,nouns,bring}.ts`,
+  `packages/voices/src/lexicon`, `apps/api/src/voices/{service,model,bring}.ts`.
+- ADR 0181: then and now, what was done about it, questions, corrections that hold, letters, a list for the rest of XO; tools `what_people_say` and `keep_words`.
+  `packages/voices/src/{stand,book,asks}.ts`, `apps/api/src/ask/voices.ts`, `apps/api/src/routes/voice-routes.ts`, `apps/api/src/voices/list.ts`.
+- ADR 0182: everybody as a figure in a crowd, their words one tap away. `apps/studio/src/ui/voices`.
+
 Left to do for the twenty-fourth round: one real list of the pilot for four weeks, with how much of it was said and how much typed in; ten real trackers brought as
 they are; a live model on requests in many words; several lines at once; the questions for people outside in one's own words; trackers in the file for leaving.
 
 Left to do for the twenty-fifth round: twenty real letters and contracts of the pilot, each read by XO and by a person, with what was wrong counted; scans among them; a
 live model on the sentences XO read nothing from; public holidays; kept papers in the file for leaving; changes with every party to an agreement of three.
+
+Left to do for the twenty-sixth round: five real piles of the pilot (reviews, a staff survey, emails), each sorted by XO and by a person, with what stood wrong counted; a live
+model on what was not sorted, measured the same way; the same words read in other languages; reviews fetched from where they are written, once a business has the right to; kept piles in the file for leaving.
 
 Left to do for the twenty-third round: one real list of the pilot for four weeks, with what its people raise and how soon it is answered; ten real checklists read as
 they are; a live model naming ideas; done ahead of its day; the page in the language of whoever opens it; lists in the file for leaving.

@@ -21,6 +21,8 @@
  *   routine   the way something is done here, its days, and what was said about it (ADR 0168)
  *   print     a letter or a contract somebody else wrote: what counts in it, its days, what changed (ADR 0176)
  *   prints    all of those that are kept, by their days (ADR 0177)
+ *   voices    what people said in their own words: groups with how many said it, and the words behind what was asked (ADR 0180)
+ *   piles     all of those that are kept (ADR 0181)
  *   track     things that are kept track of, where each stands, and what was said about it (ADR 0172)
  *   sum       numbers and what comes of them: worked out by a program, moved, turned round or kept as a calculator (ADR 0160)
  *   placing   who goes where and when: a plan worked out from a list and the rules said, or changed by what was said (ADR 0148)
@@ -51,6 +53,8 @@ import type { Turn } from '@xo/tracks';
 import type { MarkShown, TrackShown } from '../tracks/view.js';
 import type { Place, Topic } from '@xo/small-print';
 import type { PrintLine, PrintShown } from '../small-print/view.js';
+import type { PileLine, PileShown, SaidShown } from '../voices/view.js';
+import type { Tone } from '@xo/voices';
 import type { WaysShown } from '../ways/service.js';
 import type { WorkDone } from '../work-done/service.js';
 import type { TellAsked } from './ways.js';
@@ -350,6 +354,29 @@ export type AskAnswer =
       readonly kind: 'prints';
       readonly today: string;
       readonly lines: readonly PrintLine[];
+    }
+  | {
+      /** ADR 0180, 0181: a pile of what people said; a conversation keeps only which one it was, and what was asked of it. */
+      readonly kind: 'voices';
+      readonly pileId: string;
+      readonly name: string;
+      readonly said?: string;
+      readonly quiet?: true;
+      /** What the answer is about: groups, a way of meaning it, the things said behind it. */
+      readonly groups?: readonly string[];
+      readonly tone?: Tone;
+      readonly lit?: readonly string[];
+      readonly only?: string;
+      /** What was wanted of it: what must not be overlooked, then and now. */
+      readonly open?: string;
+      readonly none?: true;
+      readonly pile?: PileShown;
+      readonly words?: readonly SaidShown[];
+    }
+  | {
+      /** ADR 0181: every pile that is kept. */
+      readonly kind: 'piles';
+      readonly lines: readonly PileLine[];
     }
   | {
       /** ADR 0144: papers as a table; a conversation keeps only which one it was. */
