@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-1050 operations in 170 areas.
+1062 operations in 171 areas.
 
 ## .well-known
 
@@ -1256,6 +1256,23 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | --- | --- | --- |
 | `GET /price/{token}` | A price page of the business: a few numbers to set, and what that would cost (ADR 0163) | `getPrice` / `get_price` |
 | `POST /price/{token}` | Ask the business for it, with a name and a way to be reached (ADR 0163) | `postPrice` / `post_price` |
+
+## prints
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/prints` | The letters and contracts that are kept, the one with the next day first | `listWorkspacesPrints` / `list_workspaces_prints` |
+| `POST /workspaces/{workspaceId}/prints` | What counts in a letter or a contract somebody else wrote (ADR 0176) | `postWorkspacesPrints` / `post_workspaces_prints` |
+| `GET /workspaces/{workspaceId}/prints/{printId}` | One of them, as it stands today | `getWorkspacesPrints` / `get_workspaces_prints` |
+| `DELETE /workspaces/{workspaceId}/prints/{printId}` | Take it away; a document it was read from stays among the sources | `deleteWorkspacesPrints` / `delete_workspaces_prints` |
+| `POST /workspaces/{workspaceId}/prints/{printId}/ask` | A question about it, answered with its own words, or that it says nothing on that (ADR 0177) | `postWorkspacesPrintsAsk` / `post_workspaces_prints_ask` |
+| `GET /workspaces/{workspaceId}/prints/{printId}/days` | Its days still to come, as a file any calendar opens | `listWorkspacesPrintsDays` / `list_workspaces_prints_days` |
+| `POST /workspaces/{workspaceId}/prints/{printId}/done` | Tick off one thing it asks for, or take the tick back | `postWorkspacesPrintsDone` / `post_workspaces_prints_done` |
+| `POST /workspaces/{workspaceId}/prints/{printId}/end` | It does not count any more: its days come up no longer, and it stays to be read | `postWorkspacesPrintsEnd` / `post_workspaces_prints_end` |
+| `POST /workspaces/{workspaceId}/prints/{printId}/keep` | Keep it, so that its days come up in time; a newer version takes the place of the older one | `postWorkspacesPrintsKeep` / `post_workspaces_prints_keep` |
+| `POST /workspaces/{workspaceId}/prints/{printId}/letter` | A letter to whoever wrote it, for a person to read, change and send | `postWorkspacesPrintsLetter` / `post_workspaces_prints_letter` |
+| `POST /workspaces/{workspaceId}/prints/{printId}/name` | What it is called here | `postWorkspacesPrintsName` / `post_workspaces_prints_name` |
+| `POST /workspaces/{workspaceId}/prints/{printId}/turn` | Put right who this business is in it, or the day it started, was signed or came; every day that hangs on it is worked out again | `postWorkspacesPrintsTurn` / `post_workspaces_prints_turn` |
 
 ## procedure-executions
 

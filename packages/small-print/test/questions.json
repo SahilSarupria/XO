@@ -1,0 +1,466 @@
+{
+  "questions": [
+    {
+      "set": 1,
+      "paper": "coffee-1",
+      "ask": "When can we get out of the coffee contract?",
+      "has": "31 Oct 2027"
+    },
+    {
+      "set": 1,
+      "paper": "coffee-1",
+      "ask": "how long does the Beanstalk agreement run?",
+      "has": "31 Jan 2028"
+    },
+    {
+      "set": 1,
+      "paper": "coffee-1",
+      "ask": "can Beanstalk put the price up?",
+      "has": "60 days"
+    },
+    {
+      "set": 1,
+      "paper": "coffee-1",
+      "ask": "who looks after the espresso machine?",
+      "has": "insure it"
+    },
+    {
+      "set": 1,
+      "paper": "coffee-1",
+      "ask": "What happens to the coffee machine when the agreement ends?",
+      "has": "14 days"
+    },
+    {
+      "set": 1,
+      "paper": "coffee-1",
+      "ask": "how much coffee do we have to take each month?",
+      "has": "40 kg"
+    },
+    {
+      "set": 1,
+      "paper": "letter",
+      "ask": "By when do we have to answer Northgate?",
+      "has": "15 Jan"
+    },
+    {
+      "set": 1,
+      "paper": "letter",
+      "ask": "what does Northgate want us to send?",
+      "has": "insurance"
+    },
+    {
+      "set": 1,
+      "paper": "letter",
+      "ask": "when is the inspection?",
+      "has": "12 Jan"
+    },
+    {
+      "set": 1,
+      "paper": "letter",
+      "ask": "how much will the deposit be?",
+      "has": "2,900"
+    },
+    {
+      "set": 1,
+      "paper": "letter",
+      "ask": "What is the new rent?",
+      "has": "1,450"
+    },
+    {
+      "set": 1,
+      "paper": "pdf-lease",
+      "ask": "can we end the Quayside lease early?",
+      "has": "2030"
+    },
+    {
+      "set": 1,
+      "paper": "pdf-lease",
+      "ask": "may we hang a sign outside the shop?",
+      "has": "sign"
+    },
+    {
+      "set": 1,
+      "paper": "pdf-lease",
+      "ask": "who repairs the roof?",
+      "has": "roof"
+    },
+    {
+      "set": 1,
+      "paper": "pdf-lease",
+      "ask": "what if we pay the rent late?",
+      "has": "4%"
+    },
+    {
+      "set": 1,
+      "paper": "gym",
+      "ask": "How do I cancel the gym?",
+      "has": "month"
+    },
+    {
+      "set": 1,
+      "paper": "gym",
+      "ask": "what does freezing the gym membership cost?",
+      "has": "5"
+    },
+    {
+      "set": 1,
+      "paper": "gym",
+      "ask": "what do I pay for a lost key card?",
+      "has": "10"
+    },
+    {
+      "set": 1,
+      "paper": "notice",
+      "ask": "how much is the parking fine if I pay soon?",
+      "has": "35"
+    },
+    {
+      "set": 1,
+      "paper": "notice",
+      "ask": "until when can I pay the penalty charge?",
+      "has": "18 Jan"
+    },
+    {
+      "set": 1,
+      "paper": "loan",
+      "ask": "when does the sander have to be back?",
+      "has": "22 Jan"
+    },
+    {
+      "set": 1,
+      "paper": "loan",
+      "ask": "what if we bring the sander back late?",
+      "has": "8"
+    },
+    {
+      "set": 1,
+      "paper": "freelance",
+      "ask": "How many rounds of changes does Mira include?",
+      "has": "Two rounds"
+    },
+    {
+      "set": 1,
+      "paper": "freelance",
+      "ask": "when are the final files due from the designer?",
+      "has": "30 Apr"
+    },
+    {
+      "set": 1,
+      "paper": "freelance",
+      "ask": "what do we still owe the designer?",
+      "has": "1,200"
+    },
+    {
+      "set": 1,
+      "paper": "freelance",
+      "ask": "who owns the menu design?",
+      "has": "rights"
+    },
+    {
+      "set": 1,
+      "paper": "hall",
+      "ask": "when does the music have to stop at the hall?",
+      "has": "11.30"
+    },
+    {
+      "set": 1,
+      "paper": "hall",
+      "ask": "how many people can we have in the hall?",
+      "has": "120"
+    },
+    {
+      "set": 1,
+      "paper": "hall",
+      "ask": "what does it cost if we cancel the hall four weeks before?",
+      "has": "fee is due"
+    },
+    {
+      "set": 1,
+      "paper": "hall",
+      "ask": "when is the balance for the hall due?",
+      "has": "15 May"
+    },
+    {
+      "set": 2,
+      "paper": "joboffer",
+      "ask": "When do I start at Meridian?",
+      "has": "8 Feb"
+    },
+    {
+      "set": 2,
+      "paper": "joboffer",
+      "ask": "how much holiday do I get in the new job?",
+      "has": "15 days"
+    },
+    {
+      "set": 2,
+      "paper": "joboffer",
+      "ask": "by when do I have to sign the job offer?",
+      "has": "15 Jan"
+    },
+    {
+      "set": 2,
+      "paper": "joboffer",
+      "ask": "what happens to vacation days I don't use?",
+      "has": "carry over"
+    },
+    {
+      "set": 2,
+      "paper": "rentup",
+      "ask": "what will the rent be from March?",
+      "has": "1,040"
+    },
+    {
+      "set": 2,
+      "paper": "rentup",
+      "ask": "can we fight the rent increase?",
+      "has": "tribunal"
+    },
+    {
+      "set": 2,
+      "paper": "rentup",
+      "ask": "when does the electrician come?",
+      "has": "11 Jan"
+    },
+    {
+      "set": 2,
+      "paper": "photo",
+      "ask": "how many pictures do we get from the wedding photographer?",
+      "has": "400"
+    },
+    {
+      "set": 2,
+      "paper": "photo",
+      "ask": "may we sell the wedding pictures?",
+      "has": "sell"
+    },
+    {
+      "set": 2,
+      "paper": "photo",
+      "ask": "when do we have to pay the rest to Lena Brook?",
+      "has": "5 Jun"
+    },
+    {
+      "set": 2,
+      "paper": "photo",
+      "ask": "what if the photographer is ill?",
+      "has": "replacement"
+    },
+    {
+      "set": 2,
+      "paper": "photo",
+      "ask": "do we have to feed the photographer?",
+      "has": "meal"
+    },
+    {
+      "set": 2,
+      "paper": "waterworks",
+      "ask": "when will the water be off?",
+      "has": "20 Jan"
+    },
+    {
+      "set": 2,
+      "paper": "waterworks",
+      "ask": "can we park in Quay Street in January?",
+      "has": "park"
+    },
+    {
+      "set": 2,
+      "paper": "waterworks",
+      "ask": "how do we get money back for lost business because of the works?",
+      "has": "compensation"
+    },
+    {
+      "set": 2,
+      "paper": "pgindia",
+      "ask": "who pays for electricity in the Pune flat?",
+      "has": "electricity"
+    },
+    {
+      "set": 2,
+      "paper": "pgindia",
+      "ask": "can I run a business from flat 402?",
+      "has": "business"
+    },
+    {
+      "set": 2,
+      "paper": "pgindia",
+      "ask": "what does it cost if I stay after the end?",
+      "has": "2,000"
+    },
+    {
+      "set": 2,
+      "paper": "pgindia",
+      "ask": "how much notice do I have to give Mr Joshi?",
+      "has": "month"
+    },
+    {
+      "set": 2,
+      "paper": "storage",
+      "ask": "what time does the storage place close?",
+      "has": "10 pm"
+    },
+    {
+      "set": 2,
+      "paper": "storage",
+      "ask": "may I keep food in the storage unit?",
+      "has": "food"
+    },
+    {
+      "set": 2,
+      "paper": "storage",
+      "ask": "when can they sell my things?",
+      "has": "40 days"
+    },
+    {
+      "set": 2,
+      "paper": "storage",
+      "ask": "how do I move out of the storage?",
+      "has": "14 days"
+    },
+    {
+      "set": 2,
+      "paper": "storage",
+      "ask": "are my things insured in the storage unit?",
+      "has": "insur"
+    },
+    {
+      "set": 2,
+      "paper": "distribution",
+      "ask": "how much do we have to buy from Alpine each year?",
+      "has": "40,000"
+    },
+    {
+      "set": 2,
+      "paper": "distribution",
+      "ask": "until when do we have to tell Alpine that we stop?",
+      "has": "30 Sep 2029"
+    },
+    {
+      "set": 2,
+      "paper": "distribution",
+      "ask": "can we sell other hand creams?",
+      "has": "competing"
+    },
+    {
+      "set": 2,
+      "paper": "keyholder",
+      "ask": "what do I pay if I lose the hall key?",
+      "has": "35"
+    },
+    {
+      "set": 2,
+      "paper": "keyholder",
+      "ask": "may I lend the hall key to a friend?",
+      "has": "lend"
+    },
+    {
+      "set": 3,
+      "paper": "courses",
+      "ask": "how much is a term of swimming lessons?",
+      "has": "95"
+    },
+    {
+      "set": 3,
+      "paper": "courses",
+      "ask": "can my child catch up on a missed swimming lesson?",
+      "has": "made up"
+    },
+    {
+      "set": 3,
+      "paper": "courses",
+      "ask": "by when do we have to tell the swimming school that we stop?",
+      "has": "week eight"
+    },
+    {
+      "set": 3,
+      "paper": "courses",
+      "ask": "may the swimming school take pictures of my son?",
+      "has": "photographs"
+    },
+    {
+      "set": 3,
+      "paper": "solar",
+      "ask": "when do the solar panels go up?",
+      "has": "31 Mar"
+    },
+    {
+      "set": 3,
+      "paper": "solar",
+      "ask": "what do we pay for the panels?",
+      "has": "120"
+    },
+    {
+      "set": 3,
+      "paper": "solar",
+      "ask": "how long are we tied to Sunfield?",
+      "has": "10 years"
+    },
+    {
+      "set": 3,
+      "paper": "solar",
+      "ask": "what happens to the panels if we sell the building?",
+      "has": "400"
+    },
+    {
+      "set": 3,
+      "paper": "solar",
+      "ask": "who fixes the panels when they break?",
+      "has": "defect"
+    },
+    {
+      "set": 3,
+      "paper": "solar",
+      "ask": "does the panel price go up?",
+      "has": "2%"
+    },
+    {
+      "set": 3,
+      "paper": "debt",
+      "ask": "until when do I have to pay Harrow & Finch?",
+      "has": "1 Jan"
+    },
+    {
+      "set": 3,
+      "paper": "debt",
+      "ask": "can I pay the debt in instalments?",
+      "has": "instalments"
+    },
+    {
+      "set": 3,
+      "paper": "internet",
+      "ask": "what does the broadband cost after a year?",
+      "has": "52"
+    },
+    {
+      "set": 3,
+      "paper": "internet",
+      "ask": "when does the broadband engineer come?",
+      "has": "11 Jan"
+    },
+    {
+      "set": 3,
+      "paper": "internet",
+      "ask": "can we cancel the broadband early?",
+      "has": "25"
+    },
+    {
+      "set": 3,
+      "paper": "internet",
+      "ask": "do we have to send the router back?",
+      "has": "28 days"
+    },
+    {
+      "set": 3,
+      "paper": "internet",
+      "ask": "how long does the internet contract run?",
+      "has": "10 Jan 2029"
+    },
+    {
+      "set": 3,
+      "paper": "internet",
+      "ask": "is the router ours?",
+      "has": "property"
+    }
+  ]
+}

@@ -17,6 +17,7 @@ import { RoadById, RoadCard } from './roads/RoadCard';
 import { ChoiceById, ChoiceCard } from './choices/ChoiceCard';
 import { MeetingById, MeetingCard } from './meetings/MeetingCard';
 import { RoutineById, RoutineCard } from './routines/RoutineCard';
+import { PrintById, PrintCard, PrintsCard } from './prints/PrintCard';
 import { TrackById, TrackCard } from './tracks/TrackCard';
 import { SumById, SumCard } from './sums/SumCard';
 import { PlanCard } from './whole/PlanCard';
@@ -158,6 +159,18 @@ export function AnswerCard(props: {
         <MeetingById meetingId={meetingId} name={name} see={see} {...said} />
       );
     }
+    case 'print': {
+      const { kind: _k, printId, name, print, ...said } = a;
+      return see === undefined ? (
+        <p>{name}</p>
+      ) : print !== undefined ? (
+        <PrintCard print={print} see={see} {...said} />
+      ) : (
+        <PrintById printId={printId} name={name} see={see} {...said} />
+      );
+    }
+    case 'prints':
+      return see === undefined ? <p>{a.lines.map((x) => x.name).join(', ')}</p> : <PrintsCard lines={a.lines} see={see} />;
     case 'track': {
       const { kind: _k, trackId, name, track, ...said } = a;
       return see === undefined ? (

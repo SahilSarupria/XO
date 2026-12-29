@@ -19,6 +19,7 @@ import { Choices, useOpenChoices } from '../choices/ChoiceCard';
 import { Sums, useSums } from '../sums/SumCard';
 import { Meetings, useMeetings } from '../meetings/MeetingCard';
 import { Routines, useRoutines } from '../routines/RoutineCard';
+import { Prints, usePrints } from '../prints/PrintCard';
 import { Tracks, useTracks } from '../tracks/TrackCard';
 import '../../styles/ways.css';
 
@@ -50,6 +51,7 @@ export function GoingCard(props: { see: SeeActions }) {
   const meetings = useMeetings(ws);
   const routines = useRoutines(ws);
   const tracks = useTracks(ws);
+  const prints = usePrints(ws);
   if (flows.state.phase === 'loading') return <Spinner label="Looking at what is going on" />;
   const on = (loadedValue(flows.state) ?? []).filter((w) => w.replacedBy === undefined && w.partOf === undefined);
   const open = goals.filter((g) => g.open);
@@ -59,6 +61,7 @@ export function GoingCard(props: { see: SeeActions }) {
       meetings.length +
       routines.length +
       tracks.length +
+      prints.length +
       choices.length +
       roads.length +
       plans.length +
@@ -88,6 +91,7 @@ export function GoingCard(props: { see: SeeActions }) {
             ['chart', sums.length, 'calculator', 'calculators'],
             ['inbox', meetings.length, 'meeting', 'meetings'],
             ['pin', tracks.length, 'thing kept track of', 'things kept track of'],
+            ['file', prints.length, 'letter or contract', 'letters and contracts'],
             ['check', routines.length, 'list', 'lists'],
             [
               'user',
@@ -124,6 +128,7 @@ export function GoingCard(props: { see: SeeActions }) {
       {roads.length > 0 ? <Roads all={roads} see={see} /> : null}
       {choices.length > 0 ? <Choices all={choices} see={see} /> : null}
       {meetings.length > 0 ? <Meetings all={meetings} see={see} /> : null}
+      {prints.length > 0 ? <Prints all={prints} see={see} heading="Letters and contracts" /> : null}
       {tracks.length > 0 ? <Tracks all={tracks} see={see} heading="Kept track of" /> : null}
       {routines.length > 0 ? <Routines all={routines} see={see} heading="Lists people go through" /> : null}
       {sums.length > 0 ? <Sums all={sums} see={see} /> : null}
@@ -225,6 +230,7 @@ const PIECE: Readonly<Record<string, { readonly icon: IconName; readonly one: st
   enquiry: { icon: 'mail', one: 'price asked for on your page', many: 'prices asked for on your page' },
   meeting: { icon: 'inbox', one: 'meeting kept and followed', many: 'meetings kept and followed' },
   routine: { icon: 'check', one: 'month a list was gone through', many: 'months lists were gone through' },
+  print: { icon: 'file', one: 'letter or contract kept', many: 'letters and contracts kept' },
   track: { icon: 'pin', one: 'month something was kept track of', many: 'months things were kept track of' },
   decision: { icon: 'split', one: 'decision made, with its reasons', many: 'decisions made, with their reasons' },
   plan: { icon: 'clock', one: 'plan made', many: 'plans made' },

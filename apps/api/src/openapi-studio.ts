@@ -1388,6 +1388,8 @@ const C_CHOICE =
 /** A sum, as every one of its routes gives it. */
 const C_MEETING =
   '{ meeting: { meetingId, name, day, next?, kept, people: [{ name, open, done, late }], items: [{ id, kind, text, who, by?, stand, line, ask?, times }], asks, left, since?, maybe?, agenda, text }, said?, quiet? }';
+const C_PRINT =
+  '{ print: { printId, name, kind, file?, ocr?, cut?, today, day?, kept, handed?, ended?, replaced?, sum, us: { name?, called? }, them: { name?, called }, guessed?, contact?, points: [{ id, kind, who, what, items?, cond?, day?, days?, away?, by?, clock?, rule?, counted?: { words, from, day }, money?, how?, at: { b, from, to }, quote, late?, done?, byModel? }], tiles: [{ topic, big, small?, silent?, points, places }], flags: [{ day, to?, words, away, kind, what, point?, how?, past?, done? }], ask?, start?, opens: [{ id, ask, why, at? }], left: [{ at, text }], blocks: [{ no?, head?, item?, text }], against?: { printId, name, same, changes: [{ id, kind, small?, no?, under?, parts, swaps, a?, b?, at? }], pairs, was, tiles, far? } } }';
 const C_TRACK =
   '{ track: { trackId, name, one, many, today, kept, ended, guessed?, door, wantsDoor?, handed?, brought?: { from, lines, odd }, fields: [{ id, name, kind, unit?, choices?, due? }], stages: [{ id, name, end?, fell?, count, late? }], ideas: [{ id, name, kind }], left, lines: [{ id, no, title, sub?, facts: [{ field, name, shown, value }], stage?, stand, due?: { day, words }, since, long?: { days, usual }, still?: { days }, word?: { text, who?, day }, fresh?, from?, photos? }], counts: { open, late, today, still, over }, sum, undo, photo }, said, line?, opened?: { id, marks: [{ kind, at, day, by?, via?, from?, to?, field?, text? }], url? }, lit?, only?, show?, which?: { lines, turn }, where?: { line, said }, quiet? }';
 const C_ROUTINE =
@@ -3440,6 +3442,124 @@ export const passwordAuthPaths = {
       parameters: [WS, pathParam('meetingId')],
       requestBody: body(obj({ to: { type: 'array', items: str }, sendFrom: str, message: { type: 'object' } }, [])),
       responses: { '201': ok(C_MEETING), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  // ---- ADR 0176 to 0178: letters and contracts others wrote ----
+  '/workspaces/{workspaceId}/prints': {
+    post: {
+      summary: 'What counts in a letter or a contract somebody else wrote (ADR 0176)',
+      description:
+        'A program reads what each side has to do, may and may not do, what it costs, when and how it ends, and works the days out. Every point carries the place it stands at; sentences nothing was read from are listed in `left`, and topics it is silent on are marked `silent`. With `against`, the older version, the two are compared word by word. It says nothing on whether it is a good one, and is no legal advice.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(obj({ text: str, documentId: str, against: str, timezone: str }, [])),
+      responses: { '201': ok(C_PRINT), '400': R_400, '412': R_412, ...standard() },
+    },
+    get: {
+      summary: 'The letters and contracts that are kept, the one with the next day first',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok('{ prints: [{ printId, name, kind, kept, handed?, sum, next?: { day, words, away, what, near?, late? }, flags }] }'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/prints/{printId}': {
+    get: {
+      summary: 'One of them, as it stands today',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('printId')],
+      responses: { '200': ok(C_PRINT), ...standard() },
+    },
+    delete: {
+      summary: 'Take it away; a document it was read from stays among the sources',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('printId')],
+      responses: { '200': ok('{ removed }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/prints/{printId}/ask': {
+    post: {
+      summary: 'A question about it, answered with its own words, or that it says nothing on that (ADR 0177)',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('printId')],
+      requestBody: body(obj({ text: str }, ['text'])),
+      responses: { '200': ok('{ answer: { said, lit?, places?, topic?, none?, print } }'), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/prints/{printId}/keep': {
+    post: {
+      summary: 'Keep it, so that its days come up in time; a newer version takes the place of the older one',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('printId')],
+      requestBody: body(obj({ on: { type: 'boolean' } }, [])),
+      responses: { '200': ok(C_PRINT), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/prints/{printId}/turn': {
+    post: {
+      summary:
+        'Put right who this business is in it, or the day it started, was signed or came; every day that hangs on it is worked out again',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('printId')],
+      requestBody: body(obj({ other: { type: 'boolean' }, start: str, signed: str, paper: str }, [])),
+      responses: { '200': ok(C_PRINT), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/prints/{printId}/done': {
+    post: {
+      summary: 'Tick off one thing it asks for, or take the tick back',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('printId')],
+      requestBody: body(obj({ point: str, on: { type: 'boolean' } }, ['point'])),
+      responses: { '200': ok(C_PRINT), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/prints/{printId}/name': {
+    post: {
+      summary: 'What it is called here',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('printId')],
+      requestBody: body(obj({ name: str }, ['name'])),
+      responses: { '200': ok(C_PRINT), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/prints/{printId}/end': {
+    post: {
+      summary: 'It does not count any more: its days come up no longer, and it stays to be read',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('printId')],
+      requestBody: body(obj({ on: { type: 'boolean' } }, [])),
+      responses: { '200': ok(C_PRINT), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/prints/{printId}/letter': {
+    post: {
+      summary: 'A letter to whoever wrote it, for a person to read, change and send',
+      description:
+        '`kind`: ask (the open questions ticked in `asks`, by their ids or in own words, and the `changes` to talk about), notice (that it ends, on the day XO worked out) or yes. It becomes a draft; nothing is sent.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('printId')],
+      requestBody: body(
+        obj(
+          {
+            kind: { type: 'string', enum: ['ask', 'notice', 'yes'] },
+            asks: { type: 'array', items: str },
+            changes: { type: 'array', items: str },
+          },
+          ['kind'],
+        ),
+      ),
+      responses: { '201': ok('{ draft }'), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/prints/{printId}/days': {
+    get: {
+      summary: 'Its days still to come, as a file any calendar opens',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('printId')],
+      responses: { '200': ok('an .ics file'), '412': R_412, ...standard() },
     },
   },
   // ---- ADR 0172 to 0175: things that are kept track of, and where each stands ----

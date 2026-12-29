@@ -186,6 +186,16 @@ export const ART = {
       <path className="art-line" d="M54 38l3 3 6-7" />
     </S>
   ),
+  fineprint: (
+    <S>
+      <path className="art-card" d="M34 6h36l12 12v52H34z" />
+      <path className="art-line" d="M42 20h20M42 30h32M42 38h28M42 54h32M42 62h18" />
+      <rect className="art-1" x="41" y="43.500" width="34" height="6" rx="3" />
+      <path className="art-line" d="M20 46h14M82 46h12" />
+      <circle className="art-2" cx="96" cy="46" r="7" />
+      <circle className="art-1" cx="17" cy="46" r="4" />
+    </S>
+  ),
   stations: (
     <S>
       <path className="art-line" d="M20 16h72" />

@@ -417,6 +417,14 @@ export const AUDIT_EVENTS = [
   'routine.removed',
   // ADR 0172 to 0175: a tracker was made, changed, used; a line came, changed or was answered; its links were changed, its page opened or closed; it is over or was
   // taken away (ids and counts only, never a name, a value or a word anybody wrote)
+  'print.read',
+  'print.kept',
+  'print.changed',
+  'print.asked',
+  'print.done',
+  'print.letter',
+  'print.ended',
+  'print.removed',
   'track.made',
   'track.changed',
   'track.kept',

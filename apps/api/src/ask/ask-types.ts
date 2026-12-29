@@ -19,6 +19,8 @@
  *   choice    options to choose between: what each comes to by what counts, and what was said about them (ADR 0156)
  *   meeting   what was agreed in a meeting, from its notes, and what was said about it later (ADR 0164)
  *   routine   the way something is done here, its days, and what was said about it (ADR 0168)
+ *   print     a letter or a contract somebody else wrote: what counts in it, its days, what changed (ADR 0176)
+ *   prints    all of those that are kept, by their days (ADR 0177)
  *   track     things that are kept track of, where each stands, and what was said about it (ADR 0172)
  *   sum       numbers and what comes of them: worked out by a program, moved, turned round or kept as a calculator (ADR 0160)
  *   placing   who goes where and when: a plan worked out from a list and the rules said, or changed by what was said (ADR 0148)
@@ -47,6 +49,8 @@ import type { MeetingShown } from '../meetings/view.js';
 import type { RoutineShown } from '../routines/view.js';
 import type { Turn } from '@xo/tracks';
 import type { MarkShown, TrackShown } from '../tracks/view.js';
+import type { Place, Topic } from '@xo/small-print';
+import type { PrintLine, PrintShown } from '../small-print/view.js';
 import type { WaysShown } from '../ways/service.js';
 import type { WorkDone } from '../work-done/service.js';
 import type { TellAsked } from './ways.js';
@@ -323,6 +327,29 @@ export type AskAnswer =
       /** It got somewhere no stage is called by: a person says which it is. */
       readonly where?: { readonly line: string; readonly said: string };
       readonly track?: TrackShown;
+    }
+  | {
+      /** ADR 0176 to 0178: a paper somebody else wrote; a conversation keeps only which one it was, and what was asked of it. */
+      readonly kind: 'print';
+      readonly printId: string;
+      readonly name: string;
+      readonly said?: string;
+      readonly quiet?: true;
+      /** The points and the places that answer: lit. */
+      readonly lit?: readonly string[];
+      readonly places?: readonly Place[];
+      readonly topic?: Topic;
+      /** What was wanted of it: the changes, the questions to ask, the days, the paper. */
+      readonly open?: string;
+      /** It says nothing on what was asked. */
+      readonly none?: true;
+      readonly print?: PrintShown;
+    }
+  | {
+      /** ADR 0177: every paper that is kept, with its days: "which contracts renew this year?". */
+      readonly kind: 'prints';
+      readonly today: string;
+      readonly lines: readonly PrintLine[];
     }
   | {
       /** ADR 0144: papers as a table; a conversation keeps only which one it was. */

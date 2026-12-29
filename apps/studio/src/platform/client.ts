@@ -61,6 +61,7 @@ import {
   type RoutineLinkWire,
   type RoutineWire,
 } from './wire-routines';
+import { parsePrint, parsePrintLines, type PrintLineWire, type PrintWire } from './wire-prints';
 import {
   parseOpened,
   parseTrack,
@@ -94,6 +95,7 @@ import {
   type WholeWire,
 } from './wire-whole';
 import {
+  parseDraft as parsePage,
   parseDraftDone,
   parseDraftReply,
   parseDrafts,
@@ -2919,6 +2921,35 @@ export class XoClient {
     );
   }
   // ---- ADR 0168 to 0171: the way something is done here, and whether it was
+  // ADR 0176 to 0179: letters and contracts others wrote
+  prints(ws: string): Promise<Result<readonly PrintLineWire[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/prints`, (b) => parsePrintLines(b));
+  }
+  print(ws: string, id: string): Promise<Result<PrintWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/prints/${enc(id)}`, (b) => parsePrint(obj(b, 'body')['print']));
+  }
+  /** `keep`, `turn`, `done`, `name`, `end`: the paper as it is after it. */
+  printDo(ws: string, id: string, what: string, b: Readonly<Record<string, unknown>> = {}): Promise<Result<PrintWire>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/prints/${enc(id)}/${enc(what)}`,
+      (x) => parsePrint(obj(x, 'body')['print']),
+      this.json(b),
+    );
+  }
+  printLetter(
+    ws: string,
+    id: string,
+    b: { kind: 'ask' | 'notice' | 'yes'; asks?: readonly string[]; changes?: readonly string[] },
+  ): Promise<Result<DraftWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/prints/${enc(id)}/letter`, (x) => parsePage(obj(x, 'body')['draft']), this.json(b));
+  }
+  printDays(ws: string, id: string): Promise<Result<{ blob: Blob; filename?: string }>> {
+    return this.callFile(`/workspaces/${enc(ws)}/prints/${enc(id)}/days`);
+  }
+  removePrint(ws: string, id: string): Promise<Result<void>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/prints/${enc(id)}`, () => undefined);
+  }
   // ADR 0172 to 0175: things that are kept track of
   tracks(ws: string): Promise<Result<readonly TrackLineWire[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/tracks`, parseTracks);

@@ -348,6 +348,12 @@ export const EVERYTHING: readonly { readonly want: string; readonly does: readon
         line: 'Each gets a page. The list fills',
         fill: 'Get everyone’s ',
       },
+      {
+        art: 'fineprint',
+        name: 'The small print',
+        line: 'Drop a letter or a contract. See what counts',
+        fill: 'What does this want from me?',
+      },
       { art: 'papers', name: 'Papers into a table', line: 'Drop a pile. One row each', fill: 'Make a table of these papers' },
       { art: 'sheet', name: 'Put a file right', line: 'Drop it in. See every change', fill: 'Clean up this file' },
       { art: 'beside', name: 'What changed?', line: 'Between two files', fill: 'What changed between these two files?' },

@@ -841,6 +841,20 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: each meeting is copied as text with one tap] **The one file for leaving XO (ADR 0108) does not hold meetings yet.**
 - [accepted: the English came first] **Read and shown in English only**, with a few German words for minutes.
 
+## Letters and contracts from others (ADR 0176 to 0179)
+
+- [accepted: each point opens at its place in the paper, and what nothing was read from is listed] **Of what new papers say, about one thing in seven was read wrong on the first try.** Of 316 things in 36 papers 225 were right, 46 wrong without a word, 39 listed as not read and 6 missing. In the last set, read after all repairs to the others, it was 27 right, 5 wrong and 3 listed of 35. They were put right afterwards; what the next unknown paper does is not known.
+- [accepted: the answer is a sentence of the paper with its place] **Of 96 everyday questions 15 were answered with something else than was asked** on the first try, and 30 were not answered.
+- [accepted: said on the card in these words] **"Nothing found on it" does not mean that the paper says nothing.** It may stand there in words XO does not know.
+- [accepted: it is no lawyer] **No legal advice and no judgement**: not whether something is usual, fair or valid, and not what a law adds to the paper or takes from it.
+- [accepted: the day is shown with what it was counted from] **Public holidays, bank days and rules on when a letter counts as received are not known.** Working days are Monday to Friday.
+- [accepted: each came with what it was tried on] **All papers and questions were written by the one who built it.** How it does with real ones, and with scans of them, is not known. How much a live model adds on the sentences left over has not been measured.
+- [accepted: a letter waits for a person] **Nothing is signed, sent or reminded of by email by itself.** Days come up on Home, and go into one's own calendar as a file that does not change afterwards.
+- [accepted: fine for some hundreds] **A question without a name reads every kept paper anew.** With thousands it would get slow.
+- [accepted: two sides are read] **Agreements between three or more** are read as this business and the others.
+- [accepted: a paper can be read whole on its card, and its days taken out as a file] **The one file for leaving XO (ADR 0108) does not hold kept papers yet.**
+- [accepted: the English came first] **Read and shown in English only.**
+
 ## Things kept track of (ADR 0172 to 0175)
 
 - [accepted: a tracker is looked at by a person before it opens, and what was not used is listed] **About half of new requests are set up as meant on the first try.** Of the last 30 nobody had tuned it for 14 were, 9 needed one change and 7 were not understood. A workspace's model reads those that the words leave open; how well a real model does it has not been measured.

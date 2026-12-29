@@ -29,6 +29,7 @@ import { sumsIn } from '../sums/service.js';
 import { meetingsIn } from '../meetings/service.js';
 import { allMeetings } from '../meetings/store.js';
 import { monthsUsed } from '../routines/store.js';
+import { printsKept } from '../small-print/store.js';
 import { monthsTracked } from '../tracks/store.js';
 import { allWatches } from '../watches/service.js';
 import type { Where } from '../ways/service.js';
@@ -50,6 +51,7 @@ export const PIECES = [
   'meeting',
   'routine',
   'track',
+  'print',
 ] as const;
 export type Piece = (typeof PIECES)[number];
 export interface WorkDone {
@@ -89,6 +91,8 @@ const MINUTES_OF: Readonly<Record<Piece, number>> = {
   routine: 20,
   // a month of a list typed up to date, looked through for what is late, and people told where theirs stands
   track: 20,
+  // a letter or a contract read through, its days worked out and written into a calendar
+  print: 20,
 };
 
 export async function workDone(c: Where, month: string): Promise<WorkDone> {
@@ -189,6 +193,10 @@ export async function workDone(c: Where, month: string): Promise<WorkDone> {
   let tracks = 0;
   for (const x of await monthsTracked(c)) tracks += add('track', x.at);
   if (tracks > 0) from.push({ name: 'Things kept track of', count: tracks });
+  // ADR 0176: a letter or a contract somebody kept, once, whatever is asked of it later
+  let prints = 0;
+  for (const x of await printsKept(c)) prints += add('print', x.at);
+  if (prints > 0) from.push({ name: 'Letters and contracts kept', count: prints });
   if (sums.calculator > 0) from.push({ name: 'Calculators kept', count: sums.calculator });
   if (sums.enquiry > 0) from.push({ name: 'Prices asked for on your page', count: sums.enquiry });
   return {

@@ -3117,6 +3117,54 @@ class XoClient:
         """POST /workspaces/{workspaceId}/precedents/{decisionId}/undo — Take a decision back; the rule asks again from the next run on"""
         return self.request("POST", "/workspaces/%s/precedents/%s/undo" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(decision_id, safe="")), query, body)
 
+    def list_workspaces_prints(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/prints — The letters and contracts that are kept, the one with the next day first"""
+        return self.request("GET", "/workspaces/%s/prints" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_prints(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/prints — What counts in a letter or a contract somebody else wrote (ADR 0176)"""
+        return self.request("POST", "/workspaces/%s/prints" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def get_workspaces_prints(self, workspace_id: str, print_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/prints/{printId} — One of them, as it stands today"""
+        return self.request("GET", "/workspaces/%s/prints/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(print_id, safe="")), query)
+
+    def delete_workspaces_prints(self, workspace_id: str, print_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /workspaces/{workspaceId}/prints/{printId} — Take it away; a document it was read from stays among the sources"""
+        return self.request("DELETE", "/workspaces/%s/prints/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(print_id, safe="")), query)
+
+    def post_workspaces_prints_ask(self, workspace_id: str, print_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/prints/{printId}/ask — A question about it, answered with its own words, or that it says nothing on that (ADR 0177)"""
+        return self.request("POST", "/workspaces/%s/prints/%s/ask" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(print_id, safe="")), query, body)
+
+    def list_workspaces_prints_days(self, workspace_id: str, print_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/prints/{printId}/days — Its days still to come, as a file any calendar opens"""
+        return self.request("GET", "/workspaces/%s/prints/%s/days" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(print_id, safe="")), query)
+
+    def post_workspaces_prints_done(self, workspace_id: str, print_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/prints/{printId}/done — Tick off one thing it asks for, or take the tick back"""
+        return self.request("POST", "/workspaces/%s/prints/%s/done" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(print_id, safe="")), query, body)
+
+    def post_workspaces_prints_end(self, workspace_id: str, print_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/prints/{printId}/end — It does not count any more: its days come up no longer, and it stays to be read"""
+        return self.request("POST", "/workspaces/%s/prints/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(print_id, safe="")), query, body)
+
+    def post_workspaces_prints_keep(self, workspace_id: str, print_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/prints/{printId}/keep — Keep it, so that its days come up in time; a newer version takes the place of the older one"""
+        return self.request("POST", "/workspaces/%s/prints/%s/keep" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(print_id, safe="")), query, body)
+
+    def post_workspaces_prints_letter(self, workspace_id: str, print_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/prints/{printId}/letter — A letter to whoever wrote it, for a person to read, change and send"""
+        return self.request("POST", "/workspaces/%s/prints/%s/letter" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(print_id, safe="")), query, body)
+
+    def post_workspaces_prints_name(self, workspace_id: str, print_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/prints/{printId}/name — What it is called here"""
+        return self.request("POST", "/workspaces/%s/prints/%s/name" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(print_id, safe="")), query, body)
+
+    def post_workspaces_prints_turn(self, workspace_id: str, print_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/prints/{printId}/turn — Put right who this business is in it, or the day it started, was signed or came; every day that hangs on it is worked out again"""
+        return self.request("POST", "/workspaces/%s/prints/%s/turn" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(print_id, safe="")), query, body)
+
     def get_workspaces_procedure_executions(self, workspace_id: str, execution_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/procedure-executions/{executionId} — Read a procedure execution"""
         return self.request("GET", "/workspaces/%s/procedure-executions/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(execution_id, safe="")), query)

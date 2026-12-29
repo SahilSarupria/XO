@@ -1,0 +1,2025 @@
+{
+  "papers": [
+    {
+      "set": 1,
+      "name": "nursery",
+      "text": "Little Acorns Nursery\nTerms for parents, September 2026\n\nFees\nFees are £62 per day and are invoiced on the 25th for the month ahead. Payment is due within 7 days of the invoice. We add £15 to accounts that are more than ten days overdue.\n\nSessions and collection\nChildren can be dropped off from 7.45 am. They have to be picked up by 6 pm; after that we charge £10 for every 15 minutes.\n\nIllness\nKeep your child at home for 48 hours after sickness or diarrhoea. Tell us before 9 am if your child is not coming. Fees are still payable for days missed through illness.\n\nGiving up a place\nWe need one full month's notice in writing if you want to leave or reduce your days. The registration fee of £50 is not refundable.\n\nWhat we do\nWe provide lunch and two snacks every day. We will review the fees each April and let you know in February.",
+      "facts": [
+        {
+          "kind": ["cost"],
+          "who": ["us"],
+          "has": "£62"
+        },
+        {
+          "kind": ["cost", "do"],
+          "who": ["us"],
+          "has": "7 days",
+          "rule": "7 day"
+        },
+        {
+          "kind": ["cost", "else"],
+          "who": ["us", "them"],
+          "has": "£15"
+        },
+        {
+          "kind": ["may"],
+          "who": ["us", "open"],
+          "has": "dropped off"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "picked up"
+        },
+        {
+          "kind": ["cost", "else"],
+          "who": ["us"],
+          "has": "£10"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "at home"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "before 9 am"
+        },
+        {
+          "kind": ["cost"],
+          "who": ["us"],
+          "has": "missed through illness"
+        },
+        {
+          "kind": ["do", "may"],
+          "who": ["us"],
+          "has": "one full month"
+        },
+        {
+          "kind": ["cost", "else", "not"],
+          "who": ["us"],
+          "has": "£50"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "lunch"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "review the fees"
+        }
+      ],
+      "stand": {
+        "any": {
+          "n": 1,
+          "unit": "month"
+        }
+      }
+    },
+    {
+      "set": 1,
+      "name": "visa",
+      "text": "Immigration and Residence Office\nCase 77-20418\n\n9 December 2026\n\nDear Ms Reed\n\nApplication for a work permit: Leon Park\n\nThank you for the application you made on behalf of your employee on 2 December 2026.\n\nTo decide on it we still need:\n• a certified copy of his degree\n• proof of health insurance covering the whole period\n• the signed contract of employment\n\nThese must reach us no later than 15 January 2027. Documents in another language have to be accompanied by a certified translation.\n\nMr Park may start work only once the permit has been issued. Employing him before then is an offence and can lead to a fine.\n\nAn appointment for his fingerprints has been booked for 20 January 2027 at 10:40. He must bring his passport and this letter. If he cannot attend, please change the appointment online at least two working days beforehand.\n\nThe processing fee of 140 euros is to be paid at the appointment, by card.\n\nYours sincerely\n\nH. Brandt",
+      "facts": [
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "degree"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "reach us",
+          "day": "2027-01-15"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "translation"
+        },
+        {
+          "kind": ["may", "not"],
+          "who": ["us", "open"],
+          "has": "start work"
+        },
+        {
+          "kind": ["not", "else"],
+          "who": ["us", "open"],
+          "has": "offence"
+        },
+        {
+          "kind": ["day"],
+          "who": ["open"],
+          "has": "fingerprints",
+          "day": "2027-01-20"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us", "open"],
+          "has": "passport"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "change the appointment"
+        },
+        {
+          "kind": ["cost", "do"],
+          "who": ["us"],
+          "has": "140"
+        }
+      ]
+    },
+    {
+      "set": 1,
+      "name": "cleaning",
+      "text": "CLEANING CONTRACT\n\nbetween\nSparkle & Son GmbH, Hafenstr. 12 (the Contractor)\nand\nHarbour Café, 4 Quay Street (the Client)\n\n§ 1 Scope\nThe Contractor cleans the café six times a week after closing time, according to the attached plan (Annex A).\n\n§ 2 Duties of the Client\nThe Client provides water, electricity and a lockable room for equipment. Keys are handed over against a receipt.\n\n§ 3 Price\nThe monthly flat rate is €890 plus VAT. It is payable by the 10th of the following month. Extra work is charged at €29 per hour and needs the Client's prior agreement.\n\n§ 4 Complaints\nComplaints have to be made in writing within two days. The Contractor corrects justified defects free of charge within 24 hours.\n\n§ 5 Liability\nThe Contractor is liable for damage caused by its staff up to €500,000 and shall show proof of insurance on request.\n\n§ 6 Duration\nThe contract begins on 1 February 2027 and is concluded for one year. It is extended by a further year each time unless it is terminated in writing three months before it expires.\n\n§ 7 Price adjustment\nIf the collective wage rises, the Contractor may adjust the price by the same percentage. The Client must be informed six weeks beforehand.",
+      "facts": [
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "six times a week"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "lockable room"
+        },
+        {
+          "kind": ["cost"],
+          "who": ["us"],
+          "has": "€890"
+        },
+        {
+          "kind": ["cost", "do"],
+          "who": ["us"],
+          "has": "10th"
+        },
+        {
+          "kind": ["cost"],
+          "who": ["us"],
+          "has": "€29"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us", "open", "both"],
+          "has": "Complaints"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "defects"
+        },
+        {
+          "kind": ["do", "else"],
+          "who": ["them"],
+          "has": "liable"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "proof of insurance"
+        },
+        {
+          "kind": ["may"],
+          "who": ["them"],
+          "has": "adjust the price"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them", "open"],
+          "has": "six weeks"
+        }
+      ],
+      "stand": {
+        "start": "2027-02-01",
+        "end": "2028-01-31",
+        "tell": "2027-10-31"
+      }
+    },
+    {
+      "set": 1,
+      "name": "conference",
+      "text": "Hi Anna,\n\nyou're confirmed as a speaker at MarketPlace Live, 18–19 March 2027 in Leeds.\n\nA few things we need from you:\n- a short bio and a photo, by 22 January\n- the title of your talk by 5 February\n- your slides at the latest one week before the event\n\nYour slot is on 19 March at 11.15 am and lasts 25 minutes. We pay for your train ticket (second class) and one night in the hotel. Please book the train yourself and send us the receipt within 30 days after the conference.\n\nIf you can't make it, tell us as early as you can.\n\nWe'd like to record the talk and put it on our website. Are you OK with that?\n\nAll the best,\nFemi Ade\nMarketPlace Live",
+      "facts": [
+        {
+          "kind": ["day"],
+          "who": ["open", "us"],
+          "has": "18–19 March|speaker",
+          "day": "2027-03-18"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "bio",
+          "day": "2027-01-22"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "title",
+          "day": "2027-02-05"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "slides",
+          "day": "2027-03-11"
+        },
+        {
+          "kind": ["day"],
+          "who": ["open", "us"],
+          "has": "slot",
+          "day": "2027-03-19"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "train ticket"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "book the train"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "receipt",
+          "day": "2027-04-18"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "tell us"
+        },
+        {
+          "kind": ["may", "do"],
+          "who": ["them"],
+          "has": "record"
+        }
+      ]
+    },
+    {
+      "set": 1,
+      "name": "gas",
+      "text": "NorthGas Supply\nCustomer number 5530012\n\nHarbour Café\n4 Quay Street\n\n1 December 2026\n\nYour new gas prices\n\nDear customer,\n\nfrom 15 January 2027 the unit rate rises from 6.4p to 7.1p per kWh. The standing charge stays at 31p a day. For a business like yours this means about £38 more a month.\n\nYou can switch supplier without a fee until 14 January 2027. If you do nothing, the new price applies automatically.\n\nPlease read your meter on 14 January and send us the reading, otherwise we will estimate it.\n\nWe are also moving to online bills. If you would still like to receive paper bills, you will need to tell us; they cost £1.50 each.\n\nKind regards\nNorthGas Supply",
+      "facts": [
+        {
+          "kind": ["cost"],
+          "who": ["us", "open"],
+          "has": "6\\.4p",
+          "day": "2027-01-15"
+        },
+        {
+          "kind": ["cost"],
+          "who": ["us", "open"],
+          "has": "£38"
+        },
+        {
+          "kind": ["may"],
+          "who": ["us"],
+          "has": "switch supplier",
+          "day": "2027-01-14"
+        },
+        {
+          "kind": ["else", "cost"],
+          "who": ["us", "open", "them"],
+          "has": "applies automatically"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "read(ing)?.*meter",
+          "day": "2027-01-14"
+        },
+        {
+          "kind": ["else", "do"],
+          "who": ["them"],
+          "has": "estimate"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "tell (us|them)"
+        },
+        {
+          "kind": ["cost"],
+          "who": ["us", "open"],
+          "has": "£1\\.50"
+        }
+      ]
+    },
+    {
+      "set": 1,
+      "name": "software",
+      "text": "SOFTWARE SUBSCRIPTION AGREEMENT\n\n1. Definitions\n\"Provider\" means Ledgerly Inc. \"Customer\" means the business named in the order form.\n\n2. Licence\nProvider grants Customer a non-exclusive right to use the Service for its own business. Customer may not resell the Service or let anyone outside its company use it.\n\n3. Fees\n3.1 Customer will pay the fees stated in the order form annually in advance.\n3.2 Fees are non-refundable.\n3.3 Provider may change the fees with effect from the next renewal by telling Customer at least 60 days in advance.\n\n4. Availability\nProvider will use reasonable efforts to keep the Service available 99.5% of the time. Maintenance is announced 48 hours in advance.\n\n5. Term\nThe initial term is twelve months from the start date in the order form. Thereafter this Agreement renews for successive one-year terms unless a party notifies the other of non-renewal at least forty-five (45) days before the end of the then-current term.\n\n6. Data\nCustomer owns its data. On termination Provider will make the data available for download for 30 days and will delete it afterwards.\n\n7. Suspension\nProvider may suspend access if an invoice is more than 30 days overdue.",
+      "facts": [
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "non-exclusive"
+        },
+        {
+          "kind": ["not"],
+          "who": ["us"],
+          "has": "resell"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "annually",
+          "rule": "annual"
+        },
+        {
+          "kind": ["may"],
+          "who": ["them"],
+          "has": "change the fees"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "99\\.5"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "download"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "delete"
+        },
+        {
+          "kind": ["may", "else"],
+          "who": ["them"],
+          "has": "suspend"
+        }
+      ],
+      "stand": {
+        "needs": "start",
+        "notice": {
+          "n": 45,
+          "unit": "day"
+        }
+      }
+    },
+    {
+      "set": 1,
+      "name": "volunteer",
+      "text": "Riverbank Trust\nVolunteer agreement\n\nWelcome! This sets out what you can expect from us and what we hope for from you.\n\nWe will\n- give you an introduction and the training you need\n- pay your travel costs up to £8 a day\n- insure you while you volunteer for us\n\nWe ask you to\n- come to the shifts you signed up for, or let the coordinator know the day before\n- follow our safety rules and wear the vest\n- keep what you hear about visitors to yourself\n\nExpenses must be claimed by the 5th of the next month using the blue form.\n\nYou can stop at any time. We'd be glad if you could give us two weeks' notice. Please hand back your badge and keys on your last day.\n\nThis is not a contract of employment.",
+      "facts": [
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "introduction"
+        },
+        {
+          "kind": ["do", "cost"],
+          "who": ["them"],
+          "has": "travel costs"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "insure"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "shifts"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "safety rules"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "to yourself"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "claimed"
+        },
+        {
+          "kind": ["may"],
+          "who": ["us"],
+          "has": "stop at any time"
+        },
+        {
+          "kind": ["do", "may"],
+          "who": ["us"],
+          "has": "two weeks"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "badge"
+        }
+      ],
+      "stand": {
+        "any": {
+          "n": 2,
+          "unit": "week"
+        }
+      }
+    },
+    {
+      "set": 1,
+      "name": "demand",
+      "text": "Hollis & Crane Solicitors\n\n17 December 2026\n\nHarbour Café\nFAO Ms A Reed\n\nOur client: Fernhill Dairies\n\nDear Ms Reed,\n\nWe act for Fernhill Dairies. According to our client, invoices 2210 and 2231 totalling £1,846.50 remain unpaid although they fell due on 31 October 2026.\n\nYou are required to pay this sum, together with interest of £21.35, within 14 days from the date of this letter. Payment should be made to our client's account shown on the invoices.\n\nShould you dispute the debt, you must tell us why in writing within the same period and enclose copies of any documents you rely on.\n\nIf we receive neither payment nor a reply by 31 December 2026, our client will begin court proceedings without further notice. You may then have to bear the court costs.\n\nYours faithfully,\n\nHollis & Crane",
+      "facts": [
+        {
+          "kind": ["cost"],
+          "who": ["us", "open"],
+          "has": "£1,846\\.50"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "pay this sum|together with interest",
+          "day": "2026-12-31"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "dispute|why in writing"
+        },
+        {
+          "kind": ["else"],
+          "who": ["them", "open"],
+          "has": "court proceedings",
+          "day": "2026-12-31"
+        },
+        {
+          "kind": ["else", "may", "do", "cost"],
+          "who": ["us"],
+          "has": "court costs"
+        }
+      ]
+    },
+    {
+      "set": 2,
+      "name": "rowing",
+      "text": "Riverside Rowing Club\nMembership renewal 2027\n\nDear member\n\nSubscriptions for 2027 fall due on 1 February. The full rate is £215; students pay £110. If you pay before 20 January you can knock £15 off.\n\nYou will find the medical declaration on the back of this letter. It has to be filled in every year, also by members who have done it before. Without it we cannot let you row.\n\nBoats left outside after 31 March will be moved at the owner's expense.\n\nThe club closes for repairs between 8 and 19 February.\n\nAnyone wishing to resign should write to the membership secretary before the end of January, or the subscription for the whole year remains payable.\n\nSue Marsh\nMembership Secretary",
+      "facts": [
+        {
+          "kind": ["cost", "day", "do"],
+          "who": ["us", "open"],
+          "has": "fall due|Subscriptions",
+          "day": "2027-02-01"
+        },
+        {
+          "kind": ["cost"],
+          "who": ["us"],
+          "has": "£215"
+        },
+        {
+          "kind": ["may", "cost", "else"],
+          "who": ["us"],
+          "has": "£15",
+          "day": "2027-01-20"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "filled in|fill in",
+          "i": true
+        },
+        {
+          "kind": ["not", "else"],
+          "who": ["them", "us"],
+          "has": "let you row"
+        },
+        {
+          "kind": ["else", "do", "day"],
+          "who": ["them", "open", "us"],
+          "has": "Boats left"
+        },
+        {
+          "kind": ["day"],
+          "who": ["open", "them"],
+          "has": "closes for repairs",
+          "day": "2027-02-08"
+        },
+        {
+          "kind": ["do", "may"],
+          "who": ["us"],
+          "has": "membership secretary",
+          "day": "2027-01-31"
+        }
+      ]
+    },
+    {
+      "set": 2,
+      "name": "offer",
+      "text": "Thornbury Electrical\nQuotation 2217 – 14 December 2026\n\nTo: Harbour Café\n\nRewiring of kitchen and counter\n\n1 x consumer unit incl. fitting      £640\n12 x sockets                         £540\nCertificate                          £95\nTotal excl. VAT                    £1,275\n\nThis offer is valid until 31 January 2027.\n\nThe work takes about four days. We need the kitchen to be empty and the power to be off from 8 am.\n\n30% is payable when the order is placed, the remainder on completion.\n\nMaking good of plaster and paint is not included.\n\nWe guarantee our work for two years. The guarantee lapses if somebody else changes the installation.",
+      "facts": [
+        {
+          "kind": ["cost"],
+          "who": ["us"],
+          "has": "£1,275"
+        },
+        {
+          "kind": ["day", "may"],
+          "who": ["open", "us", "them"],
+          "has": "valid until",
+          "day": "2027-01-31"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "kitchen to be empty"
+        },
+        {
+          "kind": ["cost", "do"],
+          "who": ["us"],
+          "has": "30%"
+        },
+        {
+          "kind": ["not", "else", "cost"],
+          "who": ["open", "them", "us"],
+          "has": "plaster"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "guarantee our|guarantee their|two years"
+        },
+        {
+          "kind": ["else", "not"],
+          "who": ["open", "them", "us"],
+          "has": "lapses"
+        }
+      ]
+    },
+    {
+      "set": 2,
+      "name": "internship",
+      "text": "Internship agreement\n\nTidewater Studios (hereinafter \"the Studio\") and Anna Reed (hereinafter \"the Intern\") agree the following.\n\n(1) The internship runs from 3 May 2027 to 30 July 2027.\n(2) The Intern works 30 hours per week. She receives an allowance of EUR 850 gross per month, transferred at the end of each month.\n(3) The Studio shall assign a mentor to the Intern and give her a written reference when the internship is over.\n(4) The Intern undertakes to treat all business matters as confidential, even after the internship.\n(5) In the event of illness the Intern shall inform the Studio without delay and submit a medical certificate by the third day at the latest.\n(6) During the first four weeks either side can end the internship at any time. After that it can be ended with a notice period of two weeks.\n(7) Works created during the internship may be used by the Studio free of charge.",
+      "facts": [
+        {
+          "kind": ["day"],
+          "who": ["open"],
+          "has": "runs from",
+          "day": "2027-05-03"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "30 hours"
+        },
+        {
+          "kind": ["cost", "do"],
+          "who": ["them", "us"],
+          "has": "850"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "mentor"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "confidential"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "without delay"
+        },
+        {
+          "kind": ["may"],
+          "who": ["both"],
+          "has": "end the internship"
+        },
+        {
+          "kind": ["may"],
+          "who": ["them", "open"],
+          "has": "free of charge"
+        }
+      ],
+      "stand": {
+        "start": "2027-05-03",
+        "end": "2027-07-30",
+        "any": {
+          "n": 2,
+          "unit": "week"
+        }
+      }
+    },
+    {
+      "set": 2,
+      "name": "sponsor",
+      "text": "Subject: Sponsorship of the Harbour Run 2027\n\nDear Anna,\n\nMany thanks for agreeing to support the Harbour Run on Sunday 9 May 2027.\n\nWhat we agreed on the phone:\n\nYou will\n* give £750 towards the costs\n* provide 300 bananas and 40 litres of coffee on the day, set up by 7:30 am\n* let us use your logo\n\nIn return we will\n* print your logo on the shirts and the website\n* reserve you a stand near the finish\n* mention you in the press release\n\nWe need the logo as a vector file by 1 March, otherwise it can't go on the shirts. The £750 should be with us by 31 March; our treasurer will send you an invoice.\n\nShould the run be called off, we'll pay back half of the money.\n\nBest regards,\nDev Patel, Harbour Run team",
+      "facts": [
+        {
+          "kind": ["day"],
+          "who": ["open"],
+          "has": "9 May|support the Harbour Run",
+          "day": "2027-05-09"
+        },
+        {
+          "kind": ["do", "cost"],
+          "who": ["us"],
+          "has": "towards the costs"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "bananas"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "use your logo"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "on the shirts and the website"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "reserve you a stand"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "press release"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "vector file",
+          "day": "2027-03-01"
+        },
+        {
+          "kind": ["else", "not"],
+          "who": ["open", "them", "us"],
+          "has": "go on the shirts"
+        },
+        {
+          "kind": ["do", "cost"],
+          "who": ["us"],
+          "has": "should be with|be with them",
+          "day": "2027-03-31"
+        },
+        {
+          "kind": ["do", "else"],
+          "who": ["them"],
+          "has": "half of the money"
+        }
+      ]
+    },
+    {
+      "set": 2,
+      "name": "recall",
+      "text": "IMPORTANT SAFETY INFORMATION\n\nSteamline espresso machines, model ES-2, sold between March and August 2026\n\nDear Customer,\n\nWe have found that the steam valve of the above model can come loose. In rare cases this may cause burns.\n\nStop using the steam function immediately. You can go on making coffee.\n\nWhat happens next\n- Register your machine at steamline.example/recall or call 0800 222 1188 (Mon to Fri, 9 am to 5 pm).\n- We will send you a new valve within ten working days. An engineer fits it at no cost to you.\n- Machines that have not been registered by 30 April 2027 cannot be repaired free of charge.\n\nDo not try to repair the valve yourself. Doing so ends the warranty.\n\nWe apologise for the inconvenience.\n\nSteamline Customer Care",
+      "facts": [
+        {
+          "kind": ["do", "not"],
+          "who": ["us"],
+          "has": "steam function"
+        },
+        {
+          "kind": ["may"],
+          "who": ["us"],
+          "has": "making coffee"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "Register your machine"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "new valve"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them", "open"],
+          "has": "engineer"
+        },
+        {
+          "kind": ["else", "not"],
+          "who": ["open", "them", "us"],
+          "has": "not been registered",
+          "day": "2027-04-30"
+        },
+        {
+          "kind": ["not"],
+          "who": ["us"],
+          "has": "repair the valve"
+        },
+        {
+          "kind": ["else"],
+          "who": ["us", "open"],
+          "has": "ends the warranty"
+        }
+      ]
+    },
+    {
+      "set": 2,
+      "name": "coop",
+      "text": "COOPERATION AGREEMENT\n\nThis Cooperation Agreement (\"Agreement\") is entered into by Harbour Café (\"HC\") and Lena Sato Pottery (\"LSP\") with effect from 1 March 2027.\n\nArticle 1 – Purpose\nLSP makes cups and plates which HC uses in the café and sells on commission.\n\nArticle 2 – Obligations of LSP\n2.1 LSP delivers at least 60 pieces per quarter.\n2.2 LSP replaces broken pieces at cost price.\n2.3 LSP will not supply any other café within the city.\n\nArticle 3 – Obligations of HC\n3.1 HC displays the pieces where customers can see them.\n3.2 HC keeps 30% of the sales price and pays the rest to LSP by the 15th of the month after the sale.\n3.3 HC sends LSP a list of what was sold at the end of every month.\n\nArticle 4 – Duration and termination\n4.1 The Agreement runs for an indefinite period.\n4.2 Each party can terminate it with three months' notice to the end of a quarter.\n4.3 Unsold pieces must be collected by LSP within two weeks of the end of the Agreement.",
+      "facts": [
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "60 pieces"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "cost price"
+        },
+        {
+          "kind": ["not"],
+          "who": ["them"],
+          "has": "any other café"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "customers can see"
+        },
+        {
+          "kind": ["do", "cost"],
+          "who": ["us"],
+          "has": "15th"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "list of what was sold"
+        },
+        {
+          "kind": ["may"],
+          "who": ["both"],
+          "has": "three months"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "Unsold pieces"
+        }
+      ],
+      "stand": {
+        "start": "2027-03-01"
+      }
+    },
+    {
+      "set": 2,
+      "name": "landlord",
+      "text": "Quayside Estates\n9 Harbour Row\n\nHarbour Café\n4 Quay Street\n\n5 January 2027\n\nWork on the roof\n\nDear Sir/Madam,\n\nFrom Monday 25 January to about 12 February 2027 our contractors will repair the roof above your premises. They'll work on weekdays from 8 am to 4 pm.\n\nFor this we ask you to clear the yard by Friday 22 January and to keep the back door accessible. We'd also ask you not to park in the yard during this time.\n\nWe know this affects your business, so the rent for February is reduced by 20%. You needn't apply for it; we'll deduct it from the March invoice.\n\nAny damage has to be reported to us within three days.\n\nYours faithfully\n\nP. Quayle",
+      "facts": [
+        {
+          "kind": ["do", "day"],
+          "who": ["them", "open"],
+          "has": "repair the roof",
+          "day": "2027-01-25"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "clear the yard",
+          "day": "2027-01-22"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "back door"
+        },
+        {
+          "kind": ["not"],
+          "who": ["us"],
+          "has": "park in the yard"
+        },
+        {
+          "kind": ["cost", "do"],
+          "who": ["us", "them", "open"],
+          "has": "20%"
+        },
+        {
+          "kind": ["may"],
+          "who": ["us"],
+          "has": "apply for it"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "deduct"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "reported|Report"
+        }
+      ]
+    },
+    {
+      "set": 2,
+      "name": "camp",
+      "text": "Forest Camp – booking conditions\n\n§1 Your booking becomes binding once we have confirmed it. With the confirmation you receive the invoice; 20% of the price has to be paid within a week, the balance 30 days before arrival.\n\n§2 You may withdraw at any time. Withdrawal must be declared in text form. We charge:\nup to 60 days before arrival 10%,\nup to 30 days before arrival 40%,\nlater 80% of the price.\n\n§3 Quiet hours are from 10 pm to 7 am. Open fires are only permitted at the fire pits. Pets are welcome but have to be kept on a lead.\n\n§4 Participants must be at least 16 or accompanied by an adult.\n\n§5 The house has to be left swept clean by 10 am on the day of departure. If it isn't, we'll invoice cleaning at €90.\n\n§6 We are not liable for valuables.",
+      "facts": [
+        {
+          "kind": ["cost", "do"],
+          "who": ["us"],
+          "has": "20% of the price"
+        },
+        {
+          "kind": ["may"],
+          "who": ["us"],
+          "has": "withdraw at any time"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "text form"
+        },
+        {
+          "kind": ["not", "may"],
+          "who": ["us", "open", "both"],
+          "has": "Open fires"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "on a lead"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "at least 16"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "swept clean"
+        },
+        {
+          "kind": ["else", "cost"],
+          "who": ["us", "them"],
+          "has": "€90"
+        },
+        {
+          "kind": ["not", "else", "may"],
+          "who": ["them", "open"],
+          "has": "valuables"
+        }
+      ]
+    },
+    {
+      "set": 3,
+      "name": "coworking",
+      "text": "Desk & Co – House and contract terms\n\nYour plan: Flex Desk, €189 per month, starting 1 February 2027\n\nHow long does it run?\nMinimum stay is three months. Afterwards you can leave with four weeks' notice to the end of any month.\n\nWhat's included\nDesk, wifi, coffee, 5 hours of meeting room a month. Extra meeting room hours are €12.\n\nWhat we expect\nLeave your desk tidy in the evening. Take calls in the booths, not in the open space. Guests need to sign in at reception and may stay for two hours.\n\nPaying\nRent is taken by card on the first of the month. If a card is declined twice, access is blocked until the amount has been settled.\n\nPrices can go up once a year by no more than 5%. You'll hear from us two months before.\n\nThe deposit (one month's rent) comes back within 14 days of handing in your key.",
+      "facts": [
+        {
+          "kind": ["cost"],
+          "who": ["us"],
+          "has": "€189"
+        },
+        {
+          "kind": ["cost"],
+          "who": ["us"],
+          "has": "€12"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "desk tidy"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "calls in the booths"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "sign in"
+        },
+        {
+          "kind": ["cost", "do"],
+          "who": ["us", "them", "open"],
+          "has": "by card"
+        },
+        {
+          "kind": ["else"],
+          "who": ["them", "open", "us"],
+          "has": "blocked"
+        },
+        {
+          "kind": ["may", "cost"],
+          "who": ["them", "open", "us"],
+          "has": "5%"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "hear from"
+        },
+        {
+          "kind": ["do", "day", "cost"],
+          "who": ["them", "open", "us"],
+          "has": "deposit"
+        }
+      ],
+      "stand": {
+        "start": "2027-02-01",
+        "any": {
+          "n": 4,
+          "unit": "week"
+        }
+      }
+    },
+    {
+      "set": 3,
+      "name": "grant",
+      "text": "City Culture Fund\n\nGrant decision 2027/118\n\n15 December 2026\n\nDear Ms Reed\n\nWe are pleased to tell you that your project \"Songs on the Quay\" has been awarded a grant of £4,500.\n\nThe grant is tied to these conditions:\n\na) The money may only be used for the purposes named in your application.\nb) The project must be finished by 31 August 2027.\nc) Our logo is to appear on all posters and programmes.\nd) A final report with receipts must be submitted within eight weeks of the end of the project.\ne) Changes of more than 10% to the budget need our approval in advance.\n\nPlease sign the enclosed acceptance form and return it by 22 January 2027. The first half of the grant will be transferred once we have it; the second half follows after we have checked the report.\n\nMoney that has not been spent must be paid back. If the conditions are not met we can reclaim the whole amount.\n\nWith kind regards,\nMarta Silva",
+      "facts": [
+        {
+          "kind": ["cost", "do", "day"],
+          "who": ["them", "us", "open"],
+          "has": "£4,500"
+        },
+        {
+          "kind": ["may", "do"],
+          "who": ["us", "open"],
+          "has": "purposes named"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us", "open"],
+          "has": "finished by",
+          "day": "2027-08-31"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us", "open"],
+          "has": "Our logo|Their logo"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us", "open"],
+          "has": "final report",
+          "day": "2027-10-26"
+        },
+        {
+          "kind": ["do", "not"],
+          "who": ["us", "open"],
+          "has": "10%"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "acceptance form",
+          "day": "2027-01-22"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them", "open"],
+          "has": "first half"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us", "open"],
+          "has": "paid back"
+        },
+        {
+          "kind": ["else"],
+          "who": ["them"],
+          "has": "reclaim"
+        }
+      ]
+    },
+    {
+      "set": 3,
+      "name": "carhire",
+      "text": "Rental agreement no. 88412\nLessor: Swift Vans Ltd, Station Road 1\nLessee: Harbour Café, Anna Reed\nVehicle: white Transit, reg. YD70 KLP\n\nPick-up: 14 January 2027, 9:00\nReturn: 16 January 2027, 18:00\n\nPrice: £85 per day incl. 200 km per day, each further km £0.18\nDeposit: £300 on the card, released after return\n\nThe van is handed over with a full tank and must come back with a full tank; otherwise we refuel it and add a £20 service fee.\nOnly the lessee and drivers named here may drive.\nThe lessee pays any fines incurred during the hire.\nIn case of an accident call the police and inform us at once on 0113 555 0199.\nDamage excess: £750.\nSmoking in the van is not allowed.\nLate returns are charged at £25 per started hour.",
+      "facts": [
+        {
+          "kind": ["day", "do"],
+          "who": ["open", "us"],
+          "has": "Pick-up",
+          "day": "2027-01-14"
+        },
+        {
+          "kind": ["day", "do"],
+          "who": ["open", "us"],
+          "has": "Return: 16",
+          "day": "2027-01-16"
+        },
+        {
+          "kind": ["cost"],
+          "who": ["us"],
+          "has": "£85"
+        },
+        {
+          "kind": ["cost"],
+          "who": ["us"],
+          "has": "£300"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us", "open"],
+          "has": "full tank"
+        },
+        {
+          "kind": ["else", "cost"],
+          "who": ["them", "us"],
+          "has": "£20"
+        },
+        {
+          "kind": ["may", "not"],
+          "who": ["us", "open"],
+          "has": "may drive"
+        },
+        {
+          "kind": ["do", "cost"],
+          "who": ["us"],
+          "has": "fines"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "police"
+        },
+        {
+          "kind": ["cost"],
+          "who": ["us"],
+          "has": "£750"
+        },
+        {
+          "kind": ["not"],
+          "who": ["us", "both"],
+          "has": "Smoking"
+        },
+        {
+          "kind": ["cost", "else"],
+          "who": ["us"],
+          "has": "£25"
+        }
+      ]
+    },
+    {
+      "set": 3,
+      "name": "data",
+      "text": "Notice about your account\n\nWe're updating our Terms of Service. The changes take effect on 1 March 2027.\n\nWhat's changing:\n• Files in the trash will be deleted for good after 30 days instead of 60.\n• Free accounts that nobody has signed in to for 12 months will be closed.\n• We may use automated systems to look for abuse.\n• Disputes will be settled by arbitration. You can opt out by writing to optout@boxly.example before 1 April 2027.\n\nIf you keep using Boxly after 1 March you accept the new terms. If you don't agree, you can download your files and close your account at any time.",
+      "facts": [
+        {
+          "kind": ["day"],
+          "who": ["open"],
+          "has": "take effect",
+          "day": "2027-03-01"
+        },
+        {
+          "kind": ["do", "else", "day"],
+          "who": ["them", "open"],
+          "has": "trash"
+        },
+        {
+          "kind": ["do", "else"],
+          "who": ["them", "open"],
+          "has": "nobody has signed in"
+        },
+        {
+          "kind": ["may"],
+          "who": ["them"],
+          "has": "automated systems"
+        },
+        {
+          "kind": ["may"],
+          "who": ["us"],
+          "has": "opt out",
+          "day": "2027-04-01"
+        },
+        {
+          "kind": ["else", "do", "day"],
+          "who": ["us", "open"],
+          "has": "accept the new terms"
+        },
+        {
+          "kind": ["may"],
+          "who": ["us"],
+          "has": "download your files"
+        }
+      ]
+    },
+    {
+      "set": 3,
+      "name": "commission",
+      "text": "AGENCY AGREEMENT between Fernhill Dairies Ltd (Principal) and Harbour Café (Agent)\n\n1 The Agent shall offer the Principal's cheeses to its customers and pass on orders.\n2 The Agent receives a commission of 12% on the net value of all orders it brings in, payable quarterly within 30 days of the end of each quarter.\n3 The Principal shall supply samples and price lists free of charge.\n4 The Agent is not authorised to collect money or to give discounts.\n5 The Principal is free to refuse an order without giving reasons.\n6 The Agent must not work for a competitor of the Principal while this agreement is in force and for one year afterwards.\n7 This agreement starts on 1 January 2027 and is open-ended. It may be terminated by either party on giving two months' notice in writing expiring at the end of a calendar month.\n8 On termination the Agent shall return all samples.\n9 Any amendment must be in writing and signed by both parties.",
+      "facts": [
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "cheeses"
+        },
+        {
+          "kind": ["do", "cost"],
+          "who": ["them", "us"],
+          "has": "12%"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "samples and price lists"
+        },
+        {
+          "kind": ["not"],
+          "who": ["us"],
+          "has": "collect money"
+        },
+        {
+          "kind": ["may"],
+          "who": ["them"],
+          "has": "refuse an order"
+        },
+        {
+          "kind": ["not"],
+          "who": ["us"],
+          "has": "competitor"
+        },
+        {
+          "kind": ["may"],
+          "who": ["both", "open"],
+          "has": "terminated by either"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "return all samples"
+        },
+        {
+          "kind": ["do"],
+          "who": ["both", "open", "us"],
+          "has": "amendment"
+        }
+      ],
+      "stand": {
+        "start": "2027-01-01",
+        "any": {
+          "n": 2,
+          "unit": "month"
+        }
+      }
+    },
+    {
+      "set": 3,
+      "name": "nurse",
+      "text": "Hill Road Surgery\n\nTel. 0113 555 0100\n\n3 January 2027\n\nDear Anna Reed,\n\nYou are due your next vaccination. We have made an appointment for you on Tuesday 19 January at 2.20 pm with Nurse Okoye.\n\nPlease arrive ten minutes early and wear something with short sleeves. Bring your vaccination record if you have one.\n\nIf this time does not suit you, ring us by the Friday before so that we can give it to somebody else. Missed appointments cannot be rebooked for four weeks.\n\nYou should not come if you have a fever.\n\nHill Road Surgery",
+      "facts": [
+        {
+          "kind": ["day"],
+          "who": ["open"],
+          "has": "appointment for you",
+          "day": "2027-01-19"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "ten minutes early"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "vaccination record"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "ring (us|them)"
+        },
+        {
+          "kind": ["else", "not"],
+          "who": ["open", "them", "us"],
+          "has": "rebooked"
+        },
+        {
+          "kind": ["not"],
+          "who": ["us"],
+          "has": "come if|fever"
+        }
+      ]
+    },
+    {
+      "set": 3,
+      "name": "maintenance",
+      "text": "MAINTENANCE CONTRACT No. 5521\n\nParties\nClient: Harbour Café\nContractor: CoolAir Services\n\nSubject\nServicing of two refrigeration units (serial nos. 4471, 4472)\n\nServices\nThe Contractor will inspect both units twice a year, in April and October, and will replace worn seals. Call-outs are answered within 8 working hours.\n\nPrice\nAnnual fee: £540, invoiced in January. Spare parts are charged separately. If the fee is not paid within 30 days of the invoice, the Contractor may suspend its services.\n\nClient's duties\nThe Client ensures free access to the units and keeps the condenser free of dust. The Client may not have repairs done by third parties.\n\nTerm\nStart: 1 January 2027. Fixed for 24 months. Without notice of termination by 30 September of the second year the contract is prolonged by 12 months.",
+      "facts": [
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "twice a year"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "worn seals"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them", "open"],
+          "has": "8 working hours"
+        },
+        {
+          "kind": ["cost"],
+          "who": ["us"],
+          "has": "£540"
+        },
+        {
+          "kind": ["cost"],
+          "who": ["us"],
+          "has": "Spare parts"
+        },
+        {
+          "kind": ["else", "may"],
+          "who": ["them"],
+          "has": "suspend"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "free access"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "dust"
+        },
+        {
+          "kind": ["not"],
+          "who": ["us"],
+          "has": "third parties"
+        }
+      ],
+      "stand": {
+        "start": "2027-01-01",
+        "end": "2028-12-31"
+      }
+    },
+    {
+      "set": 3,
+      "name": "strata",
+      "text": "To all owners at Quay House\n\nMinutes extract and what follows from it\n\nAt the meeting on 26 November the owners decided to renew the lift. The work will cost £48,000 and be carried out from 5 to 23 April 2027. During that time the lift is out of use.\n\nEach flat's share is £2,400. It is due in two halves: £1,200 on 1 February and £1,200 on 1 June 2027. Owners who cannot pay on time should speak to the managing agent before the first date.\n\nThe front door code changes on 10 January. The new code is given out personally only; do not pass it on.\n\nBicycles without a name tag will be removed from the cellar after 15 January.",
+      "facts": [
+        {
+          "kind": ["day", "cost", "do"],
+          "who": ["open", "us", "them"],
+          "has": "£48,000",
+          "day": "2027-04-05"
+        },
+        {
+          "kind": ["day", "not", "else"],
+          "who": ["open", "them", "us"],
+          "has": "out of use"
+        },
+        {
+          "kind": ["cost"],
+          "who": ["us"],
+          "has": "£2,400"
+        },
+        {
+          "kind": ["cost"],
+          "who": ["us"],
+          "has": "two halves",
+          "day": "2027-06-01"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us", "open"],
+          "has": "managing agent"
+        },
+        {
+          "kind": ["day"],
+          "who": ["open"],
+          "has": "door code changes",
+          "day": "2027-01-10"
+        },
+        {
+          "kind": ["not"],
+          "who": ["us"],
+          "has": "pass it on"
+        },
+        {
+          "kind": ["else", "do", "day"],
+          "who": ["them", "open", "us"],
+          "has": "name tag",
+          "day": "2027-01-15"
+        }
+      ]
+    },
+    {
+      "set": 4,
+      "name": "joboffer",
+      "text": "MERIDIAN LOGISTICS LLC\n480 Harbor Blvd, Oakland, CA 94607\n\nJanuary 6, 2027\n\nDear Priya,\n\nWe are pleased to offer you the position of Operations Coordinator, reporting to Luis Ortega. Your first day will be February 8, 2027.\n\nYou will be paid $64,000 per year, in equal installments every two weeks. After 90 days you become eligible for the company health plan.\n\nThis offer depends on a background check and on proof that you are allowed to work in the United States. Please bring the documents on your first day.\n\nYou will have 15 days of paid vacation in each calendar year. Unused days do not carry over.\n\nEmployment with Meridian is at will: either you or the company may end it at any time, with or without cause.\n\nTo accept, sign this letter and return it by January 15, 2027. The offer lapses if we have not received it by then.\n\nSincerely,\nDana Kim\nPeople Operations",
+      "facts": [
+        {
+          "kind": ["day"],
+          "who": ["open"],
+          "has": "first day will be",
+          "day": "2027-02-08"
+        },
+        {
+          "kind": ["cost", "do"],
+          "who": ["us", "them", "open"],
+          "has": "64,000"
+        },
+        {
+          "kind": ["may", "day", "do"],
+          "who": ["us", "open"],
+          "has": "health plan"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "bring the documents"
+        },
+        {
+          "kind": ["may", "do", "cost"],
+          "who": ["us", "open", "them"],
+          "has": "15 days of paid"
+        },
+        {
+          "kind": ["not", "else"],
+          "who": ["us", "open", "them"],
+          "has": "carry over"
+        },
+        {
+          "kind": ["may"],
+          "who": ["both", "us", "open"],
+          "has": "at any time"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "return it",
+          "day": "2027-01-15"
+        },
+        {
+          "kind": ["else"],
+          "who": ["us", "them", "open"],
+          "has": "lapses"
+        }
+      ]
+    },
+    {
+      "set": 4,
+      "name": "rentup",
+      "text": "From: Marta Silva, Rosewood Lettings\nTo: The tenants of Flat 6, 12 Bridge Street\n\nDate: 20 December 2026\n\nDear tenants\n\nNotice of a rent increase\n\nFrom 1 March 2027 the rent for your flat goes up from £980 to £1,040 a month. The service charge stays at £35 a month.\n\nIf you pay by standing order, please change the amount with your bank before 1 March.\n\nYou do not have to agree to this increase. If you think it is too high, you can ask the tribunal to look at it; you must do so before the new rent starts.\n\nWe also need to test the smoke alarms. Our electrician will visit between 11 and 15 January 2027 and will ring you two days ahead. Kindly clear the hallway.\n\nIf you have any questions, please contact me on 0161 496 0033.\n\nKind regards\nMarta Silva",
+      "facts": [
+        {
+          "kind": ["cost", "day"],
+          "who": ["us", "them", "open"],
+          "has": "£1,040",
+          "day": "2027-03-01"
+        },
+        {
+          "kind": ["cost"],
+          "who": ["us", "open"],
+          "has": "£35"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "change the amount",
+          "day": "2027-03-01"
+        },
+        {
+          "kind": ["may"],
+          "who": ["us"],
+          "has": "ask the tribunal"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "must do so"
+        },
+        {
+          "kind": ["do", "day"],
+          "who": ["them", "open"],
+          "has": "will visit",
+          "day": "2027-01-11"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "hallway"
+        }
+      ]
+    },
+    {
+      "set": 4,
+      "name": "photo",
+      "text": "Wedding photography agreement\n\nPhotographer: Lena Brook Photography\nCouple: Anna Reed and Tom Hale\nDate of the wedding: 19 June 2027\n\n1. The Photographer covers the day from 11 am until the first dance, up to ten hours.\n2. The fee is £1,850. A booking fee of £450 is payable on signing and secures the date. The rest is due two weeks before the wedding.\n3. The Couple receive at least 400 edited pictures in an online gallery within eight weeks after the wedding.\n4. An extra hour costs £140.\n5. The Photographer keeps the copyright. The Couple may print and share the pictures for private use but may not sell them.\n6. If the Couple cancel, the booking fee is not returned. If they cancel less than 60 days before the wedding, the whole fee is payable.\n7. If the Photographer falls ill, she will do her best to find a replacement of the same standard or return all money paid.\n8. The Couple provide a hot meal for the Photographer and her assistant.\n9. Food and drink must not be placed near the equipment.",
+      "facts": [
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "covers the day"
+        },
+        {
+          "kind": ["cost"],
+          "who": ["us", "open"],
+          "has": "£1,850"
+        },
+        {
+          "kind": ["cost", "do"],
+          "who": ["us", "open"],
+          "has": "£450"
+        },
+        {
+          "kind": ["cost", "do"],
+          "who": ["us", "open"],
+          "has": "two weeks before",
+          "day": "2027-06-05"
+        },
+        {
+          "kind": ["do", "may"],
+          "who": ["us", "them"],
+          "has": "400 edited",
+          "day": "2027-08-14"
+        },
+        {
+          "kind": ["cost"],
+          "who": ["us", "open"],
+          "has": "£140"
+        },
+        {
+          "kind": ["may"],
+          "who": ["us"],
+          "has": "print and share"
+        },
+        {
+          "kind": ["not"],
+          "who": ["us"],
+          "has": "sell"
+        },
+        {
+          "kind": ["cost", "else", "not"],
+          "who": ["us", "open", "them"],
+          "has": "whole fee"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "replacement"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "hot meal"
+        },
+        {
+          "kind": ["not"],
+          "who": ["open", "us", "both"],
+          "has": "near the equipment"
+        }
+      ]
+    },
+    {
+      "set": 4,
+      "name": "waterworks",
+      "text": "Severn Valley Water\nWorks in your street\n\n15 December 2026\n\nDear customer,\n\nWe are replacing the water main in Quay Street. Work starts on Monday 18 January 2027 and will take around three weeks.\n\nWhat this means for you\n- Your water will be off on Wednesday 20 January from 9 am to 3 pm.\n- Please do not park on the street between 18 January and 5 February.\n- Run your cold tap for five minutes once the water is back on.\n\nIf somebody in your home depends on water for medical reasons, tell us by 11 January and we will bring you bottled water free of charge.\n\nBusinesses that lose income can claim compensation. Claims must be sent in within 30 days of the end of the works.\n\nThank you for your patience.\nSevern Valley Water",
+      "facts": [
+        {
+          "kind": ["day"],
+          "who": ["open", "them"],
+          "has": "Work starts",
+          "day": "2027-01-18"
+        },
+        {
+          "kind": ["day", "not"],
+          "who": ["open", "them", "us"],
+          "has": "water will be off",
+          "day": "2027-01-20"
+        },
+        {
+          "kind": ["not"],
+          "who": ["us"],
+          "has": "park"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "cold tap"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "tell us",
+          "day": "2027-01-11"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "bottled"
+        },
+        {
+          "kind": ["may"],
+          "who": ["us", "open"],
+          "has": "claim compensation"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us", "open"],
+          "has": "sent in"
+        }
+      ]
+    },
+    {
+      "set": 4,
+      "name": "pgindia",
+      "text": "LEAVE AND LICENCE AGREEMENT\n\nThis Agreement is made at Pune on 5th January 2027 between Mr. Rakesh Joshi (hereinafter called the \"Licensor\") and Ms. Anna Reed (hereinafter called the \"Licensee\").\n\n1. The Licensor allows the Licensee to use Flat 402, Sai Residency, Baner, for a period of 11 months commencing from 1st February 2027.\n2. The Licensee shall pay a monthly licence fee of Rs. 28,000 on or before the 5th day of each month.\n3. The Licensee has paid an interest-free refundable deposit of Rs. 1,00,000. The Licensor shall refund it at the time of vacating after deducting unpaid dues.\n4. The Licensee shall pay electricity and gas bills directly. The society maintenance charges shall be borne by the Licensor.\n5. The Licensee shall not carry on any business in the premises, nor sublet them.\n6. Either party may terminate this Agreement by giving one month's notice in writing. During the first three months neither party may do so.\n7. If the Licensee fails to vacate on expiry, she shall pay Rs. 2,000 per day as damages.\n8. Major repairs shall be carried out by the Licensor; minor repairs by the Licensee.",
+      "facts": [
+        {
+          "kind": ["do", "cost"],
+          "who": ["us"],
+          "has": "28,000"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "refund it"
+        },
+        {
+          "kind": ["do", "cost"],
+          "who": ["us"],
+          "has": "electricity"
+        },
+        {
+          "kind": ["do", "cost"],
+          "who": ["them"],
+          "has": "society maintenance"
+        },
+        {
+          "kind": ["not"],
+          "who": ["us"],
+          "has": "any business"
+        },
+        {
+          "kind": ["may"],
+          "who": ["both"],
+          "has": "one month"
+        },
+        {
+          "kind": ["else", "do", "cost"],
+          "who": ["us"],
+          "has": "2,000"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them", "both"],
+          "has": "Major repairs"
+        }
+      ],
+      "stand": {
+        "start": "2027-02-01",
+        "end": "2027-12-31"
+      }
+    },
+    {
+      "set": 4,
+      "name": "storage",
+      "text": "SELF STORAGE – TERMS OF YOUR LICENCE\n\nBoxPark Storage Ltd (\"we\", \"us\")\n\n1 Your unit\nUnit B14 (75 sq ft) is yours from 1 February 2027. The minimum stay is four weeks; after that the licence rolls on from week to week.\n\n2 Paying\n2.1 The fee is £28.50 a week, taken by card every four weeks in advance.\n2.2 If a payment is more than 10 days late we lock your unit and add a £20 charge.\n2.3 We can change the fee after the first six months. You will hear from us at least 28 days beforehand.\n\n3 What you may keep\n3.1 You must not store food, animals, gas bottles or anything illegal.\n3.2 You are responsible for insuring your goods. Show us your policy within 7 days of moving in.\n\n4 Coming and going\n4.1 The site is open from 6 am to 10 pm. Keep your code to yourself.\n4.2 To move out, give us 14 days' notice by email, empty the unit and leave it swept.\n\n5 If things go wrong\n5.1 If you owe us for more than 40 days, we may sell your goods.\n5.2 We are not liable for damp or mould.",
+      "facts": [
+        {
+          "kind": ["cost"],
+          "who": ["us", "open"],
+          "has": "£28\\.50"
+        },
+        {
+          "kind": ["else", "cost"],
+          "who": ["them", "us", "open"],
+          "has": "£20"
+        },
+        {
+          "kind": ["may"],
+          "who": ["them"],
+          "has": "change the fee"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "hear from us"
+        },
+        {
+          "kind": ["not"],
+          "who": ["us"],
+          "has": "gas bottles"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "insuring your goods"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "Show us your policy"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "code to yourself"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "14 days"
+        },
+        {
+          "kind": ["may", "else"],
+          "who": ["them"],
+          "has": "sell your goods"
+        },
+        {
+          "kind": ["not", "else"],
+          "who": ["them"],
+          "has": "damp"
+        }
+      ],
+      "stand": {
+        "start": "2027-02-01",
+        "any": {
+          "n": 14,
+          "unit": "day"
+        }
+      }
+    },
+    {
+      "set": 4,
+      "name": "distribution",
+      "text": "DISTRIBUTION AGREEMENT\n\nbetween\n\nAlpine Skincare GmbH, Lindenweg 4, Bern (the \"Manufacturer\")\n\nand\n\nHarbour Café Retail Ltd, 4 Quay Street, Leeds (the \"Distributor\")\n\nPreamble\nThe Manufacturer makes natural hand creams and wishes to sell them in the United Kingdom through the Distributor.\n\nArticle 1 – Territory\nThe Distributor is granted the exclusive right to sell the Products in the United Kingdom.\n\nArticle 2 – Minimum purchase\nThe Distributor undertakes to purchase Products worth at least CHF 40,000 in each contract year. Should this amount not be reached, the Manufacturer is entitled to withdraw the exclusivity.\n\nArticle 3 – Orders and delivery\n3.1 Orders shall be placed in writing. The Manufacturer shall confirm each order within three working days and dispatch it within ten working days.\n3.2 The Distributor shall examine the goods on receipt and give notice of defects within eight days.\n\nArticle 4 – Prices\nPrices are set out in Annex 1. The Manufacturer may adjust them with effect from 1 January of each year, subject to three months' prior notice.\n\nArticle 5 – Duration\n5.1 This Agreement enters into force on 1 April 2027 and is concluded for three years.\n5.2 Unless terminated by registered letter six months before its expiry, it is tacitly extended by one year at a time.\n\nArticle 6 – Non-competition\nFor the duration of this Agreement the Distributor shall refrain from selling competing products.",
+      "facts": [
+        {
+          "kind": ["may", "do"],
+          "who": ["us"],
+          "has": "exclusive right"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "40,000"
+        },
+        {
+          "kind": ["may", "else"],
+          "who": ["them"],
+          "has": "withdraw the exclusivity"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us", "open"],
+          "has": "placed in writing"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "confirm each order"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "examine the goods"
+        },
+        {
+          "kind": ["may"],
+          "who": ["them"],
+          "has": "adjust them"
+        },
+        {
+          "kind": ["not", "do"],
+          "who": ["us"],
+          "has": "competing products"
+        }
+      ],
+      "stand": {
+        "start": "2027-04-01",
+        "end": "2030-03-31",
+        "tell": "2029-09-30"
+      }
+    },
+    {
+      "set": 4,
+      "name": "keyholder",
+      "text": "St Mark's Community Hall\nKey holder agreement\n\nName of key holder: Tom Hale\nKey number: 7\n\nI have received one key to the main door and I agree that:\n\n1. I will not lend the key to anyone or have it copied.\n2. I will lock all doors, close the windows and set the alarm when I am the last to leave.\n3. I will report a lost key to the caretaker at once and pay £35 for a new lock.\n4. I will give the key back within one week if I stop helping at the hall.\n\nThe committee may ask for the key back at any time. Keys are checked every January.\n\nSigned: ____________   Date: ____________",
+      "facts": [
+        {
+          "kind": ["not"],
+          "who": ["us"],
+          "has": "lend the key"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "set the alarm"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "report a lost key"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "one week"
+        },
+        {
+          "kind": ["may"],
+          "who": ["them"],
+          "has": "committee may"
+        },
+        {
+          "kind": ["day", "do"],
+          "who": ["open", "them"],
+          "has": "every January"
+        }
+      ]
+    },
+    {
+      "set": 5,
+      "name": "courses",
+      "text": "Lakeside Swimming School – terms and conditions\n\nBooking\nLessons are booked for a term of ten weeks. Your place is confirmed as soon as we have received the full fee of £95.\n\nMissed lessons\nLessons you miss cannot be made up later. If we have to cancel a lesson, we will offer another date or give you the money for it back.\n\nWhat to bring\nSwimmers need a cap and a towel. Jewellery has to be taken off. Children under eight must be accompanied to the poolside by an adult.\n\nStopping\nTell us before the end of week eight if you do not want to carry on; otherwise we keep the place for the next term and send you an invoice.\n\nHealth\nPlease let the teacher know about any illness. You must not swim within 48 hours of an upset stomach.\n\nWe may take photographs for our website unless you tell us not to.",
+      "facts": [
+        {
+          "kind": ["cost", "day", "may", "do"],
+          "who": ["us", "open"],
+          "has": "£95"
+        },
+        {
+          "kind": ["not", "may"],
+          "who": ["us", "open"],
+          "has": "made up later"
+        },
+        {
+          "kind": ["do", "else"],
+          "who": ["them"],
+          "has": "another date"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us", "open"],
+          "has": "cap and a towel"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us", "open"],
+          "has": "Jewellery|jewellery"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us", "open"],
+          "has": "accompanied"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "week eight"
+        },
+        {
+          "kind": ["else"],
+          "who": ["them", "us", "open"],
+          "has": "keep the place"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "any illness"
+        },
+        {
+          "kind": ["not"],
+          "who": ["us"],
+          "has": "48 hours"
+        },
+        {
+          "kind": ["may"],
+          "who": ["them"],
+          "has": "photographs"
+        }
+      ]
+    },
+    {
+      "set": 5,
+      "name": "solar",
+      "text": "Sunfield Energy Ltd\nSolar panel hire agreement\n\nBetween Sunfield Energy Ltd (the \"Installer\") and Harbour Café (the \"Site Owner\")\n\n1. The Installer will fit 24 panels on the roof of 4 Quay Street by 31 March 2027 and connect them at its own cost.\n2. The Site Owner pays £120 per month from the day the panels first deliver power.\n3. The Installer services the panels once a year and repairs any defect within five working days of being told.\n4. The Site Owner must not put anything on the roof that shades the panels and shall give the Installer access during working hours.\n5. This agreement lasts 10 years from the day of connection. The Site Owner may buy the panels at the end for £1.\n6. If the building is sold, the Site Owner shall make sure that the buyer takes over this agreement or shall pay a leaving charge of £400 for each remaining year.\n7. The monthly payment rises by 2% every January.\n8. Electricity not used on site belongs to the Installer.",
+      "facts": [
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "24 panels",
+          "day": "2027-03-31"
+        },
+        {
+          "kind": ["do", "cost"],
+          "who": ["us"],
+          "has": "£120"
+        },
+        {
+          "kind": ["do"],
+          "who": ["them"],
+          "has": "services the panels|repairs any defect"
+        },
+        {
+          "kind": ["not"],
+          "who": ["us"],
+          "has": "shades the panels"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "access during"
+        },
+        {
+          "kind": ["may"],
+          "who": ["us"],
+          "has": "buy the panels"
+        },
+        {
+          "kind": ["do", "else"],
+          "who": ["us"],
+          "has": "£400"
+        },
+        {
+          "kind": ["cost", "day", "do", "may"],
+          "who": ["us", "open", "them"],
+          "has": "rises by 2%"
+        },
+        {
+          "kind": ["may", "do", "not", "day", "cost", "else"],
+          "who": ["them", "open"],
+          "has": "belongs to the Installer"
+        }
+      ]
+    },
+    {
+      "set": 5,
+      "name": "debt",
+      "text": "Harrow & Finch Collections\nPO Box 88, Bristol BS1 9ZZ\n\nOur reference: HF-20931\n18 December 2026\n\nDear Ms Reed\n\nAmount owed to Brightprint Ltd: £312.40\n\nOur client tells us that you have not paid for an order delivered on 2 October 2026.\n\nPlease pay the full amount within 14 days of the date of this letter. You can pay by bank transfer or by phone. Quote our reference.\n\nIf you have already paid, send us proof of payment and we will close the case.\n\nIf we do not hear from you, we will add a fee of £40 and may take the matter to court.\n\nIf you cannot pay in one go, contact us to agree on instalments.\n\nYours sincerely\nP. Finch",
+      "facts": [
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "full amount",
+          "day": "2027-01-01"
+        },
+        {
+          "kind": ["may", "do"],
+          "who": ["us"],
+          "has": "bank transfer"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "Quote our reference"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "proof of payment"
+        },
+        {
+          "kind": ["else", "cost"],
+          "who": ["them", "us", "open"],
+          "has": "£40"
+        },
+        {
+          "kind": ["do", "may"],
+          "who": ["us"],
+          "has": "instalments"
+        }
+      ]
+    },
+    {
+      "set": 5,
+      "name": "internet",
+      "text": "FibreNorth Business Broadband\nYour contract summary\n\nCustomer: Harbour Café\nService: 500 Mbit/s, one fixed IP address\nPrice: £39 per month (excluding VAT) for the first 12 months, then £52 per month\nSet-up fee: £60, added to your first bill\nContract length: 24 months from 11 January 2027\n\nAn engineer visits on 11 January 2027 between 8 am and 1 pm. Somebody aged 18 or over has to be at home.\nYou can cancel free of charge until 14 days after the start.\nIf you leave before the end of the 24 months, you pay £25 for every month that is left.\nAfter 24 months the contract continues month by month. You can then end it with 30 days' notice.\nThe router remains our property. Send it back within 28 days after the contract ends or we charge £70.",
+      "facts": [
+        {
+          "kind": ["cost"],
+          "who": ["us", "open"],
+          "has": "£39"
+        },
+        {
+          "kind": ["cost"],
+          "who": ["us", "open"],
+          "has": "£60"
+        },
+        {
+          "kind": ["day"],
+          "who": ["open", "them"],
+          "has": "engineer visits",
+          "day": "2027-01-11"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us", "open"],
+          "has": "Somebody aged"
+        },
+        {
+          "kind": ["may"],
+          "who": ["us"],
+          "has": "free of charge",
+          "day": "2027-01-25"
+        },
+        {
+          "kind": ["cost", "else", "do"],
+          "who": ["us"],
+          "has": "£25"
+        },
+        {
+          "kind": ["may"],
+          "who": ["us"],
+          "has": "30 days"
+        },
+        {
+          "kind": ["do"],
+          "who": ["us"],
+          "has": "Send it back"
+        },
+        {
+          "kind": ["else", "cost"],
+          "who": ["them", "us", "open"],
+          "has": "£70"
+        }
+      ],
+      "stand": {
+        "start": "2027-01-11",
+        "end": "2029-01-10"
+      }
+    }
+  ],
+  "more": [
+    {
+      "name": "trip",
+      "text": "Oakfield Primary School\n12 November 2026\n\nDear Parents,\n\nYear 5 will visit the Space Centre on Thursday 21 January 2027. The coach leaves school at 8.15 am and returns at about 4.30 pm.\n\nThe cost is £24 per child. Please pay through ParentPay by Friday 11 December. If you find it difficult to pay, please speak to Mrs Lowe in the office in confidence.\n\nYour child will need:\n- a packed lunch (no nuts)\n- a waterproof coat\n- a water bottle\n\nChildren must wear school uniform. Mobile phones are not allowed.\n\nWe also need the consent form back by 4 December. Without a signed form your child cannot take part.\n\nWe are looking for three parents to help on the day. If you would like to come, let us know by the end of November.\n\nKind regards,\nTom Hill\nHead of Year 5\n"
+    },
+    {
+      "name": "gym",
+      "text": "Membership Terms\n\n1. Your membership\nYour membership starts on the day you join and has a minimum term of 12 months. After the minimum term it continues month by month until you cancel.\n\n2. Paying\nWe collect £39 by direct debit on the 1st of each month. If a payment fails we will charge a £12 admin fee. We may increase the monthly fee once a year. We will tell you at least 30 days before.\n\n3. Cancelling\nYou can cancel at any time after the minimum term by giving us one month's notice by email. If you cancel within 14 days of joining, we will refund you in full.\n\n4. Freezing\nYou may freeze your membership for up to 3 months in any year. Freezing costs £5 per month.\n\n5. House rules\nYou must bring a towel. You must not use the free weights without an induction. Children under 16 may not use the gym.\nPlease return your key card when you leave. A lost card costs £10.\n"
+    },
+    {
+      "name": "insurance",
+      "text": "Castle & Moor Insurance\nPolicy number: CM-88213-F\n\n20 December 2026\n\nMrs Anna Reed\nHarbour Café\n\nDear Mrs Reed\n\nYour business insurance is due for renewal on 1 February 2027.\n\nYour new premium is £1,184.20 for the year (last year: £1,027.50). To pay monthly, choose 12 instalments of £104.10.\n\nWhat you need to do\n1. Check the enclosed schedule and tell us about any changes, for example new equipment or staff.\n2. Tell us about any claims in the last three years.\n3. If you do not want to renew, let us know before 25 January 2027.\n\nIf we do not hear from you, your policy will renew automatically and we will take the first payment on 1 February 2027.\n\nYou have 14 days from the start date to cancel. After that we charge a cancellation fee of £35.\n\nYours sincerely\nPriya Nair\nRenewals team, 0800 555 0143\n"
+    },
+    {
+      "name": "job",
+      "text": "EMPLOYMENT CONTRACT\n\nBetween: Tidewater Studios Limited (\"the Company\")\nAnd: Anna Reed (\"the Employee\")\n\n1. Start and probation\nYour employment begins on 1 March 2027. The first six months are a probationary period, during which either side may end the employment with one week's notice.\n\n2. Duties\nYou will work as Studio Manager and report to the Managing Director. You may be asked to work at other sites from time to time.\n\n3. Hours\nYour normal hours are 37.5 per week, Monday to Friday. You may be required to work reasonable overtime without extra pay.\n\n4. Pay\nYour salary is £38,000 per year, paid monthly in arrears on the 28th of each month. The Company reviews salaries every April.\n\n5. Holiday\nYou are entitled to 25 days of paid holiday each year plus public holidays. Holiday must be agreed with your manager at least two weeks in advance. Untaken holiday cannot be carried over.\n\n6. Sickness\nYou must tell your manager before 9 am on the first day of absence. After seven days you must provide a doctor's note.\n\n7. Notice\nAfter probation the notice period is three months for both sides. The Company may pay you in lieu of notice.\n\n8. After you leave\nFor six months after your employment ends you may not work for a client of the Company. You must return all company property on your last day.\n"
+    },
+    {
+      "name": "hall",
+      "text": "Riverside Hall – Conditions of Hire\n\nDate of event: 12 June 2027\nHirer: Harbour Café\n\n1. A deposit of 25% (£210) is payable on booking. The balance of £630 must be paid no later than 28 days before the event.\n2. The hall is available from 10 am until midnight. Music must stop at 11.30 pm.\n3. The Hirer must leave the hall clean and take away all rubbish. Otherwise a cleaning charge of £85 applies.\n4. No more than 120 people may be in the hall at any time.\n5. The Hirer is responsible for any damage.\n6. Cancellation\n(a) more than 8 weeks before the event: the deposit is kept;\n(b) between 8 and 4 weeks before the event: 50% of the hire fee is due;\n(c) less than 4 weeks before the event: the full fee is due.\n7. The Hirer shall provide proof of public liability insurance at least 14 days before the event.\n8. We may cancel the booking if the hall is needed as a polling station. In that case we refund everything you have paid.\n9. Candles and smoke machines are forbidden.\n"
+    },
+    {
+      "name": "tax",
+      "text": "District Tax Office\nReference: 441/2026/8831\nDate: 14 December 2026\n\nHarbour Café\n4 Quay Street\n\nSubject: Missing documents for your 2025 return\n\nDear Sir or Madam,\n\nWe have received your tax return for 2025. We need the following documents to finish our review:\n\n1. bank statements for January to March 2025\n2. invoices for the new oven\n3. the rental agreement for your premises\n\nPlease send us copies within 21 days of the date of this letter. You can upload them at portal.taxoffice.example or send them by post.\n\nIf we do not receive the documents in time, we will estimate your income and may charge a late fee of up to £300.\n\nYou have the right to appeal against this request within one month.\n\nYours faithfully,\nK. Osei\n"
+    },
+    {
+      "name": "freelance",
+      "text": "SERVICES AGREEMENT\n\nThis Agreement is entered into on 15 January 2027 by and between Harbour Café, 4 Quay Street, Leeds (the \"Client\") and Mira Okafor Design (the \"Designer\").\n\n1. SERVICES. The Designer will design a new menu, a website of up to six pages and window signs (the \"Work\").\n\n2. TIMETABLE. The Designer shall deliver first drafts within three (3) weeks after the Client has provided all texts and photographs. The Client shall give feedback within five (5) working days of receiving each draft. The final files are due by April 30, 2027.\n\n3. FEES. The Client shall pay a total of £3,600 in three parts: £1,200 on signing, £1,200 on delivery of the first drafts and £1,200 on completion. Invoices are payable within 14 days. Late payments bear interest at 8% per year.\n\n4. CHANGES. Two rounds of changes are included. Further changes are charged at £55 per hour.\n\n5. RIGHTS. All rights in the Work pass to the Client when the final invoice has been paid. The Designer may show the Work in her portfolio.\n\n6. CANCELLATION. Either party may terminate this Agreement by giving 14 days' written notice. If the Client cancels, the Client must pay for all work done up to that date.\n\n7. CONFIDENTIALITY. Neither party shall disclose confidential information of the other to anyone else during this Agreement or for two years after it ends.\n"
+    },
+    {
+      "name": "saas",
+      "text": "From: billing@cloudtill.example\nSubject: Changes to your CloudTill plan\n\nHi Anna,\n\nWe're writing to let you know that the price of your Plus plan will go up from $49 to $59 per month from 1 March 2027.\n\nYou don't need to do anything if you're happy to stay. If you'd rather switch to the Basic plan or cancel, you can do so in your account settings until 28 February 2027.\n\nFrom the same date we'll also stop supporting version 2 of the card reader. If you still use one, please order a new reader before 15 February. It's free for Plus customers.\n\nAnnual plans keep their current price until they renew.\n\nThanks for being with us,\nThe CloudTill team\n"
+    },
+    {
+      "name": "permit",
+      "text": "Leeds City Council – Street Trading\n\nPERMIT FOR OUTDOOR SEATING\n\nPermit holder: Harbour Café\nValid from 1 April 2027 to 30 September 2027\n\nConditions\n\n1. No more than 6 tables and 24 chairs may be placed outside.\n2. A clear width of 1.8 metres must be kept free for pedestrians at all times.\n3. Tables and chairs must be removed by 10 pm every day.\n4. The permit holder must display this permit in the window.\n5. The fee of £480 is payable in two instalments, on 1 April and 1 July 2027.\n6. The Council may withdraw the permit if these conditions are not met.\n7. An application for renewal must reach us at least six weeks before the permit expires.\n"
+    },
+    {
+      "name": "nda",
+      "text": "MUTUAL NON-DISCLOSURE AGREEMENT\n\nThis Agreement is made between Harbour Café (\"Party A\") and Beanstalk Roasters Ltd (\"Party B\") and takes effect on the date of the last signature.\n\n1. Each party may share confidential information with the other in order to discuss a joint coffee blend.\n2. The receiving party shall:\n(a) keep the information secret;\n(b) use it only for the purpose above;\n(c) not copy it without written permission; and\n(d) return or destroy it within 30 days of a written request.\n3. These duties do not apply to information that is already public.\n4. This Agreement lasts for two years. The duty of secrecy continues for three years after it ends.\n5. If a party is required by law to disclose information, it shall tell the other party beforehand.\n"
+    },
+    {
+      "name": "pdf-lease",
+      "text": "                         COMMERCIAL LEASE\n\nTHIS LEASE is made on 10 January 2027 BETWEEN Quayside Estates\nLimited (company number 08812345) whose registered office is at 9\nHarbour Row, Leeds (\"the Landlord\") and Harbour Café Limited (\"the\nTenant\").\n\n1.   PREMISES\n     The Landlord lets to the Tenant the ground floor shop at 4 Quay\n     Street, Leeds, together with the rear yard (\"the Premises\").\n\n2.   TERM\n     The lease is granted for a term of five (5) years beginning on 1\n     April 2027. The Tenant may end the lease on 31 March 2030 (the\n     \"Break Date\") by giving the Landlord not less than six months'\n     prior written notice.\n\n3.   RENT\n3.1  The Tenant shall pay rent of £17,400 per year by equal monthly\n     instalments of £1,450 in advance on the first day of each month.\n3.2  The rent shall be reviewed on 1 April 2029 and may be increased to\n     the open market rent.\n3.3  If any rent is unpaid for more than fourteen days, the Tenant shall\n     pay interest on it at 4% above the base rate of the Bank of\n     England.\n\n                              Page 1 of 2\n\n4.   REPAIR AND USE\n4.1  The Tenant shall keep the inside of the Premises in good repair and\n     shall decorate it in the last year of the term.\n4.2  The Landlord shall keep the roof, the structure and the drains in\n     repair.\n4.3  The Tenant shall not make any alterations, sublet the Premises or\n     hang any sign outside without the Landlord's written consent.\n4.4  The Tenant shall allow the Landlord to enter the Premises at\n     reasonable times after giving 24 hours' notice.\n\n5.   INSURANCE\n     The Landlord insures the building. The Tenant shall refund the\n     Landlord the premium within 21 days of demand, and shall insure its\n     own stock and fittings.\n\n6.   END OF THE LEASE\n     At the end of the term the Tenant shall leave the Premises empty and\n     clean and hand back all keys. The deposit of £2,900 is returned\n     within 30 days after the lease ends, less the cost of any repairs\n     listed in Schedule 1.\n\n                              Page 2 of 2\n"
+    },
+    {
+      "name": "email",
+      "text": "From: Jonas Weber <jonas@brightprint.example>\nTo: Anna Reed\nDate: 28 December 2026\nSubject: Your flyer order\n\nHi Anna\n\nThanks for your order. Before we can print we need two things from you: the final artwork as a PDF and your OK on the proof I attached.\n\nCould you send both by Monday 4 January at noon? If they come later we can't deliver before the 15th.\n\nThe total is €312 including delivery. 50% is due now, the rest within 10 days of delivery. You'll find our bank details on the invoice.\n\nOne more thing: the paper you chose is out of stock until February. We can use a slightly heavier one for €18 more. Let me know if that's OK.\n\nBest\nJonas\n"
+    },
+    {
+      "name": "allotment",
+      "text": "RULES FOR PLOT HOLDERS 2027\n\nRent is £45 a year and is due by 31 January. Plots not paid for by 28 February will be offered to people on the waiting list.\n\n- Keep your plot tidy. At least three quarters must be planted by 1 June.\n- Sheds may be up to 2 m high. Ask the committee before you build anything.\n- No bonfires between 1 May and 30 September.\n- Dogs must be on a lead.\n- The gate must be locked at all times.\n- Water is turned off from November to March.\n\nWork days are on the first Sunday in April and October. Every plot holder should come to at least one of them.\n\nIf you want to give up your plot, tell the secretary in writing before 1 December. No refunds are given for part of a year.\n"
+    },
+    {
+      "name": "loan",
+      "text": "Equipment loan agreement\nLender: Northside Tool Library\nBorrower: Anna Reed\nItem: floor sander (value £640)\nLoan period: from 8 January 2027 to 22 January 2027\n\nThe borrower agrees to:\n- use the sander only for its normal purpose\n- return it clean and on time\n- pay for any damage or loss\n\nThe lender agrees to:\n- hand over the sander in working order\n- replace it within two days if it breaks down through no fault of the borrower\n\nA deposit of £50 is taken and given back on return. Late return costs £8 per day. The loan may be extended once by one week if nobody else has booked the item.\n"
+    },
+    {
+      "name": "notice",
+      "text": "PENALTY CHARGE NOTICE\n\nNotice number: LE77120934\nDate of issue: 22 December 2026\nVehicle: YK19 KJD\n\nA penalty charge of £70 is now payable for parking in a loading bay on 21 December 2026 at 14:32.\n\nThe charge must be paid not later than the last day of the period of 28 days beginning with the date of this notice, that is by 18 January 2027.\n\nIf it is paid within 14 days, the charge will be reduced by 50% to £35.\n\nIf you believe that the charge should not be paid, you may write to us within 28 days. Do not pay if you want to challenge it.\n\nIf the charge is neither paid nor challenged by 18 January 2027, a Notice to Owner may be sent and the charge will rise to £105.\n"
+    }
+  ]
+}

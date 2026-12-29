@@ -334,8 +334,20 @@ The twenty-fourth round, the same day, on what people keep track of.
 - ADR 0175: stations with a dot for each line in Forge, and the pages for people outside. Public: `/where/<token>`, to add one and to see where it stands.
   `apps/studio/src/ui/tracks`, `apps/api/src/tracks/{page,file}.ts`.
 
+The twenty-fifth round, the same day, on letters and contracts from others.
+
+- ADR 0176: a paper read into what each side has to do, with its place in it; what nothing was read from is listed. `packages/small-print/src/{read,parties,turn,wanted}.ts`,
+  `apps/api/src/small-print/{service,model,text}.ts`.
+- ADR 0177: lengths of time as days that say what they were counted from; questions; kept papers on Home; letters back; tools `our_papers` and `keep_paper`.
+  `packages/small-print/src/{times,term,stand,seek,asks,words}.ts`, `apps/api/src/ask/small-print.ts`, `apps/api/src/routes/print-routes.ts`.
+- ADR 0178: two versions held against each other by a program. `packages/small-print/src/compare.ts`.
+- ADR 0179: the line of days, the paper with its places lit, ribbons between two versions. `apps/studio/src/ui/prints`.
+
 Left to do for the twenty-fourth round: one real list of the pilot for four weeks, with how much of it was said and how much typed in; ten real trackers brought as
 they are; a live model on requests in many words; several lines at once; the questions for people outside in one's own words; trackers in the file for leaving.
+
+Left to do for the twenty-fifth round: twenty real letters and contracts of the pilot, each read by XO and by a person, with what was wrong counted; scans among them; a
+live model on the sentences XO read nothing from; public holidays; kept papers in the file for leaving; changes with every party to an agreement of three.
 
 Left to do for the twenty-third round: one real list of the pilot for four weeks, with what its people raise and how soon it is answered; ten real checklists read as
 they are; a live model naming ideas; done ahead of its day; the page in the language of whoever opens it; lists in the file for leaving.

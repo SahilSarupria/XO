@@ -1,0 +1,28 @@
+{
+  "name": "@xo/small-print",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Papers that others send: a letter or a contract read into what each side has to do, by when, what it costs and how it ends, each with its place; days worked out from what is said; two versions held against each other, change by change. Pure functions, no I/O.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "node ../../scripts/run-tests.mjs test",
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.0"
+  },
+  "dependencies": {
+    "@xo/roads": "0.1.0"
+  }
+}

@@ -55,6 +55,10 @@ import { keepAsked, routineNamed, routinesAlike } from '../ask/routines.js';
 import { answerTo, clockOf, showRoutine } from '../routines/service.js';
 import { allRoutines } from '../routines/store.js';
 import { shape } from '../roads/view.js';
+import { recordPrint } from '../small-print/audit.js';
+import { asked as askedPaper, asksAll, listPrints, meantBy, namePrint, startPrint } from '../small-print/service.js';
+import { allPrints, inForce } from '../small-print/store.js';
+import { printLine, quoteOf, todayOf, wholeOf } from '../small-print/view.js';
 import { nowIn } from '../whole-jobs/rows.js';
 import { worldWith } from '../whole-jobs/service.js';
 import { passagesFor } from './passages.js';
@@ -83,6 +87,8 @@ export type ToolName =
   | 'keep_routine'
   | 'our_trackers'
   | 'keep_track'
+  | 'our_papers'
+  | 'keep_paper'
   | 'remember_for_the_team';
 interface Named extends Tool {
   readonly name: ToolName;
@@ -316,6 +322,34 @@ const TOOLS: readonly Named[] = [
     input: {
       what: { description: 'What is to be noted, in the words of the person', maxLength: 2_000 },
       tracker: { description: 'Which tracker it goes to, by its name, where that is known', maxLength: 80, optional: true },
+    },
+    readOnly: false,
+    needs: 'author',
+  },
+  {
+    name: 'our_papers',
+    title: 'Letters and contracts kept here, and their days',
+    description:
+      'The contracts, agreements and letters this business keeps in XO, each with what it asks of them, until when, how it ends and how long before that notice has to be given. XO works the days out with a calendar and gives the words of the paper. Use it for “when can we get out of the coffee contract?”, “what do we still owe the landlord?”, “which contracts renew this spring?” before answering from memory. Without a question it names all of them with the next day of each.',
+    input: {
+      question: { description: 'What is asked, as it was said', maxLength: 300, optional: true },
+      paper: {
+        description: 'Which paper it is about, by its name or the other side’s, where that is known',
+        maxLength: 80,
+        optional: true,
+      },
+    },
+    readOnly: true,
+    needs: 'read',
+  },
+  {
+    name: 'keep_paper',
+    title: 'Hand over a letter or a contract',
+    description:
+      'Hands a letter, a contract or terms somebody else wrote over to XO, so that its days are kept and come up in time. Only when the person asks for it. Give the whole text word for word, with its numbers and headings, and not a summary: XO reads it itself and shows each thing where it stands. A person looks it over in XO and keeps it there. Signing it, or sending notice, stays with the person.',
+    input: {
+      text: { description: 'The whole text of the paper, word for word', maxLength: 120_000 },
+      name: { description: 'What it is called here, if it should have a name of its own', maxLength: 80, optional: true },
     },
     readOnly: false,
     needs: 'author',
@@ -1019,6 +1053,60 @@ export function hostFor(o: Asking, d: ToolDeps, now = () => new Date()): Host {
         const line = x.line === undefined ? undefined : x.track.lines.find((y) => y.id === x.line);
         const all2 = line === undefined ? '' : ` ${x.track.track.fields.flatMap((f) => ((line.values[f.id] ?? '') === '' ? [] : [`${f.name}: ${shownValue(f, line.values[f.id]!)}`])).join('; ')}.`; // prettier-ignore
         return say(passage(`${r.track.name}: ${x.said}${s.kind === 'add' ? all2 : ''} It can be taken back in XO.`), { noted: 1 });
+      }
+      case 'our_papers': {
+        const all = (await allPrints(here)).filter(inForce);
+        if (all.length === 0) return say('No letter or contract is kept in XO yet.', { papers: [] });
+        const about = args['paper']?.trim() ?? '';
+        const q = args['question']?.trim() ?? '';
+        const meant = about === '' ? (q === '' || asksAll(q) ? [] : meantBy(q, all)) : all.filter((r) => meantBy(about, [r]).length > 0);
+        const names = passage(all.map((r) => r.name).join(', '));
+        if (about !== '' && meant.length === 0) return cannot(`No paper kept here goes by that. There is: ${names}.`);
+        if (q !== '' && !asksAll(q)) {
+          const l = meant.length > 0 ? meant : all;
+          const found = l.map((r) => ({ r, a: askedPaper(r, q, now()) })).filter((x) => x.a.none !== true);
+          if (found.length === 0) return say(passage(`XO found nothing on that in ${l.length === 1 ? `“${l[0]!.name}”` : 'the papers kept here'}. It may be worded in a way XO does not read.`), { papers: 0 }); // prettier-ignore
+          if (meant.length === 0 && found.length > 3) return cannot(`More than one paper says something on that. Name the one that is meant: ${names}.`); // prettier-ignore
+          return say(
+            passage(
+              found
+                .slice(0, 3)
+                .map(({ r, a }) => {
+                  const w = wholeOf(r);
+                  const at = a.places.length > 0 ? a.places : w.points.filter((x) => a.points.includes(x.id)).map((x) => x.at);
+                  const words = [...new Set(at.map((x) => quoteOf(w, x)))].slice(0, 3);
+                  return `${r.name}: ${a.say}${words.length > 0 ? `\nIts words: ${words.map((x) => `“${x}”`).join(' ')}` : ''}`;
+                })
+                .join('\n\n'),
+            ),
+            { papers: found.length },
+          );
+        }
+        const lines = (await listPrints(here, now())).filter((l) => l.kept && (meant.length === 0 || meant.some((r) => r.printId === l.printId))); // prettier-ignore
+        const day = (f: (typeof lines)[number]['flags'][number]): string => `${f.words}: ${f.what}`;
+        return say(
+          passage(
+            `${lines
+              .slice(0, 20)
+              .map((l) => `- ${l.name}: ${l.sum}${l.flags.length > 0 ? `. ${l.flags.slice(0, 5).map(day).join('; ')}` : ''}`)
+              .join('\n')}\n\nThey are seen in XO: ${page('home')}`,
+          ),
+          { papers: lines.length },
+        );
+      }
+      case 'keep_paper': {
+        const own = await readBriefPreference(c.workspace, c.dataConfig, me);
+        const r = await startPrint(here, me, { text: args['text']!, timezone: own.timeZone, handed: link.app, now: now() });
+        await recordPrint(here, me, 'print.read', r.printId, { how: 'handed', points: r.print.points.length, unread: r.print.left.length, compared: false }); // prettier-ignore
+        const named2 = args['name']?.replace(/\s+/g, ' ').trim() ?? '';
+        const kept = named2 === '' ? r : await namePrint(here, r.printId, named2, now());
+        const l = printLine(kept, todayOf(kept, now()));
+        return say(
+          passage(
+            `Handed over: “${kept.name}”. ${l.sum}.${kept.print.left.length > 0 ? ` From ${kept.print.left.length} of its sentences XO read nothing; it lists them.` : ''} The person looks it over in XO and keeps it: ${page('home')}`,
+          ),
+          { points: kept.print.points.length, unread: kept.print.left.length },
+        );
       }
       case 'why_we_chose': {
         const all = (await allChoices(here)).filter((r) => r.decided !== undefined);

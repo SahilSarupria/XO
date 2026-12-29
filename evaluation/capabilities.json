@@ -1443,6 +1443,33 @@
       "limits": "Of 89 things said later 55 did what was meant on the first try and 15 did something else, which can be taken back. No real team has used it. A link does not prove who somebody is, and nobody is told by itself."
     },
     {
+      "id": "operate.small-print",
+      "area": "operate",
+      "capability": "A letter or contract somebody else wrote is read into what each side has to do and by when, what it costs and how to get out, each opening at its place; lengths of time become days that say what they were counted from, and what nothing was found on is said (ADR 0176, 0177)",
+      "level": "tested",
+      "evidence": [
+        "packages/small-print/test/reading.test.ts",
+        "apps/api/test/small-print.test.ts",
+        "docs/adr/0176-the-small-print.md",
+        "docs/adr/0177-the-day-and-how-it-was-counted.md"
+      ],
+      "limits": "Of 316 things in 36 papers it had not seen, 225 were right on the first try, 46 were wrong without a word and 39 were listed as not read. All were written by the one who built it. No scans and no live model were tried. English only. No legal advice."
+    },
+    {
+      "id": "operate.what-changed",
+      "area": "operate",
+      "capability": "Two versions of a paper are held against each other by a program, so that every change is told, with what it does to the end and the notice; a kept paper comes up on Home in time, is asked about in any chat or by any assistant, and is answered with a letter a person sends (ADR 0177 to 0179)",
+      "level": "tested",
+      "evidence": [
+        "packages/small-print/test/reading.test.ts",
+        "apps/api/test/small-print.test.ts",
+        "apps/studio/test/ui/prints.test.tsx",
+        "docs/adr/0178-what-did-they-change.md",
+        "docs/adr/0179-a-paper-you-can-see.md"
+      ],
+      "limits": "Of 96 everyday questions 51 were answered right on the first try and 15 with something else. It does not say whether a change is good or bad. Nobody is reminded by email. No real team has used it."
+    },
+    {
       "id": "operate.next-paper",
       "area": "operate",
       "capability": "A place on a paper is shown once by pointing, and papers of that make are read there from then on; a table that is kept takes in the next paper by itself, dropped or brought by a connected folder, and its person is told once (ADR 0145)",

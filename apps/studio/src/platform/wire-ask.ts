@@ -12,6 +12,7 @@ import { parsePlacing, type PlacingWire } from './wire-placing';
 import { parseRoad, showOf, type RoadShowWire, type RoadWire } from './wire-roads';
 import { meetingShowOf, parseFound, parseMeeting, type FoundWire, type MeetingShowWire, type MeetingWire } from './wire-meetings';
 import { parseRoutine, routineShowOf, type RoutineShowWire, type RoutineWire } from './wire-routines';
+import { parsePrint, parsePrintLines, parsePrintLook, type PrintLineWire, type PrintLookWire, type PrintWire } from './wire-prints';
 import { parseLook, parseTrack, type TrackLookWire, type TrackWire } from './wire-tracks';
 import { parseSum, sumOpenOf, type SumOpenWire, type SumWire } from './wire-sums';
 import { choiceOpenOf, parseChoice, type ChoiceOpenWire, type ChoiceWire } from './wire-choices';
@@ -164,6 +165,17 @@ export type AskAnswer =
       readonly found?: readonly FoundWire[];
       readonly meeting?: MeetingWire;
     }
+  | ({
+      /** ADR 0176: a letter or a contract somebody else wrote. */
+      readonly kind: 'print';
+      readonly printId: string;
+      readonly name: string;
+      readonly said?: string;
+      readonly quiet?: true;
+      readonly print?: PrintWire;
+    } & PrintLookWire)
+  /** ADR 0177: all of those that are kept, by their days. */
+  | { readonly kind: 'prints'; readonly today: string; readonly lines: readonly PrintLineWire[] }
   | ({
       /** ADR 0172: things that are kept track of. */
       readonly kind: 'track';
@@ -444,6 +456,18 @@ export function parseAskReply(body: unknown): AskAnswer {
         ...(a.meeting !== undefined ? { meeting: parseMeeting(a.meeting) } : {}),
       };
     }
+    case 'print':
+      return {
+        kind,
+        printId: str(a.printId, 'answer.printId'),
+        name: str(a.name, 'answer.name'),
+        ...(optStr(a.said, 'answer.said') !== undefined ? { said: str(a.said, 'answer.said') } : {}),
+        ...(a.quiet === true ? { quiet: true as const } : {}),
+        ...parsePrintLook(a as unknown as Record<string, unknown>),
+        ...(a.print !== undefined ? { print: parsePrint(a.print) } : {}),
+      };
+    case 'prints':
+      return { kind, today: str(a.today, 'answer.today'), lines: parsePrintLines(a, 'lines') };
     case 'track':
       return {
         kind,

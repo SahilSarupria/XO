@@ -3886,6 +3886,66 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/precedents/${encodeURIComponent(decisionId)}/undo`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/prints — The letters and contracts that are kept, the one with the next day first */
+  listWorkspacesPrints<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/prints`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/prints — What counts in a letter or a contract somebody else wrote (ADR 0176) */
+  postWorkspacesPrints<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/prints`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/prints/{printId} — One of them, as it stands today */
+  getWorkspacesPrints<T = unknown>(workspaceId: string, printId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/prints/${encodeURIComponent(printId)}`, query);
+  }
+
+  /** DELETE /workspaces/{workspaceId}/prints/{printId} — Take it away; a document it was read from stays among the sources */
+  deleteWorkspacesPrints<T = unknown>(workspaceId: string, printId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/prints/${encodeURIComponent(printId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/prints/{printId}/ask — A question about it, answered with its own words, or that it says nothing on that (ADR 0177) */
+  postWorkspacesPrintsAsk<T = unknown>(workspaceId: string, printId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/prints/${encodeURIComponent(printId)}/ask`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/prints/{printId}/days — Its days still to come, as a file any calendar opens */
+  listWorkspacesPrintsDays<T = unknown>(workspaceId: string, printId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/prints/${encodeURIComponent(printId)}/days`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/prints/{printId}/done — Tick off one thing it asks for, or take the tick back */
+  postWorkspacesPrintsDone<T = unknown>(workspaceId: string, printId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/prints/${encodeURIComponent(printId)}/done`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/prints/{printId}/end — It does not count any more: its days come up no longer, and it stays to be read */
+  postWorkspacesPrintsEnd<T = unknown>(workspaceId: string, printId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/prints/${encodeURIComponent(printId)}/end`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/prints/{printId}/keep — Keep it, so that its days come up in time; a newer version takes the place of the older one */
+  postWorkspacesPrintsKeep<T = unknown>(workspaceId: string, printId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/prints/${encodeURIComponent(printId)}/keep`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/prints/{printId}/letter — A letter to whoever wrote it, for a person to read, change and send */
+  postWorkspacesPrintsLetter<T = unknown>(workspaceId: string, printId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/prints/${encodeURIComponent(printId)}/letter`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/prints/{printId}/name — What it is called here */
+  postWorkspacesPrintsName<T = unknown>(workspaceId: string, printId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/prints/${encodeURIComponent(printId)}/name`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/prints/{printId}/turn — Put right who this business is in it, or the day it started, was signed or came; every day that hangs on it is worked out again */
+  postWorkspacesPrintsTurn<T = unknown>(workspaceId: string, printId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/prints/${encodeURIComponent(printId)}/turn`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/procedure-executions/{executionId} — Read a procedure execution */
   getWorkspacesProcedureExecutions<T = unknown>(workspaceId: string, executionId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/procedure-executions/${encodeURIComponent(executionId)}`, query);

@@ -129,6 +129,8 @@ test('an assistant signs its person in, asks as them, and what only a person dec
       'keep_routine',
       'our_trackers',
       'keep_track',
+      'our_papers',
+      'keep_paper',
       'remember_for_the_team',
     ]);
 

@@ -13,6 +13,7 @@ import { askForChoice, choiceFromFile, choiceFromPapers } from '../ask/choices.j
 import { askForSum, asksForSum, sortForSum } from '../ask/sums.js';
 import { askForMeeting, meetingFromFile, meetingNews } from '../ask/meetings.js';
 import { askForRoutine, looseRoutine, routineFromFile } from '../ask/routines.js';
+import { askForPrint, printFromFiles } from '../ask/small-print.js';
 import { askForTrack, askOfTracks, looseTrack, trackFromFile } from '../ask/tracks.js';
 import { wantsChoice, wantsCompare } from '@xo/choosing';
 import { stepsByModel } from '../list-jobs/model.js';
@@ -164,12 +165,20 @@ function cardWords(a: Exclude<AskAnswer, { kind: 'answer' }>): string {
     case 'meeting':
     case 'routine':
     case 'track':
+    case 'print':
       return `${a.name}${a.said !== undefined && a.said !== '' ? `: ${a.said}` : ''}`.slice(0, 400);
     case 'gather':
       return `${a.plan.name}: ${a.draft === undefined || a.plan.mode === 'open' ? 'a page to answer on' : `${a.draft.count} people to ask`}`.slice(
         0,
         400,
       );
+    case 'prints':
+      return a.lines.length === 0
+        ? 'No letter or contract is kept.'
+        : a.lines
+            .map((l) => l.name)
+            .join(', ')
+            .slice(0, 400);
     case 'going':
       return 'What XO keeps going.';
     case 'did':
@@ -245,40 +254,53 @@ const keptCard = (a: AskAnswer): Readonly<Record<string, unknown>> & { kind: str
                           ...(a.open !== undefined ? { open: a.open } : {}),
                           ...(a.lit !== undefined ? { lit: a.lit } : {}),
                         }
-                      : a.kind === 'track'
+                      : a.kind === 'print'
                         ? {
                             kind: a.kind,
-                            trackId: a.trackId,
+                            printId: a.printId,
                             name: a.name,
                             ...(a.said !== undefined ? { said: a.said } : {}),
                             ...(a.quiet === true ? { quiet: true } : {}),
-                            ...(a.line !== undefined ? { line: a.line } : {}),
-                            ...(a.open !== undefined ? { open: a.open } : {}),
                             ...(a.lit !== undefined ? { lit: a.lit } : {}),
-                            ...(a.only !== undefined ? { only: a.only } : {}),
+                            ...(a.places !== undefined ? { places: a.places } : {}),
+                            ...(a.topic !== undefined ? { topic: a.topic } : {}),
+                            ...(a.open !== undefined ? { open: a.open } : {}),
+                            ...(a.none === true ? { none: true } : {}),
                           }
-                        : a.kind === 'routine'
+                        : a.kind === 'track'
                           ? {
                               kind: a.kind,
-                              routineId: a.routineId,
+                              trackId: a.trackId,
                               name: a.name,
                               ...(a.said !== undefined ? { said: a.said } : {}),
                               ...(a.quiet === true ? { quiet: true } : {}),
-                              ...(a.step !== undefined ? { step: a.step } : {}),
-                              ...(a.run !== undefined ? { run: a.run } : {}),
+                              ...(a.line !== undefined ? { line: a.line } : {}),
                               ...(a.open !== undefined ? { open: a.open } : {}),
                               ...(a.lit !== undefined ? { lit: a.lit } : {}),
+                              ...(a.only !== undefined ? { only: a.only } : {}),
                             }
-                          : a.kind === 'gather'
+                          : a.kind === 'routine'
                             ? {
                                 kind: a.kind,
-                                asked: a.asked,
-                                plan: a.plan,
-                                refused: a.refused,
-                                doubts: a.doubts,
-                                ...(a.lists !== undefined ? { lists: a.lists } : {}),
+                                routineId: a.routineId,
+                                name: a.name,
+                                ...(a.said !== undefined ? { said: a.said } : {}),
+                                ...(a.quiet === true ? { quiet: true } : {}),
+                                ...(a.step !== undefined ? { step: a.step } : {}),
+                                ...(a.run !== undefined ? { run: a.run } : {}),
+                                ...(a.open !== undefined ? { open: a.open } : {}),
+                                ...(a.lit !== undefined ? { lit: a.lit } : {}),
                               }
-                            : (a as Readonly<Record<string, unknown>> & { kind: string });
+                            : a.kind === 'gather'
+                              ? {
+                                  kind: a.kind,
+                                  asked: a.asked,
+                                  plan: a.plan,
+                                  refused: a.refused,
+                                  doubts: a.doubts,
+                                  ...(a.lists !== undefined ? { lists: a.lists } : {}),
+                                }
+                              : (a as Readonly<Record<string, unknown>> & { kind: string });
 
 /** A figure asked of a file is a picture of it; everything else asked of its rows is work on it. */
 const FIGURE =
@@ -336,6 +358,13 @@ const lastTrack = (
   return card?.['kind'] === 'track' && typeof card['trackId'] === 'string'
     ? { trackId: card['trackId'], ...(typeof card['line'] === 'string' ? { line: card['line'] } : {}) }
     : undefined;
+};
+
+/** The letter or contract that is spoken of: a letter written to its sender, or a question XO asked back, does not end that. */
+const lastPrint = (history: readonly { role: string; card?: Readonly<Record<string, unknown>> }[]): string | undefined => {
+  const aside = new Set<unknown>(['cannot', 'draft', 'mean', 'ways', 'clarify']);
+  const card = [...history].reverse().find((m) => m.role === 'assistant' && !aside.has(m.card?.['kind']))?.card;
+  return card?.['kind'] === 'print' && typeof card['printId'] === 'string' ? card['printId'] : undefined;
 };
 
 /** The table of papers the last answer was. */
@@ -756,8 +785,30 @@ export function registerAskRoutes(
       attached.length > 0 && attached.every((r) => r !== undefined && isPaper(r))
         ? attached.flatMap((r) => (r === undefined ? [] : [r]))
         : undefined;
+    // ADR 0176, 0178: a letter or a contract somebody sent, or two versions of one: what counts in it, and what was changed
+    const printing = {
+      timezone: readTimezone(body['timezone']),
+      last: lastPrint(history),
+      model: () => modelFor({ workspace, dataConfig, env }, providerFor, conversationId),
+      onModel: () => {
+        readByModel = true;
+        noteStep('deciding', 'Reading the small print');
+      },
+    };
+    let readByModel = false;
+    const mayPrint =
+      documentIds.length >= 1 &&
+      documentIds.length <= 2 &&
+      !withList &&
+      body['view'] === undefined &&
+      body['meaning'] === undefined &&
+      (await hasPermission(req, workspace, 'author'));
+    const printed = mayPrint
+      ? await printFromFiles({ workspace, dataConfig, env }, callerIdentityId(req), text, documentIds, printing, pile === undefined)
+      : undefined;
     // ADR 0157: offers dropped with "which one should we take?" are options, and no table of what stands on them
     const offered =
+      printed === undefined &&
       pile !== undefined &&
       pile.length >= 2 &&
       pile.length <= 12 &&
@@ -773,7 +824,10 @@ export function registerAskRoutes(
             { timezone: readTimezone(body['timezone']) },
           )
         : undefined;
-    const table = pile === undefined || offered !== undefined || body['view'] !== undefined ? undefined : asksForTable(text, pile.length);
+    const table =
+      pile === undefined || printed !== undefined || offered !== undefined || body['view'] !== undefined
+        ? undefined
+        : asksForTable(text, pile.length);
     if (documentIds.length > MAX_DOCUMENTS && table === undefined && offered === undefined)
       throw bad(
         pile !== undefined
@@ -791,7 +845,8 @@ export function registerAskRoutes(
     // ADR 0164: the notes of a meeting as a file, dropped without a word or with "who does what?"
     // or one's own instructions, to be gone through from now on (ADR 0168)
     const noted =
-      documents.length === 1 &&
+      printed ??
+      (documents.length === 1 &&
       !withList &&
       table === undefined &&
       offered === undefined &&
@@ -804,10 +859,11 @@ export function registerAskRoutes(
               // a page an assistant made, whose list is to live on here (ADR 0172)
               (await trackFromFile(w, who, text, documentIds, at)) ??
               (await routineFromFile(w, who, text, inside, at)) ??
-              (await meetingFromFile(w, who, text, inside, at))
+              (await meetingFromFile(w, who, text, inside, at)) ??
+              (await printFromFiles(w, who, text, documentIds, printing, false))
             );
           })()
-        : undefined;
+        : undefined);
     // a file that is no notes and came without a word is read for what it is
     const readIt = documentIds.length === 1 && context.documentId === documentIds[0];
     if (documents.length > 0 && text.length === 0 && !withList && table === undefined && noted === undefined && !readIt)
@@ -849,7 +905,7 @@ export function registerAskRoutes(
         : undefined;
 
     let answer: AskAnswer;
-    let usedModel = false;
+    let usedModel = readByModel;
     const c = { workspace, dataConfig };
     // ADR 0130: an app's address may hold a key, so what is kept of the message is its host
     const app = documents.length === 0 && text.length <= MAX_TYPED ? connectorAddress(text) : undefined;
@@ -946,6 +1002,14 @@ export function registerAskRoutes(
       },
     };
     // ADR 0172 to 0174: what is kept track of, and what is said or asked of it. A line is taken in any conversation where the thing itself is named.
+    const printOptions = {
+      ...printing,
+      beside: besideOther || lastMeeting(history) !== undefined || lastRoutine(history) !== undefined || lastTrack(history) !== undefined,
+      onModel: () => {
+        usedModel = true;
+        noteStep('deciding', 'Reading the small print');
+      },
+    };
     const trackOptions = {
       timezone,
       last: lastTrack(history),
@@ -959,12 +1023,14 @@ export function registerAskRoutes(
     const meeting =
       noted ??
       (offered === undefined && mayChoose && nothingElse
-        ? ((await askForTrack(cx, me, text, trackOptions)) ??
+        ? ((await askForPrint(cx, me, text, printOptions, 'first')) ??
+          (await askForTrack(cx, me, text, trackOptions)) ??
           (await askForRoutine(cx, me, text, { ...routineOptions, beside: routineOptions.beside || trackOptions.last !== undefined })) ??
           (await askForMeeting(cx, me, text, {
             ...meetingOptions,
             beside: besideOther || routineOptions.last !== undefined || trackOptions.last !== undefined,
           })) ??
+          (await askForPrint(cx, me, text, printOptions, 'next')) ??
           (await askOfTracks(cx, me, text, trackOptions)))
         : offered === undefined && mayChoose && withList && documentIds.length === 1
           ? await trackFromFile(cx, me, text, documentIds, trackOptions)
@@ -1140,6 +1206,7 @@ export function registerAskRoutes(
     }
     if (other && draft === undefined) picture = await askForPicture(c, tell?.ask ?? question(text), first, body['meaning']);
     const told = tell !== undefined && picture?.asked.drawn !== undefined;
+    let byPaper: AskAnswer | undefined;
     let ways = wants && !told && draft === undefined ? await askForWays(cx, me, text, { timezone }) : undefined;
     /** "Now take out Leeds", said after a piece of work on a file, is about what it gave. */
     async function followed(): Promise<ListJob | undefined> {
@@ -1220,6 +1287,9 @@ export function registerAskRoutes(
         const { ask: _ask, ...when } = tell;
         answer = { ...shown, tell: when.kind === 'regular' ? { ...when, words: scheduleWords(when.schedule) } : when };
       } else answer = shown;
+    } else if (mayChoose && nothingElse && (byPaper = await askForPrint(cx, me, text, printOptions, 'last')) !== undefined) {
+      // ADR 0177: no list knows; a letter or a contract that is kept may say
+      answer = byPaper;
     } else if (
       plainAsk &&
       mayAct &&
@@ -1370,6 +1440,7 @@ export function registerAskRoutes(
                 answer.kind === 'choice' ||
                 (answer.kind === 'meeting' && answer.name !== 'Meeting') ||
                 (answer.kind === 'routine' && answer.name !== 'Checklist') ||
+                answer.kind === 'print' ||
                 (answer.kind === 'track' && answer.name !== 'List')) &&
                 (text === '' || text.length > 120)
                 ? answer.name

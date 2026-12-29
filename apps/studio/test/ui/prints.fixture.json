@@ -1,0 +1,5508 @@
+{
+  "letter": {
+    "answer": {
+      "kind": "print",
+      "printId": "sp_9ab5999edab5bb77341d",
+      "name": "Letter from Northgate Property Management",
+      "quiet": true,
+      "print": {
+        "printId": "sp_9ab5999edab5bb77341d",
+        "name": "Letter from Northgate Property Management",
+        "kind": "letter",
+        "file": "lease-letter.txt",
+        "today": "2026-12-29",
+        "day": "2026-12-02",
+        "kept": false,
+        "sum": "3 things for you, next by Fri 8 Jan 2027",
+        "us": {},
+        "them": {
+          "name": "Northgate Property Management",
+          "called": "Northgate Property Management"
+        },
+        "contact": "Dana Whitfield, 0113 496 0021, lettings@northgate.example",
+        "points": [
+          {
+            "id": "p1",
+            "kind": "day",
+            "who": "open",
+            "what": "Your lease of the ground floor unit at 4 Quay Street ends on 31 March 2027",
+            "day": "2027-03-31",
+            "days": "Wed 31 Mar 2027",
+            "away": "in 3 months",
+            "at": {
+              "b": 7,
+              "from": 0,
+              "to": 75
+            },
+            "quote": "Your lease of the ground floor unit at 4 Quay Street ends on 31 March 2027."
+          },
+          {
+            "id": "p2",
+            "kind": "do",
+            "who": "us",
+            "what": "Tell them in writing",
+            "cond": "If you wish to renew",
+            "day": "2027-01-15",
+            "days": "Fri 15 Jan 2027",
+            "away": "in 2 weeks",
+            "by": true,
+            "how": "in writing",
+            "at": {
+              "b": 7,
+              "from": 76,
+              "to": 143
+            },
+            "quote": "If you wish to renew, please tell us in writing by 15 January 2027."
+          },
+          {
+            "id": "p3",
+            "kind": "else",
+            "who": "them",
+            "what": "They will offer the unit to other parties",
+            "cond": "If they do not hear from you by that date",
+            "day": "2027-01-15",
+            "days": "Fri 15 Jan 2027",
+            "away": "in 2 weeks",
+            "at": {
+              "b": 7,
+              "from": 144,
+              "to": 225
+            },
+            "quote": "If we do not hear from you by that date, we will offer the unit to other parties."
+          },
+          {
+            "id": "p4",
+            "kind": "cost",
+            "who": "us",
+            "what": "The new rent will be £1,450 per month, payable on the first day of each month",
+            "rule": "on the first day of each month",
+            "money": ["£1,450 a month"],
+            "at": {
+              "b": 8,
+              "from": 0,
+              "to": 78
+            },
+            "quote": "The new rent will be £1,450 per month, payable on the first day of each month."
+          },
+          {
+            "id": "p5",
+            "kind": "cost",
+            "who": "us",
+            "what": "The deposit will rise from £2,400 to £2,900, and the difference is due when you sign",
+            "money": ["£2,400", "£2,900"],
+            "at": {
+              "b": 8,
+              "from": 79,
+              "to": 164
+            },
+            "quote": "The deposit will rise from £2,400 to £2,900, and the difference is due when you sign."
+          },
+          {
+            "id": "p6",
+            "kind": "do",
+            "who": "us",
+            "what": "Send them a copy of your current public liability insurance (cover of at least £2 million) and the gas safety certificate",
+            "day": "2027-01-08",
+            "days": "Fri 8 Jan 2027",
+            "away": "in 10 days",
+            "by": true,
+            "at": {
+              "b": 9,
+              "from": 0,
+              "to": 150
+            },
+            "quote": "Please also send us a copy of your current public liability insurance (cover of at least £2 million) and the gas safety certificate by 8 January 2027."
+          },
+          {
+            "id": "p7",
+            "kind": "day",
+            "who": "open",
+            "what": "An inspection of the unit takes place on Tuesday 12 January 2027 between 9 am and 11 am",
+            "day": "2027-01-12",
+            "days": "Tue 12 Jan 2027",
+            "away": "in 2 weeks",
+            "clock": "9 am to 11 am",
+            "at": {
+              "b": 9,
+              "from": 151,
+              "to": 239
+            },
+            "quote": "An inspection of the unit takes place on Tuesday 12 January 2027 between 9 am and 11 am."
+          },
+          {
+            "id": "p8",
+            "kind": "do",
+            "who": "us",
+            "what": "Somebody must be there to let them in",
+            "at": {
+              "b": 9,
+              "from": 240,
+              "to": 276
+            },
+            "quote": "Somebody must be there to let us in."
+          }
+        ],
+        "tiles": [
+          {
+            "topic": "cost",
+            "big": "£1,450 a month",
+            "points": ["p5"],
+            "places": []
+          },
+          {
+            "topic": "ends",
+            "big": "Wed 31 Mar 2027",
+            "small": "In 3 months",
+            "points": ["p1"],
+            "places": [
+              {
+                "b": 7,
+                "from": 0,
+                "to": 75
+              }
+            ]
+          },
+          {
+            "topic": "late",
+            "big": "They will offer the unit to other parties",
+            "points": ["p3"],
+            "places": []
+          }
+        ],
+        "flags": [
+          {
+            "day": "2027-01-08",
+            "words": "Fri 8 Jan 2027",
+            "away": "in 10 days",
+            "kind": "do",
+            "what": "Send them a copy of your current public liability insurance (cover of at least £2 million) and the gas safety certificate",
+            "point": "p6"
+          },
+          {
+            "day": "2027-01-12",
+            "words": "Tue 12 Jan 2027",
+            "away": "in 2 weeks",
+            "kind": "day",
+            "what": "An inspection of the unit takes place on Tuesday 12 January 2027 between 9 am and 11 am",
+            "point": "p7"
+          },
+          {
+            "day": "2027-01-15",
+            "words": "Fri 15 Jan 2027",
+            "away": "in 2 weeks",
+            "kind": "do",
+            "what": "Tell them in writing",
+            "point": "p2"
+          },
+          {
+            "day": "2027-03-31",
+            "words": "Wed 31 Mar 2027",
+            "away": "in 3 months",
+            "kind": "end",
+            "what": "It ends"
+          }
+        ],
+        "opens": [],
+        "left": [],
+        "blocks": [
+          {
+            "text": "Northgate Property Management"
+          },
+          {
+            "text": "14 Mill Lane, Leeds LS2 8AA"
+          },
+          {
+            "text": "Harbour Café"
+          },
+          {
+            "text": "4 Quay Street"
+          },
+          {
+            "text": "Leeds"
+          },
+          {
+            "text": "2 December 2026"
+          },
+          {
+            "text": "Dear Tenant,"
+          },
+          {
+            "text": "Your lease of the ground floor unit at 4 Quay Street ends on 31 March 2027. If you wish to renew, please tell us in writing by 15 January 2027. If we do not hear from you by that date, we will offer the unit to other parties."
+          },
+          {
+            "text": "The new rent will be £1,450 per month, payable on the first day of each month. The deposit will rise from £2,400 to £2,900, and the difference is due when you sign."
+          },
+          {
+            "text": "Please also send us a copy of your current public liability insurance (cover of at least £2 million) and the gas safety certificate by 8 January 2027. An inspection of the unit takes place on Tuesday 12 January 2027 between 9 am and 11 am. Somebody must be there to let us in."
+          },
+          {
+            "text": "If you have any questions, call Dana Whitfield on 0113 496 0021 or write to lettings@northgate.example."
+          },
+          {
+            "text": "Yours faithfully,"
+          },
+          {
+            "text": "Dana Whitfield"
+          }
+        ]
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "contract": {
+    "answer": {
+      "kind": "print",
+      "printId": "sp_1959d9fa4c0c205e8e90",
+      "name": "Supply agreement, Beanstalk Roasters",
+      "quiet": true,
+      "print": {
+        "printId": "sp_1959d9fa4c0c205e8e90",
+        "name": "Supply agreement, Beanstalk Roasters",
+        "kind": "contract",
+        "file": "coffee-v1.txt",
+        "today": "2026-12-29",
+        "day": "2027-01-04",
+        "kept": false,
+        "sum": "4 things for you, next by 31 Oct 2027",
+        "us": {
+          "name": "Harbour Café",
+          "called": "Customer"
+        },
+        "them": {
+          "name": "Beanstalk Roasters Ltd",
+          "called": "Supplier"
+        },
+        "points": [
+          {
+            "id": "p1",
+            "kind": "do",
+            "who": "them",
+            "what": "Deliver 40 kg of roasted coffee each month to your premises",
+            "rule": "each month",
+            "at": {
+              "b": 3,
+              "from": 0,
+              "to": 89
+            },
+            "quote": "The Supplier shall deliver 40 kg of roasted coffee each month to the Customer's premises."
+          },
+          {
+            "id": "p2",
+            "kind": "day",
+            "who": "open",
+            "what": "Deliveries are made on the first Tuesday of each month before 8 am",
+            "clock": "8 am",
+            "rule": "on the first Tuesday of each month",
+            "at": {
+              "b": 4,
+              "from": 0,
+              "to": 67
+            },
+            "quote": "Deliveries are made on the first Tuesday of each month before 8 am."
+          },
+          {
+            "id": "p3",
+            "kind": "do",
+            "who": "us",
+            "what": "Check each delivery and report any fault",
+            "rule": "within 5 working days",
+            "at": {
+              "b": 5,
+              "from": 0,
+              "to": 82
+            },
+            "quote": "The Customer shall check each delivery and report any fault within 5 working days."
+          },
+          {
+            "id": "p4",
+            "kind": "cost",
+            "who": "us",
+            "what": "The price is £14.20 per kg, excluding VAT",
+            "money": ["£14.20 a kg"],
+            "at": {
+              "b": 7,
+              "from": 0,
+              "to": 42
+            },
+            "quote": "The price is £14.20 per kg, excluding VAT."
+          },
+          {
+            "id": "p5",
+            "kind": "do",
+            "who": "us",
+            "what": "Pay each invoice within 30 days of the invoice date",
+            "rule": "within 30 days after the invoice date",
+            "at": {
+              "b": 8,
+              "from": 0,
+              "to": 71
+            },
+            "quote": "The Customer shall pay each invoice within 30 days of the invoice date."
+          },
+          {
+            "id": "p6",
+            "kind": "may",
+            "who": "them",
+            "what": "Raise the price once a year with 60 days' written notice",
+            "rule": "once a year",
+            "at": {
+              "b": 9,
+              "from": 0,
+              "to": 74
+            },
+            "quote": "The Supplier may raise the price once a year with 60 days' written notice."
+          },
+          {
+            "id": "p7",
+            "kind": "do",
+            "who": "them",
+            "what": "Lends you one espresso machine (value £4,800) free of charge",
+            "money": ["£4,800"],
+            "at": {
+              "b": 11,
+              "from": 0,
+              "to": 83
+            },
+            "quote": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+          },
+          {
+            "id": "p8",
+            "kind": "do",
+            "who": "us",
+            "what": "Keep the machine clean, insure it, and have it serviced every six months",
+            "rule": "every six months",
+            "at": {
+              "b": 12,
+              "from": 0,
+              "to": 92
+            },
+            "quote": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+          },
+          {
+            "id": "p9",
+            "kind": "do",
+            "who": "us",
+            "what": "Return the machine within 14 days after this agreement ends",
+            "day": "2028-02-14",
+            "days": "14 Feb 2028",
+            "away": "in 13 months",
+            "by": true,
+            "counted": {
+              "words": "14 days after the end, 31 Jan 2028",
+              "from": "end",
+              "day": "2028-01-31"
+            },
+            "at": {
+              "b": 13,
+              "from": 0,
+              "to": 71
+            },
+            "quote": "The machine shall be returned within 14 days after this agreement ends."
+          },
+          {
+            "id": "p10",
+            "kind": "day",
+            "who": "open",
+            "what": "This agreement starts on 1 February 2027 and runs for 12 months",
+            "day": "2027-02-01",
+            "days": "Mon 1 Feb 2027",
+            "away": "in 4 weeks",
+            "at": {
+              "b": 15,
+              "from": 0,
+              "to": 64
+            },
+            "quote": "This agreement starts on 1 February 2027 and runs for 12 months."
+          },
+          {
+            "id": "p11",
+            "kind": "else",
+            "who": "both",
+            "what": "Either party may end this agreement at once",
+            "cond": "If the other breaks it seriously and does not put it right within 30 days of being told in writing",
+            "rule": "within 30 days after being told in writing",
+            "at": {
+              "b": 17,
+              "from": 0,
+              "to": 143
+            },
+            "quote": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+          },
+          {
+            "id": "p12",
+            "kind": "not",
+            "who": "both",
+            "what": "Pass on this agreement without the other's written consent",
+            "at": {
+              "b": 19,
+              "from": 0,
+              "to": 77
+            },
+            "quote": "Neither party may pass on this agreement without the other's written consent."
+          }
+        ],
+        "tiles": [
+          {
+            "topic": "cost",
+            "big": "£14.20 a kg",
+            "small": "and 1 more",
+            "points": ["p4", "p7"],
+            "places": []
+          },
+          {
+            "topic": "change",
+            "big": "They may change it",
+            "small": "Raise the price once a year with 60 days' written notice",
+            "points": ["p6"],
+            "places": []
+          },
+          {
+            "topic": "ends",
+            "big": "31 Jan 2028",
+            "small": "Then 12 months more, by itself.",
+            "points": [],
+            "places": [
+              {
+                "b": 15,
+                "from": 0,
+                "to": 64
+              },
+              {
+                "b": 16,
+                "from": 0,
+                "to": 154
+              }
+            ]
+          },
+          {
+            "topic": "out",
+            "big": "Tell them by 31 Oct 2027",
+            "small": "Then it ends on 31 Jan 2028.",
+            "points": [],
+            "places": [
+              {
+                "b": 16,
+                "from": 0,
+                "to": 154
+              }
+            ]
+          },
+          {
+            "topic": "late",
+            "big": "Either party may end this agreement at once",
+            "points": ["p11"],
+            "places": []
+          }
+        ],
+        "flags": [
+          {
+            "day": "2027-02-01",
+            "words": "Mon 1 Feb 2027",
+            "away": "in 4 weeks",
+            "kind": "start",
+            "what": "It starts"
+          },
+          {
+            "day": "2027-10-31",
+            "words": "31 Oct 2027",
+            "away": "in 10 months",
+            "kind": "tell",
+            "what": "Last day to say that you end it",
+            "how": "3 months before the end, 31 Jan 2028"
+          },
+          {
+            "day": "2028-01-31",
+            "words": "31 Jan 2028",
+            "away": "in 13 months",
+            "kind": "renew",
+            "what": "It goes on by itself after this day"
+          },
+          {
+            "day": "2028-02-14",
+            "words": "14 Feb 2028",
+            "away": "in 13 months",
+            "kind": "do",
+            "what": "Return the machine within 14 days after this agreement ends",
+            "point": "p9",
+            "how": "14 days after the end, 31 Jan 2028"
+          }
+        ],
+        "start": {
+          "day": "2027-02-01"
+        },
+        "opens": [
+          {
+            "id": "q1",
+            "ask": "By how much can the price go up at most?",
+            "why": "They may change it, and no limit stands there.",
+            "at": {
+              "b": 9,
+              "from": 0,
+              "to": 74
+            }
+          }
+        ],
+        "left": [
+          {
+            "at": {
+              "b": 20,
+              "from": 0,
+              "to": 37
+            },
+            "text": "The law of England and Wales applies."
+          }
+        ],
+        "blocks": [
+          {
+            "head": true,
+            "text": "SUPPLY AGREEMENT"
+          },
+          {
+            "text": "This agreement is made on 4 January 2027 between Beanstalk Roasters Ltd (\"the Supplier\") and Harbour Café (\"the Customer\")."
+          },
+          {
+            "no": "1.",
+            "head": true,
+            "text": "Supply"
+          },
+          {
+            "no": "1.1",
+            "text": "The Supplier shall deliver 40 kg of roasted coffee each month to the Customer's premises."
+          },
+          {
+            "no": "1.2",
+            "text": "Deliveries are made on the first Tuesday of each month before 8 am."
+          },
+          {
+            "no": "1.3",
+            "text": "The Customer shall check each delivery and report any fault within 5 working days."
+          },
+          {
+            "no": "2.",
+            "head": true,
+            "text": "Price and payment"
+          },
+          {
+            "no": "2.1",
+            "text": "The price is £14.20 per kg, excluding VAT."
+          },
+          {
+            "no": "2.2",
+            "text": "The Customer shall pay each invoice within 30 days of the invoice date."
+          },
+          {
+            "no": "2.3",
+            "text": "The Supplier may raise the price once a year with 60 days' written notice."
+          },
+          {
+            "no": "3.",
+            "head": true,
+            "text": "Equipment"
+          },
+          {
+            "no": "3.1",
+            "text": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+          },
+          {
+            "no": "3.2",
+            "text": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+          },
+          {
+            "no": "3.3",
+            "text": "The machine shall be returned within 14 days after this agreement ends."
+          },
+          {
+            "no": "4.",
+            "head": true,
+            "text": "Term"
+          },
+          {
+            "no": "4.1",
+            "text": "This agreement starts on 1 February 2027 and runs for 12 months."
+          },
+          {
+            "no": "4.2",
+            "text": "It renews automatically for further periods of 12 months unless either party gives at least 3 months' written notice before the end of the current period."
+          },
+          {
+            "no": "4.3",
+            "text": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+          },
+          {
+            "no": "5.",
+            "head": true,
+            "text": "General"
+          },
+          {
+            "no": "5.1",
+            "text": "Neither party may pass on this agreement without the other's written consent."
+          },
+          {
+            "no": "5.2",
+            "text": "The law of England and Wales applies."
+          }
+        ]
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "done": {
+    "print": {
+      "printId": "sp_9ab5999edab5bb77341d",
+      "name": "Letter from Northgate Property Management",
+      "kind": "letter",
+      "file": "lease-letter.txt",
+      "today": "2026-12-29",
+      "day": "2026-12-02",
+      "kept": false,
+      "sum": "2 things for you, next by Fri 15 Jan 2027",
+      "us": {},
+      "them": {
+        "name": "Northgate Property Management",
+        "called": "Northgate Property Management"
+      },
+      "contact": "Dana Whitfield, 0113 496 0021, lettings@northgate.example",
+      "points": [
+        {
+          "id": "p1",
+          "kind": "day",
+          "who": "open",
+          "what": "Your lease of the ground floor unit at 4 Quay Street ends on 31 March 2027",
+          "day": "2027-03-31",
+          "days": "Wed 31 Mar 2027",
+          "away": "in 3 months",
+          "at": {
+            "b": 7,
+            "from": 0,
+            "to": 75
+          },
+          "quote": "Your lease of the ground floor unit at 4 Quay Street ends on 31 March 2027."
+        },
+        {
+          "id": "p2",
+          "kind": "do",
+          "who": "us",
+          "what": "Tell them in writing",
+          "cond": "If you wish to renew",
+          "day": "2027-01-15",
+          "days": "Fri 15 Jan 2027",
+          "away": "in 2 weeks",
+          "by": true,
+          "how": "in writing",
+          "at": {
+            "b": 7,
+            "from": 76,
+            "to": 143
+          },
+          "quote": "If you wish to renew, please tell us in writing by 15 January 2027."
+        },
+        {
+          "id": "p3",
+          "kind": "else",
+          "who": "them",
+          "what": "They will offer the unit to other parties",
+          "cond": "If they do not hear from you by that date",
+          "day": "2027-01-15",
+          "days": "Fri 15 Jan 2027",
+          "away": "in 2 weeks",
+          "at": {
+            "b": 7,
+            "from": 144,
+            "to": 225
+          },
+          "quote": "If we do not hear from you by that date, we will offer the unit to other parties."
+        },
+        {
+          "id": "p4",
+          "kind": "cost",
+          "who": "us",
+          "what": "The new rent will be £1,450 per month, payable on the first day of each month",
+          "rule": "on the first day of each month",
+          "money": ["£1,450 a month"],
+          "at": {
+            "b": 8,
+            "from": 0,
+            "to": 78
+          },
+          "quote": "The new rent will be £1,450 per month, payable on the first day of each month."
+        },
+        {
+          "id": "p5",
+          "kind": "cost",
+          "who": "us",
+          "what": "The deposit will rise from £2,400 to £2,900, and the difference is due when you sign",
+          "money": ["£2,400", "£2,900"],
+          "at": {
+            "b": 8,
+            "from": 79,
+            "to": 164
+          },
+          "quote": "The deposit will rise from £2,400 to £2,900, and the difference is due when you sign."
+        },
+        {
+          "id": "p6",
+          "kind": "do",
+          "who": "us",
+          "what": "Send them a copy of your current public liability insurance (cover of at least £2 million) and the gas safety certificate",
+          "day": "2027-01-08",
+          "days": "Fri 8 Jan 2027",
+          "away": "in 10 days",
+          "by": true,
+          "at": {
+            "b": 9,
+            "from": 0,
+            "to": 150
+          },
+          "quote": "Please also send us a copy of your current public liability insurance (cover of at least £2 million) and the gas safety certificate by 8 January 2027.",
+          "done": {
+            "at": "2026-12-29",
+            "by": "Somebody in the office"
+          }
+        },
+        {
+          "id": "p7",
+          "kind": "day",
+          "who": "open",
+          "what": "An inspection of the unit takes place on Tuesday 12 January 2027 between 9 am and 11 am",
+          "day": "2027-01-12",
+          "days": "Tue 12 Jan 2027",
+          "away": "in 2 weeks",
+          "clock": "9 am to 11 am",
+          "at": {
+            "b": 9,
+            "from": 151,
+            "to": 239
+          },
+          "quote": "An inspection of the unit takes place on Tuesday 12 January 2027 between 9 am and 11 am."
+        },
+        {
+          "id": "p8",
+          "kind": "do",
+          "who": "us",
+          "what": "Somebody must be there to let them in",
+          "at": {
+            "b": 9,
+            "from": 240,
+            "to": 276
+          },
+          "quote": "Somebody must be there to let us in."
+        }
+      ],
+      "tiles": [
+        {
+          "topic": "cost",
+          "big": "£1,450 a month",
+          "points": ["p5"],
+          "places": []
+        },
+        {
+          "topic": "ends",
+          "big": "Wed 31 Mar 2027",
+          "small": "In 3 months",
+          "points": ["p1"],
+          "places": [
+            {
+              "b": 7,
+              "from": 0,
+              "to": 75
+            }
+          ]
+        },
+        {
+          "topic": "late",
+          "big": "They will offer the unit to other parties",
+          "points": ["p3"],
+          "places": []
+        }
+      ],
+      "flags": [
+        {
+          "day": "2027-01-08",
+          "words": "Fri 8 Jan 2027",
+          "away": "in 10 days",
+          "kind": "do",
+          "what": "Send them a copy of your current public liability insurance (cover of at least £2 million) and the gas safety certificate",
+          "point": "p6",
+          "done": true
+        },
+        {
+          "day": "2027-01-12",
+          "words": "Tue 12 Jan 2027",
+          "away": "in 2 weeks",
+          "kind": "day",
+          "what": "An inspection of the unit takes place on Tuesday 12 January 2027 between 9 am and 11 am",
+          "point": "p7"
+        },
+        {
+          "day": "2027-01-15",
+          "words": "Fri 15 Jan 2027",
+          "away": "in 2 weeks",
+          "kind": "do",
+          "what": "Tell them in writing",
+          "point": "p2"
+        },
+        {
+          "day": "2027-03-31",
+          "words": "Wed 31 Mar 2027",
+          "away": "in 3 months",
+          "kind": "end",
+          "what": "It ends"
+        }
+      ],
+      "opens": [],
+      "left": [],
+      "blocks": [
+        {
+          "text": "Northgate Property Management"
+        },
+        {
+          "text": "14 Mill Lane, Leeds LS2 8AA"
+        },
+        {
+          "text": "Harbour Café"
+        },
+        {
+          "text": "4 Quay Street"
+        },
+        {
+          "text": "Leeds"
+        },
+        {
+          "text": "2 December 2026"
+        },
+        {
+          "text": "Dear Tenant,"
+        },
+        {
+          "text": "Your lease of the ground floor unit at 4 Quay Street ends on 31 March 2027. If you wish to renew, please tell us in writing by 15 January 2027. If we do not hear from you by that date, we will offer the unit to other parties."
+        },
+        {
+          "text": "The new rent will be £1,450 per month, payable on the first day of each month. The deposit will rise from £2,400 to £2,900, and the difference is due when you sign."
+        },
+        {
+          "text": "Please also send us a copy of your current public liability insurance (cover of at least £2 million) and the gas safety certificate by 8 January 2027. An inspection of the unit takes place on Tuesday 12 January 2027 between 9 am and 11 am. Somebody must be there to let us in."
+        },
+        {
+          "text": "If you have any questions, call Dana Whitfield on 0113 496 0021 or write to lettings@northgate.example."
+        },
+        {
+          "text": "Yours faithfully,"
+        },
+        {
+          "text": "Dana Whitfield"
+        }
+      ]
+    }
+  },
+  "kept": {
+    "print": {
+      "printId": "sp_1959d9fa4c0c205e8e90",
+      "name": "Supply agreement, Beanstalk Roasters",
+      "kind": "contract",
+      "file": "coffee-v1.txt",
+      "today": "2026-12-29",
+      "day": "2027-01-04",
+      "kept": true,
+      "sum": "4 things for you, next by 31 Oct 2027",
+      "us": {
+        "name": "Harbour Café",
+        "called": "Customer"
+      },
+      "them": {
+        "name": "Beanstalk Roasters Ltd",
+        "called": "Supplier"
+      },
+      "points": [
+        {
+          "id": "p1",
+          "kind": "do",
+          "who": "them",
+          "what": "Deliver 40 kg of roasted coffee each month to your premises",
+          "rule": "each month",
+          "at": {
+            "b": 3,
+            "from": 0,
+            "to": 89
+          },
+          "quote": "The Supplier shall deliver 40 kg of roasted coffee each month to the Customer's premises."
+        },
+        {
+          "id": "p2",
+          "kind": "day",
+          "who": "open",
+          "what": "Deliveries are made on the first Tuesday of each month before 8 am",
+          "clock": "8 am",
+          "rule": "on the first Tuesday of each month",
+          "at": {
+            "b": 4,
+            "from": 0,
+            "to": 67
+          },
+          "quote": "Deliveries are made on the first Tuesday of each month before 8 am."
+        },
+        {
+          "id": "p3",
+          "kind": "do",
+          "who": "us",
+          "what": "Check each delivery and report any fault",
+          "rule": "within 5 working days",
+          "at": {
+            "b": 5,
+            "from": 0,
+            "to": 82
+          },
+          "quote": "The Customer shall check each delivery and report any fault within 5 working days."
+        },
+        {
+          "id": "p4",
+          "kind": "cost",
+          "who": "us",
+          "what": "The price is £14.20 per kg, excluding VAT",
+          "money": ["£14.20 a kg"],
+          "at": {
+            "b": 7,
+            "from": 0,
+            "to": 42
+          },
+          "quote": "The price is £14.20 per kg, excluding VAT."
+        },
+        {
+          "id": "p5",
+          "kind": "do",
+          "who": "us",
+          "what": "Pay each invoice within 30 days of the invoice date",
+          "rule": "within 30 days after the invoice date",
+          "at": {
+            "b": 8,
+            "from": 0,
+            "to": 71
+          },
+          "quote": "The Customer shall pay each invoice within 30 days of the invoice date."
+        },
+        {
+          "id": "p6",
+          "kind": "may",
+          "who": "them",
+          "what": "Raise the price once a year with 60 days' written notice",
+          "rule": "once a year",
+          "at": {
+            "b": 9,
+            "from": 0,
+            "to": 74
+          },
+          "quote": "The Supplier may raise the price once a year with 60 days' written notice."
+        },
+        {
+          "id": "p7",
+          "kind": "do",
+          "who": "them",
+          "what": "Lends you one espresso machine (value £4,800) free of charge",
+          "money": ["£4,800"],
+          "at": {
+            "b": 11,
+            "from": 0,
+            "to": 83
+          },
+          "quote": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+        },
+        {
+          "id": "p8",
+          "kind": "do",
+          "who": "us",
+          "what": "Keep the machine clean, insure it, and have it serviced every six months",
+          "rule": "every six months",
+          "at": {
+            "b": 12,
+            "from": 0,
+            "to": 92
+          },
+          "quote": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+        },
+        {
+          "id": "p9",
+          "kind": "do",
+          "who": "us",
+          "what": "Return the machine within 14 days after this agreement ends",
+          "day": "2028-02-14",
+          "days": "14 Feb 2028",
+          "away": "in 13 months",
+          "by": true,
+          "counted": {
+            "words": "14 days after the end, 31 Jan 2028",
+            "from": "end",
+            "day": "2028-01-31"
+          },
+          "at": {
+            "b": 13,
+            "from": 0,
+            "to": 71
+          },
+          "quote": "The machine shall be returned within 14 days after this agreement ends."
+        },
+        {
+          "id": "p10",
+          "kind": "day",
+          "who": "open",
+          "what": "This agreement starts on 1 February 2027 and runs for 12 months",
+          "day": "2027-02-01",
+          "days": "Mon 1 Feb 2027",
+          "away": "in 4 weeks",
+          "at": {
+            "b": 15,
+            "from": 0,
+            "to": 64
+          },
+          "quote": "This agreement starts on 1 February 2027 and runs for 12 months."
+        },
+        {
+          "id": "p11",
+          "kind": "else",
+          "who": "both",
+          "what": "Either party may end this agreement at once",
+          "cond": "If the other breaks it seriously and does not put it right within 30 days of being told in writing",
+          "rule": "within 30 days after being told in writing",
+          "at": {
+            "b": 17,
+            "from": 0,
+            "to": 143
+          },
+          "quote": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+        },
+        {
+          "id": "p12",
+          "kind": "not",
+          "who": "both",
+          "what": "Pass on this agreement without the other's written consent",
+          "at": {
+            "b": 19,
+            "from": 0,
+            "to": 77
+          },
+          "quote": "Neither party may pass on this agreement without the other's written consent."
+        }
+      ],
+      "tiles": [
+        {
+          "topic": "cost",
+          "big": "£14.20 a kg",
+          "small": "and 1 more",
+          "points": ["p4", "p7"],
+          "places": []
+        },
+        {
+          "topic": "change",
+          "big": "They may change it",
+          "small": "Raise the price once a year with 60 days' written notice",
+          "points": ["p6"],
+          "places": []
+        },
+        {
+          "topic": "ends",
+          "big": "31 Jan 2028",
+          "small": "Then 12 months more, by itself.",
+          "points": [],
+          "places": [
+            {
+              "b": 15,
+              "from": 0,
+              "to": 64
+            },
+            {
+              "b": 16,
+              "from": 0,
+              "to": 154
+            }
+          ]
+        },
+        {
+          "topic": "out",
+          "big": "Tell them by 31 Oct 2027",
+          "small": "Then it ends on 31 Jan 2028.",
+          "points": [],
+          "places": [
+            {
+              "b": 16,
+              "from": 0,
+              "to": 154
+            }
+          ]
+        },
+        {
+          "topic": "late",
+          "big": "Either party may end this agreement at once",
+          "points": ["p11"],
+          "places": []
+        }
+      ],
+      "flags": [
+        {
+          "day": "2027-02-01",
+          "words": "Mon 1 Feb 2027",
+          "away": "in 4 weeks",
+          "kind": "start",
+          "what": "It starts"
+        },
+        {
+          "day": "2027-10-31",
+          "words": "31 Oct 2027",
+          "away": "in 10 months",
+          "kind": "tell",
+          "what": "Last day to say that you end it",
+          "how": "3 months before the end, 31 Jan 2028"
+        },
+        {
+          "day": "2028-01-31",
+          "words": "31 Jan 2028",
+          "away": "in 13 months",
+          "kind": "renew",
+          "what": "It goes on by itself after this day"
+        },
+        {
+          "day": "2028-02-14",
+          "words": "14 Feb 2028",
+          "away": "in 13 months",
+          "kind": "do",
+          "what": "Return the machine within 14 days after this agreement ends",
+          "point": "p9",
+          "how": "14 days after the end, 31 Jan 2028"
+        }
+      ],
+      "start": {
+        "day": "2027-02-01"
+      },
+      "opens": [
+        {
+          "id": "q1",
+          "ask": "By how much can the price go up at most?",
+          "why": "They may change it, and no limit stands there.",
+          "at": {
+            "b": 9,
+            "from": 0,
+            "to": 74
+          }
+        }
+      ],
+      "left": [
+        {
+          "at": {
+            "b": 20,
+            "from": 0,
+            "to": 37
+          },
+          "text": "The law of England and Wales applies."
+        }
+      ],
+      "blocks": [
+        {
+          "head": true,
+          "text": "SUPPLY AGREEMENT"
+        },
+        {
+          "text": "This agreement is made on 4 January 2027 between Beanstalk Roasters Ltd (\"the Supplier\") and Harbour Café (\"the Customer\")."
+        },
+        {
+          "no": "1.",
+          "head": true,
+          "text": "Supply"
+        },
+        {
+          "no": "1.1",
+          "text": "The Supplier shall deliver 40 kg of roasted coffee each month to the Customer's premises."
+        },
+        {
+          "no": "1.2",
+          "text": "Deliveries are made on the first Tuesday of each month before 8 am."
+        },
+        {
+          "no": "1.3",
+          "text": "The Customer shall check each delivery and report any fault within 5 working days."
+        },
+        {
+          "no": "2.",
+          "head": true,
+          "text": "Price and payment"
+        },
+        {
+          "no": "2.1",
+          "text": "The price is £14.20 per kg, excluding VAT."
+        },
+        {
+          "no": "2.2",
+          "text": "The Customer shall pay each invoice within 30 days of the invoice date."
+        },
+        {
+          "no": "2.3",
+          "text": "The Supplier may raise the price once a year with 60 days' written notice."
+        },
+        {
+          "no": "3.",
+          "head": true,
+          "text": "Equipment"
+        },
+        {
+          "no": "3.1",
+          "text": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+        },
+        {
+          "no": "3.2",
+          "text": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+        },
+        {
+          "no": "3.3",
+          "text": "The machine shall be returned within 14 days after this agreement ends."
+        },
+        {
+          "no": "4.",
+          "head": true,
+          "text": "Term"
+        },
+        {
+          "no": "4.1",
+          "text": "This agreement starts on 1 February 2027 and runs for 12 months."
+        },
+        {
+          "no": "4.2",
+          "text": "It renews automatically for further periods of 12 months unless either party gives at least 3 months' written notice before the end of the current period."
+        },
+        {
+          "no": "4.3",
+          "text": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+        },
+        {
+          "no": "5.",
+          "head": true,
+          "text": "General"
+        },
+        {
+          "no": "5.1",
+          "text": "Neither party may pass on this agreement without the other's written consent."
+        },
+        {
+          "no": "5.2",
+          "text": "The law of England and Wales applies."
+        }
+      ]
+    }
+  },
+  "letterKept": {
+    "print": {
+      "printId": "sp_9ab5999edab5bb77341d",
+      "name": "Letter from Northgate Property Management",
+      "kind": "letter",
+      "file": "lease-letter.txt",
+      "today": "2026-12-29",
+      "day": "2026-12-02",
+      "kept": true,
+      "sum": "3 things for you, next by Fri 8 Jan 2027",
+      "us": {},
+      "them": {
+        "name": "Northgate Property Management",
+        "called": "Northgate Property Management"
+      },
+      "contact": "Dana Whitfield, 0113 496 0021, lettings@northgate.example",
+      "points": [
+        {
+          "id": "p1",
+          "kind": "day",
+          "who": "open",
+          "what": "Your lease of the ground floor unit at 4 Quay Street ends on 31 March 2027",
+          "day": "2027-03-31",
+          "days": "Wed 31 Mar 2027",
+          "away": "in 3 months",
+          "at": {
+            "b": 7,
+            "from": 0,
+            "to": 75
+          },
+          "quote": "Your lease of the ground floor unit at 4 Quay Street ends on 31 March 2027."
+        },
+        {
+          "id": "p2",
+          "kind": "do",
+          "who": "us",
+          "what": "Tell them in writing",
+          "cond": "If you wish to renew",
+          "day": "2027-01-15",
+          "days": "Fri 15 Jan 2027",
+          "away": "in 2 weeks",
+          "by": true,
+          "how": "in writing",
+          "at": {
+            "b": 7,
+            "from": 76,
+            "to": 143
+          },
+          "quote": "If you wish to renew, please tell us in writing by 15 January 2027."
+        },
+        {
+          "id": "p3",
+          "kind": "else",
+          "who": "them",
+          "what": "They will offer the unit to other parties",
+          "cond": "If they do not hear from you by that date",
+          "day": "2027-01-15",
+          "days": "Fri 15 Jan 2027",
+          "away": "in 2 weeks",
+          "at": {
+            "b": 7,
+            "from": 144,
+            "to": 225
+          },
+          "quote": "If we do not hear from you by that date, we will offer the unit to other parties."
+        },
+        {
+          "id": "p4",
+          "kind": "cost",
+          "who": "us",
+          "what": "The new rent will be £1,450 per month, payable on the first day of each month",
+          "rule": "on the first day of each month",
+          "money": ["£1,450 a month"],
+          "at": {
+            "b": 8,
+            "from": 0,
+            "to": 78
+          },
+          "quote": "The new rent will be £1,450 per month, payable on the first day of each month."
+        },
+        {
+          "id": "p5",
+          "kind": "cost",
+          "who": "us",
+          "what": "The deposit will rise from £2,400 to £2,900, and the difference is due when you sign",
+          "money": ["£2,400", "£2,900"],
+          "at": {
+            "b": 8,
+            "from": 79,
+            "to": 164
+          },
+          "quote": "The deposit will rise from £2,400 to £2,900, and the difference is due when you sign."
+        },
+        {
+          "id": "p6",
+          "kind": "do",
+          "who": "us",
+          "what": "Send them a copy of your current public liability insurance (cover of at least £2 million) and the gas safety certificate",
+          "day": "2027-01-08",
+          "days": "Fri 8 Jan 2027",
+          "away": "in 10 days",
+          "by": true,
+          "at": {
+            "b": 9,
+            "from": 0,
+            "to": 150
+          },
+          "quote": "Please also send us a copy of your current public liability insurance (cover of at least £2 million) and the gas safety certificate by 8 January 2027."
+        },
+        {
+          "id": "p7",
+          "kind": "day",
+          "who": "open",
+          "what": "An inspection of the unit takes place on Tuesday 12 January 2027 between 9 am and 11 am",
+          "day": "2027-01-12",
+          "days": "Tue 12 Jan 2027",
+          "away": "in 2 weeks",
+          "clock": "9 am to 11 am",
+          "at": {
+            "b": 9,
+            "from": 151,
+            "to": 239
+          },
+          "quote": "An inspection of the unit takes place on Tuesday 12 January 2027 between 9 am and 11 am."
+        },
+        {
+          "id": "p8",
+          "kind": "do",
+          "who": "us",
+          "what": "Somebody must be there to let them in",
+          "at": {
+            "b": 9,
+            "from": 240,
+            "to": 276
+          },
+          "quote": "Somebody must be there to let us in."
+        }
+      ],
+      "tiles": [
+        {
+          "topic": "cost",
+          "big": "£1,450 a month",
+          "points": ["p5"],
+          "places": []
+        },
+        {
+          "topic": "ends",
+          "big": "Wed 31 Mar 2027",
+          "small": "In 3 months",
+          "points": ["p1"],
+          "places": [
+            {
+              "b": 7,
+              "from": 0,
+              "to": 75
+            }
+          ]
+        },
+        {
+          "topic": "late",
+          "big": "They will offer the unit to other parties",
+          "points": ["p3"],
+          "places": []
+        }
+      ],
+      "flags": [
+        {
+          "day": "2027-01-08",
+          "words": "Fri 8 Jan 2027",
+          "away": "in 10 days",
+          "kind": "do",
+          "what": "Send them a copy of your current public liability insurance (cover of at least £2 million) and the gas safety certificate",
+          "point": "p6"
+        },
+        {
+          "day": "2027-01-12",
+          "words": "Tue 12 Jan 2027",
+          "away": "in 2 weeks",
+          "kind": "day",
+          "what": "An inspection of the unit takes place on Tuesday 12 January 2027 between 9 am and 11 am",
+          "point": "p7"
+        },
+        {
+          "day": "2027-01-15",
+          "words": "Fri 15 Jan 2027",
+          "away": "in 2 weeks",
+          "kind": "do",
+          "what": "Tell them in writing",
+          "point": "p2"
+        },
+        {
+          "day": "2027-03-31",
+          "words": "Wed 31 Mar 2027",
+          "away": "in 3 months",
+          "kind": "end",
+          "what": "It ends"
+        }
+      ],
+      "opens": [],
+      "left": [],
+      "blocks": [
+        {
+          "text": "Northgate Property Management"
+        },
+        {
+          "text": "14 Mill Lane, Leeds LS2 8AA"
+        },
+        {
+          "text": "Harbour Café"
+        },
+        {
+          "text": "4 Quay Street"
+        },
+        {
+          "text": "Leeds"
+        },
+        {
+          "text": "2 December 2026"
+        },
+        {
+          "text": "Dear Tenant,"
+        },
+        {
+          "text": "Your lease of the ground floor unit at 4 Quay Street ends on 31 March 2027. If you wish to renew, please tell us in writing by 15 January 2027. If we do not hear from you by that date, we will offer the unit to other parties."
+        },
+        {
+          "text": "The new rent will be £1,450 per month, payable on the first day of each month. The deposit will rise from £2,400 to £2,900, and the difference is due when you sign."
+        },
+        {
+          "text": "Please also send us a copy of your current public liability insurance (cover of at least £2 million) and the gas safety certificate by 8 January 2027. An inspection of the unit takes place on Tuesday 12 January 2027 between 9 am and 11 am. Somebody must be there to let us in."
+        },
+        {
+          "text": "If you have any questions, call Dana Whitfield on 0113 496 0021 or write to lettings@northgate.example."
+        },
+        {
+          "text": "Yours faithfully,"
+        },
+        {
+          "text": "Dana Whitfield"
+        }
+      ]
+    }
+  },
+  "out": {
+    "answer": {
+      "kind": "print",
+      "printId": "sp_1959d9fa4c0c205e8e90",
+      "name": "Supply agreement, Beanstalk Roasters",
+      "said": "Tell them by 31 Oct 2027. Then it ends on 31 Jan 2028.",
+      "quiet": true,
+      "places": [
+        {
+          "b": 16,
+          "from": 0,
+          "to": 154
+        }
+      ],
+      "topic": "out",
+      "print": {
+        "printId": "sp_1959d9fa4c0c205e8e90",
+        "name": "Supply agreement, Beanstalk Roasters",
+        "kind": "contract",
+        "file": "coffee-v1.txt",
+        "today": "2026-12-29",
+        "day": "2027-01-04",
+        "kept": true,
+        "sum": "4 things for you, next by 31 Oct 2027",
+        "us": {
+          "name": "Harbour Café",
+          "called": "Customer"
+        },
+        "them": {
+          "name": "Beanstalk Roasters Ltd",
+          "called": "Supplier"
+        },
+        "points": [
+          {
+            "id": "p1",
+            "kind": "do",
+            "who": "them",
+            "what": "Deliver 40 kg of roasted coffee each month to your premises",
+            "rule": "each month",
+            "at": {
+              "b": 3,
+              "from": 0,
+              "to": 89
+            },
+            "quote": "The Supplier shall deliver 40 kg of roasted coffee each month to the Customer's premises."
+          },
+          {
+            "id": "p2",
+            "kind": "day",
+            "who": "open",
+            "what": "Deliveries are made on the first Tuesday of each month before 8 am",
+            "clock": "8 am",
+            "rule": "on the first Tuesday of each month",
+            "at": {
+              "b": 4,
+              "from": 0,
+              "to": 67
+            },
+            "quote": "Deliveries are made on the first Tuesday of each month before 8 am."
+          },
+          {
+            "id": "p3",
+            "kind": "do",
+            "who": "us",
+            "what": "Check each delivery and report any fault",
+            "rule": "within 5 working days",
+            "at": {
+              "b": 5,
+              "from": 0,
+              "to": 82
+            },
+            "quote": "The Customer shall check each delivery and report any fault within 5 working days."
+          },
+          {
+            "id": "p4",
+            "kind": "cost",
+            "who": "us",
+            "what": "The price is £14.20 per kg, excluding VAT",
+            "money": ["£14.20 a kg"],
+            "at": {
+              "b": 7,
+              "from": 0,
+              "to": 42
+            },
+            "quote": "The price is £14.20 per kg, excluding VAT."
+          },
+          {
+            "id": "p5",
+            "kind": "do",
+            "who": "us",
+            "what": "Pay each invoice within 30 days of the invoice date",
+            "rule": "within 30 days after the invoice date",
+            "at": {
+              "b": 8,
+              "from": 0,
+              "to": 71
+            },
+            "quote": "The Customer shall pay each invoice within 30 days of the invoice date."
+          },
+          {
+            "id": "p6",
+            "kind": "may",
+            "who": "them",
+            "what": "Raise the price once a year with 60 days' written notice",
+            "rule": "once a year",
+            "at": {
+              "b": 9,
+              "from": 0,
+              "to": 74
+            },
+            "quote": "The Supplier may raise the price once a year with 60 days' written notice."
+          },
+          {
+            "id": "p7",
+            "kind": "do",
+            "who": "them",
+            "what": "Lends you one espresso machine (value £4,800) free of charge",
+            "money": ["£4,800"],
+            "at": {
+              "b": 11,
+              "from": 0,
+              "to": 83
+            },
+            "quote": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+          },
+          {
+            "id": "p8",
+            "kind": "do",
+            "who": "us",
+            "what": "Keep the machine clean, insure it, and have it serviced every six months",
+            "rule": "every six months",
+            "at": {
+              "b": 12,
+              "from": 0,
+              "to": 92
+            },
+            "quote": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+          },
+          {
+            "id": "p9",
+            "kind": "do",
+            "who": "us",
+            "what": "Return the machine within 14 days after this agreement ends",
+            "day": "2028-02-14",
+            "days": "14 Feb 2028",
+            "away": "in 13 months",
+            "by": true,
+            "counted": {
+              "words": "14 days after the end, 31 Jan 2028",
+              "from": "end",
+              "day": "2028-01-31"
+            },
+            "at": {
+              "b": 13,
+              "from": 0,
+              "to": 71
+            },
+            "quote": "The machine shall be returned within 14 days after this agreement ends."
+          },
+          {
+            "id": "p10",
+            "kind": "day",
+            "who": "open",
+            "what": "This agreement starts on 1 February 2027 and runs for 12 months",
+            "day": "2027-02-01",
+            "days": "Mon 1 Feb 2027",
+            "away": "in 4 weeks",
+            "at": {
+              "b": 15,
+              "from": 0,
+              "to": 64
+            },
+            "quote": "This agreement starts on 1 February 2027 and runs for 12 months."
+          },
+          {
+            "id": "p11",
+            "kind": "else",
+            "who": "both",
+            "what": "Either party may end this agreement at once",
+            "cond": "If the other breaks it seriously and does not put it right within 30 days of being told in writing",
+            "rule": "within 30 days after being told in writing",
+            "at": {
+              "b": 17,
+              "from": 0,
+              "to": 143
+            },
+            "quote": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+          },
+          {
+            "id": "p12",
+            "kind": "not",
+            "who": "both",
+            "what": "Pass on this agreement without the other's written consent",
+            "at": {
+              "b": 19,
+              "from": 0,
+              "to": 77
+            },
+            "quote": "Neither party may pass on this agreement without the other's written consent."
+          }
+        ],
+        "tiles": [
+          {
+            "topic": "cost",
+            "big": "£14.20 a kg",
+            "small": "and 1 more",
+            "points": ["p4", "p7"],
+            "places": []
+          },
+          {
+            "topic": "change",
+            "big": "They may change it",
+            "small": "Raise the price once a year with 60 days' written notice",
+            "points": ["p6"],
+            "places": []
+          },
+          {
+            "topic": "ends",
+            "big": "31 Jan 2028",
+            "small": "Then 12 months more, by itself.",
+            "points": [],
+            "places": [
+              {
+                "b": 15,
+                "from": 0,
+                "to": 64
+              },
+              {
+                "b": 16,
+                "from": 0,
+                "to": 154
+              }
+            ]
+          },
+          {
+            "topic": "out",
+            "big": "Tell them by 31 Oct 2027",
+            "small": "Then it ends on 31 Jan 2028.",
+            "points": [],
+            "places": [
+              {
+                "b": 16,
+                "from": 0,
+                "to": 154
+              }
+            ]
+          },
+          {
+            "topic": "late",
+            "big": "Either party may end this agreement at once",
+            "points": ["p11"],
+            "places": []
+          }
+        ],
+        "flags": [
+          {
+            "day": "2027-02-01",
+            "words": "Mon 1 Feb 2027",
+            "away": "in 4 weeks",
+            "kind": "start",
+            "what": "It starts"
+          },
+          {
+            "day": "2027-10-31",
+            "words": "31 Oct 2027",
+            "away": "in 10 months",
+            "kind": "tell",
+            "what": "Last day to say that you end it",
+            "how": "3 months before the end, 31 Jan 2028"
+          },
+          {
+            "day": "2028-01-31",
+            "words": "31 Jan 2028",
+            "away": "in 13 months",
+            "kind": "renew",
+            "what": "It goes on by itself after this day"
+          },
+          {
+            "day": "2028-02-14",
+            "words": "14 Feb 2028",
+            "away": "in 13 months",
+            "kind": "do",
+            "what": "Return the machine within 14 days after this agreement ends",
+            "point": "p9",
+            "how": "14 days after the end, 31 Jan 2028"
+          }
+        ],
+        "start": {
+          "day": "2027-02-01"
+        },
+        "opens": [
+          {
+            "id": "q1",
+            "ask": "By how much can the price go up at most?",
+            "why": "They may change it, and no limit stands there.",
+            "at": {
+              "b": 9,
+              "from": 0,
+              "to": 74
+            }
+          }
+        ],
+        "left": [
+          {
+            "at": {
+              "b": 20,
+              "from": 0,
+              "to": 37
+            },
+            "text": "The law of England and Wales applies."
+          }
+        ],
+        "blocks": [
+          {
+            "head": true,
+            "text": "SUPPLY AGREEMENT"
+          },
+          {
+            "text": "This agreement is made on 4 January 2027 between Beanstalk Roasters Ltd (\"the Supplier\") and Harbour Café (\"the Customer\")."
+          },
+          {
+            "no": "1.",
+            "head": true,
+            "text": "Supply"
+          },
+          {
+            "no": "1.1",
+            "text": "The Supplier shall deliver 40 kg of roasted coffee each month to the Customer's premises."
+          },
+          {
+            "no": "1.2",
+            "text": "Deliveries are made on the first Tuesday of each month before 8 am."
+          },
+          {
+            "no": "1.3",
+            "text": "The Customer shall check each delivery and report any fault within 5 working days."
+          },
+          {
+            "no": "2.",
+            "head": true,
+            "text": "Price and payment"
+          },
+          {
+            "no": "2.1",
+            "text": "The price is £14.20 per kg, excluding VAT."
+          },
+          {
+            "no": "2.2",
+            "text": "The Customer shall pay each invoice within 30 days of the invoice date."
+          },
+          {
+            "no": "2.3",
+            "text": "The Supplier may raise the price once a year with 60 days' written notice."
+          },
+          {
+            "no": "3.",
+            "head": true,
+            "text": "Equipment"
+          },
+          {
+            "no": "3.1",
+            "text": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+          },
+          {
+            "no": "3.2",
+            "text": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+          },
+          {
+            "no": "3.3",
+            "text": "The machine shall be returned within 14 days after this agreement ends."
+          },
+          {
+            "no": "4.",
+            "head": true,
+            "text": "Term"
+          },
+          {
+            "no": "4.1",
+            "text": "This agreement starts on 1 February 2027 and runs for 12 months."
+          },
+          {
+            "no": "4.2",
+            "text": "It renews automatically for further periods of 12 months unless either party gives at least 3 months' written notice before the end of the current period."
+          },
+          {
+            "no": "4.3",
+            "text": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+          },
+          {
+            "no": "5.",
+            "head": true,
+            "text": "General"
+          },
+          {
+            "no": "5.1",
+            "text": "Neither party may pass on this agreement without the other's written consent."
+          },
+          {
+            "no": "5.2",
+            "text": "The law of England and Wales applies."
+          }
+        ]
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "todo": {
+    "answer": {
+      "kind": "print",
+      "printId": "sp_1959d9fa4c0c205e8e90",
+      "name": "Supply agreement, Beanstalk Roasters",
+      "said": "4 things for you, the next by 14 Feb 2028 (in 13 months).",
+      "quiet": true,
+      "lit": ["p9", "p3", "p5", "p8"],
+      "print": {
+        "printId": "sp_1959d9fa4c0c205e8e90",
+        "name": "Supply agreement, Beanstalk Roasters",
+        "kind": "contract",
+        "file": "coffee-v1.txt",
+        "today": "2026-12-29",
+        "day": "2027-01-04",
+        "kept": true,
+        "sum": "4 things for you, next by 31 Oct 2027",
+        "us": {
+          "name": "Harbour Café",
+          "called": "Customer"
+        },
+        "them": {
+          "name": "Beanstalk Roasters Ltd",
+          "called": "Supplier"
+        },
+        "points": [
+          {
+            "id": "p1",
+            "kind": "do",
+            "who": "them",
+            "what": "Deliver 40 kg of roasted coffee each month to your premises",
+            "rule": "each month",
+            "at": {
+              "b": 3,
+              "from": 0,
+              "to": 89
+            },
+            "quote": "The Supplier shall deliver 40 kg of roasted coffee each month to the Customer's premises."
+          },
+          {
+            "id": "p2",
+            "kind": "day",
+            "who": "open",
+            "what": "Deliveries are made on the first Tuesday of each month before 8 am",
+            "clock": "8 am",
+            "rule": "on the first Tuesday of each month",
+            "at": {
+              "b": 4,
+              "from": 0,
+              "to": 67
+            },
+            "quote": "Deliveries are made on the first Tuesday of each month before 8 am."
+          },
+          {
+            "id": "p3",
+            "kind": "do",
+            "who": "us",
+            "what": "Check each delivery and report any fault",
+            "rule": "within 5 working days",
+            "at": {
+              "b": 5,
+              "from": 0,
+              "to": 82
+            },
+            "quote": "The Customer shall check each delivery and report any fault within 5 working days."
+          },
+          {
+            "id": "p4",
+            "kind": "cost",
+            "who": "us",
+            "what": "The price is £14.20 per kg, excluding VAT",
+            "money": ["£14.20 a kg"],
+            "at": {
+              "b": 7,
+              "from": 0,
+              "to": 42
+            },
+            "quote": "The price is £14.20 per kg, excluding VAT."
+          },
+          {
+            "id": "p5",
+            "kind": "do",
+            "who": "us",
+            "what": "Pay each invoice within 30 days of the invoice date",
+            "rule": "within 30 days after the invoice date",
+            "at": {
+              "b": 8,
+              "from": 0,
+              "to": 71
+            },
+            "quote": "The Customer shall pay each invoice within 30 days of the invoice date."
+          },
+          {
+            "id": "p6",
+            "kind": "may",
+            "who": "them",
+            "what": "Raise the price once a year with 60 days' written notice",
+            "rule": "once a year",
+            "at": {
+              "b": 9,
+              "from": 0,
+              "to": 74
+            },
+            "quote": "The Supplier may raise the price once a year with 60 days' written notice."
+          },
+          {
+            "id": "p7",
+            "kind": "do",
+            "who": "them",
+            "what": "Lends you one espresso machine (value £4,800) free of charge",
+            "money": ["£4,800"],
+            "at": {
+              "b": 11,
+              "from": 0,
+              "to": 83
+            },
+            "quote": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+          },
+          {
+            "id": "p8",
+            "kind": "do",
+            "who": "us",
+            "what": "Keep the machine clean, insure it, and have it serviced every six months",
+            "rule": "every six months",
+            "at": {
+              "b": 12,
+              "from": 0,
+              "to": 92
+            },
+            "quote": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+          },
+          {
+            "id": "p9",
+            "kind": "do",
+            "who": "us",
+            "what": "Return the machine within 14 days after this agreement ends",
+            "day": "2028-02-14",
+            "days": "14 Feb 2028",
+            "away": "in 13 months",
+            "by": true,
+            "counted": {
+              "words": "14 days after the end, 31 Jan 2028",
+              "from": "end",
+              "day": "2028-01-31"
+            },
+            "at": {
+              "b": 13,
+              "from": 0,
+              "to": 71
+            },
+            "quote": "The machine shall be returned within 14 days after this agreement ends."
+          },
+          {
+            "id": "p10",
+            "kind": "day",
+            "who": "open",
+            "what": "This agreement starts on 1 February 2027 and runs for 12 months",
+            "day": "2027-02-01",
+            "days": "Mon 1 Feb 2027",
+            "away": "in 4 weeks",
+            "at": {
+              "b": 15,
+              "from": 0,
+              "to": 64
+            },
+            "quote": "This agreement starts on 1 February 2027 and runs for 12 months."
+          },
+          {
+            "id": "p11",
+            "kind": "else",
+            "who": "both",
+            "what": "Either party may end this agreement at once",
+            "cond": "If the other breaks it seriously and does not put it right within 30 days of being told in writing",
+            "rule": "within 30 days after being told in writing",
+            "at": {
+              "b": 17,
+              "from": 0,
+              "to": 143
+            },
+            "quote": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+          },
+          {
+            "id": "p12",
+            "kind": "not",
+            "who": "both",
+            "what": "Pass on this agreement without the other's written consent",
+            "at": {
+              "b": 19,
+              "from": 0,
+              "to": 77
+            },
+            "quote": "Neither party may pass on this agreement without the other's written consent."
+          }
+        ],
+        "tiles": [
+          {
+            "topic": "cost",
+            "big": "£14.20 a kg",
+            "small": "and 1 more",
+            "points": ["p4", "p7"],
+            "places": []
+          },
+          {
+            "topic": "change",
+            "big": "They may change it",
+            "small": "Raise the price once a year with 60 days' written notice",
+            "points": ["p6"],
+            "places": []
+          },
+          {
+            "topic": "ends",
+            "big": "31 Jan 2028",
+            "small": "Then 12 months more, by itself.",
+            "points": [],
+            "places": [
+              {
+                "b": 15,
+                "from": 0,
+                "to": 64
+              },
+              {
+                "b": 16,
+                "from": 0,
+                "to": 154
+              }
+            ]
+          },
+          {
+            "topic": "out",
+            "big": "Tell them by 31 Oct 2027",
+            "small": "Then it ends on 31 Jan 2028.",
+            "points": [],
+            "places": [
+              {
+                "b": 16,
+                "from": 0,
+                "to": 154
+              }
+            ]
+          },
+          {
+            "topic": "late",
+            "big": "Either party may end this agreement at once",
+            "points": ["p11"],
+            "places": []
+          }
+        ],
+        "flags": [
+          {
+            "day": "2027-02-01",
+            "words": "Mon 1 Feb 2027",
+            "away": "in 4 weeks",
+            "kind": "start",
+            "what": "It starts"
+          },
+          {
+            "day": "2027-10-31",
+            "words": "31 Oct 2027",
+            "away": "in 10 months",
+            "kind": "tell",
+            "what": "Last day to say that you end it",
+            "how": "3 months before the end, 31 Jan 2028"
+          },
+          {
+            "day": "2028-01-31",
+            "words": "31 Jan 2028",
+            "away": "in 13 months",
+            "kind": "renew",
+            "what": "It goes on by itself after this day"
+          },
+          {
+            "day": "2028-02-14",
+            "words": "14 Feb 2028",
+            "away": "in 13 months",
+            "kind": "do",
+            "what": "Return the machine within 14 days after this agreement ends",
+            "point": "p9",
+            "how": "14 days after the end, 31 Jan 2028"
+          }
+        ],
+        "start": {
+          "day": "2027-02-01"
+        },
+        "opens": [
+          {
+            "id": "q1",
+            "ask": "By how much can the price go up at most?",
+            "why": "They may change it, and no limit stands there.",
+            "at": {
+              "b": 9,
+              "from": 0,
+              "to": 74
+            }
+          }
+        ],
+        "left": [
+          {
+            "at": {
+              "b": 20,
+              "from": 0,
+              "to": 37
+            },
+            "text": "The law of England and Wales applies."
+          }
+        ],
+        "blocks": [
+          {
+            "head": true,
+            "text": "SUPPLY AGREEMENT"
+          },
+          {
+            "text": "This agreement is made on 4 January 2027 between Beanstalk Roasters Ltd (\"the Supplier\") and Harbour Café (\"the Customer\")."
+          },
+          {
+            "no": "1.",
+            "head": true,
+            "text": "Supply"
+          },
+          {
+            "no": "1.1",
+            "text": "The Supplier shall deliver 40 kg of roasted coffee each month to the Customer's premises."
+          },
+          {
+            "no": "1.2",
+            "text": "Deliveries are made on the first Tuesday of each month before 8 am."
+          },
+          {
+            "no": "1.3",
+            "text": "The Customer shall check each delivery and report any fault within 5 working days."
+          },
+          {
+            "no": "2.",
+            "head": true,
+            "text": "Price and payment"
+          },
+          {
+            "no": "2.1",
+            "text": "The price is £14.20 per kg, excluding VAT."
+          },
+          {
+            "no": "2.2",
+            "text": "The Customer shall pay each invoice within 30 days of the invoice date."
+          },
+          {
+            "no": "2.3",
+            "text": "The Supplier may raise the price once a year with 60 days' written notice."
+          },
+          {
+            "no": "3.",
+            "head": true,
+            "text": "Equipment"
+          },
+          {
+            "no": "3.1",
+            "text": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+          },
+          {
+            "no": "3.2",
+            "text": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+          },
+          {
+            "no": "3.3",
+            "text": "The machine shall be returned within 14 days after this agreement ends."
+          },
+          {
+            "no": "4.",
+            "head": true,
+            "text": "Term"
+          },
+          {
+            "no": "4.1",
+            "text": "This agreement starts on 1 February 2027 and runs for 12 months."
+          },
+          {
+            "no": "4.2",
+            "text": "It renews automatically for further periods of 12 months unless either party gives at least 3 months' written notice before the end of the current period."
+          },
+          {
+            "no": "4.3",
+            "text": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+          },
+          {
+            "no": "5.",
+            "head": true,
+            "text": "General"
+          },
+          {
+            "no": "5.1",
+            "text": "Neither party may pass on this agreement without the other's written consent."
+          },
+          {
+            "no": "5.2",
+            "text": "The law of England and Wales applies."
+          }
+        ]
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "none": {
+    "answer": {
+      "kind": "print",
+      "printId": "sp_1959d9fa4c0c205e8e90",
+      "name": "Supply agreement, Beanstalk Roasters",
+      "said": "XO found nothing on that in it.",
+      "quiet": true,
+      "none": true,
+      "print": {
+        "printId": "sp_1959d9fa4c0c205e8e90",
+        "name": "Supply agreement, Beanstalk Roasters",
+        "kind": "contract",
+        "file": "coffee-v1.txt",
+        "today": "2026-12-29",
+        "day": "2027-01-04",
+        "kept": true,
+        "sum": "4 things for you, next by 31 Oct 2027",
+        "us": {
+          "name": "Harbour Café",
+          "called": "Customer"
+        },
+        "them": {
+          "name": "Beanstalk Roasters Ltd",
+          "called": "Supplier"
+        },
+        "points": [
+          {
+            "id": "p1",
+            "kind": "do",
+            "who": "them",
+            "what": "Deliver 40 kg of roasted coffee each month to your premises",
+            "rule": "each month",
+            "at": {
+              "b": 3,
+              "from": 0,
+              "to": 89
+            },
+            "quote": "The Supplier shall deliver 40 kg of roasted coffee each month to the Customer's premises."
+          },
+          {
+            "id": "p2",
+            "kind": "day",
+            "who": "open",
+            "what": "Deliveries are made on the first Tuesday of each month before 8 am",
+            "clock": "8 am",
+            "rule": "on the first Tuesday of each month",
+            "at": {
+              "b": 4,
+              "from": 0,
+              "to": 67
+            },
+            "quote": "Deliveries are made on the first Tuesday of each month before 8 am."
+          },
+          {
+            "id": "p3",
+            "kind": "do",
+            "who": "us",
+            "what": "Check each delivery and report any fault",
+            "rule": "within 5 working days",
+            "at": {
+              "b": 5,
+              "from": 0,
+              "to": 82
+            },
+            "quote": "The Customer shall check each delivery and report any fault within 5 working days."
+          },
+          {
+            "id": "p4",
+            "kind": "cost",
+            "who": "us",
+            "what": "The price is £14.20 per kg, excluding VAT",
+            "money": ["£14.20 a kg"],
+            "at": {
+              "b": 7,
+              "from": 0,
+              "to": 42
+            },
+            "quote": "The price is £14.20 per kg, excluding VAT."
+          },
+          {
+            "id": "p5",
+            "kind": "do",
+            "who": "us",
+            "what": "Pay each invoice within 30 days of the invoice date",
+            "rule": "within 30 days after the invoice date",
+            "at": {
+              "b": 8,
+              "from": 0,
+              "to": 71
+            },
+            "quote": "The Customer shall pay each invoice within 30 days of the invoice date."
+          },
+          {
+            "id": "p6",
+            "kind": "may",
+            "who": "them",
+            "what": "Raise the price once a year with 60 days' written notice",
+            "rule": "once a year",
+            "at": {
+              "b": 9,
+              "from": 0,
+              "to": 74
+            },
+            "quote": "The Supplier may raise the price once a year with 60 days' written notice."
+          },
+          {
+            "id": "p7",
+            "kind": "do",
+            "who": "them",
+            "what": "Lends you one espresso machine (value £4,800) free of charge",
+            "money": ["£4,800"],
+            "at": {
+              "b": 11,
+              "from": 0,
+              "to": 83
+            },
+            "quote": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+          },
+          {
+            "id": "p8",
+            "kind": "do",
+            "who": "us",
+            "what": "Keep the machine clean, insure it, and have it serviced every six months",
+            "rule": "every six months",
+            "at": {
+              "b": 12,
+              "from": 0,
+              "to": 92
+            },
+            "quote": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+          },
+          {
+            "id": "p9",
+            "kind": "do",
+            "who": "us",
+            "what": "Return the machine within 14 days after this agreement ends",
+            "day": "2028-02-14",
+            "days": "14 Feb 2028",
+            "away": "in 13 months",
+            "by": true,
+            "counted": {
+              "words": "14 days after the end, 31 Jan 2028",
+              "from": "end",
+              "day": "2028-01-31"
+            },
+            "at": {
+              "b": 13,
+              "from": 0,
+              "to": 71
+            },
+            "quote": "The machine shall be returned within 14 days after this agreement ends."
+          },
+          {
+            "id": "p10",
+            "kind": "day",
+            "who": "open",
+            "what": "This agreement starts on 1 February 2027 and runs for 12 months",
+            "day": "2027-02-01",
+            "days": "Mon 1 Feb 2027",
+            "away": "in 4 weeks",
+            "at": {
+              "b": 15,
+              "from": 0,
+              "to": 64
+            },
+            "quote": "This agreement starts on 1 February 2027 and runs for 12 months."
+          },
+          {
+            "id": "p11",
+            "kind": "else",
+            "who": "both",
+            "what": "Either party may end this agreement at once",
+            "cond": "If the other breaks it seriously and does not put it right within 30 days of being told in writing",
+            "rule": "within 30 days after being told in writing",
+            "at": {
+              "b": 17,
+              "from": 0,
+              "to": 143
+            },
+            "quote": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+          },
+          {
+            "id": "p12",
+            "kind": "not",
+            "who": "both",
+            "what": "Pass on this agreement without the other's written consent",
+            "at": {
+              "b": 19,
+              "from": 0,
+              "to": 77
+            },
+            "quote": "Neither party may pass on this agreement without the other's written consent."
+          }
+        ],
+        "tiles": [
+          {
+            "topic": "cost",
+            "big": "£14.20 a kg",
+            "small": "and 1 more",
+            "points": ["p4", "p7"],
+            "places": []
+          },
+          {
+            "topic": "change",
+            "big": "They may change it",
+            "small": "Raise the price once a year with 60 days' written notice",
+            "points": ["p6"],
+            "places": []
+          },
+          {
+            "topic": "ends",
+            "big": "31 Jan 2028",
+            "small": "Then 12 months more, by itself.",
+            "points": [],
+            "places": [
+              {
+                "b": 15,
+                "from": 0,
+                "to": 64
+              },
+              {
+                "b": 16,
+                "from": 0,
+                "to": 154
+              }
+            ]
+          },
+          {
+            "topic": "out",
+            "big": "Tell them by 31 Oct 2027",
+            "small": "Then it ends on 31 Jan 2028.",
+            "points": [],
+            "places": [
+              {
+                "b": 16,
+                "from": 0,
+                "to": 154
+              }
+            ]
+          },
+          {
+            "topic": "late",
+            "big": "Either party may end this agreement at once",
+            "points": ["p11"],
+            "places": []
+          }
+        ],
+        "flags": [
+          {
+            "day": "2027-02-01",
+            "words": "Mon 1 Feb 2027",
+            "away": "in 4 weeks",
+            "kind": "start",
+            "what": "It starts"
+          },
+          {
+            "day": "2027-10-31",
+            "words": "31 Oct 2027",
+            "away": "in 10 months",
+            "kind": "tell",
+            "what": "Last day to say that you end it",
+            "how": "3 months before the end, 31 Jan 2028"
+          },
+          {
+            "day": "2028-01-31",
+            "words": "31 Jan 2028",
+            "away": "in 13 months",
+            "kind": "renew",
+            "what": "It goes on by itself after this day"
+          },
+          {
+            "day": "2028-02-14",
+            "words": "14 Feb 2028",
+            "away": "in 13 months",
+            "kind": "do",
+            "what": "Return the machine within 14 days after this agreement ends",
+            "point": "p9",
+            "how": "14 days after the end, 31 Jan 2028"
+          }
+        ],
+        "start": {
+          "day": "2027-02-01"
+        },
+        "opens": [
+          {
+            "id": "q1",
+            "ask": "By how much can the price go up at most?",
+            "why": "They may change it, and no limit stands there.",
+            "at": {
+              "b": 9,
+              "from": 0,
+              "to": 74
+            }
+          }
+        ],
+        "left": [
+          {
+            "at": {
+              "b": 20,
+              "from": 0,
+              "to": 37
+            },
+            "text": "The law of England and Wales applies."
+          }
+        ],
+        "blocks": [
+          {
+            "head": true,
+            "text": "SUPPLY AGREEMENT"
+          },
+          {
+            "text": "This agreement is made on 4 January 2027 between Beanstalk Roasters Ltd (\"the Supplier\") and Harbour Café (\"the Customer\")."
+          },
+          {
+            "no": "1.",
+            "head": true,
+            "text": "Supply"
+          },
+          {
+            "no": "1.1",
+            "text": "The Supplier shall deliver 40 kg of roasted coffee each month to the Customer's premises."
+          },
+          {
+            "no": "1.2",
+            "text": "Deliveries are made on the first Tuesday of each month before 8 am."
+          },
+          {
+            "no": "1.3",
+            "text": "The Customer shall check each delivery and report any fault within 5 working days."
+          },
+          {
+            "no": "2.",
+            "head": true,
+            "text": "Price and payment"
+          },
+          {
+            "no": "2.1",
+            "text": "The price is £14.20 per kg, excluding VAT."
+          },
+          {
+            "no": "2.2",
+            "text": "The Customer shall pay each invoice within 30 days of the invoice date."
+          },
+          {
+            "no": "2.3",
+            "text": "The Supplier may raise the price once a year with 60 days' written notice."
+          },
+          {
+            "no": "3.",
+            "head": true,
+            "text": "Equipment"
+          },
+          {
+            "no": "3.1",
+            "text": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+          },
+          {
+            "no": "3.2",
+            "text": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+          },
+          {
+            "no": "3.3",
+            "text": "The machine shall be returned within 14 days after this agreement ends."
+          },
+          {
+            "no": "4.",
+            "head": true,
+            "text": "Term"
+          },
+          {
+            "no": "4.1",
+            "text": "This agreement starts on 1 February 2027 and runs for 12 months."
+          },
+          {
+            "no": "4.2",
+            "text": "It renews automatically for further periods of 12 months unless either party gives at least 3 months' written notice before the end of the current period."
+          },
+          {
+            "no": "4.3",
+            "text": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+          },
+          {
+            "no": "5.",
+            "head": true,
+            "text": "General"
+          },
+          {
+            "no": "5.1",
+            "text": "Neither party may pass on this agreement without the other's written consent."
+          },
+          {
+            "no": "5.2",
+            "text": "The law of England and Wales applies."
+          }
+        ]
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "changes": {
+    "answer": {
+      "kind": "print",
+      "printId": "sp_6377cc469f16154520be",
+      "name": "Supply agreement, Beanstalk Roasters",
+      "quiet": true,
+      "open": "changes",
+      "print": {
+        "printId": "sp_6377cc469f16154520be",
+        "name": "Supply agreement, Beanstalk Roasters",
+        "kind": "contract",
+        "file": "coffee-v2.txt",
+        "today": "2026-12-29",
+        "day": "2027-01-04",
+        "kept": false,
+        "sum": "5 things for you, next by 31 Jul 2028",
+        "us": {
+          "name": "Harbour Café",
+          "called": "Customer"
+        },
+        "them": {
+          "name": "Beanstalk Roasters Ltd",
+          "called": "Supplier"
+        },
+        "points": [
+          {
+            "id": "p1",
+            "kind": "do",
+            "who": "them",
+            "what": "Deliver 45 kg of roasted coffee each month to your premises",
+            "rule": "each month",
+            "at": {
+              "b": 3,
+              "from": 0,
+              "to": 89
+            },
+            "quote": "The Supplier shall deliver 45 kg of roasted coffee each month to the Customer's premises."
+          },
+          {
+            "id": "p2",
+            "kind": "day",
+            "who": "open",
+            "what": "Deliveries are made on the first Tuesday of each month before 8 am",
+            "clock": "8 am",
+            "rule": "on the first Tuesday of each month",
+            "at": {
+              "b": 4,
+              "from": 0,
+              "to": 67
+            },
+            "quote": "Deliveries are made on the first Tuesday of each month before 8 am."
+          },
+          {
+            "id": "p3",
+            "kind": "do",
+            "who": "us",
+            "what": "Check each delivery and report any fault",
+            "rule": "within 5 working days",
+            "at": {
+              "b": 5,
+              "from": 0,
+              "to": 82
+            },
+            "quote": "The Customer shall check each delivery and report any fault within 5 working days."
+          },
+          {
+            "id": "p4",
+            "kind": "cost",
+            "who": "us",
+            "what": "The price is £14.20 per kg, excluding VAT",
+            "money": ["£14.20 a kg"],
+            "at": {
+              "b": 7,
+              "from": 0,
+              "to": 42
+            },
+            "quote": "The price is £14.20 per kg, excluding VAT."
+          },
+          {
+            "id": "p5",
+            "kind": "do",
+            "who": "us",
+            "what": "Pay each invoice within 14 days of the invoice date",
+            "rule": "within 14 days after the invoice date",
+            "at": {
+              "b": 8,
+              "from": 0,
+              "to": 71
+            },
+            "quote": "The Customer shall pay each invoice within 14 days of the invoice date."
+          },
+          {
+            "id": "p6",
+            "kind": "may",
+            "who": "them",
+            "what": "Raise the price at any time with 30 days' written notice",
+            "at": {
+              "b": 9,
+              "from": 0,
+              "to": 74
+            },
+            "quote": "The Supplier may raise the price at any time with 30 days' written notice."
+          },
+          {
+            "id": "p7",
+            "kind": "do",
+            "who": "them",
+            "what": "Lends you one espresso machine (value £4,800) free of charge",
+            "money": ["£4,800"],
+            "at": {
+              "b": 11,
+              "from": 0,
+              "to": 83
+            },
+            "quote": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+          },
+          {
+            "id": "p8",
+            "kind": "do",
+            "who": "us",
+            "what": "Keep the machine clean, insure it, and have it serviced every six months",
+            "rule": "every six months",
+            "at": {
+              "b": 12,
+              "from": 0,
+              "to": 92
+            },
+            "quote": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+          },
+          {
+            "id": "p9",
+            "kind": "do",
+            "who": "us",
+            "what": "Return the machine within 14 days after this agreement ends",
+            "day": "2029-02-14",
+            "days": "14 Feb 2029",
+            "away": "in 2 years",
+            "by": true,
+            "counted": {
+              "words": "14 days after the end, 31 Jan 2029",
+              "from": "end",
+              "day": "2029-01-31"
+            },
+            "at": {
+              "b": 13,
+              "from": 0,
+              "to": 71
+            },
+            "quote": "The machine shall be returned within 14 days after this agreement ends."
+          },
+          {
+            "id": "p10",
+            "kind": "day",
+            "who": "open",
+            "what": "This agreement starts on 1 February 2027 and runs for 24 months",
+            "day": "2027-02-01",
+            "days": "Mon 1 Feb 2027",
+            "away": "in 4 weeks",
+            "at": {
+              "b": 15,
+              "from": 0,
+              "to": 64
+            },
+            "quote": "This agreement starts on 1 February 2027 and runs for 24 months."
+          },
+          {
+            "id": "p11",
+            "kind": "else",
+            "who": "both",
+            "what": "Either party may end this agreement at once",
+            "cond": "If the other breaks it seriously and does not put it right within 30 days of being told in writing",
+            "rule": "within 30 days after being told in writing",
+            "at": {
+              "b": 17,
+              "from": 0,
+              "to": 143
+            },
+            "quote": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+          },
+          {
+            "id": "p12",
+            "kind": "do",
+            "who": "us",
+            "what": "Pay Beanstalk Roasters 50% of the price of the coffee not yet delivered",
+            "cond": "If you end this agreement early",
+            "at": {
+              "b": 18,
+              "from": 0,
+              "to": 128
+            },
+            "quote": "If the Customer ends this agreement early, the Customer shall pay the Supplier 50% of the price of the coffee not yet delivered."
+          },
+          {
+            "id": "p13",
+            "kind": "not",
+            "who": "us",
+            "what": "Pass on this agreement without Beanstalk Roasters’ written consent",
+            "at": {
+              "b": 20,
+              "from": 0,
+              "to": 83
+            },
+            "quote": "The Customer may not pass on this agreement without the Supplier's written consent."
+          }
+        ],
+        "tiles": [
+          {
+            "topic": "cost",
+            "big": "£14.20 a kg",
+            "small": "and 1 more",
+            "points": ["p4", "p7"],
+            "places": []
+          },
+          {
+            "topic": "change",
+            "big": "They may change it",
+            "small": "Raise the price at any time with 30 days' written notice",
+            "points": ["p6"],
+            "places": []
+          },
+          {
+            "topic": "ends",
+            "big": "31 Jan 2029",
+            "small": "Then 12 months more, by itself.",
+            "points": [],
+            "places": [
+              {
+                "b": 15,
+                "from": 0,
+                "to": 64
+              },
+              {
+                "b": 16,
+                "from": 0,
+                "to": 154
+              }
+            ]
+          },
+          {
+            "topic": "out",
+            "big": "Tell them by 31 Jul 2028",
+            "small": "Then it ends on 31 Jan 2029.",
+            "points": ["p12"],
+            "places": [
+              {
+                "b": 16,
+                "from": 0,
+                "to": 154
+              }
+            ]
+          },
+          {
+            "topic": "late",
+            "big": "Either party may end this agreement at once",
+            "points": ["p11"],
+            "places": []
+          }
+        ],
+        "flags": [
+          {
+            "day": "2027-02-01",
+            "words": "Mon 1 Feb 2027",
+            "away": "in 4 weeks",
+            "kind": "start",
+            "what": "It starts"
+          },
+          {
+            "day": "2028-07-31",
+            "words": "31 Jul 2028",
+            "away": "in 19 months",
+            "kind": "tell",
+            "what": "Last day to say that you end it",
+            "how": "6 months before the end, 31 Jan 2029"
+          },
+          {
+            "day": "2029-01-31",
+            "words": "31 Jan 2029",
+            "away": "in 2 years",
+            "kind": "renew",
+            "what": "It goes on by itself after this day"
+          },
+          {
+            "day": "2029-02-14",
+            "words": "14 Feb 2029",
+            "away": "in 2 years",
+            "kind": "do",
+            "what": "Return the machine within 14 days after this agreement ends",
+            "point": "p9",
+            "how": "14 days after the end, 31 Jan 2029"
+          }
+        ],
+        "start": {
+          "day": "2027-02-01"
+        },
+        "opens": [
+          {
+            "id": "q1",
+            "ask": "By how much can the price go up at most?",
+            "why": "They may change it, and no limit stands there.",
+            "at": {
+              "b": 9,
+              "from": 0,
+              "to": 74
+            }
+          }
+        ],
+        "left": [
+          {
+            "at": {
+              "b": 21,
+              "from": 0,
+              "to": 37
+            },
+            "text": "The law of England and Wales applies."
+          }
+        ],
+        "blocks": [
+          {
+            "head": true,
+            "text": "SUPPLY AGREEMENT"
+          },
+          {
+            "text": "This agreement is made on 4 January 2027 between Beanstalk Roasters Ltd (\"the Supplier\") and Harbour Café (\"the Customer\")."
+          },
+          {
+            "no": "1.",
+            "head": true,
+            "text": "Supply"
+          },
+          {
+            "no": "1.1",
+            "text": "The Supplier shall deliver 45 kg of roasted coffee each month to the Customer's premises."
+          },
+          {
+            "no": "1.2",
+            "text": "Deliveries are made on the first Tuesday of each month before 8 am."
+          },
+          {
+            "no": "1.3",
+            "text": "The Customer shall check each delivery and report any fault within 5 working days."
+          },
+          {
+            "no": "2.",
+            "head": true,
+            "text": "Price and payment"
+          },
+          {
+            "no": "2.1",
+            "text": "The price is £14.20 per kg, excluding VAT."
+          },
+          {
+            "no": "2.2",
+            "text": "The Customer shall pay each invoice within 14 days of the invoice date."
+          },
+          {
+            "no": "2.3",
+            "text": "The Supplier may raise the price at any time with 30 days' written notice."
+          },
+          {
+            "no": "3.",
+            "head": true,
+            "text": "Equipment"
+          },
+          {
+            "no": "3.1",
+            "text": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+          },
+          {
+            "no": "3.2",
+            "text": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+          },
+          {
+            "no": "3.3",
+            "text": "The machine shall be returned within 14 days after this agreement ends."
+          },
+          {
+            "no": "4.",
+            "head": true,
+            "text": "Term"
+          },
+          {
+            "no": "4.1",
+            "text": "This agreement starts on 1 February 2027 and runs for 24 months."
+          },
+          {
+            "no": "4.2",
+            "text": "It renews automatically for further periods of 12 months unless either party gives at least 6 months' written notice before the end of the current period."
+          },
+          {
+            "no": "4.3",
+            "text": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+          },
+          {
+            "no": "4.4",
+            "text": "If the Customer ends this agreement early, the Customer shall pay the Supplier 50% of the price of the coffee not yet delivered."
+          },
+          {
+            "no": "5.",
+            "head": true,
+            "text": "General"
+          },
+          {
+            "no": "5.1",
+            "text": "The Customer may not pass on this agreement without the Supplier's written consent."
+          },
+          {
+            "no": "5.2",
+            "text": "The law of England and Wales applies."
+          }
+        ],
+        "against": {
+          "printId": "sp_1959d9fa4c0c205e8e90",
+          "name": "Supply agreement, Beanstalk Roasters",
+          "same": 15,
+          "changes": [
+            {
+              "id": "c7",
+              "kind": "who",
+              "parts": [
+                {
+                  "kind": "gone",
+                  "text": "Neither party may "
+                },
+                {
+                  "kind": "new",
+                  "text": "The Customer may not "
+                },
+                {
+                  "kind": "same",
+                  "text": "pass on this agreement without the "
+                },
+                {
+                  "kind": "gone",
+                  "text": "other's"
+                },
+                {
+                  "kind": "new",
+                  "text": "Supplier's"
+                },
+                {
+                  "kind": "same",
+                  "text": " written consent."
+                }
+              ],
+              "swaps": [],
+              "no": "5.1",
+              "under": "General",
+              "a": 19,
+              "b": 20,
+              "at": {
+                "b": 20,
+                "from": 0,
+                "to": 66
+              }
+            },
+            {
+              "id": "c1",
+              "kind": "figure",
+              "parts": [
+                {
+                  "kind": "same",
+                  "text": "The Supplier shall deliver "
+                },
+                {
+                  "kind": "gone",
+                  "text": "40"
+                },
+                {
+                  "kind": "new",
+                  "text": "45"
+                },
+                {
+                  "kind": "same",
+                  "text": " kg of roasted coffee each month to the Customer's premises."
+                }
+              ],
+              "swaps": [
+                {
+                  "from": "40 kg",
+                  "to": "45 kg",
+                  "by": "5 kg more"
+                }
+              ],
+              "no": "1.1",
+              "under": "Supply",
+              "a": 3,
+              "b": 3,
+              "at": {
+                "b": 3,
+                "from": 27,
+                "to": 29
+              }
+            },
+            {
+              "id": "c2",
+              "kind": "figure",
+              "parts": [
+                {
+                  "kind": "same",
+                  "text": "The Customer shall pay each invoice within "
+                },
+                {
+                  "kind": "gone",
+                  "text": "30"
+                },
+                {
+                  "kind": "new",
+                  "text": "14"
+                },
+                {
+                  "kind": "same",
+                  "text": " days of the invoice date."
+                }
+              ],
+              "swaps": [
+                {
+                  "from": "30 days",
+                  "to": "14 days",
+                  "by": "16 days shorter"
+                }
+              ],
+              "no": "2.2",
+              "under": "Price and payment",
+              "a": 8,
+              "b": 8,
+              "at": {
+                "b": 8,
+                "from": 43,
+                "to": 45
+              }
+            },
+            {
+              "id": "c3",
+              "kind": "figure",
+              "parts": [
+                {
+                  "kind": "same",
+                  "text": "The Supplier may raise the price "
+                },
+                {
+                  "kind": "gone",
+                  "text": "once a year with 60"
+                },
+                {
+                  "kind": "new",
+                  "text": "at any time with 30"
+                },
+                {
+                  "kind": "same",
+                  "text": " days' written notice."
+                }
+              ],
+              "swaps": [
+                {
+                  "from": "60 days",
+                  "to": "30 days",
+                  "by": "30 days shorter"
+                }
+              ],
+              "no": "2.3",
+              "under": "Price and payment",
+              "a": 9,
+              "b": 9,
+              "at": {
+                "b": 9,
+                "from": 33,
+                "to": 52
+              }
+            },
+            {
+              "id": "c4",
+              "kind": "figure",
+              "parts": [
+                {
+                  "kind": "same",
+                  "text": "This agreement starts on 1 February 2027 and runs for "
+                },
+                {
+                  "kind": "gone",
+                  "text": "12"
+                },
+                {
+                  "kind": "new",
+                  "text": "24"
+                },
+                {
+                  "kind": "same",
+                  "text": " months."
+                }
+              ],
+              "swaps": [
+                {
+                  "from": "12 months",
+                  "to": "24 months",
+                  "by": "12 months longer"
+                }
+              ],
+              "no": "4.1",
+              "under": "Term",
+              "a": 15,
+              "b": 15,
+              "at": {
+                "b": 15,
+                "from": 54,
+                "to": 56
+              }
+            },
+            {
+              "id": "c5",
+              "kind": "figure",
+              "parts": [
+                {
+                  "kind": "same",
+                  "text": "It renews automatically for further periods of 12 months unless either party gives at least "
+                },
+                {
+                  "kind": "gone",
+                  "text": "3"
+                },
+                {
+                  "kind": "new",
+                  "text": "6"
+                },
+                {
+                  "kind": "same",
+                  "text": " months' written notice before the end of the current period."
+                }
+              ],
+              "swaps": [
+                {
+                  "from": "3 months",
+                  "to": "6 months",
+                  "by": "3 months longer"
+                }
+              ],
+              "no": "4.2",
+              "under": "Term",
+              "a": 16,
+              "b": 16,
+              "at": {
+                "b": 16,
+                "from": 92,
+                "to": 93
+              }
+            },
+            {
+              "id": "c6",
+              "kind": "new",
+              "parts": [
+                {
+                  "kind": "new",
+                  "text": "If the Customer ends this agreement early, the Customer shall pay the Supplier 50% of the price of the coffee not yet delivered."
+                }
+              ],
+              "swaps": [],
+              "no": "4.4",
+              "under": "Term",
+              "b": 18,
+              "at": {
+                "b": 18,
+                "from": 0,
+                "to": 128
+              }
+            }
+          ],
+          "pairs": [
+            {
+              "a": 0,
+              "b": 0,
+              "same": true
+            },
+            {
+              "a": 1,
+              "b": 1,
+              "same": true
+            },
+            {
+              "a": 2,
+              "b": 2,
+              "same": true
+            },
+            {
+              "a": 3,
+              "b": 3,
+              "same": false
+            },
+            {
+              "a": 4,
+              "b": 4,
+              "same": true
+            },
+            {
+              "a": 5,
+              "b": 5,
+              "same": true
+            },
+            {
+              "a": 6,
+              "b": 6,
+              "same": true
+            },
+            {
+              "a": 7,
+              "b": 7,
+              "same": true
+            },
+            {
+              "a": 8,
+              "b": 8,
+              "same": false
+            },
+            {
+              "a": 9,
+              "b": 9,
+              "same": false
+            },
+            {
+              "a": 10,
+              "b": 10,
+              "same": true
+            },
+            {
+              "a": 11,
+              "b": 11,
+              "same": true
+            },
+            {
+              "a": 12,
+              "b": 12,
+              "same": true
+            },
+            {
+              "a": 13,
+              "b": 13,
+              "same": true
+            },
+            {
+              "a": 14,
+              "b": 14,
+              "same": true
+            },
+            {
+              "a": 15,
+              "b": 15,
+              "same": false
+            },
+            {
+              "a": 16,
+              "b": 16,
+              "same": false
+            },
+            {
+              "a": 17,
+              "b": 17,
+              "same": true
+            },
+            {
+              "b": 18,
+              "same": false
+            },
+            {
+              "a": 18,
+              "b": 19,
+              "same": true
+            },
+            {
+              "a": 19,
+              "b": 20,
+              "same": false
+            },
+            {
+              "a": 20,
+              "b": 21,
+              "same": true
+            }
+          ],
+          "was": [
+            {
+              "size": 16,
+              "head": true
+            },
+            {
+              "size": 123
+            },
+            {
+              "size": 6,
+              "head": true
+            },
+            {
+              "size": 89
+            },
+            {
+              "size": 67
+            },
+            {
+              "size": 82
+            },
+            {
+              "size": 17,
+              "head": true
+            },
+            {
+              "size": 42
+            },
+            {
+              "size": 71
+            },
+            {
+              "size": 74
+            },
+            {
+              "size": 9,
+              "head": true
+            },
+            {
+              "size": 83
+            },
+            {
+              "size": 92
+            },
+            {
+              "size": 71
+            },
+            {
+              "size": 4,
+              "head": true
+            },
+            {
+              "size": 64
+            },
+            {
+              "size": 154
+            },
+            {
+              "size": 143
+            },
+            {
+              "size": 7,
+              "head": true
+            },
+            {
+              "size": 77
+            },
+            {
+              "size": 37
+            }
+          ],
+          "tiles": [
+            {
+              "topic": "ends",
+              "was": "31 Jan 2028",
+              "now": "31 Jan 2029"
+            },
+            {
+              "topic": "out",
+              "was": "Tell them by 31 Oct 2027",
+              "now": "Tell them by 31 Jul 2028"
+            }
+          ]
+        }
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "letterTo": {
+    "draft": {
+      "draftId": "dr_c9455dde8f53b68a875c",
+      "asked": "write to Beanstalk Roasters about Supply agreement, Beanstalk Roasters",
+      "at": "2026-12-29T11:26:46.422Z",
+      "what": "message",
+      "called": "letter",
+      "title": "To Beanstalk Roasters",
+      "subject": "Changes in the supply agreement",
+      "to": {
+        "name": "Beanstalk Roasters"
+      },
+      "text": "Hello,\n\nthank you for the supply agreement of 4 January 2027.\n\nSome things are different from the version before, and we would like to talk about them:\n\n- “30 days” became “14 days” (2.2)\n\nThank you,\nHarbour Café",
+      "spans": [
+        {
+          "from": 46,
+          "to": 60,
+          "is": "fact",
+          "fact": "f1"
+        },
+        {
+          "from": 156,
+          "to": 158,
+          "is": "yours"
+        },
+        {
+          "from": 173,
+          "to": 175,
+          "is": "yours"
+        },
+        {
+          "from": 182,
+          "to": 187,
+          "is": "yours"
+        }
+      ],
+      "facts": [
+        {
+          "id": "f1",
+          "label": "The day of the paper",
+          "as": "4 January 2027",
+          "kind": "name"
+        }
+      ],
+      "blanks": [],
+      "rules": [],
+      "open": [],
+      "sends": true,
+      "many": false
+    }
+  },
+  "turned": {
+    "print": {
+      "printId": "sp_1959d9fa4c0c205e8e90",
+      "name": "Supply agreement, Beanstalk Roasters",
+      "kind": "contract",
+      "file": "coffee-v1.txt",
+      "today": "2026-12-29",
+      "day": "2027-01-04",
+      "kept": true,
+      "sum": "2 things for you, next by 31 Oct 2027",
+      "us": {
+        "name": "Beanstalk Roasters Ltd",
+        "called": "Supplier"
+      },
+      "them": {
+        "name": "Harbour Café",
+        "called": "Customer"
+      },
+      "points": [
+        {
+          "id": "p1",
+          "kind": "do",
+          "who": "us",
+          "what": "Deliver 40 kg of roasted coffee each month to Harbour Café’s premises",
+          "rule": "each month",
+          "at": {
+            "b": 3,
+            "from": 0,
+            "to": 89
+          },
+          "quote": "The Supplier shall deliver 40 kg of roasted coffee each month to the Customer's premises."
+        },
+        {
+          "id": "p2",
+          "kind": "day",
+          "who": "open",
+          "what": "Deliveries are made on the first Tuesday of each month before 8 am",
+          "clock": "8 am",
+          "rule": "on the first Tuesday of each month",
+          "at": {
+            "b": 4,
+            "from": 0,
+            "to": 67
+          },
+          "quote": "Deliveries are made on the first Tuesday of each month before 8 am."
+        },
+        {
+          "id": "p3",
+          "kind": "do",
+          "who": "them",
+          "what": "Check each delivery and report any fault",
+          "rule": "within 5 working days",
+          "at": {
+            "b": 5,
+            "from": 0,
+            "to": 82
+          },
+          "quote": "The Customer shall check each delivery and report any fault within 5 working days."
+        },
+        {
+          "id": "p4",
+          "kind": "cost",
+          "who": "us",
+          "what": "The price is £14.20 per kg, excluding VAT",
+          "money": ["£14.20 a kg"],
+          "at": {
+            "b": 7,
+            "from": 0,
+            "to": 42
+          },
+          "quote": "The price is £14.20 per kg, excluding VAT."
+        },
+        {
+          "id": "p5",
+          "kind": "do",
+          "who": "them",
+          "what": "Pay each invoice within 30 days of the invoice date",
+          "rule": "within 30 days after the invoice date",
+          "at": {
+            "b": 8,
+            "from": 0,
+            "to": 71
+          },
+          "quote": "The Customer shall pay each invoice within 30 days of the invoice date."
+        },
+        {
+          "id": "p6",
+          "kind": "may",
+          "who": "us",
+          "what": "Raise the price once a year with 60 days' written notice",
+          "rule": "once a year",
+          "at": {
+            "b": 9,
+            "from": 0,
+            "to": 74
+          },
+          "quote": "The Supplier may raise the price once a year with 60 days' written notice."
+        },
+        {
+          "id": "p7",
+          "kind": "do",
+          "who": "us",
+          "what": "Lend Harbour Café one espresso machine (value £4,800) free of charge",
+          "money": ["£4,800"],
+          "at": {
+            "b": 11,
+            "from": 0,
+            "to": 83
+          },
+          "quote": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+        },
+        {
+          "id": "p8",
+          "kind": "do",
+          "who": "them",
+          "what": "Keep the machine clean, insure it, and have it serviced every six months",
+          "rule": "every six months",
+          "at": {
+            "b": 12,
+            "from": 0,
+            "to": 92
+          },
+          "quote": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+        },
+        {
+          "id": "p9",
+          "kind": "do",
+          "who": "them",
+          "what": "Return the machine within 14 days after this agreement ends",
+          "day": "2028-02-14",
+          "days": "14 Feb 2028",
+          "away": "in 13 months",
+          "by": true,
+          "counted": {
+            "words": "14 days after the end, 31 Jan 2028",
+            "from": "end",
+            "day": "2028-01-31"
+          },
+          "at": {
+            "b": 13,
+            "from": 0,
+            "to": 71
+          },
+          "quote": "The machine shall be returned within 14 days after this agreement ends."
+        },
+        {
+          "id": "p10",
+          "kind": "day",
+          "who": "open",
+          "what": "This agreement starts on 1 February 2027 and runs for 12 months",
+          "day": "2027-02-01",
+          "days": "Mon 1 Feb 2027",
+          "away": "in 4 weeks",
+          "at": {
+            "b": 15,
+            "from": 0,
+            "to": 64
+          },
+          "quote": "This agreement starts on 1 February 2027 and runs for 12 months."
+        },
+        {
+          "id": "p11",
+          "kind": "else",
+          "who": "both",
+          "what": "Either party may end this agreement at once",
+          "cond": "If the other breaks it seriously and does not put it right within 30 days of being told in writing",
+          "rule": "within 30 days after being told in writing",
+          "at": {
+            "b": 17,
+            "from": 0,
+            "to": 143
+          },
+          "quote": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+        },
+        {
+          "id": "p12",
+          "kind": "not",
+          "who": "both",
+          "what": "Pass on this agreement without the other's written consent",
+          "at": {
+            "b": 19,
+            "from": 0,
+            "to": 77
+          },
+          "quote": "Neither party may pass on this agreement without the other's written consent."
+        }
+      ],
+      "tiles": [
+        {
+          "topic": "cost",
+          "big": "£14.20 a kg",
+          "small": "and 1 more",
+          "points": ["p4", "p7"],
+          "places": []
+        },
+        {
+          "topic": "change",
+          "big": "Raise the price once a year with 60 days' written notice",
+          "small": "Raise the price once a year with 60 days' written notice",
+          "points": ["p6"],
+          "places": []
+        },
+        {
+          "topic": "ends",
+          "big": "31 Jan 2028",
+          "small": "Then 12 months more, by itself.",
+          "points": [],
+          "places": [
+            {
+              "b": 15,
+              "from": 0,
+              "to": 64
+            },
+            {
+              "b": 16,
+              "from": 0,
+              "to": 154
+            }
+          ]
+        },
+        {
+          "topic": "out",
+          "big": "Tell them by 31 Oct 2027",
+          "small": "Then it ends on 31 Jan 2028.",
+          "points": [],
+          "places": [
+            {
+              "b": 16,
+              "from": 0,
+              "to": 154
+            }
+          ]
+        },
+        {
+          "topic": "late",
+          "big": "Either party may end this agreement at once",
+          "points": ["p11"],
+          "places": []
+        }
+      ],
+      "flags": [
+        {
+          "day": "2027-02-01",
+          "words": "Mon 1 Feb 2027",
+          "away": "in 4 weeks",
+          "kind": "start",
+          "what": "It starts"
+        },
+        {
+          "day": "2027-10-31",
+          "words": "31 Oct 2027",
+          "away": "in 10 months",
+          "kind": "tell",
+          "what": "Last day to say that you end it",
+          "how": "3 months before the end, 31 Jan 2028"
+        },
+        {
+          "day": "2028-01-31",
+          "words": "31 Jan 2028",
+          "away": "in 13 months",
+          "kind": "renew",
+          "what": "It goes on by itself after this day"
+        },
+        {
+          "day": "2028-02-14",
+          "words": "14 Feb 2028",
+          "away": "in 13 months",
+          "kind": "they",
+          "what": "Return the machine within 14 days after this agreement ends",
+          "point": "p9",
+          "how": "14 days after the end, 31 Jan 2028"
+        }
+      ],
+      "start": {
+        "day": "2027-02-01"
+      },
+      "opens": [],
+      "left": [
+        {
+          "at": {
+            "b": 20,
+            "from": 0,
+            "to": 37
+          },
+          "text": "The law of England and Wales applies."
+        }
+      ],
+      "blocks": [
+        {
+          "head": true,
+          "text": "SUPPLY AGREEMENT"
+        },
+        {
+          "text": "This agreement is made on 4 January 2027 between Beanstalk Roasters Ltd (\"the Supplier\") and Harbour Café (\"the Customer\")."
+        },
+        {
+          "no": "1.",
+          "head": true,
+          "text": "Supply"
+        },
+        {
+          "no": "1.1",
+          "text": "The Supplier shall deliver 40 kg of roasted coffee each month to the Customer's premises."
+        },
+        {
+          "no": "1.2",
+          "text": "Deliveries are made on the first Tuesday of each month before 8 am."
+        },
+        {
+          "no": "1.3",
+          "text": "The Customer shall check each delivery and report any fault within 5 working days."
+        },
+        {
+          "no": "2.",
+          "head": true,
+          "text": "Price and payment"
+        },
+        {
+          "no": "2.1",
+          "text": "The price is £14.20 per kg, excluding VAT."
+        },
+        {
+          "no": "2.2",
+          "text": "The Customer shall pay each invoice within 30 days of the invoice date."
+        },
+        {
+          "no": "2.3",
+          "text": "The Supplier may raise the price once a year with 60 days' written notice."
+        },
+        {
+          "no": "3.",
+          "head": true,
+          "text": "Equipment"
+        },
+        {
+          "no": "3.1",
+          "text": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+        },
+        {
+          "no": "3.2",
+          "text": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+        },
+        {
+          "no": "3.3",
+          "text": "The machine shall be returned within 14 days after this agreement ends."
+        },
+        {
+          "no": "4.",
+          "head": true,
+          "text": "Term"
+        },
+        {
+          "no": "4.1",
+          "text": "This agreement starts on 1 February 2027 and runs for 12 months."
+        },
+        {
+          "no": "4.2",
+          "text": "It renews automatically for further periods of 12 months unless either party gives at least 3 months' written notice before the end of the current period."
+        },
+        {
+          "no": "4.3",
+          "text": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+        },
+        {
+          "no": "5.",
+          "head": true,
+          "text": "General"
+        },
+        {
+          "no": "5.1",
+          "text": "Neither party may pass on this agreement without the other's written consent."
+        },
+        {
+          "no": "5.2",
+          "text": "The law of England and Wales applies."
+        }
+      ]
+    }
+  },
+  "back": {
+    "print": {
+      "printId": "sp_1959d9fa4c0c205e8e90",
+      "name": "Supply agreement, Beanstalk Roasters",
+      "kind": "contract",
+      "file": "coffee-v1.txt",
+      "today": "2026-12-29",
+      "day": "2027-01-04",
+      "kept": true,
+      "sum": "4 things for you, next by 31 Oct 2027",
+      "us": {
+        "name": "Harbour Café",
+        "called": "Customer"
+      },
+      "them": {
+        "name": "Beanstalk Roasters Ltd",
+        "called": "Supplier"
+      },
+      "points": [
+        {
+          "id": "p1",
+          "kind": "do",
+          "who": "them",
+          "what": "Deliver 40 kg of roasted coffee each month to your premises",
+          "rule": "each month",
+          "at": {
+            "b": 3,
+            "from": 0,
+            "to": 89
+          },
+          "quote": "The Supplier shall deliver 40 kg of roasted coffee each month to the Customer's premises."
+        },
+        {
+          "id": "p2",
+          "kind": "day",
+          "who": "open",
+          "what": "Deliveries are made on the first Tuesday of each month before 8 am",
+          "clock": "8 am",
+          "rule": "on the first Tuesday of each month",
+          "at": {
+            "b": 4,
+            "from": 0,
+            "to": 67
+          },
+          "quote": "Deliveries are made on the first Tuesday of each month before 8 am."
+        },
+        {
+          "id": "p3",
+          "kind": "do",
+          "who": "us",
+          "what": "Check each delivery and report any fault",
+          "rule": "within 5 working days",
+          "at": {
+            "b": 5,
+            "from": 0,
+            "to": 82
+          },
+          "quote": "The Customer shall check each delivery and report any fault within 5 working days."
+        },
+        {
+          "id": "p4",
+          "kind": "cost",
+          "who": "us",
+          "what": "The price is £14.20 per kg, excluding VAT",
+          "money": ["£14.20 a kg"],
+          "at": {
+            "b": 7,
+            "from": 0,
+            "to": 42
+          },
+          "quote": "The price is £14.20 per kg, excluding VAT."
+        },
+        {
+          "id": "p5",
+          "kind": "do",
+          "who": "us",
+          "what": "Pay each invoice within 30 days of the invoice date",
+          "rule": "within 30 days after the invoice date",
+          "at": {
+            "b": 8,
+            "from": 0,
+            "to": 71
+          },
+          "quote": "The Customer shall pay each invoice within 30 days of the invoice date."
+        },
+        {
+          "id": "p6",
+          "kind": "may",
+          "who": "them",
+          "what": "Raise the price once a year with 60 days' written notice",
+          "rule": "once a year",
+          "at": {
+            "b": 9,
+            "from": 0,
+            "to": 74
+          },
+          "quote": "The Supplier may raise the price once a year with 60 days' written notice."
+        },
+        {
+          "id": "p7",
+          "kind": "do",
+          "who": "them",
+          "what": "Lends you one espresso machine (value £4,800) free of charge",
+          "money": ["£4,800"],
+          "at": {
+            "b": 11,
+            "from": 0,
+            "to": 83
+          },
+          "quote": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+        },
+        {
+          "id": "p8",
+          "kind": "do",
+          "who": "us",
+          "what": "Keep the machine clean, insure it, and have it serviced every six months",
+          "rule": "every six months",
+          "at": {
+            "b": 12,
+            "from": 0,
+            "to": 92
+          },
+          "quote": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+        },
+        {
+          "id": "p9",
+          "kind": "do",
+          "who": "us",
+          "what": "Return the machine within 14 days after this agreement ends",
+          "day": "2028-02-14",
+          "days": "14 Feb 2028",
+          "away": "in 13 months",
+          "by": true,
+          "counted": {
+            "words": "14 days after the end, 31 Jan 2028",
+            "from": "end",
+            "day": "2028-01-31"
+          },
+          "at": {
+            "b": 13,
+            "from": 0,
+            "to": 71
+          },
+          "quote": "The machine shall be returned within 14 days after this agreement ends."
+        },
+        {
+          "id": "p10",
+          "kind": "day",
+          "who": "open",
+          "what": "This agreement starts on 1 February 2027 and runs for 12 months",
+          "day": "2027-02-01",
+          "days": "Mon 1 Feb 2027",
+          "away": "in 4 weeks",
+          "at": {
+            "b": 15,
+            "from": 0,
+            "to": 64
+          },
+          "quote": "This agreement starts on 1 February 2027 and runs for 12 months."
+        },
+        {
+          "id": "p11",
+          "kind": "else",
+          "who": "both",
+          "what": "Either party may end this agreement at once",
+          "cond": "If the other breaks it seriously and does not put it right within 30 days of being told in writing",
+          "rule": "within 30 days after being told in writing",
+          "at": {
+            "b": 17,
+            "from": 0,
+            "to": 143
+          },
+          "quote": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+        },
+        {
+          "id": "p12",
+          "kind": "not",
+          "who": "both",
+          "what": "Pass on this agreement without the other's written consent",
+          "at": {
+            "b": 19,
+            "from": 0,
+            "to": 77
+          },
+          "quote": "Neither party may pass on this agreement without the other's written consent."
+        }
+      ],
+      "tiles": [
+        {
+          "topic": "cost",
+          "big": "£14.20 a kg",
+          "small": "and 1 more",
+          "points": ["p4", "p7"],
+          "places": []
+        },
+        {
+          "topic": "change",
+          "big": "They may change it",
+          "small": "Raise the price once a year with 60 days' written notice",
+          "points": ["p6"],
+          "places": []
+        },
+        {
+          "topic": "ends",
+          "big": "31 Jan 2028",
+          "small": "Then 12 months more, by itself.",
+          "points": [],
+          "places": [
+            {
+              "b": 15,
+              "from": 0,
+              "to": 64
+            },
+            {
+              "b": 16,
+              "from": 0,
+              "to": 154
+            }
+          ]
+        },
+        {
+          "topic": "out",
+          "big": "Tell them by 31 Oct 2027",
+          "small": "Then it ends on 31 Jan 2028.",
+          "points": [],
+          "places": [
+            {
+              "b": 16,
+              "from": 0,
+              "to": 154
+            }
+          ]
+        },
+        {
+          "topic": "late",
+          "big": "Either party may end this agreement at once",
+          "points": ["p11"],
+          "places": []
+        }
+      ],
+      "flags": [
+        {
+          "day": "2027-02-01",
+          "words": "Mon 1 Feb 2027",
+          "away": "in 4 weeks",
+          "kind": "start",
+          "what": "It starts"
+        },
+        {
+          "day": "2027-10-31",
+          "words": "31 Oct 2027",
+          "away": "in 10 months",
+          "kind": "tell",
+          "what": "Last day to say that you end it",
+          "how": "3 months before the end, 31 Jan 2028"
+        },
+        {
+          "day": "2028-01-31",
+          "words": "31 Jan 2028",
+          "away": "in 13 months",
+          "kind": "renew",
+          "what": "It goes on by itself after this day"
+        },
+        {
+          "day": "2028-02-14",
+          "words": "14 Feb 2028",
+          "away": "in 13 months",
+          "kind": "do",
+          "what": "Return the machine within 14 days after this agreement ends",
+          "point": "p9",
+          "how": "14 days after the end, 31 Jan 2028"
+        }
+      ],
+      "start": {
+        "day": "2027-02-01"
+      },
+      "opens": [
+        {
+          "id": "q1",
+          "ask": "By how much can the price go up at most?",
+          "why": "They may change it, and no limit stands there.",
+          "at": {
+            "b": 9,
+            "from": 0,
+            "to": 74
+          }
+        }
+      ],
+      "left": [
+        {
+          "at": {
+            "b": 20,
+            "from": 0,
+            "to": 37
+          },
+          "text": "The law of England and Wales applies."
+        }
+      ],
+      "blocks": [
+        {
+          "head": true,
+          "text": "SUPPLY AGREEMENT"
+        },
+        {
+          "text": "This agreement is made on 4 January 2027 between Beanstalk Roasters Ltd (\"the Supplier\") and Harbour Café (\"the Customer\")."
+        },
+        {
+          "no": "1.",
+          "head": true,
+          "text": "Supply"
+        },
+        {
+          "no": "1.1",
+          "text": "The Supplier shall deliver 40 kg of roasted coffee each month to the Customer's premises."
+        },
+        {
+          "no": "1.2",
+          "text": "Deliveries are made on the first Tuesday of each month before 8 am."
+        },
+        {
+          "no": "1.3",
+          "text": "The Customer shall check each delivery and report any fault within 5 working days."
+        },
+        {
+          "no": "2.",
+          "head": true,
+          "text": "Price and payment"
+        },
+        {
+          "no": "2.1",
+          "text": "The price is £14.20 per kg, excluding VAT."
+        },
+        {
+          "no": "2.2",
+          "text": "The Customer shall pay each invoice within 30 days of the invoice date."
+        },
+        {
+          "no": "2.3",
+          "text": "The Supplier may raise the price once a year with 60 days' written notice."
+        },
+        {
+          "no": "3.",
+          "head": true,
+          "text": "Equipment"
+        },
+        {
+          "no": "3.1",
+          "text": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+        },
+        {
+          "no": "3.2",
+          "text": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+        },
+        {
+          "no": "3.3",
+          "text": "The machine shall be returned within 14 days after this agreement ends."
+        },
+        {
+          "no": "4.",
+          "head": true,
+          "text": "Term"
+        },
+        {
+          "no": "4.1",
+          "text": "This agreement starts on 1 February 2027 and runs for 12 months."
+        },
+        {
+          "no": "4.2",
+          "text": "It renews automatically for further periods of 12 months unless either party gives at least 3 months' written notice before the end of the current period."
+        },
+        {
+          "no": "4.3",
+          "text": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+        },
+        {
+          "no": "5.",
+          "head": true,
+          "text": "General"
+        },
+        {
+          "no": "5.1",
+          "text": "Neither party may pass on this agreement without the other's written consent."
+        },
+        {
+          "no": "5.2",
+          "text": "The law of England and Wales applies."
+        }
+      ]
+    }
+  },
+  "moved": {
+    "print": {
+      "printId": "sp_1959d9fa4c0c205e8e90",
+      "name": "Supply agreement, Beanstalk Roasters",
+      "kind": "contract",
+      "file": "coffee-v1.txt",
+      "today": "2026-12-29",
+      "day": "2027-01-04",
+      "kept": true,
+      "sum": "4 things for you, next by 29 Nov 2027",
+      "us": {
+        "name": "Harbour Café",
+        "called": "Customer"
+      },
+      "them": {
+        "name": "Beanstalk Roasters Ltd",
+        "called": "Supplier"
+      },
+      "points": [
+        {
+          "id": "p1",
+          "kind": "do",
+          "who": "them",
+          "what": "Deliver 40 kg of roasted coffee each month to your premises",
+          "rule": "each month",
+          "at": {
+            "b": 3,
+            "from": 0,
+            "to": 89
+          },
+          "quote": "The Supplier shall deliver 40 kg of roasted coffee each month to the Customer's premises."
+        },
+        {
+          "id": "p2",
+          "kind": "day",
+          "who": "open",
+          "what": "Deliveries are made on the first Tuesday of each month before 8 am",
+          "clock": "8 am",
+          "rule": "on the first Tuesday of each month",
+          "at": {
+            "b": 4,
+            "from": 0,
+            "to": 67
+          },
+          "quote": "Deliveries are made on the first Tuesday of each month before 8 am."
+        },
+        {
+          "id": "p3",
+          "kind": "do",
+          "who": "us",
+          "what": "Check each delivery and report any fault",
+          "rule": "within 5 working days",
+          "at": {
+            "b": 5,
+            "from": 0,
+            "to": 82
+          },
+          "quote": "The Customer shall check each delivery and report any fault within 5 working days."
+        },
+        {
+          "id": "p4",
+          "kind": "cost",
+          "who": "us",
+          "what": "The price is £14.20 per kg, excluding VAT",
+          "money": ["£14.20 a kg"],
+          "at": {
+            "b": 7,
+            "from": 0,
+            "to": 42
+          },
+          "quote": "The price is £14.20 per kg, excluding VAT."
+        },
+        {
+          "id": "p5",
+          "kind": "do",
+          "who": "us",
+          "what": "Pay each invoice within 30 days of the invoice date",
+          "rule": "within 30 days after the invoice date",
+          "at": {
+            "b": 8,
+            "from": 0,
+            "to": 71
+          },
+          "quote": "The Customer shall pay each invoice within 30 days of the invoice date."
+        },
+        {
+          "id": "p6",
+          "kind": "may",
+          "who": "them",
+          "what": "Raise the price once a year with 60 days' written notice",
+          "rule": "once a year",
+          "at": {
+            "b": 9,
+            "from": 0,
+            "to": 74
+          },
+          "quote": "The Supplier may raise the price once a year with 60 days' written notice."
+        },
+        {
+          "id": "p7",
+          "kind": "do",
+          "who": "them",
+          "what": "Lends you one espresso machine (value £4,800) free of charge",
+          "money": ["£4,800"],
+          "at": {
+            "b": 11,
+            "from": 0,
+            "to": 83
+          },
+          "quote": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+        },
+        {
+          "id": "p8",
+          "kind": "do",
+          "who": "us",
+          "what": "Keep the machine clean, insure it, and have it serviced every six months",
+          "rule": "every six months",
+          "at": {
+            "b": 12,
+            "from": 0,
+            "to": 92
+          },
+          "quote": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+        },
+        {
+          "id": "p9",
+          "kind": "do",
+          "who": "us",
+          "what": "Return the machine within 14 days after this agreement ends",
+          "day": "2028-03-14",
+          "days": "14 Mar 2028",
+          "away": "in 14 months",
+          "by": true,
+          "counted": {
+            "words": "14 days after the end, 29 Feb 2028",
+            "from": "end",
+            "day": "2028-02-29"
+          },
+          "at": {
+            "b": 13,
+            "from": 0,
+            "to": 71
+          },
+          "quote": "The machine shall be returned within 14 days after this agreement ends."
+        },
+        {
+          "id": "p10",
+          "kind": "day",
+          "who": "open",
+          "what": "This agreement starts on 1 February 2027 and runs for 12 months",
+          "day": "2027-02-01",
+          "days": "Mon 1 Feb 2027",
+          "away": "in 4 weeks",
+          "at": {
+            "b": 15,
+            "from": 0,
+            "to": 64
+          },
+          "quote": "This agreement starts on 1 February 2027 and runs for 12 months."
+        },
+        {
+          "id": "p11",
+          "kind": "else",
+          "who": "both",
+          "what": "Either party may end this agreement at once",
+          "cond": "If the other breaks it seriously and does not put it right within 30 days of being told in writing",
+          "rule": "within 30 days after being told in writing",
+          "at": {
+            "b": 17,
+            "from": 0,
+            "to": 143
+          },
+          "quote": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+        },
+        {
+          "id": "p12",
+          "kind": "not",
+          "who": "both",
+          "what": "Pass on this agreement without the other's written consent",
+          "at": {
+            "b": 19,
+            "from": 0,
+            "to": 77
+          },
+          "quote": "Neither party may pass on this agreement without the other's written consent."
+        }
+      ],
+      "tiles": [
+        {
+          "topic": "cost",
+          "big": "£14.20 a kg",
+          "small": "and 1 more",
+          "points": ["p4", "p7"],
+          "places": []
+        },
+        {
+          "topic": "change",
+          "big": "They may change it",
+          "small": "Raise the price once a year with 60 days' written notice",
+          "points": ["p6"],
+          "places": []
+        },
+        {
+          "topic": "ends",
+          "big": "29 Feb 2028",
+          "small": "Then 12 months more, by itself.",
+          "points": [],
+          "places": [
+            {
+              "b": 15,
+              "from": 0,
+              "to": 64
+            },
+            {
+              "b": 16,
+              "from": 0,
+              "to": 154
+            }
+          ]
+        },
+        {
+          "topic": "out",
+          "big": "Tell them by 29 Nov 2027",
+          "small": "Then it ends on 29 Feb 2028.",
+          "points": [],
+          "places": [
+            {
+              "b": 16,
+              "from": 0,
+              "to": 154
+            }
+          ]
+        },
+        {
+          "topic": "late",
+          "big": "Either party may end this agreement at once",
+          "points": ["p11"],
+          "places": []
+        }
+      ],
+      "flags": [
+        {
+          "day": "2027-02-01",
+          "words": "Mon 1 Feb 2027",
+          "away": "in 4 weeks",
+          "kind": "day",
+          "what": "This agreement starts on 1 February 2027 and runs for 12 months",
+          "point": "p10"
+        },
+        {
+          "day": "2027-03-01",
+          "words": "Mon 1 Mar 2027",
+          "away": "in 2 months",
+          "kind": "start",
+          "what": "It starts"
+        },
+        {
+          "day": "2027-11-29",
+          "words": "29 Nov 2027",
+          "away": "in 11 months",
+          "kind": "tell",
+          "what": "Last day to say that you end it",
+          "how": "3 months before the end, 29 Feb 2028"
+        },
+        {
+          "day": "2028-02-29",
+          "words": "29 Feb 2028",
+          "away": "in 14 months",
+          "kind": "renew",
+          "what": "It goes on by itself after this day"
+        },
+        {
+          "day": "2028-03-14",
+          "words": "14 Mar 2028",
+          "away": "in 14 months",
+          "kind": "do",
+          "what": "Return the machine within 14 days after this agreement ends",
+          "point": "p9",
+          "how": "14 days after the end, 29 Feb 2028"
+        }
+      ],
+      "start": {
+        "day": "2027-03-01"
+      },
+      "opens": [
+        {
+          "id": "q1",
+          "ask": "By how much can the price go up at most?",
+          "why": "They may change it, and no limit stands there.",
+          "at": {
+            "b": 9,
+            "from": 0,
+            "to": 74
+          }
+        }
+      ],
+      "left": [
+        {
+          "at": {
+            "b": 20,
+            "from": 0,
+            "to": 37
+          },
+          "text": "The law of England and Wales applies."
+        }
+      ],
+      "blocks": [
+        {
+          "head": true,
+          "text": "SUPPLY AGREEMENT"
+        },
+        {
+          "text": "This agreement is made on 4 January 2027 between Beanstalk Roasters Ltd (\"the Supplier\") and Harbour Café (\"the Customer\")."
+        },
+        {
+          "no": "1.",
+          "head": true,
+          "text": "Supply"
+        },
+        {
+          "no": "1.1",
+          "text": "The Supplier shall deliver 40 kg of roasted coffee each month to the Customer's premises."
+        },
+        {
+          "no": "1.2",
+          "text": "Deliveries are made on the first Tuesday of each month before 8 am."
+        },
+        {
+          "no": "1.3",
+          "text": "The Customer shall check each delivery and report any fault within 5 working days."
+        },
+        {
+          "no": "2.",
+          "head": true,
+          "text": "Price and payment"
+        },
+        {
+          "no": "2.1",
+          "text": "The price is £14.20 per kg, excluding VAT."
+        },
+        {
+          "no": "2.2",
+          "text": "The Customer shall pay each invoice within 30 days of the invoice date."
+        },
+        {
+          "no": "2.3",
+          "text": "The Supplier may raise the price once a year with 60 days' written notice."
+        },
+        {
+          "no": "3.",
+          "head": true,
+          "text": "Equipment"
+        },
+        {
+          "no": "3.1",
+          "text": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+        },
+        {
+          "no": "3.2",
+          "text": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+        },
+        {
+          "no": "3.3",
+          "text": "The machine shall be returned within 14 days after this agreement ends."
+        },
+        {
+          "no": "4.",
+          "head": true,
+          "text": "Term"
+        },
+        {
+          "no": "4.1",
+          "text": "This agreement starts on 1 February 2027 and runs for 12 months."
+        },
+        {
+          "no": "4.2",
+          "text": "It renews automatically for further periods of 12 months unless either party gives at least 3 months' written notice before the end of the current period."
+        },
+        {
+          "no": "4.3",
+          "text": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+        },
+        {
+          "no": "5.",
+          "head": true,
+          "text": "General"
+        },
+        {
+          "no": "5.1",
+          "text": "Neither party may pass on this agreement without the other's written consent."
+        },
+        {
+          "no": "5.2",
+          "text": "The law of England and Wales applies."
+        }
+      ]
+    }
+  },
+  "all": {
+    "answer": {
+      "kind": "prints",
+      "today": "2026-12-29",
+      "lines": [
+        {
+          "printId": "sp_9ab5999edab5bb77341d",
+          "name": "Letter from Northgate Property Management",
+          "kind": "letter",
+          "kept": true,
+          "sum": "3 things for you, next by Fri 8 Jan 2027",
+          "next": {
+            "day": "2027-01-08",
+            "words": "Fri 8 Jan 2027",
+            "away": "in 10 days",
+            "kind": "do",
+            "what": "Send them a copy of your current public liability insurance (cover of at least £2 million) and the gas safety certificate",
+            "point": "p6",
+            "near": true
+          },
+          "flags": [
+            {
+              "day": "2027-01-08",
+              "words": "Fri 8 Jan 2027",
+              "away": "in 10 days",
+              "kind": "do",
+              "what": "Send them a copy of your current public liability insurance (cover of at least £2 million) and the gas safety certificate",
+              "point": "p6"
+            },
+            {
+              "day": "2027-01-12",
+              "words": "Tue 12 Jan 2027",
+              "away": "in 2 weeks",
+              "kind": "day",
+              "what": "An inspection of the unit takes place on Tuesday 12 January 2027 between 9 am and 11 am",
+              "point": "p7"
+            },
+            {
+              "day": "2027-01-15",
+              "words": "Fri 15 Jan 2027",
+              "away": "in 2 weeks",
+              "kind": "do",
+              "what": "Tell them in writing",
+              "point": "p2"
+            },
+            {
+              "day": "2027-03-31",
+              "words": "Wed 31 Mar 2027",
+              "away": "in 3 months",
+              "kind": "end",
+              "what": "It ends"
+            }
+          ]
+        },
+        {
+          "printId": "sp_1959d9fa4c0c205e8e90",
+          "name": "Supply agreement, Beanstalk Roasters",
+          "kind": "contract",
+          "kept": true,
+          "sum": "4 things for you, next by 29 Nov 2027",
+          "next": {
+            "day": "2027-11-29",
+            "words": "29 Nov 2027",
+            "away": "in 11 months",
+            "kind": "tell",
+            "what": "Last day to say that you end it",
+            "how": "3 months before the end, 29 Feb 2028"
+          },
+          "flags": [
+            {
+              "day": "2027-02-01",
+              "words": "Mon 1 Feb 2027",
+              "away": "in 4 weeks",
+              "kind": "day",
+              "what": "This agreement starts on 1 February 2027 and runs for 12 months",
+              "point": "p10"
+            },
+            {
+              "day": "2027-03-01",
+              "words": "Mon 1 Mar 2027",
+              "away": "in 2 months",
+              "kind": "start",
+              "what": "It starts"
+            },
+            {
+              "day": "2027-11-29",
+              "words": "29 Nov 2027",
+              "away": "in 11 months",
+              "kind": "tell",
+              "what": "Last day to say that you end it",
+              "how": "3 months before the end, 29 Feb 2028"
+            },
+            {
+              "day": "2028-02-29",
+              "words": "29 Feb 2028",
+              "away": "in 14 months",
+              "kind": "renew",
+              "what": "It goes on by itself after this day"
+            },
+            {
+              "day": "2028-03-14",
+              "words": "14 Mar 2028",
+              "away": "in 14 months",
+              "kind": "do",
+              "what": "Return the machine within 14 days after this agreement ends",
+              "point": "p9",
+              "how": "14 days after the end, 29 Feb 2028"
+            }
+          ]
+        }
+      ]
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "lines": {
+    "prints": [
+      {
+        "printId": "sp_9ab5999edab5bb77341d",
+        "name": "Letter from Northgate Property Management",
+        "kind": "letter",
+        "kept": true,
+        "sum": "3 things for you, next by Fri 8 Jan 2027",
+        "next": {
+          "day": "2027-01-08",
+          "words": "Fri 8 Jan 2027",
+          "away": "in 10 days",
+          "kind": "do",
+          "what": "Send them a copy of your current public liability insurance (cover of at least £2 million) and the gas safety certificate",
+          "point": "p6",
+          "near": true
+        },
+        "flags": [
+          {
+            "day": "2027-01-08",
+            "words": "Fri 8 Jan 2027",
+            "away": "in 10 days",
+            "kind": "do",
+            "what": "Send them a copy of your current public liability insurance (cover of at least £2 million) and the gas safety certificate",
+            "point": "p6"
+          },
+          {
+            "day": "2027-01-12",
+            "words": "Tue 12 Jan 2027",
+            "away": "in 2 weeks",
+            "kind": "day",
+            "what": "An inspection of the unit takes place on Tuesday 12 January 2027 between 9 am and 11 am",
+            "point": "p7"
+          },
+          {
+            "day": "2027-01-15",
+            "words": "Fri 15 Jan 2027",
+            "away": "in 2 weeks",
+            "kind": "do",
+            "what": "Tell them in writing",
+            "point": "p2"
+          },
+          {
+            "day": "2027-03-31",
+            "words": "Wed 31 Mar 2027",
+            "away": "in 3 months",
+            "kind": "end",
+            "what": "It ends"
+          }
+        ]
+      },
+      {
+        "printId": "sp_1959d9fa4c0c205e8e90",
+        "name": "Supply agreement, Beanstalk Roasters",
+        "kind": "contract",
+        "kept": true,
+        "sum": "4 things for you, next by 29 Nov 2027",
+        "next": {
+          "day": "2027-11-29",
+          "words": "29 Nov 2027",
+          "away": "in 11 months",
+          "kind": "tell",
+          "what": "Last day to say that you end it",
+          "how": "3 months before the end, 29 Feb 2028"
+        },
+        "flags": [
+          {
+            "day": "2027-02-01",
+            "words": "Mon 1 Feb 2027",
+            "away": "in 4 weeks",
+            "kind": "day",
+            "what": "This agreement starts on 1 February 2027 and runs for 12 months",
+            "point": "p10"
+          },
+          {
+            "day": "2027-03-01",
+            "words": "Mon 1 Mar 2027",
+            "away": "in 2 months",
+            "kind": "start",
+            "what": "It starts"
+          },
+          {
+            "day": "2027-11-29",
+            "words": "29 Nov 2027",
+            "away": "in 11 months",
+            "kind": "tell",
+            "what": "Last day to say that you end it",
+            "how": "3 months before the end, 29 Feb 2028"
+          },
+          {
+            "day": "2028-02-29",
+            "words": "29 Feb 2028",
+            "away": "in 14 months",
+            "kind": "renew",
+            "what": "It goes on by itself after this day"
+          },
+          {
+            "day": "2028-03-14",
+            "words": "14 Mar 2028",
+            "away": "in 14 months",
+            "kind": "do",
+            "what": "Return the machine within 14 days after this agreement ends",
+            "point": "p9",
+            "how": "14 days after the end, 29 Feb 2028"
+          }
+        ]
+      }
+    ]
+  },
+  "over": {
+    "print": {
+      "printId": "sp_1959d9fa4c0c205e8e90",
+      "name": "Supply agreement, Beanstalk Roasters",
+      "kind": "contract",
+      "file": "coffee-v1.txt",
+      "today": "2026-12-29",
+      "day": "2027-01-04",
+      "kept": true,
+      "ended": true,
+      "sum": "4 things for you, next by 29 Nov 2027",
+      "us": {
+        "name": "Harbour Café",
+        "called": "Customer"
+      },
+      "them": {
+        "name": "Beanstalk Roasters Ltd",
+        "called": "Supplier"
+      },
+      "points": [
+        {
+          "id": "p1",
+          "kind": "do",
+          "who": "them",
+          "what": "Deliver 40 kg of roasted coffee each month to your premises",
+          "rule": "each month",
+          "at": {
+            "b": 3,
+            "from": 0,
+            "to": 89
+          },
+          "quote": "The Supplier shall deliver 40 kg of roasted coffee each month to the Customer's premises."
+        },
+        {
+          "id": "p2",
+          "kind": "day",
+          "who": "open",
+          "what": "Deliveries are made on the first Tuesday of each month before 8 am",
+          "clock": "8 am",
+          "rule": "on the first Tuesday of each month",
+          "at": {
+            "b": 4,
+            "from": 0,
+            "to": 67
+          },
+          "quote": "Deliveries are made on the first Tuesday of each month before 8 am."
+        },
+        {
+          "id": "p3",
+          "kind": "do",
+          "who": "us",
+          "what": "Check each delivery and report any fault",
+          "rule": "within 5 working days",
+          "at": {
+            "b": 5,
+            "from": 0,
+            "to": 82
+          },
+          "quote": "The Customer shall check each delivery and report any fault within 5 working days."
+        },
+        {
+          "id": "p4",
+          "kind": "cost",
+          "who": "us",
+          "what": "The price is £14.20 per kg, excluding VAT",
+          "money": ["£14.20 a kg"],
+          "at": {
+            "b": 7,
+            "from": 0,
+            "to": 42
+          },
+          "quote": "The price is £14.20 per kg, excluding VAT."
+        },
+        {
+          "id": "p5",
+          "kind": "do",
+          "who": "us",
+          "what": "Pay each invoice within 30 days of the invoice date",
+          "rule": "within 30 days after the invoice date",
+          "at": {
+            "b": 8,
+            "from": 0,
+            "to": 71
+          },
+          "quote": "The Customer shall pay each invoice within 30 days of the invoice date."
+        },
+        {
+          "id": "p6",
+          "kind": "may",
+          "who": "them",
+          "what": "Raise the price once a year with 60 days' written notice",
+          "rule": "once a year",
+          "at": {
+            "b": 9,
+            "from": 0,
+            "to": 74
+          },
+          "quote": "The Supplier may raise the price once a year with 60 days' written notice."
+        },
+        {
+          "id": "p7",
+          "kind": "do",
+          "who": "them",
+          "what": "Lends you one espresso machine (value £4,800) free of charge",
+          "money": ["£4,800"],
+          "at": {
+            "b": 11,
+            "from": 0,
+            "to": 83
+          },
+          "quote": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+        },
+        {
+          "id": "p8",
+          "kind": "do",
+          "who": "us",
+          "what": "Keep the machine clean, insure it, and have it serviced every six months",
+          "rule": "every six months",
+          "at": {
+            "b": 12,
+            "from": 0,
+            "to": 92
+          },
+          "quote": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+        },
+        {
+          "id": "p9",
+          "kind": "do",
+          "who": "us",
+          "what": "Return the machine within 14 days after this agreement ends",
+          "day": "2028-03-14",
+          "days": "14 Mar 2028",
+          "away": "in 14 months",
+          "by": true,
+          "counted": {
+            "words": "14 days after the end, 29 Feb 2028",
+            "from": "end",
+            "day": "2028-02-29"
+          },
+          "at": {
+            "b": 13,
+            "from": 0,
+            "to": 71
+          },
+          "quote": "The machine shall be returned within 14 days after this agreement ends."
+        },
+        {
+          "id": "p10",
+          "kind": "day",
+          "who": "open",
+          "what": "This agreement starts on 1 February 2027 and runs for 12 months",
+          "day": "2027-02-01",
+          "days": "Mon 1 Feb 2027",
+          "away": "in 4 weeks",
+          "at": {
+            "b": 15,
+            "from": 0,
+            "to": 64
+          },
+          "quote": "This agreement starts on 1 February 2027 and runs for 12 months."
+        },
+        {
+          "id": "p11",
+          "kind": "else",
+          "who": "both",
+          "what": "Either party may end this agreement at once",
+          "cond": "If the other breaks it seriously and does not put it right within 30 days of being told in writing",
+          "rule": "within 30 days after being told in writing",
+          "at": {
+            "b": 17,
+            "from": 0,
+            "to": 143
+          },
+          "quote": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+        },
+        {
+          "id": "p12",
+          "kind": "not",
+          "who": "both",
+          "what": "Pass on this agreement without the other's written consent",
+          "at": {
+            "b": 19,
+            "from": 0,
+            "to": 77
+          },
+          "quote": "Neither party may pass on this agreement without the other's written consent."
+        }
+      ],
+      "tiles": [
+        {
+          "topic": "cost",
+          "big": "£14.20 a kg",
+          "small": "and 1 more",
+          "points": ["p4", "p7"],
+          "places": []
+        },
+        {
+          "topic": "change",
+          "big": "They may change it",
+          "small": "Raise the price once a year with 60 days' written notice",
+          "points": ["p6"],
+          "places": []
+        },
+        {
+          "topic": "ends",
+          "big": "29 Feb 2028",
+          "small": "Then 12 months more, by itself.",
+          "points": [],
+          "places": [
+            {
+              "b": 15,
+              "from": 0,
+              "to": 64
+            },
+            {
+              "b": 16,
+              "from": 0,
+              "to": 154
+            }
+          ]
+        },
+        {
+          "topic": "out",
+          "big": "Tell them by 29 Nov 2027",
+          "small": "Then it ends on 29 Feb 2028.",
+          "points": [],
+          "places": [
+            {
+              "b": 16,
+              "from": 0,
+              "to": 154
+            }
+          ]
+        },
+        {
+          "topic": "late",
+          "big": "Either party may end this agreement at once",
+          "points": ["p11"],
+          "places": []
+        }
+      ],
+      "flags": [
+        {
+          "day": "2027-02-01",
+          "words": "Mon 1 Feb 2027",
+          "away": "in 4 weeks",
+          "kind": "day",
+          "what": "This agreement starts on 1 February 2027 and runs for 12 months",
+          "point": "p10"
+        },
+        {
+          "day": "2027-03-01",
+          "words": "Mon 1 Mar 2027",
+          "away": "in 2 months",
+          "kind": "start",
+          "what": "It starts"
+        },
+        {
+          "day": "2027-11-29",
+          "words": "29 Nov 2027",
+          "away": "in 11 months",
+          "kind": "tell",
+          "what": "Last day to say that you end it",
+          "how": "3 months before the end, 29 Feb 2028"
+        },
+        {
+          "day": "2028-02-29",
+          "words": "29 Feb 2028",
+          "away": "in 14 months",
+          "kind": "renew",
+          "what": "It goes on by itself after this day"
+        },
+        {
+          "day": "2028-03-14",
+          "words": "14 Mar 2028",
+          "away": "in 14 months",
+          "kind": "do",
+          "what": "Return the machine within 14 days after this agreement ends",
+          "point": "p9",
+          "how": "14 days after the end, 29 Feb 2028"
+        }
+      ],
+      "start": {
+        "day": "2027-03-01"
+      },
+      "opens": [
+        {
+          "id": "q1",
+          "ask": "By how much can the price go up at most?",
+          "why": "They may change it, and no limit stands there.",
+          "at": {
+            "b": 9,
+            "from": 0,
+            "to": 74
+          }
+        }
+      ],
+      "left": [
+        {
+          "at": {
+            "b": 20,
+            "from": 0,
+            "to": 37
+          },
+          "text": "The law of England and Wales applies."
+        }
+      ],
+      "blocks": [
+        {
+          "head": true,
+          "text": "SUPPLY AGREEMENT"
+        },
+        {
+          "text": "This agreement is made on 4 January 2027 between Beanstalk Roasters Ltd (\"the Supplier\") and Harbour Café (\"the Customer\")."
+        },
+        {
+          "no": "1.",
+          "head": true,
+          "text": "Supply"
+        },
+        {
+          "no": "1.1",
+          "text": "The Supplier shall deliver 40 kg of roasted coffee each month to the Customer's premises."
+        },
+        {
+          "no": "1.2",
+          "text": "Deliveries are made on the first Tuesday of each month before 8 am."
+        },
+        {
+          "no": "1.3",
+          "text": "The Customer shall check each delivery and report any fault within 5 working days."
+        },
+        {
+          "no": "2.",
+          "head": true,
+          "text": "Price and payment"
+        },
+        {
+          "no": "2.1",
+          "text": "The price is £14.20 per kg, excluding VAT."
+        },
+        {
+          "no": "2.2",
+          "text": "The Customer shall pay each invoice within 30 days of the invoice date."
+        },
+        {
+          "no": "2.3",
+          "text": "The Supplier may raise the price once a year with 60 days' written notice."
+        },
+        {
+          "no": "3.",
+          "head": true,
+          "text": "Equipment"
+        },
+        {
+          "no": "3.1",
+          "text": "The Supplier lends the Customer one espresso machine (value £4,800) free of charge."
+        },
+        {
+          "no": "3.2",
+          "text": "The Customer shall keep the machine clean, insure it, and have it serviced every six months."
+        },
+        {
+          "no": "3.3",
+          "text": "The machine shall be returned within 14 days after this agreement ends."
+        },
+        {
+          "no": "4.",
+          "head": true,
+          "text": "Term"
+        },
+        {
+          "no": "4.1",
+          "text": "This agreement starts on 1 February 2027 and runs for 12 months."
+        },
+        {
+          "no": "4.2",
+          "text": "It renews automatically for further periods of 12 months unless either party gives at least 3 months' written notice before the end of the current period."
+        },
+        {
+          "no": "4.3",
+          "text": "Either party may end this agreement at once if the other breaks it seriously and does not put it right within 30 days of being told in writing."
+        },
+        {
+          "no": "5.",
+          "head": true,
+          "text": "General"
+        },
+        {
+          "no": "5.1",
+          "text": "Neither party may pass on this agreement without the other's written consent."
+        },
+        {
+          "no": "5.2",
+          "text": "The law of England and Wales applies."
+        }
+      ]
+    }
+  }
+}

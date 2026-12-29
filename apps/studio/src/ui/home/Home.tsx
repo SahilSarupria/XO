@@ -42,6 +42,7 @@ import { ToDecide } from '../choices/ChoiceCard';
 import { AskedForPrice } from '../sums/SumCard';
 import { FromMeetings } from '../meetings/MeetingCard';
 import { ToGoThrough } from '../routines/RoutineCard';
+import { KeptPaper } from '../prints/PrintCard';
 import { KeptTrackOf } from '../tracks/TrackCard';
 import { Jobs } from '../whole/Lanes';
 import { LateFiles } from '../lists/EveryTime';
@@ -429,6 +430,7 @@ export function Home(props: HomeProps) {
               <div className="hm-pictures">
                 {dock.actions.see !== undefined ? <News see={dock.actions.see} /> : null}
                 {dock.actions.see !== undefined ? <Jobs see={dock.actions.see} /> : null}
+                {dock.actions.see !== undefined ? <KeptPaper see={dock.actions.see} /> : null}
                 {dock.actions.see !== undefined ? <KeptTrackOf see={dock.actions.see} /> : null}
                 {dock.actions.see !== undefined ? <ToGoThrough see={dock.actions.see} /> : null}
                 {dock.actions.see !== undefined ? <FromMeetings see={dock.actions.see} /> : null}
