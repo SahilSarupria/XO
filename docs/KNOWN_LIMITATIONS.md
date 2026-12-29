@@ -840,3 +840,17 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: recordings stay where they were made] **XO takes text**, no recording and no video; whoever has only those needs an assistant that writes them down.
 - [accepted: each meeting is copied as text with one tap] **The one file for leaving XO (ADR 0108) does not hold meetings yet.**
 - [accepted: the English came first] **Read and shown in English only**, with a few German words for minutes.
+
+## The way we do it, and done (ADR 0168 to 0171)
+
+- [accepted: a person looks the list over before anybody can open it, and one tap changes a step] **Of lists nobody had tuned it for, about one step in seven was read wrong on the first try.** Of 173 steps in 32 such lists 150 were right and 25 things were wrong without a word, mostly a tick where a number, a choice or a few words were meant. They were put right afterwards; what the next unknown list does is not known.
+- [accepted: each step stands on the card with what it asks for] **All lists it was tried on were written by the one who built it.** How it reads the real ones of a real team is not known.
+- [accepted: the link can be changed with one tap, and the old one closes] **Whoever has the link can go through the list** and write any name. It does not prove who somebody is, and is no signature.
+- [accepted: reminders nobody asked for were left out on purpose] **Nobody is reminded.** What is due stands on Home; a list that nobody opens is seen as not done, and no more.
+- [accepted: the card says what should be is said by a person] **XO names no limits and gives no legal or safety advice.** A list that has to satisfy an authority needs somebody who knows its rules.
+- [accepted: a list can be set to several times a day] **A list belongs to a day.** It cannot be done ahead of its day, and one that comes round weekly is done late until it comes round again.
+- [accepted: the card shows what was known] **The ideas for an empty list are few and general**, ten situations any business has; a live model was tried only with one made for the test.
+- [accepted: each has its own folder of documents] **Photos are kept as they are and are not looked at**; they count towards the storage of the plan.
+- [accepted: the answer says which list it is from] **Which list a question means is told by the words they share.** Where several fit alike XO asks; where one shares a word more it is taken, though the other may have been meant.
+- [accepted: each list has its own Excel file] **The one file for leaving XO (ADR 0108) does not hold lists and their days yet.**
+- [accepted: the English came first] **Read and shown in English only.**

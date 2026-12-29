@@ -12,6 +12,7 @@ import { askForRoad, roadFromFile } from '../ask/roads.js';
 import { askForChoice, choiceFromFile, choiceFromPapers } from '../ask/choices.js';
 import { askForSum, asksForSum, sortForSum } from '../ask/sums.js';
 import { askForMeeting, meetingFromFile, meetingNews } from '../ask/meetings.js';
+import { askForRoutine, looseRoutine, routineFromFile } from '../ask/routines.js';
 import { wantsChoice, wantsCompare } from '@xo/choosing';
 import { stepsByModel } from '../list-jobs/model.js';
 import { askJob, goOn, makeJob, showJob, type ListJob } from '../list-jobs/service.js';
@@ -160,6 +161,7 @@ function cardWords(a: Exclude<AskAnswer, { kind: 'answer' }>): string {
     case 'choice':
     case 'sum':
     case 'meeting':
+    case 'routine':
       return `${a.name}${a.said !== undefined && a.said !== '' ? `: ${a.said}` : ''}`.slice(0, 400);
     case 'gather':
       return `${a.plan.name}: ${a.draft === undefined || a.plan.mode === 'open' ? 'a page to answer on' : `${a.draft.count} people to ask`}`.slice(
@@ -241,16 +243,28 @@ const keptCard = (a: AskAnswer): Readonly<Record<string, unknown>> & { kind: str
                           ...(a.open !== undefined ? { open: a.open } : {}),
                           ...(a.lit !== undefined ? { lit: a.lit } : {}),
                         }
-                      : a.kind === 'gather'
+                      : a.kind === 'routine'
                         ? {
                             kind: a.kind,
-                            asked: a.asked,
-                            plan: a.plan,
-                            refused: a.refused,
-                            doubts: a.doubts,
-                            ...(a.lists !== undefined ? { lists: a.lists } : {}),
+                            routineId: a.routineId,
+                            name: a.name,
+                            ...(a.said !== undefined ? { said: a.said } : {}),
+                            ...(a.quiet === true ? { quiet: true } : {}),
+                            ...(a.step !== undefined ? { step: a.step } : {}),
+                            ...(a.run !== undefined ? { run: a.run } : {}),
+                            ...(a.open !== undefined ? { open: a.open } : {}),
+                            ...(a.lit !== undefined ? { lit: a.lit } : {}),
                           }
-                        : (a as Readonly<Record<string, unknown>> & { kind: string });
+                        : a.kind === 'gather'
+                          ? {
+                              kind: a.kind,
+                              asked: a.asked,
+                              plan: a.plan,
+                              refused: a.refused,
+                              doubts: a.doubts,
+                              ...(a.lists !== undefined ? { lists: a.lists } : {}),
+                            }
+                          : (a as Readonly<Record<string, unknown>> & { kind: string });
 
 /** A figure asked of a file is a picture of it; everything else asked of its rows is work on it. */
 const FIGURE =
@@ -293,6 +307,12 @@ const lastMeeting = (history: readonly { role: string; card?: Readonly<Record<st
   // what XO could not answer in between does not end it
   const card = [...history].reverse().find((m) => m.role === 'assistant' && m.card?.['kind'] !== 'cannot')?.card;
   return card?.['kind'] === 'meeting' && typeof card['meetingId'] === 'string' ? card['meetingId'] : undefined;
+};
+
+/** The routine the last answer was. */
+const lastRoutine = (history: readonly { role: string; card?: Readonly<Record<string, unknown>> }[]): string | undefined => {
+  const card = [...history].reverse().find((m) => m.role === 'assistant' && m.card?.['kind'] !== 'cannot')?.card;
+  return card?.['kind'] === 'routine' && typeof card['routineId'] === 'string' ? card['routineId'] : undefined;
 };
 
 /** The table of papers the last answer was. */
@@ -746,6 +766,7 @@ export function registerAskRoutes(
           }))
         : await readDocuments(workspace, dataConfig, documentIds);
     // ADR 0164: the notes of a meeting as a file, dropped without a word or with "who does what?"
+    // or one's own instructions, to be gone through from now on (ADR 0168)
     const noted =
       documents.length === 1 &&
       !withList &&
@@ -753,9 +774,11 @@ export function registerAskRoutes(
       offered === undefined &&
       body['view'] === undefined &&
       (await hasPermission(req, workspace, 'author'))
-        ? await meetingFromFile({ workspace, dataConfig, env }, callerIdentityId(req), text, documents[0]!.fields['text'] ?? '', {
-            timezone: readTimezone(body['timezone']),
-          })
+        ? await (async () => {
+            const at = { timezone: readTimezone(body['timezone']) };
+            const [w, who, inside] = [{ workspace, dataConfig, env }, callerIdentityId(req), documents[0]!.fields['text'] ?? ''];
+            return (await routineFromFile(w, who, text, inside, at)) ?? (await meetingFromFile(w, who, text, inside, at));
+          })()
         : undefined;
     // a file that is no notes and came without a word is read for what it is
     const readIt = documentIds.length === 1 && context.documentId === documentIds[0];
@@ -883,8 +906,23 @@ export function registerAskRoutes(
         noteStep('deciding', 'Reading the notes');
       },
     };
+    // ADR 0168 to 0170: the way something is done, and what is said or asked of it
+    const routineOptions = {
+      timezone,
+      last: lastRoutine(history),
+      beside: besideOther || lastMeeting(history) !== undefined,
+      model: () => modelFor(cx, providerFor, conversationId),
+      onModel: () => {
+        usedModel = true;
+        noteStep('deciding', 'Thinking of the steps');
+      },
+    };
     const meeting =
-      noted ?? (offered === undefined && mayChoose && nothingElse ? await askForMeeting(cx, me, text, meetingOptions) : undefined);
+      noted ??
+      (offered === undefined && mayChoose && nothingElse
+        ? ((await askForRoutine(cx, me, text, routineOptions)) ??
+          (await askForMeeting(cx, me, text, { ...meetingOptions, beside: besideOther || routineOptions.last !== undefined })))
+        : undefined);
     const sum =
       meeting === undefined &&
       lastMeeting(history) === undefined &&
@@ -930,7 +968,14 @@ export function registerAskRoutes(
             : undefined;
     // ADR 0164: "the grinder is ordered", said in another conversation, is news of the meeting that has it
     const news =
-      road === undefined && choice === undefined && sum === undefined && meeting === undefined && mayChoose && nothingElse && !besideOther
+      road === undefined &&
+      choice === undefined &&
+      sum === undefined &&
+      meeting === undefined &&
+      mayChoose &&
+      nothingElse &&
+      !besideOther &&
+      routineOptions.last === undefined
         ? await meetingNews(cx, me, text, meetingOptions)
         : undefined;
     const met = meeting ?? news;
@@ -1165,19 +1210,25 @@ export function registerAskRoutes(
       } catch (e) {
         unusableWhy = e instanceof XoError ? e.message : 'No model is available.';
       }
+      // ADR 0168: what comes round and has to be done by somebody, said in a sentence
+      const maybe = plainAsk && mayChoose && !asksWhy(text) ? await looseRoutine(cx, me, text, routineOptions) : undefined;
       const loose =
-        reachable === undefined && plainAsk && mayAct && !asksWhy(text) && !toPlan(text)
+        maybe === undefined && reachable === undefined && plainAsk && mayAct && !asksWhy(text) && !toPlan(text)
           ? await askForWays(cx, me, text, { timezone, loose: true })
           : undefined;
       // ADR 0161: a sum whose words XO cannot place: its numbers to be put where they belong
       const sorted =
-        reachable === undefined && plainAsk && mayAct && !asksWhy(text) ? await sortForSum(cx, me, text, sumOptions) : undefined;
+        maybe === undefined && reachable === undefined && plainAsk && mayAct && !asksWhy(text)
+          ? await sortForSum(cx, me, text, sumOptions)
+          : undefined;
       // a page of a kind XO has no form for: a model writes it, from what the documents say
-      if (reachable !== undefined && plainAsk && wantsWords(text)) {
+      if (maybe === undefined && reachable !== undefined && plainAsk && wantsWords(text)) {
         noteStep('deciding', 'Writing it');
         draft = await writeDraft(cx, me, { ...(await toWrite(cx, me, text, conversationId)), loose: true });
       }
-      if (draft !== undefined) {
+      if (maybe !== undefined) {
+        answer = maybe;
+      } else if (draft !== undefined) {
         usedModel = draft.byModel === true;
         answer = { kind: 'draft', draftId: draft.draftId, title: draft.title, draft: await showDraft(cx, draft, me) };
       } else if (sorted !== undefined) {
@@ -1265,7 +1316,10 @@ export function registerAskRoutes(
         // papers dropped without a word: the conversation is called what they are
         firstMessage
           ? titleFrom(
-              (answer.kind === 'road' || answer.kind === 'choice' || (answer.kind === 'meeting' && answer.name !== 'Meeting')) &&
+              (answer.kind === 'road' ||
+                answer.kind === 'choice' ||
+                (answer.kind === 'meeting' && answer.name !== 'Meeting') ||
+                (answer.kind === 'routine' && answer.name !== 'Checklist')) &&
                 (text === '' || text.length > 120)
                 ? answer.name
                 : text !== '' || answer.kind !== 'papers'

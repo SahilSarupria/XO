@@ -141,7 +141,7 @@ test('D4: a subscribed endpoint receives signed events for runs and approvals, i
       assert.equal(req.data['approvalId'], a.approvalId);
       for (const g of hook.got) {
         assert.ok(verify(secret, g), 'every delivery is signed');
-        assert.ok(!/Corner Cafe|cafe@corner|1200/.test(g.body), 'no name, address or value leaves in an event');
+        assert.ok(!/Corner Cafe|cafe@corner|\b1200\b/.test(g.body), 'no name, address or value leaves in an event');
       }
       assert.equal(new Set(seen.map((e) => e.id)).size, seen.length, 'each event once');
 

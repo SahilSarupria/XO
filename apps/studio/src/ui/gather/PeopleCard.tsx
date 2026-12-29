@@ -707,7 +707,7 @@ function Person(props: {
   );
 }
 /** Handed over with whatever the phone shares by; copied where it has nothing of the sort. */
-function Share(props: { address: string; words: string; text: string; main?: boolean }) {
+export function Share(props: { address: string; words: string; text: string; main?: boolean }) {
   const [said, setSaid] = useState<string | undefined>();
   const box = useRef<HTMLInputElement>(null);
   async function go() {
@@ -743,7 +743,7 @@ function Share(props: { address: string; words: string; text: string; main?: boo
   );
 }
 /** One link for anybody: to send, or to be scanned off a wall. */
-function OpenLink(props: { address: string; name: string; place: boolean }) {
+export function OpenLink(props: { address: string; name: string; place: boolean }) {
   const m = useMemo(() => qrOf(props.address), [props.address]);
   const size = (m?.length ?? 0) + 8;
   const path = useMemo(

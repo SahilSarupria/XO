@@ -162,19 +162,23 @@ function ProtectionSettings(props: { workspaceId: string }) {
   const [value, setValue] = useState('');
   const [kind, setKind] = useState<KnownValueKind>('name');
   const [saved, setSaved] = useState(false);
+  // what stands in the form is what was loaded: until then there is nothing to save
+  const [taken, setTaken] = useState<typeof v>(undefined);
   useEffect(() => {
     if (v === undefined) return;
     setValues([...v.values]);
     setProtect([...v.protectColumns]);
     setIgnore([...v.ignoreColumns]);
+    setTaken(v);
   }, [v]);
   if (view.state.phase === 'loading') return <Skeleton label="Loading what is protected" rows={3} />;
   if (view.state.phase === 'error' && v === undefined) return <ProblemNotice problem={view.state.problem} onRetry={view.reload} />;
   const d = v!.dictionary;
   const changed =
-    JSON.stringify(values) !== JSON.stringify(v!.values) ||
-    JSON.stringify(protect) !== JSON.stringify(v!.protectColumns) ||
-    JSON.stringify(ignore) !== JSON.stringify(v!.ignoreColumns);
+    taken === v &&
+    (JSON.stringify(values) !== JSON.stringify(v!.values) ||
+      JSON.stringify(protect) !== JSON.stringify(v!.protectColumns) ||
+      JSON.stringify(ignore) !== JSON.stringify(v!.ignoreColumns));
   return (
     <div className="stack">
       <p className="small">

@@ -186,6 +186,21 @@ export const ART = {
       <path className="art-line" d="M54 38l3 3 6-7" />
     </S>
   ),
+  wall: (
+    <S>
+      {Array.from({ length: 15 }, (_v, i) => (
+        <rect
+          key={i}
+          className={i === 7 ? 'art-2' : i > 12 ? 'art-card' : i === 3 ? 'art-card' : 'art-1'}
+          x={19 + (i % 5) * 16}
+          y={9 + Math.floor(i / 5) * 17}
+          width="12"
+          height="12"
+          rx="3.5"
+        />
+      ))}
+    </S>
+  ),
   follow: (
     <S>
       {card(20, 18, 46, 32)}

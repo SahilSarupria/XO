@@ -403,6 +403,18 @@ export const AUDIT_EVENTS = [
   'meeting.heard',
   'meeting.ended',
   'meeting.removed',
+  // ADR 0168 to 0171: a routine was read, changed, used; gone through; something was raised, answered; its link was changed, it is over or was taken away (ids and
+  // counts only, never a name, an answer or a word anybody wrote)
+  'routine.made',
+  'routine.changed',
+  'routine.kept',
+  'routine.begun',
+  'routine.finished',
+  'routine.raised',
+  'routine.answered',
+  'routine.link_changed',
+  'routine.ended',
+  'routine.removed',
   /** ADR 0130: apps plugged in by their connector's address: how, and how many look-ups; never the address, a key or an answer. */
   'app.connected',
   'app.signed_in',

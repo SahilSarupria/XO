@@ -8,6 +8,7 @@ import { STEPS_PUBLIC_PREFIX } from './roads/store.js';
 import { WEIGH_PUBLIC_PREFIX } from './choices/store.js';
 import { PRICE_PUBLIC_PREFIX } from './sums/store.js';
 import { AGREED_PUBLIC_PREFIX } from './meetings/store.js';
+import { DO_PUBLIC_PREFIX } from './routines/store.js';
 import { INSIDE_PUBLIC_PATHS, INSIDE_PUBLIC_PREFIXES } from './routes/inside-routes.js';
 import { PLUG_PUBLIC_PATHS } from './routes/plug-routes.js';
 import { accountsOn } from './inside/accounts.js';
@@ -552,6 +553,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
         PRICE_PUBLIC_PREFIX,
         // ADR 0166: what somebody said they would do in a meeting; the link opens that page and nothing else
         AGREED_PUBLIC_PREFIX,
+        // ADR 0169: a list to go through, one step at a time; the link opens that list and nothing else
+        DO_PUBLIC_PREFIX,
         // ADR 0123: signing in from an assistant, and where an assistant looks for how
         ...INSIDE_PUBLIC_PREFIXES,
         ...(signinBundle !== undefined ? [SAML_PUBLIC_PREFIX] : []),

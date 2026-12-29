@@ -1,0 +1,28 @@
+{
+  "name": "@xo/routines",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The way something is done here, and whether it was done: a routine read from a checklist, instructions or a sentence, when it is due, each answer held against its limits, and what the days show. Pure functions, no I/O.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "node ../../scripts/run-tests.mjs test",
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.0"
+  },
+  "dependencies": {
+    "@xo/roads": "0.1.0"
+  }
+}

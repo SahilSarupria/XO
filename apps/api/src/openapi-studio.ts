@@ -1388,6 +1388,8 @@ const C_CHOICE =
 /** A sum, as every one of its routes gives it. */
 const C_MEETING =
   '{ meeting: { meetingId, name, day, next?, kept, people: [{ name, open, done, late }], items: [{ id, kind, text, who, by?, stand, line, ask?, times }], asks, left, since?, maybe?, agenda, text }, said?, quiet? }';
+const C_ROUTINE =
+  '{ routine: { routineId, name, when, whenSays, often?, whenever?, who?, needs?, steps: [{ id, text, kind, asks, unit?, min?, max?, choices?, odd?, note?, otherwise?, part?, only?, ask?, count?, reads?, readsSays? }], asks, left, ideas, kept, since?, ended?, now?: { state, says, day?, run?, done, of, who }, wall: { how, cells: [{ day, slot?, stand, run?, late?, says }], times? }, sum?, runs: [{ id, day, when, for?, who, stand, done?, count, answers }], open: [{ run, for, done, of, since }], matters: [{ id, day, when, who?, about?, text, shown?, times?, answer?, settled? }], better: [{ key, kind, says, does, step? }], back, text }, said, step?, run?, show?, lit?, quiet? }';
 const C_SUM =
   '{ sum: { sumId, name, at, by, how, handed?, byModel?, asked, currency?, says, big?: { words, name }, open, never?, tiles: [{ id, name, kind, words, value?, unit?, per?, whole?, off?, said?, guess?, from?: { asked, list, words, at, was? }, found?, side?, turns?, low, high, step }], lines: [{ id, name, words?, pieces, answer?, short? }], goal?: { name, value, words, op }, levers: [{ id, name, up, down, good?, size, far: { up, down } }], curves: [{ along, name, of, kind, points, now?, turn?, level? }], bars: [{ name, words, size, parts }], unused, unsure?, board?: { find, over?, chips, finds, comes?, missing? }, kept?, calculator?, undo, page?: { on, title, note?, asks, url? }, enquiries }, said, tile?, open?, quiet? }';
 export const passwordAuthPaths = {
@@ -3438,6 +3440,129 @@ export const passwordAuthPaths = {
       responses: { '201': ok(C_MEETING), '400': R_400, '412': R_412, ...standard() },
     },
   },
+  // ---- ADR 0168 to 0171: the way something is done here, and whether it was ----
+  '/workspaces/{workspaceId}/routines': {
+    post: {
+      summary: 'A checklist, instructions or a sentence, read into steps (ADR 0168)',
+      description:
+        'Body: `text`. A program reads the steps; each is answered with a tick, a number with its limits, a photo, a choice, yes or no, or words. A step whose words leave that open has `ask` until a person settles it, and lines nothing was made of stand in `left`. Where no step was named, `ideas` are offered and none of them is on the list.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(obj({ text: str, timezone: str }, ['text'])),
+      responses: { '201': ok(C_ROUTINE), '400': R_400, ...standard() },
+    },
+    get: {
+      summary: 'The lists people go through, what needs somebody first',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok('{ routines: [{ routineId, name, whenSays, kept, handed?, says, state?, done, of, raised, under, cells }] }'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/routines/{routineId}': {
+    get: {
+      summary: 'One list, with its days, its readings and what was raised',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('routineId')],
+      responses: { '200': ok(C_ROUTINE), ...standard() },
+    },
+    delete: {
+      summary: 'Take a list away, with everything that was gone through',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('routineId')],
+      responses: { '200': ok('{ removed }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/routines/{routineId}/say': {
+    post: {
+      summary: 'Something said about it: “the fridge below 4”, “windows only on Fridays”, “was it done yesterday?”',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('routineId')],
+      requestBody: body(obj({ text: str }, ['text'])),
+      responses: { '200': ok(C_ROUTINE), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/routines/{routineId}/do': {
+    post: {
+      summary: 'One change',
+      description:
+        '`change.kind`: settle (`step`, `as`: a kind of answer or off), settle_all, take (`line`), ideas (`ids`), drop (`steps`), only (`step`, `days`), move (`step`, `to` first or last, or `before` or `after`), step (`step`, `as`, `min`, `max`, `unit`, `text`, `note`, `otherwise`, `choices`), when (`when`), name, improve (`key`, `yes`) or undo.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('routineId')],
+      requestBody: body(obj({ change: { type: 'object' } }, ['change'])),
+      responses: { '200': ok(C_ROUTINE), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/routines/{routineId}/keep': {
+    post: {
+      summary: 'People go through it from now on, and its link opens; or not after all',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('routineId')],
+      requestBody: body(obj({ on: { type: 'boolean' } }, [])),
+      responses: { '200': ok(C_ROUTINE), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/routines/{routineId}/begin': {
+    post: {
+      summary: 'A run for somebody or something, with a link of its own',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('routineId')],
+      requestBody: body(obj({ for: str }, ['for'])),
+      responses: { '200': ok(C_ROUTINE), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/routines/{routineId}/answers': {
+    post: {
+      summary: 'Gone through here, by whoever is signed in: some steps, or all that are left with `all`',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('routineId')],
+      requestBody: body(obj({ answers: { type: 'array', items: { type: 'object' } }, all: { type: 'boolean' } }, [])),
+      responses: { '200': ok(C_ROUTINE), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/routines/{routineId}/raised/{matterId}': {
+    post: {
+      summary: 'What came of something that was raised: it stands on the page next time; without `text`, nothing has to come of it',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('routineId'), pathParam('matterId')],
+      requestBody: body(obj({ text: str }, [])),
+      responses: { '200': ok(C_ROUTINE), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/routines/{routineId}/link': {
+    get: {
+      summary: 'The link, one for each run that is open, and the page as it is seen (ADR 0169)',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('routineId')],
+      responses: { '200': ok('{ link: { open, url?, runs: [{ for, run, url }], pages } }'), ...standard() },
+    },
+    post: {
+      summary: 'A new link; the old one opens nothing any more',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('routineId')],
+      requestBody: body(obj({}, [])),
+      responses: { '200': ok('{ link: { open, url?, runs, pages } }'), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/routines/{routineId}/end': {
+    post: {
+      summary: 'It is over: its link opens nothing any more, and its days stay',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('routineId')],
+      requestBody: body(obj({}, [])),
+      responses: { '200': ok(C_ROUTINE), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/routines/{routineId}/file': {
+    get: {
+      summary: 'Everything that was gone through as an Excel file: a row for each time, a column for each step',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('routineId')],
+      responses: { '200': ok('an .xlsx file'), ...standard() },
+    },
+  },
   // ---- ADR 0160 to 0163: sums and the team’s calculators ----
   '/workspaces/{workspaceId}/sums': {
     post: {
@@ -4118,6 +4243,33 @@ export const passwordAuthPaths = {
         '303': ok('Kept; the page again'),
         '404': ok('The link opens nothing'),
         '422': ok('The page with what was wrong'),
+        '429': ok('Too many at once'),
+      },
+    },
+  },
+  '/do/{token}': {
+    get: {
+      summary: 'The page a list is gone through on: one step at a time, with no account and no script (HTML; ADR 0169)',
+      description:
+        'No credential: the token in the address is the key to one list, or to one run of it. It names nobody. `r` and `h` say which run and which hand; every token that opens nothing gets the same 404 page.',
+      security: [],
+      parameters: [pathParam('token')],
+      responses: { '200': ok('The page (text/html)'), '404': ok('The link opens nothing') },
+    },
+    post: {
+      summary: 'The page’s form: begin with a name, one answer, a photo, not today and why, or something the others should know',
+      security: [],
+      parameters: [pathParam('token')],
+      requestBody: {
+        required: true,
+        content: { 'multipart/form-data': { schema: { type: 'object', additionalProperties: str } } },
+      },
+      responses: {
+        '200': ok('Asked what was done about it, where it is not as it should be (text/html)'),
+        '303': ok('Kept: on to the next step'),
+        '404': ok('The link opens nothing'),
+        '413': ok('Too large'),
+        '422': ok('The page again, saying what to correct'),
         '429': ok('Too many at once'),
       },
     },

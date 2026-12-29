@@ -1,0 +1,261 @@
+### b01
+# Daily Opening Checklist
+
+**Location:** Bakery, Mill Lane
+**Frequency:** Every day except Sunday
+**To be completed by:** 6:30 AM
+
+| # | Task | Type | Target |
+|---|------|------|--------|
+| 1 | Switch on the ovens | ✓ | |
+| 2 | Record the cold room temperature | °C | 0–4 |
+| 3 | Check the flour stock (bags) | number | min. 6 |
+| 4 | Put out the price tags | ✓ | |
+| 5 | Photograph the display | photo | |
+=====
+N opening
+W weekly 1,2,3,4,5,6 06:30
+S tick|||ovens
+S number|°C|0..4|cold room
+S number|bags|6..|flour
+S tick|||price tags
+S photo|||display
+### b02
+closing the workshop: tools back on the wall, sweep, compressor off, windows, lights, lock. every day at 5
+=====
+N workshop
+W daily 17:00
+S tick|||tools
+S tick|||sweep
+S tick|||compressor
+S tick|||windows
+S tick|||lights
+S tick|||lock
+### b03
+Every Wednesday and Saturday we need to check the pond: water level (not under 40 cm), pump running, dead leaves out.
+=====
+W weekly 3,6
+S number|cm|40..|water level
+S tick|||pump
+S tick|||leaves
+### b04
+**Onboarding a new client**
+
+1. Send the welcome pack
+2. Collect signed contract
+3. Set up their folder
+4. Book the kick-off call
+5. Ask how they heard about us (Google / friend / event / other)
+6. After 30 days: check in by phone
+
+This process should be followed for every new client to ensure a consistent experience.
+=====
+N client
+W each new client
+S tick|||welcome pack
+S tick|||signed contract
+S tick|||folder
+S tick|||kick-off
+S choice|||heard
+S tick|||check in
+### b05
+Fire extinguishers, every 3 months:
+is the pin in place?
+is the pressure in the green area?
+is it easy to reach?
+next service date written down
+=====
+N fire extinguishers
+S yes_no|||pin
+S yes_no|||pressure
+S yes_no|||reach
+S words|||service date
+### b06
+I want my team to do the same thing at the end of every shift. They should empty the bins, wipe the counters, check that the freezer is colder than -18 degrees and send me a photo of the clean kitchen.
+=====
+W each shift
+S tick|||bins
+S tick|||counters
+S number|°C|..-18|freezer
+S photo|||kitchen
+### b07
+Nursery nap time log
+- time child fell asleep
+- time child woke up
+- position checked every 10 min
+- room temp 18–21°C
+- anything to tell the parents?
+=====
+N nap
+S words|||asleep
+S words|||woke
+S tick|||position
+S number|°C|18..21|room
+S words|||parents
+### b08
+SOP – Receiving goods
+
+Scope: all deliveries at the back door.
+
+1. Compare the delivery note with the order.
+2. Count the boxes and enter the number.
+3. Look for damaged boxes. If a box is damaged, take a photo and refuse it.
+4. Measure the temperature of chilled goods: max 7 degrees.
+5. Sign the delivery note.
+6. Put everything away within 20 minutes.
+
+Responsible: whoever opens the door
+=====
+N receiving
+W each delivery
+S tick|||compare
+S number|||boxes
+S tick|||damaged
+S number|°C|..7|chilled
+S tick|||sign
+S tick|||put everything
+### b09
+Before every flight with the drone I go through this: battery above 80%, propellers tight, wind less than 8 m/s, memory card in, no people below.
+=====
+W each flight
+S number|%|80..|battery
+S tick|||propellers
+S number|m/s|..8|wind
+S tick|||memory card
+S tick|||people
+### b10
+Weekly house check while the owners are away
+
+☑ Walk through every room
+☑ Flush all toilets
+☑ Look at the heating – pressure should be 1.5 bar or higher
+☑ Collect the mail
+☑ Any leaks? 
+☑ Send photo of the pool
+=====
+N house check
+W weekly
+S tick|||every room
+S tick|||toilets
+S number|bar|1.5..|heating
+S tick|||mail
+S yes_no|||leaks
+S photo|||pool
+### b11
+The last person to leave the church hall: chairs stacked, kitchen clean, heating at 12, back door locked, sign the book.
+=====
+S tick|||chairs
+S tick|||kitchen
+S tick|||heating
+S tick|||back door
+S tick|||book
+### b12
+Someone leaves the company – what we do
+Day of notice: confirm in writing, plan the handover
+Last week: collect laptop, phone and keys
+Last day: close the accounts, say thank you
+After: send the reference within 14 days
+=====
+N leaves
+S tick|||confirm
+S tick|||handover
+S tick|||laptop
+S tick|||accounts
+S tick|||thank you
+S tick|||reference
+### b13
+Make a checklist: every morning at 7 turn on the heating in classroom 2, unlock the gate, put the sign out and count how many children are there by 8:30
+=====
+W daily 07:00
+S tick|||heating
+S tick|||gate
+S tick|||sign
+S number|||children
+### b14
+**Aquarium maintenance** (twice a week)
+* pH value (6.5–7.5)
+* Ammonia: 0
+* Clean the glass
+* Replace 20% of the water
+* Fish count
+* Fish look healthy? 
+=====
+N aquarium
+S number||6.5..7.5|ph
+S number||0..0|ammonia
+S tick|||glass
+S tick|||water
+S number|||fish count
+S yes_no|||healthy
+### b15
+Till check
+float is 150 €
+count notes and coins
+compare with the report
+difference: ... €
+if more than 5 € off call Petra
+=====
+N till
+S tick|||float
+S number|€||notes
+S tick|||compare
+S number|€||difference
+### b16
+Room setup for the training room, the evening before each course: 12 chairs in a U, projector tested, flipchart paper, pens, name tags, water and glasses, wifi password on the board
+=====
+N room setup
+W each course
+S tick|||chairs
+S tick|||projector
+S tick|||flipchart
+S tick|||pens
+S tick|||name tags
+S tick|||water
+S tick|||wifi
+### b17
+How we answer the phone
+1. Pick up before the third ring
+2. Say the name of the practice and your own name
+3. Ask for name and date of birth
+4. Write down the reason for the call
+5. Offer two appointments
+=====
+N phone
+S tick|||third ring
+S tick|||practice
+S tick|||date of birth
+S words|||reason
+S tick|||appointments
+### b18
+Lab freezer log, daily (Mon-Fri):
+Freezer A: between -86 and -74
+Freezer B: between -25 and -15
+Alarm light off
+Initials
+=====
+N freezer
+W weekly 1,2,3,4,5
+S number|°C|-86..-74|freezer a
+S number|°C|-25..-15|freezer b
+S tick|||alarm
+S words|||initials
+### b19
+Every 2 weeks: descale the kettle, change the water filter, clean behind the fridge
+=====
+S tick|||kettle
+S tick|||filter
+S tick|||fridge
+### b20
+Boat return
+Fuel level: full / 3/4 / half / less
+Engine hours
+Life jackets: 6 on board?
+Any scratches – photos please
+Keys and papers handed back
+=====
+N boat
+S choice|||fuel
+S number|||engine hours
+S yes_no|||life jackets
+S photo|||scratches
+S tick|||keys

@@ -52,6 +52,16 @@ import {
   type MeetingWire,
 } from './wire-meetings';
 import {
+  parseRoutine,
+  parseRoutineChanged,
+  parseRoutineLink,
+  parseRoutines,
+  type RoutineChangedWire,
+  type RoutineLineWire,
+  type RoutineLinkWire,
+  type RoutineWire,
+} from './wire-routines';
+import {
   parseFigures,
   parseSum,
   parseSumChanged,
@@ -2895,6 +2905,38 @@ export class XoClient {
       (b) => ({ sum: parseSum(obj(b, 'body')['sum']), draft: parseDraftReply(b) }),
       this.json({ write: true }),
     );
+  }
+  // ---- ADR 0168 to 0171: the way something is done here, and whether it was
+  routines(ws: string): Promise<Result<readonly RoutineLineWire[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/routines`, parseRoutines);
+  }
+  routine(ws: string, id: string): Promise<Result<RoutineWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/routines/${enc(id)}`, (b) => parseRoutine(obj(b, 'body')['routine']));
+  }
+  /** `say`, `do`, `keep`, `begin`, `answers`, `end`: the routine as it is after it, and what it did in words. */
+  routineDo(ws: string, id: string, what: string, b: Readonly<Record<string, unknown>> = {}): Promise<Result<RoutineChangedWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/routines/${enc(id)}/${enc(what)}`, parseRoutineChanged, this.json(b));
+  }
+  /** What came of something that was raised; without words, nothing has to come of it. */
+  routineAnswer(ws: string, id: string, matter: string, text?: string): Promise<Result<RoutineChangedWire>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/routines/${enc(id)}/raised/${enc(matter)}`,
+      parseRoutineChanged,
+      this.json(text === undefined ? {} : { text }),
+    );
+  }
+  routineLink(ws: string, id: string): Promise<Result<RoutineLinkWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/routines/${enc(id)}/link`, parseRoutineLink);
+  }
+  newRoutineLink(ws: string, id: string): Promise<Result<RoutineLinkWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/routines/${enc(id)}/link`, parseRoutineLink, this.json({}));
+  }
+  routineFile(ws: string, id: string): Promise<Result<{ blob: Blob; filename?: string }>> {
+    return this.callFile(`/workspaces/${enc(ws)}/routines/${enc(id)}/file`);
+  }
+  removeRoutine(ws: string, id: string): Promise<Result<void>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/routines/${enc(id)}`, () => undefined);
   }
   // ---- ADR 0164 to 0167: what was agreed in a meeting
   meetings(ws: string): Promise<Result<readonly MeetingLineWire[]>> {

@@ -16,6 +16,7 @@ import { PlacingById, PlacingCard } from './placing/PlacingCard';
 import { RoadById, RoadCard } from './roads/RoadCard';
 import { ChoiceById, ChoiceCard } from './choices/ChoiceCard';
 import { MeetingById, MeetingCard } from './meetings/MeetingCard';
+import { RoutineById, RoutineCard } from './routines/RoutineCard';
 import { SumById, SumCard } from './sums/SumCard';
 import { PlanCard } from './whole/PlanCard';
 import { JobById, JobCard } from './lists/JobCard';
@@ -154,6 +155,16 @@ export function AnswerCard(props: {
         <MeetingCard meeting={meeting} see={see} {...said} />
       ) : (
         <MeetingById meetingId={meetingId} name={name} see={see} {...said} />
+      );
+    }
+    case 'routine': {
+      const { kind: _k, routineId, name, routine, ...said } = a;
+      return see === undefined ? (
+        <p>{name}</p>
+      ) : routine !== undefined ? (
+        <RoutineCard routine={routine} see={see} {...said} />
+      ) : (
+        <RoutineById routineId={routineId} name={name} see={see} {...said} />
       );
     }
     case 'sum': {

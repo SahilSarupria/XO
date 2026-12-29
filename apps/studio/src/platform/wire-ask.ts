@@ -11,6 +11,7 @@ import {
 import { parsePlacing, type PlacingWire } from './wire-placing';
 import { parseRoad, showOf, type RoadShowWire, type RoadWire } from './wire-roads';
 import { meetingShowOf, parseFound, parseMeeting, type FoundWire, type MeetingShowWire, type MeetingWire } from './wire-meetings';
+import { parseRoutine, routineShowOf, type RoutineShowWire, type RoutineWire } from './wire-routines';
 import { parseSum, sumOpenOf, type SumOpenWire, type SumWire } from './wire-sums';
 import { choiceOpenOf, parseChoice, type ChoiceOpenWire, type ChoiceWire } from './wire-choices';
 import { WireParseError, arr, bool, num, obj, optStr, str, strArr } from './wire';
@@ -161,6 +162,19 @@ export type AskAnswer =
       readonly ask?: readonly string[];
       readonly found?: readonly FoundWire[];
       readonly meeting?: MeetingWire;
+    }
+  | {
+      /** ADR 0168: the way something is done, its days, or what these words did to it. */
+      readonly kind: 'routine';
+      readonly routineId: string;
+      readonly name: string;
+      readonly said?: string;
+      readonly quiet?: true;
+      readonly step?: string;
+      readonly run?: string;
+      readonly open?: RoutineShowWire;
+      readonly lit?: readonly string[];
+      readonly routine?: RoutineWire;
     }
   | {
       /** ADR 0160: a sum, or what these words did to it. */
@@ -418,6 +432,21 @@ export function parseAskReply(body: unknown): AskAnswer {
         ...(a.ask !== undefined ? { ask: strArr(a.ask, 'answer.ask') } : {}),
         ...(a.found !== undefined ? { found: arr(a.found, 'answer.found').map(parseFound) } : {}),
         ...(a.meeting !== undefined ? { meeting: parseMeeting(a.meeting) } : {}),
+      };
+    }
+    case 'routine': {
+      const open = routineShowOf(a.open);
+      return {
+        kind,
+        routineId: str(a.routineId, 'answer.routineId'),
+        name: str(a.name, 'answer.name'),
+        ...(optStr(a.said, 'answer.said') !== undefined ? { said: str(a.said, 'answer.said') } : {}),
+        ...(a.quiet === true ? { quiet: true as const } : {}),
+        ...(optStr(a.step, 'answer.step') !== undefined ? { step: str(a.step, 'answer.step') } : {}),
+        ...(optStr(a.run, 'answer.run') !== undefined ? { run: str(a.run, 'answer.run') } : {}),
+        ...(open !== undefined ? { open } : {}),
+        ...(a.lit !== undefined ? { lit: strArr(a.lit, 'answer.lit') } : {}),
+        ...(a.routine !== undefined ? { routine: parseRoutine(a.routine) } : {}),
       };
     }
     case 'sum': {

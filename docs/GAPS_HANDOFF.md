@@ -314,6 +314,18 @@ The twenty-second round, the same day, on what is agreed in meetings.
 - ADR 0167: the table in Forge; a file dropped without a word is read in the conversation. `apps/studio/src/ui/meetings`.
 - Five older tests asked for the audit log at an address that does not exist, and so checked nothing; they check it now and all hold.
 
+The twenty-third round, the same day, on how something is done and whether it was.
+
+- ADR 0168: a checklist, instructions or a sentence into steps, each answered with what tells most; when it comes round; ideas to tap; changed by saying so.
+  `packages/routines/src/{read,lines,limits,when,asked,change}.ts`, `apps/api/src/ask/routines.ts`, `apps/api/src/routines/model.ts`.
+- ADR 0169: the page it is gone through on, one step at a time. Public: `/do/<token>`. `apps/api/src/routines/{page,store,service}.ts`.
+- ADR 0170: the days, questions about them, suggestions with a yes, Excel; tools `our_routines` and `keep_routine`. `packages/routines/src/{wall,check,words}.ts`.
+- ADR 0171: the wall of days, the reading line, what was raised and answered, rings for each new one. `apps/studio/src/ui/routines`.
+- "What was done this month" did not name meetings that were kept (ADR 0164); it does now.
+
+Left to do for the twenty-third round: one real list of the pilot for four weeks, with what its people raise and how soon it is answered; ten real checklists read as
+they are; a live model naming ideas; done ahead of its day; the page in the language of whoever opens it; lists in the file for leaving.
+
 Left to do for the twenty-second round: the notes of ten real meetings of the pilot, read as they are, and how much of them is done by the next one;
 a live model on notes without headings; notes in Hindi; meetings in the file for leaving.
 

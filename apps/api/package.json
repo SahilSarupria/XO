@@ -73,6 +73,7 @@
     "@xo/placing": "0.1.0",
     "@xo/reckoning": "0.1.0",
     "@xo/roads": "0.1.0",
+    "@xo/routines": "0.1.0",
     "@xo/choosing": "0.1.0",
     "@xo/practice": "0.1.0",
     "@xo/pre-execution": "0.1.0",

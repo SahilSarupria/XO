@@ -1,0 +1,312 @@
+### a01
+# Closing Checklist – Café
+
+**When:** Every evening, before 10 pm
+**Who:** Shift lead
+
+## Kitchen
+- [ ] Clean the coffee machine
+- [ ] Check the fridge temperature (must be below 5 °C)
+- [ ] Throw away opened milk
+
+## Front
+- [ ] Wipe all tables
+- [ ] Count the till and write down the amount
+- [ ] Take a photo of the counter
+
+## Before you leave
+- [ ] Turn off the lights
+- [ ] Set the alarm
+
+> **Tip:** Print this list and hang it next to the door.
+=====
+N closing
+W daily 22:00
+S tick|||coffee machine
+S number|°C|..5|fridge
+S tick|||milk
+S tick|||tables
+S number|||till
+S photo|||counter
+S tick|||lights
+S tick|||alarm
+### a02
+Every evening: count the till, clean the machine, fridge below 5 degrees, photo of the counter, lock up
+=====
+W daily
+S number|||till
+S tick|||machine
+S number|°C|..5|fridge
+S photo|||counter
+S tick|||lock up
+### a03
+**Standard Operating Procedure: Vehicle Check**
+
+**Purpose:** Make sure every van is safe before it leaves the yard.
+
+**Frequency:** Daily, before the first trip
+
+**Procedure:**
+1. Walk around the van and look for damage. Take photos of anything new.
+2. Check the tyre pressure. It should be between 3.0 and 3.5 bar.
+3. Test the lights and indicators.
+4. Read the mileage and note it down.
+5. Check that the first aid kit is in the cab.
+
+**Notes:** Do not drive the van if the brakes feel soft.
+=====
+N vehicle check
+W daily
+S tick|||damage
+S number|bar|3..3.5|tyre
+S tick|||lights
+S number|||mileage
+S tick|||first aid
+### a04
+Opening the gym
+1. unlock front door + turn off alarm
+2. lights on, music on
+3. check pool temp (26-28 degrees)
+4. chlorine between 0.5 and 1.5 mg/l
+5. put out clean towels
+6. open the till
+Monday to Friday 6 am, weekends 8 am
+=====
+N opening the gym
+W daily
+S tick|||front door
+S tick|||lights
+S number|°C|26..28|pool
+S number|mg/l|0.5..1.5|chlorine
+S tick|||towels
+S tick|||till
+### a05
+For every new colleague: contract signed, key handed over, account created, tour of the building, first day lunch with the team
+=====
+W each new colleague
+S tick|||contract
+S tick|||key
+S tick|||account
+S tick|||tour
+S tick|||lunch
+### a06
+Every Monday someone has to check the first aid box
+=====
+W weekly 1
+S tick|||first aid box
+### a07
+## Weekly Server Backup Check
+
+Run this every Friday afternoon.
+
+| Step | What to do | Expected |
+|------|------------|----------|
+| 1 | Open the backup dashboard | All jobs green |
+| 2 | Note the size of the last backup in GB | at least 200 |
+| 3 | Restore one test file | File opens |
+| 4 | Upload a screenshot of the dashboard | |
+=====
+N backup
+W weekly 5
+S tick|||dashboard
+S number|GB|200..|size
+S tick|||test file
+S photo|||screenshot
+### a08
+Check-out cleaning for the holiday flat
+- strip the beds
+- washing machine on
+- check under the beds for things left behind
+- bathroom: clean, new towels
+- kitchen: dishes, fridge empty
+- write down the electricity meter reading
+- damage? yes/no, if yes take photos
+- key back in the box
+after each guest
+=====
+N check-out
+W each guest
+S tick|||strip
+S tick|||washing machine
+S tick|||under the beds
+S tick|||bathroom
+S tick|||kitchen
+S number|||electricity
+S yes_no|||damage
+S tick|||key
+### a09
+Morning rounds at the stable:
+Feed all horses. Fill the water. Is any horse lame? Check the gate. Write down anything unusual.
+=====
+N morning
+S tick|||feed
+S tick|||water
+S yes_no|||lame
+S tick|||gate
+S words|||unusual
+### a10
+Turn this into something my team can tick off every day: wipe tables, empty bins, check the fridge temperature, lock up
+=====
+W daily
+S tick|||tables
+S tick|||bins
+S number|°C||fridge
+S tick|||lock up
+### a11
+Month-end closing checklist for the office (last working day of the month):
+1. Send out all invoices
+2. Match the bank statement
+3. Remind everyone to hand in receipts
+4. Back up the accounting file
+5. Number of open invoices: ____
+6. Signed off by: ____
+=====
+N month-end
+W monthly last
+S tick|||send out
+S tick|||bank statement
+S tick|||remind
+S tick|||back up
+S number|||open invoices
+S words|||signed off
+### a12
+Here's a simple daily checklist for your reception desk:
+
+**Morning (8:00)**
+☐ Switch on computers and phones
+☐ Check voicemail and note urgent calls
+☐ Water the plants (Mon & Thu)
+
+**Evening (17:30)**
+☐ Forward the phones
+☐ Lock the filing cabinets
+☐ Rate the day: calm / busy / chaotic
+
+Would you like me to turn this into a printable PDF?
+=====
+W daily
+S tick|||computers
+S tick|||voicemail
+S tick|||plants
+S tick|||forward
+S tick|||filing
+S choice|||rate
+### a13
+How to clean the ice machine
+
+You need: gloves, cleaning liquid, a soft brush.
+
+Step 1: Switch the machine off and unplug it.
+Step 2: Take out all the ice and throw it away.
+Step 3: Wash the inside with the cleaning liquid. Leave it for 10 minutes.
+Step 4: Rinse twice with clean water.
+Step 5: Plug it in again and throw away the first batch of ice.
+
+Do this once a month.
+=====
+N ice machine
+W monthly
+S tick|||switch the machine off
+S tick|||take out
+S tick|||wash
+S tick|||rinse
+S tick|||plug
+### a14
+End of shift handover
+- patients seen: (number)
+- any open tasks for the next shift?
+- medication cupboard locked
+- controlled drugs counted by two people
+- mood of the ward: good, ok, tense
+=====
+N handover
+S number|||patients
+S words|||open tasks
+S tick|||medication
+S tick|||controlled drugs
+S choice|||mood
+### a15
+We need a routine for new volunteers. First they get the welcome email, then a phone call, after that they sign the safety form and we take a photo for the badge. In the first week they shadow somebody.
+=====
+W each new volunteer
+S tick|||welcome email
+S tick|||phone call
+S tick|||safety form
+S photo|||badge
+S tick|||shadow
+### a16
+Playground inspection (1st of every month)
+1. Swings – chains and seats intact?
+2. Slide – no sharp edges
+3. Ground – depth of bark at least 30 cm
+4. Fence closed all around
+5. Rubbish or broken glass removed
+Photo of every defect!
+=====
+N playground
+W monthly 1
+S yes_no|||swings
+S tick|||slide
+S number|cm|30..|bark
+S tick|||fence
+S tick|||rubbish
+### a17
+Daily walk through the greenhouse, 7am and 3pm
+temperature 18 - 24
+humidity 60 to 80 %
+watering done
+pests seen (y/n)
+=====
+N greenhouse
+W daily
+S number|°C|18..24|temperature
+S number|%|60..80|humidity
+S tick|||watering
+S yes_no|||pests
+### a18
+When a customer brings something for repair:
+write their name and phone number on the tag,
+take a photo of the item,
+describe the fault in one sentence,
+tell them the price range,
+give them the pick-up day.
+=====
+W each customer
+S words|||name
+S photo|||item
+S words|||fault
+S tick|||price range
+S tick|||pick-up
+### a19
+### Pre-Show Checklist (Theatre)
+
+*Complete 30 minutes before doors open*
+
+1. **Lights:** Run the full light check
+2. **Sound:** Test all microphones
+3. **Props:** Check the props table against the list
+4. **Safety:** Confirm that all exits are clear
+5. **House count:** Enter the number of tickets sold
+6. **Stage manager signature:** ________
+=====
+N pre-show
+S tick|||light
+S tick|||microphones
+S tick|||props
+S tick|||exits
+S number|||tickets
+S words|||signature
+### a20
+leaving the office for the holidays
+windows shut
+heating down to 16
+plants to Maria
+fridge emptied + switched off
+out of office reply set
+=====
+N holidays
+S tick|||windows
+S tick|||heating
+S tick|||plants
+S tick|||fridge
+S tick|||out of office

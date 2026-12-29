@@ -1393,6 +1393,33 @@
       "limits": "No real team has used it. Letters wait for a person, and nobody is reminded by itself. A thing said in quite other words in the next notes stands there twice."
     },
     {
+      "id": "operate.the-way-we-do-it",
+      "area": "operate",
+      "capability": "A checklist from any assistant, one's own instructions or a sentence become steps, each answered with what tells most: a number with its limits, a photo, a choice or a tick; where the words leave it open a person is asked, and it is changed by saying so (ADR 0168)",
+      "level": "tested",
+      "evidence": [
+        "packages/routines/test/reading.test.ts",
+        "packages/routines/test/routine.test.ts",
+        "apps/api/test/routines.test.ts",
+        "docs/adr/0168-the-way-we-do-it.md"
+      ],
+      "limits": "On its first try with lists nobody had tuned it for: 150 of 173 steps right and 25 things wrong without a word. All were written by the one who built it. English only."
+    },
+    {
+      "id": "operate.gone-through",
+      "area": "operate",
+      "capability": "A list is gone through on any phone by a link or a square to scan, one step at a time and with no account; a reading outside its limits is noticed on the spot, what is raised is answered on the page next time, and the days are seen and asked about in any chat and by any assistant (ADR 0169 to 0171)",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/routines.test.ts",
+        "apps/studio/test/ui/routine.test.tsx",
+        "docs/adr/0169-one-step-at-a-time.md",
+        "docs/adr/0170-what-the-days-show.md",
+        "docs/adr/0171-a-wall-of-days.md"
+      ],
+      "limits": "No real team has used it. The link does not prove who somebody is. Nobody is reminded by itself."
+    },
+    {
       "id": "operate.next-paper",
       "area": "operate",
       "capability": "A place on a paper is shown once by pointing, and papers of that make are read there from then on; a table that is kept takes in the next paper by itself, dropped or brought by a connected folder, and its person is told once (ADR 0145)",

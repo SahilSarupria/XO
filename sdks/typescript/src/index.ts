@@ -356,6 +356,16 @@ export class XoClient {
     return this.request<T>('GET', `/deletion-certificates/${encodeURIComponent(certificateId)}`, query);
   }
 
+  /** GET /do/{token} — The page a list is gone through on: one step at a time, with no account and no script (HTML; ADR 0169) */
+  getDo<T = unknown>(token: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/do/${encodeURIComponent(token)}`, query);
+  }
+
+  /** POST /do/{token} — The page’s form: begin with a name, one answer, a photo, not today and why, or something the others should know */
+  postDo<T = unknown>(token: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/do/${encodeURIComponent(token)}`, query, body);
+  }
+
   /** GET /health — Liveness check */
   listHealth<T = unknown>(query?: Query): Promise<T> {
     return this.request<T>('GET', `/health`, query);
@@ -4149,6 +4159,76 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/roads/{roadId}/way — Take one of the ways that still make the day */
   postWorkspacesRoadsWay<T = unknown>(workspaceId: string, roadId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/roads/${encodeURIComponent(roadId)}/way`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/routines — The lists people go through, what needs somebody first */
+  listWorkspacesRoutines<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/routines`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/routines — A checklist, instructions or a sentence, read into steps (ADR 0168) */
+  postWorkspacesRoutines<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/routines`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/routines/{routineId} — One list, with its days, its readings and what was raised */
+  getWorkspacesRoutines<T = unknown>(workspaceId: string, routineId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/routines/${encodeURIComponent(routineId)}`, query);
+  }
+
+  /** DELETE /workspaces/{workspaceId}/routines/{routineId} — Take a list away, with everything that was gone through */
+  deleteWorkspacesRoutines<T = unknown>(workspaceId: string, routineId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/routines/${encodeURIComponent(routineId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/routines/{routineId}/answers — Gone through here, by whoever is signed in: some steps, or all that are left with `all` */
+  postWorkspacesRoutinesAnswers<T = unknown>(workspaceId: string, routineId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/routines/${encodeURIComponent(routineId)}/answers`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/routines/{routineId}/begin — A run for somebody or something, with a link of its own */
+  postWorkspacesRoutinesBegin<T = unknown>(workspaceId: string, routineId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/routines/${encodeURIComponent(routineId)}/begin`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/routines/{routineId}/do — One change */
+  postWorkspacesRoutinesDo<T = unknown>(workspaceId: string, routineId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/routines/${encodeURIComponent(routineId)}/do`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/routines/{routineId}/end — It is over: its link opens nothing any more, and its days stay */
+  postWorkspacesRoutinesEnd<T = unknown>(workspaceId: string, routineId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/routines/${encodeURIComponent(routineId)}/end`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/routines/{routineId}/file — Everything that was gone through as an Excel file: a row for each time, a column for each step */
+  listWorkspacesRoutinesFile<T = unknown>(workspaceId: string, routineId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/routines/${encodeURIComponent(routineId)}/file`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/routines/{routineId}/keep — People go through it from now on, and its link opens; or not after all */
+  postWorkspacesRoutinesKeep<T = unknown>(workspaceId: string, routineId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/routines/${encodeURIComponent(routineId)}/keep`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/routines/{routineId}/link — The link, one for each run that is open, and the page as it is seen (ADR 0169) */
+  listWorkspacesRoutinesLink<T = unknown>(workspaceId: string, routineId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/routines/${encodeURIComponent(routineId)}/link`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/routines/{routineId}/link — A new link; the old one opens nothing any more */
+  postWorkspacesRoutinesLink<T = unknown>(workspaceId: string, routineId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/routines/${encodeURIComponent(routineId)}/link`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/routines/{routineId}/raised/{matterId} — What came of something that was raised: it stands on the page next time; without `text`, nothing has to come of it */
+  postWorkspacesRoutinesRaised<T = unknown>(workspaceId: string, routineId: string, matterId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/routines/${encodeURIComponent(routineId)}/raised/${encodeURIComponent(matterId)}`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/routines/{routineId}/say — Something said about it: “the fridge below 4”, “windows only on Fridays”, “was it done yesterday?” */
+  postWorkspacesRoutinesSay<T = unknown>(workspaceId: string, routineId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/routines/${encodeURIComponent(routineId)}/say`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/rule-readings — The rule readings kept for this workspace, newest first (G-3b) */

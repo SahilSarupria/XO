@@ -44,6 +44,10 @@ import { keepNotes } from '../ask/meetings.js';
 import { dayOf as meetingDay, foundIn } from '../meetings/service.js';
 import { allMeetings, type KeptMeeting } from '../meetings/store.js';
 import { shape as meetingShape } from '../meetings/view.js';
+import { asksRoutine, readRoutine, readRoutineChange, routineIn, whenIn } from '@xo/routines';
+import { keepAsked, routineNamed, routinesAlike } from '../ask/routines.js';
+import { answerTo, clockOf, showRoutine } from '../routines/service.js';
+import { allRoutines } from '../routines/store.js';
 import { shape } from '../roads/view.js';
 import { nowIn } from '../whole-jobs/rows.js';
 import { worldWith } from '../whole-jobs/service.js';
@@ -69,6 +73,8 @@ export type ToolName =
   | 'our_calculators'
   | 'what_we_agreed'
   | 'keep_meeting'
+  | 'our_routines'
+  | 'keep_routine'
   | 'remember_for_the_team';
 interface Named extends Tool {
   readonly name: ToolName;
@@ -252,6 +258,32 @@ const TOOLS: readonly Named[] = [
       notes: { description: 'The notes, as text or Markdown', maxLength: 30_000 },
       name: { description: 'What the meeting is called, like “Team meeting”', maxLength: 80, optional: true },
       day: { description: 'The day of the meeting', maxLength: 40, optional: true },
+    },
+    readOnly: false,
+    needs: 'author',
+  },
+  {
+    name: 'our_routines',
+    title: 'How something is done here, and whether it was',
+    description:
+      'The lists people here go through: closing up, checking a machine, what every new colleague needs. It gives the steps of one with what each is answered with, and what its days show: whether it was done and by whom, what was left out and why, readings outside their limits, and what somebody raised. Use it for “how do we close?”, “did anyone check the fridge yesterday?” or “what was left out last week?”, before writing instructions of your own. Without a question it names all lists and how each stands.',
+    input: { question: { description: 'What is asked, as it was said', maxLength: 200, optional: true } },
+    readOnly: true,
+    needs: 'read',
+  },
+  {
+    name: 'keep_routine',
+    title: 'Hand over a checklist or a way of doing something',
+    description:
+      'Hands a checklist, a procedure or instructions over to XO, where people go through it on their phone and what they find is kept. Only when the person asks for it. A person looks it over in XO before anybody can open it. Give a line for each step, in order. Say in the step what tells more than a tick: “(below 5 °C)”, “write down the amount”, “take a photo of …”, “yes/no”. Never invent a limit, a legal duty or a safety rule: leave the figure out and say so.',
+    input: {
+      steps: { description: 'The steps, one in each line, as text or Markdown', maxLength: 30_000 },
+      name: { description: 'What the list is called, like “Closing”', maxLength: 80, optional: true },
+      when: {
+        description: 'When it is gone through: “every evening by 10 pm”, “every Monday”, “for each new colleague”',
+        maxLength: 80,
+        optional: true,
+      },
     },
     readOnly: false,
     needs: 'author',
@@ -805,6 +837,82 @@ export function hostFor(o: Asking, d: ToolDeps, now = () => new Date()): Host {
             `Handed over: ${n('decision')} decided, ${n('task')} to do, ${n('open')} open.${nobody > 0 ? ` ${nobody} to do with nobody yet.` : ''}${asks > 0 ? ` XO asks the person about ${asks} more.` : ''}${r.maybe !== undefined ? ' It may be the next of a meeting that is kept: the person says.' : ''} The person looks it over in XO: ${page('home')}`,
           ),
           { decided: n('decision'), tasks: n('task'), open: n('open'), asks },
+        );
+      }
+      case 'our_routines': {
+        const all = (await allRoutines(here)).filter((r) => r.kept !== undefined && r.ended === undefined);
+        if (all.length === 0) return say('No list people go through is kept in XO yet.', { lists: [] });
+        const q = args['question']?.trim() ?? '';
+        if (q !== '') {
+          const a = asksRoutine(q, clockOf(all[0]!, now()).day);
+          const r = routineNamed(a?.about ?? q, all) ?? (all.length === 1 ? all[0] : undefined);
+          if (r === undefined) {
+            const alike = routinesAlike(a?.about ?? q, all).map((x) => x.name);
+            return cannot(
+              alike.length > 1
+                ? `More than one list fits: ${passage(alike.join(', '))}. Ask again with the name of the one that is meant.`
+                : `No list here is about that. There is: ${passage(all.map((x) => x.name).join(', '))}.`,
+            );
+          }
+          const change =
+            a === undefined
+              ? undefined
+              : readRoutineChange(q, { name: r.name, steps: r.steps, when: r.when, today: clockOf(r, now()).day }).changes[0];
+          const got = change?.kind === 'ask' ? await answerTo(here, r, change.ask, now()) : undefined;
+          const s = await showRoutine(here, r, now());
+          return say(passage([got?.said ?? '', a === undefined || a.kind === 'how' ? s.text : ''].filter((x) => x !== '').join('\n\n')), {
+            list: passage(r.name),
+            steps: r.steps.length,
+          });
+        }
+        const l = await Promise.all(all.slice(0, 12).map((r) => showRoutine(here, r, now())));
+        return say(
+          passage(
+            `${l
+              .map((s) => {
+                const open = s.matters.filter((m) => m.answer === undefined && m.settled !== true);
+                return `- ${s.name} (${s.whenSays.toLowerCase()}, ${s.steps.length} steps): ${s.now?.says ?? ''}${s.sum !== undefined ? `. ${s.sum.says}` : ''}${
+                  open.length > 0
+                    ? `. Raised and not answered: ${open
+                        .slice(0, 3)
+                        .map((m) => [m.about, m.shown, m.text].filter((x) => x !== undefined && x !== '').join(', '))
+                        .join('; ')}`
+                    : ''
+                }`;
+              })
+              .join('\n')}\n\nThey are changed in XO: ${page('home')}`,
+          ),
+          { lists: l.map((s) => ({ name: passage(s.name), steps: s.steps.length })) },
+        );
+      }
+      case 'keep_routine': {
+        const own = await readBriefPreference(c.workspace, c.dataConfig, me);
+        const timezone = own.on ? own.timeZone : ((await allRoutines(here))[0]?.timezone ?? own.timeZone);
+        const text = args['steps']!;
+        const read = routineIn(text)?.read ?? readRoutine(text);
+        if (read.steps.length === 0) return cannot('XO found no step in it. Give a line for each thing that is done.');
+        const w = args['when'] === undefined ? undefined : whenIn(args['when']);
+        const r = await keepAsked(
+          here,
+          me,
+          {
+            sure: true,
+            read: {
+              ...read,
+              ...(args['name'] !== undefined ? { name: args['name'].replace(/\s+/g, ' ').trim() } : {}),
+              ...(w?.when !== undefined ? { when: w.when } : {}),
+              ...(w?.often !== undefined ? { often: w.often } : {}),
+            },
+          },
+          text,
+          { timezone, now: now(), handed: link.app },
+        );
+        const more = r.steps.filter((s) => s.kind !== 'tick').length;
+        return say(
+          passage(
+            `Handed over: “${r.name}” with ${r.steps.length} steps${more > 0 ? `, ${more} of them answered with more than a tick` : ''}.${r.whenever === true ? ' XO asks the person when it is gone through.' : ''}${args['when'] !== undefined && w === undefined ? ` XO did not see when “${args['when']}” is.` : ''} The person looks it over in XO before anybody can open it: ${page('home')}`,
+          ),
+          { steps: r.steps.length, more },
         );
       }
       case 'why_we_chose': {

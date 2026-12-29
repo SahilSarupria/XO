@@ -293,6 +293,14 @@ class XoClient:
         """GET /deletion-certificates/{certificateId} — A certificate of deletion (any signed-in person holding its id) (S9)"""
         return self.request("GET", "/deletion-certificates/%s" % (urllib.parse.quote(certificate_id, safe=""),), query)
 
+    def get_do(self, token: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /do/{token} — The page a list is gone through on: one step at a time, with no account and no script (HTML; ADR 0169)"""
+        return self.request("GET", "/do/%s" % (urllib.parse.quote(token, safe=""),), query)
+
+    def post_do(self, token: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /do/{token} — The page’s form: begin with a name, one answer, a photo, not today and why, or something the others should know"""
+        return self.request("POST", "/do/%s" % (urllib.parse.quote(token, safe=""),), query, body)
+
     def list_health(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /health — Liveness check"""
         return self.request("GET", "/health", query)
@@ -3328,6 +3336,62 @@ class XoClient:
     def post_workspaces_roads_way(self, workspace_id: str, road_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/roads/{roadId}/way — Take one of the ways that still make the day"""
         return self.request("POST", "/workspaces/%s/roads/%s/way" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(road_id, safe="")), query, body)
+
+    def list_workspaces_routines(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/routines — The lists people go through, what needs somebody first"""
+        return self.request("GET", "/workspaces/%s/routines" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_routines(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/routines — A checklist, instructions or a sentence, read into steps (ADR 0168)"""
+        return self.request("POST", "/workspaces/%s/routines" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def get_workspaces_routines(self, workspace_id: str, routine_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/routines/{routineId} — One list, with its days, its readings and what was raised"""
+        return self.request("GET", "/workspaces/%s/routines/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(routine_id, safe="")), query)
+
+    def delete_workspaces_routines(self, workspace_id: str, routine_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /workspaces/{workspaceId}/routines/{routineId} — Take a list away, with everything that was gone through"""
+        return self.request("DELETE", "/workspaces/%s/routines/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(routine_id, safe="")), query)
+
+    def post_workspaces_routines_answers(self, workspace_id: str, routine_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/routines/{routineId}/answers — Gone through here, by whoever is signed in: some steps, or all that are left with `all`"""
+        return self.request("POST", "/workspaces/%s/routines/%s/answers" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(routine_id, safe="")), query, body)
+
+    def post_workspaces_routines_begin(self, workspace_id: str, routine_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/routines/{routineId}/begin — A run for somebody or something, with a link of its own"""
+        return self.request("POST", "/workspaces/%s/routines/%s/begin" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(routine_id, safe="")), query, body)
+
+    def post_workspaces_routines_do(self, workspace_id: str, routine_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/routines/{routineId}/do — One change"""
+        return self.request("POST", "/workspaces/%s/routines/%s/do" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(routine_id, safe="")), query, body)
+
+    def post_workspaces_routines_end(self, workspace_id: str, routine_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/routines/{routineId}/end — It is over: its link opens nothing any more, and its days stay"""
+        return self.request("POST", "/workspaces/%s/routines/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(routine_id, safe="")), query, body)
+
+    def list_workspaces_routines_file(self, workspace_id: str, routine_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/routines/{routineId}/file — Everything that was gone through as an Excel file: a row for each time, a column for each step"""
+        return self.request("GET", "/workspaces/%s/routines/%s/file" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(routine_id, safe="")), query)
+
+    def post_workspaces_routines_keep(self, workspace_id: str, routine_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/routines/{routineId}/keep — People go through it from now on, and its link opens; or not after all"""
+        return self.request("POST", "/workspaces/%s/routines/%s/keep" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(routine_id, safe="")), query, body)
+
+    def list_workspaces_routines_link(self, workspace_id: str, routine_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/routines/{routineId}/link — The link, one for each run that is open, and the page as it is seen (ADR 0169)"""
+        return self.request("GET", "/workspaces/%s/routines/%s/link" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(routine_id, safe="")), query)
+
+    def post_workspaces_routines_link(self, workspace_id: str, routine_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/routines/{routineId}/link — A new link; the old one opens nothing any more"""
+        return self.request("POST", "/workspaces/%s/routines/%s/link" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(routine_id, safe="")), query, body)
+
+    def post_workspaces_routines_raised(self, workspace_id: str, routine_id: str, matter_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/routines/{routineId}/raised/{matterId} — What came of something that was raised: it stands on the page next time; without `text`, nothing has to come of it"""
+        return self.request("POST", "/workspaces/%s/routines/%s/raised/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(routine_id, safe=""), urllib.parse.quote(matter_id, safe="")), query, body)
+
+    def post_workspaces_routines_say(self, workspace_id: str, routine_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/routines/{routineId}/say — Something said about it: “the fridge below 4”, “windows only on Fridays”, “was it done yesterday?”"""
+        return self.request("POST", "/workspaces/%s/routines/%s/say" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(routine_id, safe="")), query, body)
 
     def list_workspaces_rule_readings(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/rule-readings — The rule readings kept for this workspace, newest first (G-3b)"""

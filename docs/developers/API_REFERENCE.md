@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-1015 operations in 166 areas.
+1031 operations in 168 areas.
 
 ## .well-known
 
@@ -455,6 +455,13 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | --- | --- | --- |
 | `GET /workspaces/{workspaceId}/discovery` | What the active source connections hold, as proposals, and the message XO would open a conversation with (UW-12a; read role) | `listWorkspacesDiscovery` / `list_workspaces_discovery` |
 | `POST /workspaces/{workspaceId}/discovery/conversation` | Start a conversation with what XO found (UW-12a; read role; the conversation is the caller's own) | `postWorkspacesDiscoveryConversation` / `post_workspaces_discovery_conversation` |
+
+## do
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /do/{token}` | The page a list is gone through on: one step at a time, with no account and no script (HTML; ADR 0169) | `getDo` / `get_do` |
+| `POST /do/{token}` | The page’s form: begin with a name, one answer, a photo, not today and why, or something the others should know | `postDo` / `post_do` |
 
 ## document-schemas
 
@@ -1387,6 +1394,25 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/roads/{roadId}/times` | Let every step take as long as it really took here before (ADR 0155) | `postWorkspacesRoadsTimes` / `post_workspaces_roads_times` |
 | `POST /workspaces/{workspaceId}/roads/{roadId}/use` | Say that this is the plan, or is not after all | `postWorkspacesRoadsUse` / `post_workspaces_roads_use` |
 | `POST /workspaces/{workspaceId}/roads/{roadId}/way` | Take one of the ways that still make the day | `postWorkspacesRoadsWay` / `post_workspaces_roads_way` |
+
+## routines
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/routines` | The lists people go through, what needs somebody first | `listWorkspacesRoutines` / `list_workspaces_routines` |
+| `POST /workspaces/{workspaceId}/routines` | A checklist, instructions or a sentence, read into steps (ADR 0168) | `postWorkspacesRoutines` / `post_workspaces_routines` |
+| `GET /workspaces/{workspaceId}/routines/{routineId}` | One list, with its days, its readings and what was raised | `getWorkspacesRoutines` / `get_workspaces_routines` |
+| `DELETE /workspaces/{workspaceId}/routines/{routineId}` | Take a list away, with everything that was gone through | `deleteWorkspacesRoutines` / `delete_workspaces_routines` |
+| `POST /workspaces/{workspaceId}/routines/{routineId}/answers` | Gone through here, by whoever is signed in: some steps, or all that are left with `all` | `postWorkspacesRoutinesAnswers` / `post_workspaces_routines_answers` |
+| `POST /workspaces/{workspaceId}/routines/{routineId}/begin` | A run for somebody or something, with a link of its own | `postWorkspacesRoutinesBegin` / `post_workspaces_routines_begin` |
+| `POST /workspaces/{workspaceId}/routines/{routineId}/do` | One change | `postWorkspacesRoutinesDo` / `post_workspaces_routines_do` |
+| `POST /workspaces/{workspaceId}/routines/{routineId}/end` | It is over: its link opens nothing any more, and its days stay | `postWorkspacesRoutinesEnd` / `post_workspaces_routines_end` |
+| `GET /workspaces/{workspaceId}/routines/{routineId}/file` | Everything that was gone through as an Excel file: a row for each time, a column for each step | `listWorkspacesRoutinesFile` / `list_workspaces_routines_file` |
+| `POST /workspaces/{workspaceId}/routines/{routineId}/keep` | People go through it from now on, and its link opens; or not after all | `postWorkspacesRoutinesKeep` / `post_workspaces_routines_keep` |
+| `GET /workspaces/{workspaceId}/routines/{routineId}/link` | The link, one for each run that is open, and the page as it is seen (ADR 0169) | `listWorkspacesRoutinesLink` / `list_workspaces_routines_link` |
+| `POST /workspaces/{workspaceId}/routines/{routineId}/link` | A new link; the old one opens nothing any more | `postWorkspacesRoutinesLink` / `post_workspaces_routines_link` |
+| `POST /workspaces/{workspaceId}/routines/{routineId}/raised/{matterId}` | What came of something that was raised: it stands on the page next time; without `text`, nothing has to come of it | `postWorkspacesRoutinesRaised` / `post_workspaces_routines_raised` |
+| `POST /workspaces/{workspaceId}/routines/{routineId}/say` | Something said about it: “the fridge below 4”, “windows only on Fridays”, “was it done yesterday?” | `postWorkspacesRoutinesSay` / `post_workspaces_routines_say` |
 
 ## rule-readings
 

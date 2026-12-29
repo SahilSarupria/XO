@@ -47,6 +47,7 @@
     { "path": "packages/roads" },
     { "path": "packages/choosing" },
     { "path": "packages/agreed" },
+    { "path": "packages/routines" },
     { "path": "packages/reckoning" },
     { "path": "packages/papers" },
     { "path": "packages/whole-job" },

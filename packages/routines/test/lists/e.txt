@@ -1,0 +1,170 @@
+### e01
+Checklist for the hall after a hire
+
+Chairs back in stacks of ten
+Kitchen: hob off, sink empty, bins out
+Meter reading
+Floor mopped?
+Lost property: what and where
+Damage to report
+Deposit returned yes / no
+=====
+N hall
+S tick|||chairs
+S tick|||hob off
+S tick|||sink
+S tick|||bins
+S number|||meter reading
+S yes_no|||mopped
+S words|||lost property
+S words|||damage
+S yes_no|||deposit
+### e02
+Every second Friday: descale the kettle, wash the tea towels, throw out old food, order coffee if fewer than 2 bags are left.
+=====
+W 2weeks
+S tick|||kettle
+S tick|||tea towels
+S tick|||old food
+S tick|||order coffee
+### e03
+# Server room check
+
+- **How often:** twice a week
+- **Who:** on-call person
+
+| # | Item | Accepted | Notes |
+|---|------|----------|-------|
+| 1 | Room temperature | 18–24 °C | |
+| 2 | Humidity | below 60% | |
+| 3 | UPS battery | > 90% | press TEST first |
+| 4 | Red lights on any rack | none | photo if there is one |
+| 5 | Door closes by itself | yes | |
+=====
+N server room
+S number|°C|18..24|temperature
+S number|%|..60|humidity
+S number|%|90..|battery
+S yes_no/tick|||red lights
+S tick/yes_no|||door
+### e04
+Hi team, when you open up in the morning please: switch the alarm off, put the sign outside, start the oven (it should reach 200 degrees), check that the card machine is online and send me a quick photo of the display. Thanks, Ola
+=====
+W daily
+S tick|||alarm
+S tick|||sign
+S number|°C|200..200|oven
+S tick|||card machine
+S photo|||display
+### e05
+RIDE INSPECTION (BEFORE OPENING, EVERY OPERATING DAY)
+1. Restraints lock on all 12 seats
+2. Emergency stop works
+3. Bolts – visual check, marks aligned
+4. Wind speed: max 40 km/h
+5. Test runs without passengers: 3
+6. Operator signature: _______________
+=====
+N ride inspection
+W daily
+S tick|||restraints
+S tick|||emergency stop
+S tick|||bolts
+S number|km/h|..40|wind
+S tick/number|||test runs
+S words|||signature
+### e06
+what we do when a parcel comes back:
+1 open it and compare it with the order
+2 take pictures if something is broken
+3 write the reason on the slip
+4 put it on the returns shelf
+5 refund within 2 days
+=====
+W each parcel
+S tick|||compare
+S tick|||pictures
+S words/tick|||reason
+S tick|||shelf
+S tick|||refund
+### e07
+Aquarium
+Monday, Wednesday, Friday
+- feed (2 cubes)
+- water temp 24-26
+- all fish there? count
+- filter running
+Sunday
+- change 20 l of water
+- clean the glass
+=====
+N aquarium
+S tick|||feed
+S number|°C|24..26|temp
+S number/yes_no|||fish
+S tick|||filter
+S tick|||20 l
+S tick|||glass
+### e08
+**Welcome routine for new members** 💪
+
+✅ Take a photo for the card
+✅ Explain how the machines work
+✅ Ask about injuries
+✅ Agree on a goal for the first month
+✅ Book the second visit
+✅ Rate their mood when they leave (1-5)
+
+*Tip: keep it under 30 minutes.*
+=====
+N new member
+W each new member
+S photo|||card
+S tick|||machines
+S tick/words|||injuries
+S tick|||goal
+S tick|||second visit
+S choice|||mood
+### e09
+Van is loaded in this order. Heavy boxes first, against the front wall. Then the soft bags. Strap everything. Photo before you close the doors. Note the number of boxes. Do this for every delivery.
+=====
+W each delivery
+S tick|||heavy
+S tick|||soft bags
+S tick|||strap
+S photo|||doors
+S number|||boxes
+### e10
+Sauna temperature log
+08:00 ____ 12:00 ____ 18:00 ____
+must not be over 95 °C
+door seal ok y/n
+towels refilled
+=====
+N sauna
+S yes_no|||door seal
+S tick|||towels
+### e11
+Sprint-free hours for the reception desk: phone forwarded, post opened, plants watered on Mondays, visitors' book checked, coffee beans > 1 kg
+=====
+S tick|||phone
+S tick|||post
+S tick|||plants
+S tick|||visitors
+S number|kg|1..|beans
+### e12
+Annual insurance walk (each January)
+* Smoke alarms tested in every room
+* Roof looked at from outside
+* Photos of all valuables
+* Serial number of the boiler: ....
+* Value of new purchases this year: ....
+* Policy papers in the safe
+=====
+N insurance
+S tick|||smoke
+S tick|||roof
+S photo|||valuables
+S words|||serial
+S number|||value
+S tick|||policy

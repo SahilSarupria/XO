@@ -1,0 +1,303 @@
+### d01
+**Morning Prep – Kitchen**
+*Every weekday, done by 8:15*
+
+1. Turn on the dishwasher and run one empty cycle
+2. Measure the water temperature of the bain-marie → at least 65 °C
+3. Label everything opened yesterday
+4. How many clean aprons are left? ____
+5. Is the hood filter clean? (Y/N)
+6. Snap a picture of the prep table
+=====
+N prep
+W weekly 1,2,3,4,5 08:15
+S tick|||dishwasher
+S number|°C|65..|bain-marie
+S tick|||label
+S number|||aprons
+S yes_no|||hood filter
+S photo|||prep table
+### d02
+Before a client visit we always do the same: book the meeting room, print the badges, put water on the table, test the projector and tell reception.
+=====
+W each client visit
+S tick|||meeting room
+S tick|||badges
+S tick|||water
+S tick|||projector
+S tick|||reception
+### d03
+Van return checklist
+
+Fuel gauge (full, half, quarter, empty)
+Kilometres on the clock
+New scratches? If yes, photo
+Loading area swept
+Straps counted (there are 8)
+Keys on hook 4
+=====
+N van return
+S choice|||fuel
+S number|km||kilometres
+S yes_no|||scratches
+S tick|||swept
+S number/tick|||straps
+S tick|||hook 4
+### d04
+| Check | Limit | Every |
+|---|---|---|
+| Boiler pressure (bar) | 1.2 - 1.8 | week |
+| Smoke detector light | on | week |
+| Water meter reading | - | week |
+| Emergency lamp | works | week |
+=====
+S number|bar|1.2..1.8|boiler
+S tick|||smoke detector
+S number|||water meter
+S tick|||emergency lamp
+### d05
+SOP-07 Taking on a volunteer
+
+Owner: Volunteer coordinator
+When: whenever somebody new starts
+
+Step 1: Have them fill in the contact sheet
+Step 2: Explain the house rules
+Step 3: Hand out a shirt and note the size
+Step 4: Show the fire exits
+Step 5: Ask who we should call in an emergency
+Step 6: Put them on the rota
+=====
+N taking on a volunteer
+S tick|||contact sheet
+S tick|||house rules
+S tick/words|||shirt
+S tick|||fire exits
+S tick/words|||emergency
+S tick|||rota
+### d06
+Lock-up:
+☐ till drawer empty and open
+☐ back door bolted
+☐ freezer alarm showing green
+☐ freezer reading ____ °C (max -18)
+☐ note anything broken
+☐ lights
+=====
+N lock
+S tick|||till drawer
+S tick|||back door
+S tick|||alarm
+S number|°C|..-18|freezer reading
+S words|||broken
+S tick|||lights
+### d07
+each friday before we go home: back up the shared drive, empty the recycling, water the fern, plug in the laptops, write down how many visitors we had
+=====
+W weekly 5
+S tick|||shared drive
+S tick|||recycling
+S tick|||fern
+S tick|||laptops
+S number|||visitors
+### d08
+## How to restart the label printer
+
+You need: spare roll, small screwdriver
+
+1. Switch it off and wait 30 seconds.
+2. Open the lid and take out the roll.
+   - Check that no label is stuck to the roller.
+3. Put the roll back, label side up.
+4. Close the lid until it clicks.
+5. Switch it on. The light must be green.
+6. Print one test label.
+
+If the light stays red, call Marta (ext. 214).
+=====
+N restart
+S tick|||30 seconds
+S tick|||take out the roll
+S tick|||label side up
+S tick|||clicks
+S tick|||green
+S tick|||test label
+### d09
+Night porter round at 22:00, 01:00 and 04:00
+- side entrance locked
+- corridor lights dimmed
+- boiler room: temperature under 40
+- pool gate closed
+- anything unusual
+=====
+N round
+W daily
+S tick|||side entrance
+S tick|||corridor
+S number|°C|..40|boiler room
+S tick|||pool gate
+S words|||unusual
+### d10
+Quarterly fire safety check (first Monday of the quarter)
+Extinguishers: needle in the green?
+Exits: nothing in the way?
+Alarm: press the test button and note the time it takes to sound, max. 10 seconds
+Assembly point sign readable?
+Name of the person who checked:
+=====
+N fire safety
+W 3months 1
+S yes_no/tick|||extinguishers
+S yes_no/tick|||exits
+S number|seconds|..10|alarm
+S yes_no|||assembly point
+S words|||name of the person
+### d11
+Here's a simple routine you can use after each yoga class:
+
+**After class**
+- [ ] Mats wiped down and rolled up
+- [ ] Blocks and straps back on the shelf
+- [ ] Room aired for 10 minutes
+- [ ] Number of participants written in the book
+- [ ] Music and lights off
+
+Would you like me to turn this into a printable sheet?
+=====
+W each yoga class
+S tick|||mats
+S tick|||blocks
+S tick|||aired
+S number|||participants
+S tick|||music
+### d12
+What I need the cleaner to do on Tuesdays and Fridays. Hoover both floors. Mop the hallway. Change the towels. Descale the shower head, but only on the first Tuesday of the month. Leave a photo of the bathroom when you are done.
+=====
+W weekly 2,5
+S tick|||hoover
+S tick|||mop
+S tick|||towels
+S tick|||descale
+S photo|||bathroom
+### d13
+Bike hire – out
+1) ID seen
+2) Bike number: ______
+3) Helmet size S / M / L
+4) Tyres hard
+5) Brakes front + back ok
+6) Deposit taken: £____
+=====
+N bike hire
+S tick|||id seen
+S words|||bike number
+S choice|||helmet
+S tick|||tyres
+S tick|||brakes
+S number|£||deposit
+### d14
+Greenhouse, 3 times a day
+Air humidity 55–75 %
+Soil dry? water if yes
+Vents: open / half / closed
+Count of yellow leaves
+Notes
+=====
+N greenhouse
+S number|%|55..75|humidity
+S yes_no|||soil
+S choice|||vents
+S number|||yellow leaves
+S words|||notes
+### d15
+Employee leaving:
+get laptop + phone back, disable email and door card, last pay slip sent, exit talk (what went well, what didn't?), collect keys, remove from phone list
+=====
+N leaving
+S tick|||laptop
+S tick|||disable
+S tick|||pay slip
+S tick/words|||exit talk
+S tick|||keys
+S tick|||phone list
+### d16
+Weekly generator test
+
+Purpose: to be sure it starts when the power fails.
+Frequency: Wednesdays, 10:00
+Responsible: Facilities
+
+Instructions
+1. Check oil level (between the two marks).
+2. Read the fuel level. It should be above 60 percent.
+3. Start it and let it run for 15 minutes.
+4. Log the voltage: 220–240 V
+5. Listen for strange noises.
+6. Stop it and put the cover back on.
+=====
+N generator
+W weekly 3 10:00
+S tick/number|||oil level
+S number|%|60..|fuel level
+S tick|||15 minutes
+S number|V|220..240|voltage
+S tick|||noises
+S tick|||cover
+### d17
+Show Mia how we do the post run: collect the letters from the tray, stamp them, sort them by country, weigh the parcels, bring everything to the counter before 16:30
+=====
+W -
+S tick|||tray
+S tick|||stamp
+S tick|||country
+S number/tick|||parcels
+S tick|||counter
+### d18
+Stand set-up at the fair
+
+What to do | How we know it is right
+Put up the back wall | straight, no gaps
+Plug in the screen | video plays
+Lay out 200 flyers | in two piles
+Stock the fridge | 4 °C or colder
+Photograph the finished stand | from the aisle
+=====
+N stand set-up
+S tick|||back wall
+S tick|||screen
+S tick|||flyers
+S tick/number||4|fridge
+S photo|||finished stand
+### d19
+end of the month, last working day:
+- stock count
+- petty cash: counted ___ in the book ___
+- meter photo
+- invoices older than 30 days? how many
+- send the summary to Priya
+=====
+W monthly last
+S number/tick|||stock count
+S number|||counted
+S number|||book
+S photo|||meter
+S number|||older than 30
+S tick|||summary
+### d20
+Daily stand opening (summer only)
+
+🔓 Unlock the shutters
+🧊 Ice delivered? How many bags
+🌡️ Display cooler: must read between 2 and 6
+💶 Float: 100 €
+📸 Send a pic of the stand to the group
+🧼 Hand-wash station filled
+=====
+N opening
+W daily
+S tick|||shutters
+S number|||ice
+S number|°C|2..6|cooler
+S tick/number|||float
+S photo|||pic of the stand
+S tick|||hand-wash
