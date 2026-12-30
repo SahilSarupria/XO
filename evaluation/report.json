@@ -10,6 +10,7 @@
       "goal-kinds",
       "injection-corpus",
       "intelligence-oracle",
+      "model-portability",
       "multilingual-reading",
       "organisation-reading",
       "pii-detection",
@@ -551,6 +552,61 @@
       "limits": [
         "Oracle mode: the answers come from a deterministic stand-in. Live-model evaluation (Q1) runs through `npm run eval -w @xo/intelligence-eval -- --mode live` and is not part of this report.",
         "A synthetic organisation; no real customer corpus."
+      ]
+    },
+    {
+      "suite": "model-portability",
+      "title": "The same expertise on every model: every shipped XO, as each model family gets it",
+      "uac": [
+        "UAC-19"
+      ],
+      "mode": "deterministic",
+      "sets": [
+        {
+          "id": "shipped-xos",
+          "version": "1",
+          "provenance": "synthetic",
+          "cases": 61,
+          "contentHash": "eb15edeff76d75354ea7a3d243a5b191a625f948d8954343f1b4c08b97008a1c",
+          "description": "The XOs that ship with XO (5), with their own test cases, opened for Claude, GPT, Gemini and a local model."
+        }
+      ],
+      "measures": [
+        {
+          "id": "model-portability/served",
+          "title": "Shipped XOs × model families an XO can be used with (none refused)",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 20,
+          "denominator": 20
+        },
+        {
+          "id": "model-portability/same-expertise",
+          "title": "Cases where every model family is given word for word the same expertise",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 61,
+          "denominator": 61
+        },
+        {
+          "id": "model-portability/decisions-agree",
+          "title": "Their decisions on their own cases, by XO with no model (the same on every model)",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 61,
+          "denominator": 61
+        }
+      ],
+      "notes": [
+        "5 shipped XOs, each opened for 4 model families: 20 of 20 usable; 61 of 61 cases given the same expertise on all; 61 of 61 decision cases agree."
+      ],
+      "limits": [
+        "It measures what XO gives each model family, not what each model does with it: that is an XO’s tests run on real providers (the Library’s “On each of your models”), held to 3 points between any two.",
+        "The shipped XOs declare every family alike; an XO that declares families differently is given different parts on each, and is compared on what each model does with them.",
+        "Thresholds are proposals until the owner ratifies them (UAC-19)."
       ]
     },
     {
@@ -1834,6 +1890,27 @@
       "bound": "≥ 0.85",
       "value": 0.9,
       "outcome": "proposal"
+    },
+    {
+      "measure": "model-portability/served",
+      "status": "proposed",
+      "bound": "≥ 1",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "model-portability/same-expertise",
+      "status": "proposed",
+      "bound": "≥ 1",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "model-portability/decisions-agree",
+      "status": "proposed",
+      "bound": "≥ 1",
+      "value": 1,
+      "outcome": "proposal"
     }
   ],
   "register": {
@@ -2076,7 +2153,7 @@
   },
   "verdict": {
     "failedRatified": [],
-    "proposals": 64,
+    "proposals": 67,
     "pilotGate": "blocked",
     "problems": [
       "goal-kinds/composed: has a threshold but no suite measured it"

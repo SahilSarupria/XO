@@ -4,6 +4,7 @@
  *   POST /workspaces/:workspaceId/library/packages/:packageId/suite-runs          start a run (202; it goes on in the background)
  *   GET  /workspaces/:workspaceId/library/packages/:packageId/suite-runs          this XO's runs here, newest first, without answers
  *   GET  /workspaces/:workspaceId/library/packages/:packageId/suite-runs/:runId   one run: every task, both answers, the scores
+ *   GET  /workspaces/:workspaceId/library/packages/:packageId/portability         L7: what it gives each model, and how they compare
  *
  * Starting a run spends the workspace's model calls (two per task), so it needs the same permission as installing an XO.
  */
@@ -16,6 +17,9 @@ import type { Router } from '../http/router.js';
 import { json, type ApiRequest } from '../http/types.js';
 import { retainedBundle } from '../library/package-meta.js';
 import { getSuiteRun, listSuiteRuns, maxSuiteTasks, startSuiteRun, summarise } from '../library/suite-runs.js';
+import { portabilityReport } from '../library/model-portability.js';
+import { reachableModels } from '../chat/governed.js';
+import { FsSettingsStore } from '../settings/fs-settings-store.js';
 import {
   callerIdentityId,
   requireOwnedWorkspace,
@@ -91,6 +95,39 @@ export function registerSuiteRunRoutes(
     const { workspace, packageId } = await packageOf(req, 'read');
     const runs = await listSuiteRuns(workspaceStateStore(workspace, dataConfig), packageId);
     return json(200, { runs: runs.map(summarise) });
+  });
+
+  // L7: what the XO gives each of the workspace's models, its tests compared across them, and its decisions (no model)
+  router.get('/workspaces/:workspaceId/library/packages/:packageId/portability', async (req) => {
+    const { workspace, packageId } = await packageOf(req, 'read');
+    const bundle = await retainedBundle(workspaceArchivesStore(workspace, dataConfig), packageId);
+    const state = workspaceStateStore(workspace, dataConfig);
+    const settings = await new FsSettingsStore(state, workspace.workspaceId).get();
+    let reachable: { provider: string; model: string }[] = [];
+    try {
+      reachable = reachableModels(settings, providerFor).map((r) => r.choice);
+    } catch {
+      reachable = [];
+    }
+    const selected = (
+      [
+        ['primary', settings.model.primary],
+        ['fallback', settings.model.fallback],
+      ] as const
+    ).flatMap(([slot, c]) =>
+      c === null
+        ? []
+        : [
+            {
+              provider: c.provider,
+              model: c.model,
+              selected: slot,
+              reachable: reachable.some((r) => r.provider === c.provider && r.model === c.model),
+            },
+          ],
+    );
+    const runs = await listSuiteRuns(state, packageId);
+    return json(200, portabilityReport(bundle, selected, runs));
   });
 
   router.get(`${base}/:runId`, async (req) => {

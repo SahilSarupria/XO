@@ -7,7 +7,7 @@ Format xo-evaluation/1; Node 22.
 ## Verdict
 
 - Ratified thresholds failed: none.
-- Thresholds awaiting the owner's ratification: 64. A proposal is shown beside its measure and is never a gate (UAC-19).
+- Thresholds awaiting the owner's ratification: 67. A proposal is shown beside its measure and is never a gate (UAC-19).
 - First pilot with real data: **blocked** by R1, R2, R3, R4, R6, R8, R9, R10, R11, R12, R13, R15, R16, R17 (UAC-20).
 
 **Problems:**
@@ -155,6 +155,26 @@ Evidence for UAC-17, UAC-19. Mode: deterministic.
 **Limits:**
 - Oracle mode: the answers come from a deterministic stand-in. Live-model evaluation (Q1) runs through `npm run eval -w @xo/intelligence-eval -- --mode live` and is not part of this report.
 - A synthetic organisation; no real customer corpus.
+
+## The same expertise on every model: every shipped XO, as each model family gets it (`model-portability`)
+
+Evidence for UAC-19. Mode: deterministic.
+
+- Labelled set `shipped-xos` v1: 61 cases, synthetic, sha256 `eb15edeff76d7535…`. The XOs that ship with XO (5), with their own test cases, opened for Claude, GPT, Gemini and a local model.
+
+| Measure | Value | Threshold |
+| --- | --- | --- |
+| Shipped XOs × model families an XO can be used with (none refused) | 100.0% (20/20) | ≥ 1 (proposed) |
+| Cases where every model family is given word for word the same expertise | 100.0% (61/61) | ≥ 1 (proposed) |
+| Their decisions on their own cases, by XO with no model (the same on every model) | 100.0% (61/61) | ≥ 1 (proposed) |
+
+**Notes:**
+- 5 shipped XOs, each opened for 4 model families: 20 of 20 usable; 61 of 61 cases given the same expertise on all; 61 of 61 decision cases agree.
+
+**Limits:**
+- It measures what XO gives each model family, not what each model does with it: that is an XO’s tests run on real providers (the Library’s “On each of your models”), held to 3 points between any two.
+- The shipped XOs declare every family alike; an XO that declares families differently is given different parts on each, and is compared on what each model does with them.
+- Thresholds are proposals until the owner ratifies them (UAC-19).
 
 ## Documents in English, Hindi and mixed Hindi-English, read field by field (`multilingual-reading`)
 

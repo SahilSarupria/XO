@@ -1845,6 +1845,10 @@ class XoClient:
         """GET /workspaces/{workspaceId}/library/packages/{packageId} — Package inspector: manifest summary, components, signers, benchmark runs and per-category scores"""
         return self.request("GET", "/workspaces/%s/library/packages/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(package_id, safe="")), query)
 
+    def list_workspaces_library_packages_portability(self, workspace_id: str, package_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/library/packages/{packageId}/portability — Whether an XO works the same on each model: what it gives each, its tests compared across them, its decisions (L7; read)"""
+        return self.request("GET", "/workspaces/%s/library/packages/%s/portability" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(package_id, safe="")), query)
+
     def list_workspaces_library_packages_signing(self, workspace_id: str, package_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/library/packages/{packageId}/signing — Whether a package carries its author’s and a different reviewer’s signatures under this workspace’s keys, now (X12)"""
         return self.request("GET", "/workspaces/%s/library/packages/%s/signing" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(package_id, safe="")), query)

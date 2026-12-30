@@ -20,8 +20,14 @@ export interface RealApi {
   stop(): Promise<void>;
 }
 
-/** A model for the run's own model calls (X9: judgments), when a test needs one; no outside model is ever reached. */
-export async function startRealApi(opts: { readonly model?: ModelProvider } = {}): Promise<RealApi> {
+/**
+ * Models for the run's own model calls (X9: judgments; L7: an XO's tests on each model), by provider, when a test needs them; no
+ * outside model is ever reached.
+ */
+export async function startRealApi(
+  opts: { readonly model?: ModelProvider; readonly models?: readonly ModelProvider[] } = {},
+): Promise<RealApi> {
+  const models = [...(opts.model !== undefined ? [opts.model] : []), ...(opts.models ?? [])];
   const dir = await mkdtemp(join(tmpdir(), 'xo-studio-real-api-'));
   const keys = new FsApiKeyStore(new LocalFsBlobStore(join(dir, 'k')));
   const server: http.Server = createHttpServer({
@@ -30,7 +36,7 @@ export async function startRealApi(opts: { readonly model?: ModelProvider } = {}
     apiKeyStore: keys,
     workspacesDir: join(dir, 'w'),
     workspaceDataDir: join(dir, 'd'),
-    ...(opts.model !== undefined ? { chatProviderFactory: (id: string) => (id === opts.model!.id ? opts.model : undefined) } : {}),
+    ...(models.length > 0 ? { chatProviderFactory: (id: string) => models.find((m) => m.id === id) } : {}),
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;

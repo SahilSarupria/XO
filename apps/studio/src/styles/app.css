@@ -4093,3 +4093,37 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: var(--text-sm);
 }
+
+/* L7 — an XO on each of the workspace's models */
+.mp {
+  display: grid;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+  min-width: 0;
+}
+.mp-models {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+.mp-model {
+  display: grid;
+  gap: var(--s-1);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+.mp-model p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.mp-refused {
+  border-color: var(--warning);
+}
+.mp .notice ul {
+  margin: var(--s-1) 0 0;
+  padding-inline-start: var(--s-4);
+}

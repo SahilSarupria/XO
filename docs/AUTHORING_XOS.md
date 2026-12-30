@@ -49,6 +49,19 @@ after. **Open as a draft** makes the next minor version a draft here, with the p
 new checks rest on a knowledge item that says what the corrections changed. Nothing ships until the draft is signed by its author
 and a reviewer, published, installed, and a workflow is moved to it (X10).
 
+## On every model (L7)
+
+An XO says, for each model family (Claude, GPT, Gemini, and `generic` for any other), what a model of that family is given: its
+knowledge, guidance and worked examples. Declare `generic` too if the XO should work on a local or open model. Mark a part
+`required` when the XO must not be used without it: on a model that part would not be given to, the XO is refused. Its judgments
+are not asked of that model, and its tests are not run there, so the bare model never answers in the XO's name. Decisions are made
+by XO itself and are the same on every model.
+
+In the Library, **On each of your models** shows, for the workspace's main and fallback models, what the XO gives each one, or
+why it cannot be used with it. **Run its tests on** runs its tests on each model. It then says whether their answers are within
+3 points of each other, and which tasks they disagree on. When the main model fails, the fallback is asked with the expertise
+made for its own family, and the answer names the model that gave it.
+
 ## A model drafts, a person confirms (X9)
 
 A capability an XO's model answers (a judgment) can be one a person confirms every time. Declare it in the manifest with

@@ -297,6 +297,13 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         ],
       },
       {
+        heading: 'On each of your models',
+        paragraphs: [
+          'An XO says what it gives each kind of model: its knowledge, guidance and worked examples. In the Library, open an XO and look under On each of your models to see what your main and fallback models are given, or why it cannot be used with one. XO never asks a model the XO is not made for to answer in its name.',
+          'Choose Run its tests on each model to compare them. If their answers are more than 3 points apart, XO says so and lists the tasks they disagree on. Its decisions are made by XO itself and are the same on every model.',
+        ],
+      },
+      {
         heading: 'When a person confirms each answer',
         paragraphs: [
           'Some XOs answer with your workspace’s model, and their author asks that a person confirms each answer. A run of a workflow using one stops at that step: open it, read each drafted answer and what it rests on, change any that is wrong and say why, then choose Confirm these answers. Nothing after the step uses an answer until you do. If you choose Don’t use them, every answer stays blank and says why.',

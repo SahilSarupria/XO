@@ -503,6 +503,22 @@ export const studioPaths = {
       },
     },
   },
+  '/workspaces/{workspaceId}/library/packages/{packageId}/portability': {
+    get: {
+      summary: 'Whether an XO works the same on each model: what it gives each, its tests compared across them, its decisions (L7; read)',
+      description:
+        'For each of the workspace’s selected models, and any other model its tests were run on here: the family declaration it is served from, the level it reaches, what the model is given and what is left out, and `refused` when the XO cannot be used with it (a component it requires that the model would not be given: XO_PROTOCOL §10.3; such a model is never asked for its judgments or its tests). `tests` compares the latest finished run of its current tests on each pair of models, on the tasks both answered with the XO, against a 3-point limit (ACCEPTANCE_CRITERIA row 12). `decisions` checks its decisions on its own cases with no model: they are the same on every model. Nothing here asks a model.',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('packageId')],
+      responses: {
+        '200': ok(
+          '{ package: { name, version }, models: [{ provider, model, family, servedAs, level, given, skipped, degradedBecause?, refused?, selected?, reachable, tests?: { runId, finishedAt, scored, withXo, alone } }], tests: { limit, compared, pairs: [{ a, b, common, aRight, bRight, gap, within, differing }], largestGap, within, note? }, decisions: { count, cases, agreed, differing } }',
+        ),
+        '403': R_403,
+        ...standard(['404', ok('Unknown package, or workspace not accessible')]),
+      },
+    },
+  },
   '/workspaces/{workspaceId}/library/packages/{packageId}/suite-runs': {
     get: {
       summary: 'This XO’s test suite runs on this workspace’s model, newest first, without the answers (X3)',

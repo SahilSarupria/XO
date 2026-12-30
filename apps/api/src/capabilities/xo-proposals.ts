@@ -23,7 +23,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createCapabilityLayer } from '@xo/capability-layer';
 import { ManifestBuilder, PackageInstaller, packBundle, unpackArchive } from '@xo/package-sdk';
 import { RegistryClient } from '@xo/registry';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
@@ -46,7 +45,9 @@ import {
 import type { WorkspaceRecord } from '../workspace/workspace.js';
 import type { GovernedDeps } from '../chat/governed.js';
 import { gapSignature, type GoalClassification } from './classify.js';
-import { judgeWith, workspaceFamily } from './judgments.js';
+import type { PackageBundle } from '@xo/package-sdk';
+import { judgeOnModels, judgingModels } from './judgments.js';
+import { fitOf } from './portability.js';
 import { installedPackages } from './packages.js';
 
 export const PROPOSAL_STAGES = ['detected', 'proposed', 'knowledge', 'drafted', 'validated', 'reviewed', 'approved', 'installed'] as const;
@@ -533,19 +534,22 @@ export async function advanceProposal(deps: GovernedDeps, id: string, input: Adv
 /** The draft run on its own worked examples with the workspace's model, when one is reachable; said plainly when not. */
 async function runBenchmark(
   deps: GovernedDeps,
-  bundle: Parameters<typeof createCapabilityLayer>[0],
+  bundle: PackageBundle,
   examples: readonly WorkedExample[],
   p: XoProposal,
 ): Promise<NonNullable<XoProposal['validation']>['benchmark']> {
   const answers = [...new Set(examples.map((e) => e.expected))];
   const cap = (bundle.manifest.capabilities ?? [])[0];
   if (cap === undefined) return { cases: examples.length, answers, run: false, why: 'the draft has no judgment to run' };
-  let layer;
-  try {
-    layer = createCapabilityLayer(bundle, { host: { family: await workspaceFamily(deps), capabilities: ['chat', 'long_context'] } });
-  } catch (e) {
-    return { cases: examples.length, answers, run: false, why: `the draft could not be opened: ${(e as Error).message.slice(0, 200)}` };
-  }
+  // L7: each of the workspace's models is given what the draft declares for its family; one it cannot be used with is not asked
+  const models = await judgingModels(deps, async (c) => fitOf(bundle, c));
+  if (models.groups.length === 0)
+    return {
+      cases: examples.length,
+      answers,
+      run: false,
+      why: `not run: ${(models.why ?? models.refused.map((f) => f.refused).join('; ')).slice(0, 300) || 'no model this workspace can reach'}`,
+    };
   const props = cap.execution?.inputSchema?.properties ?? {};
   const j: JudgmentShape = {
     id: cap.id,
@@ -557,10 +561,9 @@ async function runBenchmark(
       description: name,
     })),
   };
-  const consumed = [...(layer.emitLoadReceipt().consumed ?? [])];
   const results: { expected: string; got: string }[] = [];
   for (const e of examples.slice(0, 20)) {
-    const r = await judgeWith(deps, { name: p.name, version: p.draft?.version ?? '0.1.0', layer, consumed }, j, 'draft', e.facts).catch(
+    const r = await judgeOnModels(deps, models, { name: p.name, version: p.draft?.version ?? '0.1.0' }, j, 'draft', e.facts).catch(
       (x: unknown) => ({ outputs: {}, judged: false, why: (x as Error).message }),
     );
     const why = r.why ?? '';

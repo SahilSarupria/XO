@@ -1,4 +1,4 @@
-# Gaps register: handoff (19 December 2026)
+# Gaps register: handoff (30 December 2026)
 
 This file is for whoever continues the production-readiness gaps register.
 
@@ -7,25 +7,24 @@ This file is for whoever continues the production-readiness gaps register.
 
 ## Where it stands
 
-Register revision 44, 220 IDs:
+Register revision 58, 220 IDs:
 
-- 106 are Closed.
-- 64 are "Pushed: needs real-data test". Their code is in this branch; each still needs a run against real data or a real deployment. The Evidence column says what to test.
-- 49 are Open.
+- 107 are Closed.
+- 77 are "Pushed: needs real-data test". Their code is in this branch; each still needs a run against real data or a real deployment. The Evidence column says what to test.
+- 35 are Open.
 - G2 is an epic.
 
-The 49 open items:
+The 35 open items:
 
-- **34 code gaps, not started:**
-  - C4, C9, C11, C14
-  - K2, K5, K11
-  - X1, X4, X5, X6, X8, X9, X13, X14, X19, X20, X21, X23
-  - G2d, G2g
-  - E4, E5, E6, E11
-  - O2, O12
-  - M6, M8, M9, M10
-  - L6, L7, L10
+- **20 code gaps, not started**, in the order they are being worked:
+  - G2d, G2g, C9, C11, C14, X21
+  - X23, X19, X4, X5, X6, X20, M10, L6, X13
+  - E5, E6, M8, M9, O2
 - **15 process items**, which need people or outside parties rather than code: C2, S1, S2, S6, S16, S19, U14, E2, M1 to M5, M13, M14.
+
+Done since 19 December: C4, K2, K5, X14, E4, E11, O12, M6, L10, X1, K11, X8, X9 and L7 (the register's State column says which are
+Closed and which still need a real-data test). After the code gaps: the 55 Studio operations still missing and the C10 OpenAPI
+import screen, the RT6 run below, and the Studio production audit.
 
 RT6 needs one more run. The 10,000-item drain was not run to the end; the 600-item default passes. To run it:
 

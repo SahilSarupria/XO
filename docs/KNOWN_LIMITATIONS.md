@@ -517,6 +517,13 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [X8] **Drafts need an "outcome".** A proposal works for any decision, but it opens as a draft only for a decision that answers in an `outcome` field and has one decision (as XOs written in Studio and the starters do); other XOs' next versions are written from their files.
 - [X8] **The proposal reads the newest installed version.** Corrections made to earlier versions still count, scored against the newest decision.
 
+## The same expertise on every model (L7)
+
+- [L7] **Measured with scripted models.** Same decisions, word-for-word the same expertise, scores within 3 points and refusing a model an XO is not made for are tested end to end with models that answer by script (`apps/api/test/l7-portability.test.ts`). The register's gate is an XO's tests run on two hosted providers and one local model, from the Library's "On each of your models", within the limit (E1).
+- [L7] **Two models at a time.** A run is offered on the workspace's main and fallback models; a third is compared once the workspace selects it, and models measured before stay in the comparison.
+- [L7] **Compared on the tasks both answered.** Two models are compared on the XO's tests both answered with the XO; a task one model's call failed on is left out of that pair. Tests a publisher wrote can be easy or narrow (X3), and agreeing on them says nothing about other cases.
+- [L7] **Decisions do not depend on a model.** XO runs an XO's decisions itself, whatever its family declarations say; those declarations decide only what a model is given. An XO is refused on a model only when a part it marks required would not be given to it; one that marks its knowledge optional is used on any model, with what it may be given.
+
 ## A model drafts, a person confirms (X9)
 
 - [X9] **Measured with a scripted model.** The confirmation flow is tested end to end with a model that answers by rule; the register's gate is a real XO's judgment, drafted on a real model and confirmed by its professional on real cases.

@@ -128,7 +128,8 @@ function endOf(
   };
 }
 
-const outcomeOf = (tree: DecisionTree, rules: readonly SafetyRule[], facts: Readonly<Record<string, PlainValue>>): string => {
+/** What a decision answers for these facts, in words, under its safety rules (`withheld` when one holds it back). No model is asked. */
+export const outcomeOf = (tree: DecisionTree, rules: readonly SafetyRule[], facts: Readonly<Record<string, PlainValue>>): string => {
   const r = evaluateTree(tree, facts);
   if (!r.ok) return NOT_DECIDED;
   const gate = evaluateSafetyRules(rules, { output: { ...facts, ...r.output } });

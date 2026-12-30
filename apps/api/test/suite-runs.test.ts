@@ -188,7 +188,7 @@ type Arm = { asked: string; correct?: boolean; withheld?: string; error?: string
 type Run = Summary & {
   status: string;
   suite: { name: string; tasks: number; asked: number; unusable: number; taskIds: string[] };
-  model: { provider: string; model: string; family: string; reach: string };
+  model: { provider: string; model: string; family: string; reach: string; level?: string; given?: string[] };
   results: { id: string; category: string; alone: Arm; withXo: Arm; seen?: true }[];
   scores: {
     scored: number;
@@ -243,7 +243,16 @@ test('an XO’s test suite runs on the workspace’s model with it and without i
       assert.equal(run.status, 'finished');
       assert.deepEqual(run.suite.taskIds, ['R1', 'R2', 'L1', 'L2', 'D1', 'D2', 'C1', 'F1']);
       assert.equal(run.suite.unusable, 1);
-      assert.deepEqual(run.model, { provider: 'ollama', model: 'm', family: 'generic', reach: 'plain' });
+      assert.deepEqual(run.model, {
+        provider: 'ollama',
+        model: 'm',
+        family: 'generic',
+        reach: 'plain',
+        level: run.model.level,
+        given: run.model.given,
+      });
+      // L7: what the XO gave this model is kept with its scores
+      assert.ok(run.model.given?.includes('knowledge_graph'), JSON.stringify(run.model));
       assert.deepEqual(run.answeredBy, ['ollama/m']);
       // alone it refunds everything: right on the two returns in the window. With the desk's knowledge it is right on all but the
       // chargeback, which the XO's own safety rule holds back. The task the XO's worked example already holds, and the one the model

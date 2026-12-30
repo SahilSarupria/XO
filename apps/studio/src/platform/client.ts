@@ -1,3 +1,4 @@
+import { parsePortability, type PortabilityView } from './wire-portability';
 import {
   parseDrafts,
   parseNextVersionDraft,
@@ -987,9 +988,25 @@ export class XoClient {
   getLibraryPackage(ws: string, packageId: string): Promise<Result<LibraryDetail>> {
     return this.call('GET', `/workspaces/${enc(ws)}/library/packages/${enc(packageId)}`, parseLibraryDetail);
   }
-  /** X3: run the XO's own tests on the workspace's model, with it and without it (it goes on in the background). */
-  startSuiteRun(ws: string, packageId: string): Promise<Result<{ run: SuiteRunSummary; note: string }>> {
-    return this.call('POST', `/workspaces/${enc(ws)}/library/packages/${enc(packageId)}/suite-runs`, parseSuiteRunStarted, this.json({}));
+  /**
+   * X3: run the XO's own tests on the workspace's model, with it and without it (it goes on in the background). L7: `model` names
+   * which of the workspace's selected models; its main one when not given.
+   */
+  startSuiteRun(
+    ws: string,
+    packageId: string,
+    model?: { readonly provider: string; readonly model: string },
+  ): Promise<Result<{ run: SuiteRunSummary; note: string }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/library/packages/${enc(packageId)}/suite-runs`,
+      parseSuiteRunStarted,
+      this.json(model !== undefined ? { model } : {}),
+    );
+  }
+  /** L7: whether the XO works the same on each of the workspace's models (nothing is asked of a model). */
+  packagePortability(ws: string, packageId: string): Promise<Result<PortabilityView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/library/packages/${enc(packageId)}/portability`, parsePortability);
   }
   listSuiteRuns(ws: string, packageId: string): Promise<Result<SuiteRunSummary[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/library/packages/${enc(packageId)}/suite-runs`, parseSuiteRunList);

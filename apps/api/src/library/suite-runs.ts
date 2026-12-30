@@ -18,13 +18,13 @@
  * asks the model again. Runs go on in the background; a run whose server stopped before it finished is shown as stopped.
  */
 import { createHash, randomBytes } from 'node:crypto';
-import { assembleContext, canonicalJson, createCapabilityLayer, type CapabilityLayer } from '@xo/capability-layer';
+import { assembleContext, canonicalJson, type CapabilityLayer } from '@xo/capability-layer';
 import { defineTemplate } from '@xo/ai-core';
 import { ErrorCode, XoError } from '@xo/errors';
 import type { PackageBundle } from '@xo/package-sdk';
 import type { AtomicBlobStore, BlobStore } from '@xo/storage';
 import { governedText, reachableModels, type GovernedDeps } from '../chat/governed.js';
-import { familyOfProvider } from '../capabilities/judgments.js';
+import { fitOf, type ModelFit } from '../capabilities/portability.js';
 import { loadCredentialsConfig } from '../credentials/credentials.js';
 import { TokenVaultStore, vaultRetentionDays } from '../protection/data-protection.js';
 import { FsSettingsStore } from '../settings/fs-settings-store.js';
@@ -111,7 +111,15 @@ export interface SuiteRun {
     readonly unusable: number;
     readonly taskIds: readonly string[];
   };
-  readonly model: { readonly provider: string; readonly model: string; readonly family: string; readonly reach: 'plain' | 'typed' };
+  readonly model: {
+    readonly provider: string;
+    readonly model: string;
+    readonly family: string;
+    readonly reach: 'plain' | 'typed';
+    /** L7: the level the XO reached on this model, and what it gave the model (runs from before this have neither). */
+    readonly level?: string;
+    readonly given?: readonly string[];
+  };
   readonly by: string;
   readonly startedAt: string;
   readonly heartbeatAt: string;
@@ -289,16 +297,11 @@ export async function startSuiteRun(deps: GovernedDeps, input: StartSuiteRun): P
       ErrorCode.PRECONDITION_FAILED,
       `${input.model!.provider}/${input.model!.model} is not one of this workspace’s selected models that XO can reach; choose it in Settings → Models and runtime`,
     );
-  const family = familyOfProvider(chosen.choice.provider);
-  let layer: CapabilityLayer;
-  try {
-    layer = createCapabilityLayer(input.bundle, { host: { family, capabilities: ['chat', 'long_context'] } });
-  } catch (e) {
-    throw new XoError(
-      ErrorCode.PRECONDITION_FAILED,
-      `this XO could not be opened for a ${family} model: ${(e as Error).message.slice(0, 300)}`,
-    );
-  }
+  // L7: the XO opened as the chosen model's family; a model it cannot be used with (a required component it would not be given)
+  // is not measured: its "with the XO" answers would be the bare model's
+  const { fit, layer } = fitOf(input.bundle, chosen.choice);
+  if (layer === undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, fit.refused ?? 'this XO cannot be used with this model');
+  const family = fit.family;
   const suite = readSuite(input.bundle.components.find((c) => c.kind === 'benchmark_suite')?.data);
   if (suite.tasks.length === 0) {
     const first = suite.unusable[0];
@@ -319,7 +322,7 @@ export async function startSuiteRun(deps: GovernedDeps, input: StartSuiteRun): P
   try {
     const going = (await listSuiteRuns(state, input.packageId)).find((r) => r.status === 'running');
     if (going !== undefined) throw busy(going.runId);
-    return await begin(deps, state, input, { layer, suite, chosen, family });
+    return await begin(deps, state, input, { layer, suite, chosen, family, fit });
   } finally {
     STARTING.delete(startKey);
   }
@@ -334,9 +337,10 @@ async function begin(
     readonly suite: ReturnType<typeof readSuite>;
     readonly chosen: ReturnType<typeof reachableModels>[number];
     readonly family: string;
+    readonly fit: ModelFit;
   },
 ): Promise<SuiteRun> {
-  const { layer, suite, chosen, family } = opened;
+  const { layer, suite, chosen, family, fit } = opened;
   const tasks = pickTasks(suite.tasks, input.maxTasks);
   const now = new Date().toISOString();
   const manifest = input.bundle.manifest;
@@ -353,7 +357,14 @@ async function begin(
       unusable: suite.unusable.length,
       taskIds: tasks.map((t) => t.id),
     },
-    model: { provider: chosen.choice.provider, model: chosen.choice.model, family, reach: chosen.reach },
+    model: {
+      provider: chosen.choice.provider,
+      model: chosen.choice.model,
+      family,
+      reach: chosen.reach,
+      level: fit.level,
+      given: [...fit.given],
+    },
     by: input.by,
     startedAt: now,
     heartbeatAt: now,

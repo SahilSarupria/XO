@@ -2296,6 +2296,11 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/library/packages/${encodeURIComponent(packageId)}`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/library/packages/{packageId}/portability — Whether an XO works the same on each model: what it gives each, its tests compared across them, its decisions (L7; read) */
+  listWorkspacesLibraryPackagesPortability<T = unknown>(workspaceId: string, packageId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/library/packages/${encodeURIComponent(packageId)}/portability`, query);
+  }
+
   /** GET /workspaces/{workspaceId}/library/packages/{packageId}/signing — Whether a package carries its author’s and a different reviewer’s signatures under this workspace’s keys, now (X12) */
   listWorkspacesLibraryPackagesSigning<T = unknown>(workspaceId: string, packageId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/library/packages/${encodeURIComponent(packageId)}/signing`, query);

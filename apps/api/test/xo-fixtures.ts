@@ -77,8 +77,13 @@ export async function renewalPackage(i: {
  * A claims-review XO whose one capability runs on a model: its knowledge graph, guidance and a worked example are what the
  * model is given (served to the generic family, as a local model is).
  */
-/** X9: `confirmed: true` declares the judgment human_in_the_loop (the model drafts, a person confirms). */
-export async function claimsReviewPackage(opts: { readonly confirmed?: boolean } = {}): Promise<Buffer> {
+/**
+ * X9: `confirmed: true` declares the judgment human_in_the_loop (the model drafts, a person confirms). L7: `families` are the model
+ * families it declares what it gives (default: generic only).
+ */
+export async function claimsReviewPackage(
+  opts: { readonly confirmed?: boolean; readonly families?: readonly ('claude' | 'gpt' | 'gemini' | 'generic')[] } = {},
+): Promise<Buffer> {
   const knowledge = {
     nodes: [
       {
@@ -100,13 +105,11 @@ export async function claimsReviewPackage(opts: { readonly confirmed?: boolean }
   const built = ManifestBuilder.create()
     .setIdentity({ formatVersion: '1.0', name: 'claims_review', version: '2.0.0', creatorDid: 'did:xo:test-creator' })
     .setCompatibility({
-      modelFamilies: [
-        {
-          family: 'generic',
-          minCapability: ['chat'],
-          consumes: ['knowledge_graph', 'prompt_strategies', 'reasoning_traces', 'safety_rules'],
-        },
-      ],
+      modelFamilies: (opts.families ?? ['generic']).map((family) => ({
+        family: family as 'generic',
+        minCapability: ['chat' as const],
+        consumes: ['knowledge_graph' as const, 'prompt_strategies' as const, 'reasoning_traces' as const, 'safety_rules' as const],
+      })),
       fallbackPolicy: 'degrade_gracefully',
     })
     .setMetadata({ domain: 'claims', description: 'Claims review', scope: ['home cover'], limitations: ['a test package'] })
@@ -227,3 +230,82 @@ export const POLICIES =
   'P-1003,Chen Wei,chen@mail.example,1,90\n' +
   'P-1004,Dina Shah,dina@mail.example,0,-3\n' +
   'P-1005,Eli Park,eli@mail.example,1,25\n';
+
+/**
+ * X8/L7: an XO that decides what happens to a policy coming up for renewal (a decision tree, its knowledge, a safety rule and its
+ * own test cases). It declares one model family only, and that does not matter: XO makes its decisions itself, with no model.
+ */
+export async function renewalCheckPackage(version: string): Promise<Buffer> {
+  const tree = {
+    id: 'renewal',
+    description: 'Decide what happens to a policy coming up for renewal',
+    inputs: [
+      { name: 'days_to_renewal', type: 'number', description: 'days until the policy lapses' },
+      { name: 'claims_last_year', type: 'number', description: 'claims made in the last year' },
+    ],
+    start: 'window',
+    nodes: {
+      window: { type: 'branch', test: 'days_to_renewal <= 30', then: 'claims', else: 'not_due', rule: 'R1 renewal window' },
+      claims: { type: 'branch', test: 'claims_last_year <= 2', then: 'renew', else: 'refer', rule: 'R2 claims limit' },
+      renew: { type: 'leaf', output: { outcome: 'renew' } },
+      refer: { type: 'leaf', output: { outcome: 'refer to a person' } },
+      not_due: { type: 'leaf', output: { outcome: 'not due' } },
+    },
+  };
+  const items = [
+    { id: 'T1', category: 'renew', input: { days_to_renewal: 10, claims_last_year: 0 }, expected: 'renew' },
+    { id: 'T2', category: 'renew', input: { days_to_renewal: 25, claims_last_year: 1 }, expected: 'renew' },
+    { id: 'T3', category: 'renew', input: { days_to_renewal: 28, claims_last_year: 0 }, expected: 'renew' },
+    { id: 'T4', category: 'refer', input: { days_to_renewal: 10, claims_last_year: 3 }, expected: 'refer to a person' },
+    { id: 'T5', category: 'not due', input: { days_to_renewal: 60, claims_last_year: 0 }, expected: 'not due' },
+  ];
+  const built = ManifestBuilder.create()
+    .setIdentity({ formatVersion: '1.0', name: 'renewal_check', version, creatorDid: 'did:xo:test-creator' })
+    .setCompatibility({
+      modelFamilies: [{ family: 'claude', minCapability: ['chat'], consumes: ['decision_trees'] }],
+      fallbackPolicy: 'degrade_gracefully',
+    })
+    .setMetadata({
+      domain: 'renewals',
+      description: 'Renewal check: what happens to a policy coming up for renewal',
+      scope: ['renewals'],
+      limitations: ['a test package'],
+    })
+    .addComponent({
+      kind: 'knowledge_graph',
+      path: 'knowledge/graph.json',
+      data: enc({
+        nodes: [
+          { id: 'R1', label: 'Renewal window', text: 'Policies are renewed in the 30 days before they lapse.', source: 'the desk’s rules' },
+          {
+            id: 'R2',
+            label: 'Claims limit',
+            text: 'A policy with more than two claims in a year goes to a person.',
+            source: 'the desk’s rules',
+          },
+        ],
+      }),
+      required: true,
+    })
+    .addComponent({ kind: 'decision_trees', path: 'decisions/trees.json', data: enc({ trees: [tree] }), required: true })
+    .addComponent({
+      kind: 'safety_rules',
+      path: 'safety/rules.json',
+      data: enc({
+        rules: [
+          {
+            id: 'S1',
+            applies_to: 'output',
+            when: "outcome == 'renew' && days_to_renewal < 0",
+            action: 'block',
+            message: 'a lapsed policy is never renewed automatically',
+          },
+        ],
+      }),
+      required: true,
+    })
+    .addComponent({ kind: 'benchmark_suite', path: 'evaluation/benchmark_suite.json', data: enc({ items }), required: true })
+    .build();
+  if (!built.ok) throw built.error;
+  return Buffer.from(await packBundle(built.value));
+}

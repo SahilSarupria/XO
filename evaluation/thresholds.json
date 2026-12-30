@@ -523,6 +523,24 @@
       "min": 0.85,
       "status": "proposed",
       "rationale": "Engineering proposal: one slip in twenty answers costs at most 5 points more."
+    },
+    {
+      "measure": "model-portability/served",
+      "min": 1,
+      "status": "proposed",
+      "rationale": "The register's L7: every XO that ships with XO can be used with a Claude, a GPT, a Gemini and a local model (it declares what each is given, its knowledge included)."
+    },
+    {
+      "measure": "model-portability/same-expertise",
+      "min": 1,
+      "status": "proposed",
+      "rationale": "L7: for every one of their own cases, every model family is given word for word the same expertise, so a difference between models is the model's, not XO's."
+    },
+    {
+      "measure": "model-portability/decisions-agree",
+      "min": 1,
+      "status": "proposed",
+      "rationale": "L7 / ACCEPTANCE_CRITERIA row 12: identical decisions on every structured case; XO makes them itself, with no model, and they agree with the XO's own cases."
     }
   ]
 }

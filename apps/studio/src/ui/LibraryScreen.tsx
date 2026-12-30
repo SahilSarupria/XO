@@ -9,6 +9,7 @@ import { Badge, Button, EmptyState, loadedValue, ProblemNotice, Skeleton, useLoa
 import { useSession } from './session';
 import { StarterXos } from './StarterXos';
 import { SuiteOnYourModel } from './SuiteOnYourModel';
+import { ModelPortability } from './ModelPortability';
 import { XoDrafts } from './XoDrafts';
 import { XoEditor } from './XoEditor';
 
@@ -324,6 +325,20 @@ function PackageDetails(props: {
               props.onTested();
             }}
           />
+          {d.installable ? (
+            <ModelPortability
+              key={`${props.id}:${d.onYourModel?.runId ?? ''}`}
+              workspaceId={props.workspaceId}
+              packageId={props.id}
+              packageName={props.name}
+              canRun={props.canRun}
+              cannotRunWhy={props.cannotRunWhy}
+              onTested={() => {
+                detail.reload();
+                props.onTested();
+              }}
+            />
+          ) : null}
           {d.installable ? null : (
             <p className="notice notice-warning small">
               The original package file was not kept for this XO, so it cannot be installed from here. Publish it again to make it

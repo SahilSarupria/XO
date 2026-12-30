@@ -70,6 +70,11 @@ export interface GovernedCall {
    * made on, so it must not move to the fallback halfway through.
    */
   readonly onlyModel?: { readonly provider: string; readonly model: string };
+  /**
+   * L7: ask only these of the workspace's selected models (still in the workspace's order, failing over among them): the ones a
+   * request was made for, such as the models an XO gives the same expertise to.
+   */
+  readonly onlyModels?: readonly { readonly provider: string; readonly model: string }[];
 }
 
 export interface GovernedResult {
@@ -141,13 +146,20 @@ export async function governedText(deps: GovernedDeps, call: GovernedCall): Prom
   const settings = await new FsSettingsStore(workspaceStateStore(deps.workspace, deps.dataConfig), deps.workspace.workspaceId).get();
   // A7: a provider failing just now is tried after the others; with a fallback left, the main one has the failover time to answer
   const only = call.onlyModel;
+  const among = call.onlyModels;
   const reachable = byHealth(reachableModels(settings, deps.providerFor)).filter(
-    (r) => only === undefined || (r.choice.provider === only.provider && r.choice.model === only.model),
+    (r) =>
+      (only === undefined || (r.choice.provider === only.provider && r.choice.model === only.model)) &&
+      (among === undefined || among.some((m) => m.provider === r.choice.provider && m.model === r.choice.model)),
   );
   if (reachable.length === 0)
     throw new XoError(
       ErrorCode.PRECONDITION_FAILED,
-      `${only!.provider}/${only!.model} is no longer a model this workspace can reach (its selection in Settings, or where data may go, changed)`,
+      `${
+        only !== undefined
+          ? `${only.provider}/${only.model} is`
+          : `${(among ?? []).map((m) => `${m.provider}/${m.model}`).join(', ') || 'none of the models asked for'} ${(among ?? []).length === 1 ? 'is' : 'are'}`
+      } no longer a model this workspace can reach (its selection in Settings, or where data may go, changed)`,
     );
   if (!(await meterModelCall(deps.dataConfig, deps.workspace)))
     throw new XoError(ErrorCode.PRECONDITION_FAILED, "this organization's plan has no model calls left this month");
