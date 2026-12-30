@@ -204,6 +204,106 @@ function Capability(props: { c: CapabilityView; note: boolean }) {
 }
 
 function Declare(props: { ws: string; onAdded: () => void; onProblem: (p: ApiProblem | undefined) => void }) {
+  const [kind, setKind] = useState<'http' | 'database'>('http');
+  return (
+    <div className="stack">
+      <Field label="How XO reaches it">
+        <Select
+          value={kind}
+          onChange={(e) => setKind(e.target.value as 'http' | 'database')}
+          options={[
+            { value: 'http', label: 'Its API, over https' },
+            { value: 'database', label: 'Its database (PostgreSQL or SQLite)' },
+          ]}
+        />
+      </Field>
+      {kind === 'http' ? <DeclareHttp {...props} /> : <DeclareDatabase {...props} />}
+    </div>
+  );
+}
+
+/**
+ * C11: a database of the business's own. XO writes to it only through statements declared next, one row at a time, each tried and
+ * rolled back before anyone approves it.
+ */
+function DeclareDatabase(props: { ws: string; onAdded: () => void; onProblem: (p: ApiProblem | undefined) => void }) {
+  const { client } = useSession();
+  const [name, setName] = useState('');
+  const [system, setSystem] = useState<string>('crm');
+  const [engine, setEngine] = useState<'postgres' | 'sqlite'>('postgres');
+  const [connection, setConnection] = useState('');
+  return (
+    <form
+      className="stack"
+      aria-label="Declare a database"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void (async () => {
+          props.onProblem(undefined);
+          const r = await client.addIntegration(props.ws, {
+            name: name.trim(),
+            system,
+            database: { engine, connection: connection.trim() },
+          });
+          if (!r.ok) return props.onProblem(r.problem);
+          setName('');
+          setConnection('');
+          props.onAdded();
+        })();
+      }}
+    >
+      <p className="muted small">
+        XO changes one row at a time, only through statements you declare next, and tries each change and rolls it back before anyone
+        approves it. Connect as a database user that may change only the tables XO should.
+      </p>
+      <div className="ys-grid">
+        <Field label="Name people will use">
+          <TextField value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="off" />
+        </Field>
+        <Field label="What kind of system">
+          <Select
+            value={system}
+            onChange={(e) => setSystem(e.target.value)}
+            options={SYSTEMS.map((x) => ({ value: x, label: SYSTEM_WORDS[x] }))}
+          />
+        </Field>
+        <Field label="Database">
+          <Select
+            value={engine}
+            onChange={(e) => setEngine(e.target.value as 'postgres' | 'sqlite')}
+            options={[
+              { value: 'postgres', label: 'PostgreSQL' },
+              { value: 'sqlite', label: 'SQLite file on this instance' },
+            ]}
+          />
+        </Field>
+        <Field
+          label={engine === 'postgres' ? 'Connection string (kept sealed, never shown again)' : 'The file’s name'}
+          hint={
+            engine === 'postgres'
+              ? 'postgres://user:password@host:5432/database?sslmode=require'
+              : 'A file in the instance’s database folder.'
+          }
+        >
+          <TextField
+            value={connection}
+            onChange={(e) => setConnection(e.target.value)}
+            type={engine === 'postgres' ? 'password' : 'text'}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </Field>
+      </div>
+      <div className="row">
+        <Button type="submit" variant="primary" disabled={name.trim().length < 2 || connection.trim() === ''}>
+          Declare database
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function DeclareHttp(props: { ws: string; onAdded: () => void; onProblem: (p: ApiProblem | undefined) => void }) {
   const { client } = useSession();
   const [name, setName] = useState('');
   const [system, setSystem] = useState<string>('crm');
@@ -311,7 +411,8 @@ function Integration(props: {
         <div>
           <h4>{i.name}</h4>
           <p className="muted small">
-            {i.system} · {i.host}
+            {i.system} ·{' '}
+            {i.database !== undefined ? `${i.database.engine === 'postgres' ? 'PostgreSQL' : 'SQLite'} · ${i.database.where}` : i.host}
           </p>
         </div>
         {props.canManage ? (
@@ -347,7 +448,15 @@ function Integration(props: {
                 <span>
                   {o.label}{' '}
                   <span className="muted small">
-                    ({titleOf(o.capability)} · <code>{o.method}</code> {o.path})
+                    ({titleOf(o.capability)} ·{' '}
+                    {o.statement !== undefined ? (
+                      <code>{o.statement.length > 80 ? `${o.statement.slice(0, 80)}…` : o.statement}</code>
+                    ) : (
+                      <>
+                        <code>{o.method}</code> {o.path}
+                      </>
+                    )}
+                    )
                   </span>
                 </span>
                 <Badge tone={o.checked !== undefined ? 'success' : 'warning'}>{o.checked !== undefined ? 'Checked' : 'Not checked'}</Badge>
@@ -368,13 +477,24 @@ function Integration(props: {
       ) : null}
       {props.canManage ? (
         <Disclosure summary="Declare an operation" defaultOpen={i.operations.length === 0}>
-          <AddOperation
-            ws={props.ws}
-            integrationId={i.integrationId}
-            capabilities={props.capabilities}
-            onAdded={props.onChange}
-            onProblem={props.onProblem}
-          />
+          {i.database !== undefined ? (
+            <AddStatement
+              ws={props.ws}
+              integrationId={i.integrationId}
+              engine={i.database.engine}
+              capabilities={props.capabilities}
+              onAdded={props.onChange}
+              onProblem={props.onProblem}
+            />
+          ) : (
+            <AddOperation
+              ws={props.ws}
+              integrationId={i.integrationId}
+              capabilities={props.capabilities}
+              onAdded={props.onChange}
+              onProblem={props.onProblem}
+            />
+          )}
         </Disclosure>
       ) : null}
     </article>
@@ -426,9 +546,23 @@ function Check(props: {
         <div className="stack ys-request" aria-label="The request XO would send">
           <p className="small">{outcome.why}</p>
           <pre className="ys-pre">{outcome.request}</pre>
+          {outcome.preview !== undefined ? (
+            <p className="small" role="status" aria-label="What it would do">
+              <Badge tone={outcome.preview.ok ? 'success' : 'warning'}>
+                {outcome.preview.ok ? 'Tried and rolled back' : 'Would not work'}
+              </Badge>{' '}
+              With this sample it {outcome.preview.words}
+              {outcome.preview.returned !== undefined && Object.keys(outcome.preview.returned).length > 0
+                ? `, and would give back ${Object.entries(outcome.preview.returned)
+                    .map(([k, v]) => `${k} ${String(v)}`)
+                    .join(', ')}`
+                : ''}
+              . Nothing was changed.
+            </p>
+          ) : null}
           <div className="row">
             <Button variant="primary" onClick={() => void send(outcome.digest)}>
-              This is the request the system expects
+              {outcome.preview !== undefined ? 'This is the statement the database expects' : 'This is the request the system expects'}
             </Button>
           </div>
         </div>
@@ -520,6 +654,112 @@ function AddOperation(props: {
       <div className="row">
         <Button type="submit" variant="secondary" disabled={label.trim() === '' || !path.startsWith('/')}>
           Declare operation
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * C11: an operation of a database: the statement it runs (? for each value in SQLite, $1, $2… in PostgreSQL), what each value is,
+ * and where each output is in the row it returns.
+ */
+function AddStatement(props: {
+  ws: string;
+  integrationId: string;
+  engine: 'postgres' | 'sqlite';
+  capabilities: readonly CapabilityView[];
+  onAdded: () => void;
+  onProblem: (p: ApiProblem | undefined) => void;
+}) {
+  const { client } = useSession();
+  const records = props.capabilities.filter((c) => c.family === 'records');
+  const [capability, setCapability] = useState(records[0]?.id ?? '');
+  const [label, setLabel] = useState('');
+  const [sql, setSql] = useState('');
+  const [params, setParams] = useState('');
+  const [outputs, setOutputs] = useState('{}');
+  const [maxRows, setMaxRows] = useState('1');
+  const chosen = props.capabilities.find((c) => c.id === capability);
+  const reads = chosen?.sideEffect === 'none';
+  const mark = props.engine === 'postgres' ? '$1, $2…' : '?';
+  return (
+    <form
+      className="stack"
+      aria-label="Declare a statement"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void (async () => {
+          props.onProblem(undefined);
+          let parsedOutputs: unknown;
+          try {
+            parsedOutputs = JSON.parse(outputs);
+          } catch {
+            return props.onProblem({ kind: 'rejected', message: 'Outputs are a JSON object, like {"Record id": "/id"}.' });
+          }
+          const r = await client.putIntegrationOperation(props.ws, props.integrationId, {
+            capability,
+            label: label.trim(),
+            statement: {
+              sql: sql.trim(),
+              params: params
+                .split(',')
+                .map((x) => x.trim())
+                .filter((x) => x !== ''),
+              ...(!reads && Number(maxRows) > 1 ? { maxRows: Number(maxRows) } : {}),
+            },
+            outputs: parsedOutputs,
+          });
+          if (!r.ok) return props.onProblem(r.problem);
+          setLabel('');
+          setSql('');
+          props.onAdded();
+        })();
+      }}
+    >
+      <div className="ys-grid">
+        <div className="ys-wide">
+          <Field
+            label="What it does"
+            hint={
+              chosen !== undefined
+                ? `Inputs: ${chosen.inputs.map((x) => `{${x.name}}${x.required ? '' : ' (optional)'}`).join(', ')}. Outputs: ${chosen.outputs.join(', ')}.`
+                : undefined
+            }
+          >
+            <Select
+              value={capability}
+              onChange={(e) => setCapability(e.target.value)}
+              options={records.map((c) => ({ value: c.id, label: c.title }))}
+            />
+          </Field>
+        </div>
+        <Field label="Your name for it">
+          <TextField value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} autoComplete="off" />
+        </Field>
+        {!reads ? (
+          <Field label="Most rows one change may touch" hint="XO refuses, and rolls back, a change that would touch more.">
+            <TextField value={maxRows} onChange={(e) => setMaxRows(e.target.value)} inputMode="numeric" autoComplete="off" />
+          </Field>
+        ) : null}
+        <div className="ys-wide">
+          <Field
+            label={reads ? 'The SELECT it runs' : 'The INSERT, UPDATE or DELETE it runs'}
+            hint={`${mark} for each value; ${reads ? 'the first row it finds is read' : 'an UPDATE or DELETE says which rows (WHERE); RETURNING gives back what it made'}.`}
+          >
+            <TextArea value={sql} onChange={(e) => setSql(e.target.value)} rows={3} spellCheck={false} />
+          </Field>
+        </div>
+        <Field label="Its values, in order" hint='Inputs in braces or constants, by commas: {reference}, {name}, json:"active"'>
+          <TextField value={params} onChange={(e) => setParams(e.target.value)} autoComplete="off" spellCheck={false} />
+        </Field>
+        <Field label="Where each output is" hint='Columns of the row it returns: {"Record id": "/id"}; or "succeeded".'>
+          <TextArea value={outputs} onChange={(e) => setOutputs(e.target.value)} rows={2} spellCheck={false} />
+        </Field>
+      </div>
+      <div className="row">
+        <Button type="submit" variant="secondary" disabled={label.trim() === '' || sql.trim() === ''}>
+          Declare statement
         </Button>
       </div>
     </form>

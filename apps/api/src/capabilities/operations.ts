@@ -38,6 +38,7 @@ import {
   contractWaiting,
   getIntegration,
   listIntegrations,
+  previewOperation,
   type CallResult,
   type Integration,
   type IntegrationOperation,
@@ -65,6 +66,8 @@ export interface PreparedEffect {
   readonly inputs: Readonly<Record<string, string>>;
   readonly files?: readonly PlanItem['files'][number][];
   readonly fingerprint: string;
+  /** C11: what it did when tried in the business's own database and rolled back ("would change 1 row"). */
+  readonly preview?: string;
 }
 
 /** G2f: reads are made, and decisions given, in batches of these many rows; each batch is kept before the next. */
@@ -795,7 +798,10 @@ export function capabilityRuntime(
       const policies = await listPolicies(c.workspace, c.dataConfig);
       for (const u of effects) {
         const contract = await contractOfUse(u);
-        const op = u.means.via === 'integration' ? (await integration(u).catch(() => undefined))?.o : undefined;
+        const means = u.means.via === 'integration' ? await integration(u).catch(() => undefined) : undefined;
+        const op = means?.o;
+        // C11: a change to the business's own database is tried for each row and rolled back before anyone approves it
+        const tryFirst = means?.i.database !== undefined && op?.statement !== undefined ? means : undefined;
         let runTotal = 0;
         // G2f: rows past the run's limit are left out, each with the reason (and those the run did not take from its list)
         for (let k = maxRows; k < b.batch.items.length; k++)
@@ -905,6 +911,21 @@ export function capabilityRuntime(
             left.push({ use: u.id, label: item.label, why: 'done before (or in doubt), so not done again' });
             continue;
           }
+          let preview: string | undefined;
+          if (tryFirst !== undefined) {
+            const p = await previewOperation(c, tryFirst.i.integrationId, tryFirst.o.operationId, inputs, opts.egress).catch(
+              (e: unknown) => ({ ok: false, words: e instanceof Error ? e.message : 'it could not be tried', rows: undefined }),
+            );
+            if (!p.ok) {
+              left.push({
+                use: u.id,
+                label: item.label,
+                why: p.rows === 0 ? `it would change no row in “${tryFirst.i.name}”` : `tried in “${tryFirst.i.name}”: ${p.words}`,
+              });
+              continue;
+            }
+            preview = p.words;
+          }
           held.add(fp);
           prepared.push({
             effectId: `ce_${randomBytes(10).toString('hex')}`,
@@ -914,6 +935,7 @@ export function capabilityRuntime(
             inputs,
             ...(files.length > 0 ? { files } : {}),
             fingerprint: fp,
+            ...(preview !== undefined ? { preview } : {}),
           });
         }
       }
@@ -1273,7 +1295,14 @@ function prepareSummary(
           }`,
       )
       .join('; ');
-    return `${u.title} through ${u.means.name}${u.when !== undefined ? `, where “${u.when.column}” is ${u.when.is}` : ''}: ${mine.length === 0 ? 'nothing' : `${plural(mine.length, 'row')}${total}: ${list}${mine.length > 15 ? ` …and ${mine.length - 15} more` : ''}`}.${
+    // C11: each was tried in the database and rolled back; what they would do, counted
+    const tried = new Map<string, number>();
+    for (const p of mine) if (p.preview !== undefined) tried.set(p.preview, (tried.get(p.preview) ?? 0) + 1);
+    const triedWords =
+      tried.size === 0
+        ? ''
+        : ` Tried in ${u.means.name} and rolled back: ${[...tried].map(([w, n]) => (n === 1 ? `1 change ${w}` : `${plural(n, 'change')}, each ${w}`)).join('; ')}; nothing changes until this is approved.`;
+    return `${u.title} through ${u.means.name}${u.when !== undefined ? `, where “${u.when.column}” is ${u.when.is}` : ''}: ${mine.length === 0 ? 'nothing' : `${plural(mine.length, 'row')}${total}: ${list}${mine.length > 15 ? ` …and ${mine.length - 15} more` : ''}`}.${triedWords}${
       notMine.length > 0
         ? ` Left out: ${notMine
             .slice(0, 8)

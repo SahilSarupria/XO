@@ -75,3 +75,8 @@ general steps that, combined, covers most of what businesses ask, with an honest
 - Judgment reads up to 12,000 characters of a row's documents (its first three files); scans are not read (ADR 0069).
 - One source per plan (a list or the files); combining lists of different layouts is a lookup, not a join of many to many.
 - Schedules are checked on the scheduler's tick (30 seconds by default). (G15, superseding the first version of this line) A slot missed while XO was down follows the instance's `XO_SCHEDULE_MISSED_SLOTS`, as hand-written workflows do: `run_latest` runs the most recent missed slot on restart if it ended within 24 hours (recorded as late) and records the slots before it as skipped; `skip` runs none. A slot from before XO first watched the plan never runs. The trigger view shows `missed` and the policy.
+
+Note, 2026-12-30 (C11): database writes are no longer outside goal plans. A business's own database (PostgreSQL, or an SQLite
+file in the operator's directory) is a declared integration whose operations are statements a manager declares and checks, each
+fulfilling a records contract; every change is tried and rolled back for the approval, done once per row, read back, and undone on
+cancel where the contract allows (`apps/api/src/capabilities/database-integrations.ts`, KNOWN_LIMITATIONS [C11]).

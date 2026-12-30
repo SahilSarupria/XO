@@ -470,6 +470,13 @@ export const SETTINGS: readonly SettingSpec[] = [
   },
   { name: 'XO_OAUTH_MICROSOFT_CLIENT_SECRET', group: 'connections', kind: STR, secret: true, description: "That app's client secret." },
   {
+    name: 'XO_DATABASE_DIR',
+    group: 'connections',
+    kind: PATH,
+    description:
+      'C11: the folder of SQLite files workspaces may declare as their own database and write back to (one row-level statement at a time, each tried and rolled back before it is approved). XO never opens a file outside it and never creates one. Unset: SQLite write-back is off; PostgreSQL databases are declared by their connection string.',
+  },
+  {
     name: 'XO_OAUTH_MICROSOFT_TENANT',
     group: 'connections',
     kind: STR,
@@ -698,6 +705,13 @@ export const SETTINGS: readonly SettingSpec[] = [
     defaultText: '10',
     description:
       'RT10: events (schedule slots, new documents, application events) queued behind a workflow run that still waits; one past it is refused with the reason. 0: none are queued.',
+  },
+  {
+    name: 'XO_STEP_CONCURRENCY',
+    group: 'workflows',
+    kind: int(1, 16),
+    description:
+      'G2d: at most this many independent steps of one run at a time on this host (1 on a small host). Unset: each plan runs as many of its independent branches at once as it allows.',
   },
   {
     name: 'XO_ORG_DELETION_GRACE_DAYS',

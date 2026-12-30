@@ -25,8 +25,18 @@ import {
   type Json,
   type MultipartFile,
   type OperationContext,
+  type SqlEngine,
+  type SqlValue,
 } from '@xo/connectors';
 import { xmlToJson } from './xml.js';
+import {
+  checkConnection,
+  checkStatement,
+  paramValue,
+  previewWords,
+  runStatement,
+  type DatabaseStatement,
+} from './database-integrations.js';
 import { FsSourceStore } from '../sources/fs-source-store.js';
 import { workspaceSourcesStore } from '../workspace/workspace-context.js';
 import { ErrorCode, XoError } from '@xo/errors';
@@ -112,6 +122,8 @@ export interface IntegrationOperation {
    * that contract; nothing uses the operation, nor may a manager check it, until a manager accepted the contract.
    */
   readonly own?: { readonly contract: CapabilityContract; readonly accepted: boolean };
+  /** C11: for a database integration, the statement it runs (its method is GET for a find, POST for a change; its path is /). */
+  readonly statement?: DatabaseStatement;
 }
 
 /**
@@ -159,6 +171,11 @@ export interface Integration {
   readonly addedAt: string;
   /** C4: the connector recipe it was made from (`razorpay`, `google_sheets`), when it was. */
   readonly recipe?: string;
+  /**
+   * C11: the business's own database, written by statements a manager declared (database-integrations.ts); absent for a system
+   * reached over HTTP. `where` is what a person sees: the host and database, or the file's name.
+   */
+  readonly database?: { readonly engine: SqlEngine; readonly where: string };
 }
 interface Stored extends Integration {
   readonly sealed: { readonly iv: string; readonly tag: string; readonly data: string };
@@ -211,6 +228,8 @@ export async function getIntegration(c: Ctx, id: string): Promise<Integration | 
 
 interface Secrets {
   readonly baseUrl: string;
+  /** C11: a database's connection string, or its file's path. */
+  readonly database?: string;
   /** The API key or token; for OAuth 2, the client secret. */
   readonly key?: string;
   /** C13: OAuth 2's refresh token, and the access token XO holds with when it expires. */
@@ -278,6 +297,8 @@ export function checkOperation(
   o: Omit<IntegrationOperation, 'operationId' | 'verified' | 'own'>,
   /** C9: an application's own contract the operation does (only an application's manifest names one). */
   own?: CapabilityContract,
+  /** C11: the integration is this kind of database: the operation runs a statement. */
+  engine?: SqlEngine,
 ): Omit<IntegrationOperation, 'operationId' | 'verified' | 'own'> {
   if (own !== undefined && own.id !== o.capability) bad(`the operation does “${o.capability}”, not “${own.id}”`);
   const contract = own ?? contractById(o.capability);
@@ -291,6 +312,7 @@ export function checkOperation(
   )
     bad(`“${c.title}” is XO’s own work, not another system’s`);
   if (typeof o.label !== 'string' || o.label.trim() === '' || o.label.length > 80) bad('"label" is a short name, up to 80 characters');
+  if (engine !== undefined || o.statement !== undefined) return checkDatabaseOperation(o, c, engine);
   if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(o.method)) bad('"method" is GET, POST, PUT, PATCH or DELETE');
   // an XML API takes its queries as documents, posted (Tally): a read may be a POST then, and is still only a read
   if (c.sideEffect === 'none' && o.method !== 'GET' && !(o.method === 'POST' && o.bodyFormat === 'xml'))
@@ -490,6 +512,47 @@ export async function addIntegration(
   return view(stored);
 }
 
+/**
+ * C11: declares a business's own database: PostgreSQL by its connection string, or an SQLite file in the instance's database
+ * directory. The connection is sealed like any integration's key and never shown again; a person sees the host and database, or the
+ * file's name. Its operations are statements (putOperation), each checked by a manager before use.
+ */
+export async function addDatabaseIntegration(
+  c: Ctx,
+  i: {
+    readonly name: string;
+    readonly system: string;
+    readonly engine: unknown;
+    readonly connection: unknown;
+    readonly by: string;
+    readonly allowPrivate?: boolean;
+  },
+): Promise<Integration> {
+  if (typeof i.name !== 'string' || i.name.trim() === '' || i.name.length > 60) bad('"name" is up to 60 characters');
+  if (!SYSTEM_KINDS.includes(i.system as SystemKind) || i.system === 'native')
+    bad(`"system" is one of ${SYSTEM_KINDS.filter((s) => s !== 'native').join(', ')}`);
+  const where = await checkConnection(i.engine, i.connection, c.env, i.allowPrivate === true);
+  const all = await readAll(c);
+  if (all.some((d) => d.name.toLowerCase() === i.name.trim().toLowerCase()))
+    throw new XoError(ErrorCode.ALREADY_EXISTS, `an integration is already named “${i.name}”`);
+  if (all.length >= 30) throw new XoError(ErrorCode.PRECONDITION_FAILED, 'a workspace has at most 30 integrations');
+  const id = `int_${randomBytes(12).toString('hex')}`;
+  const stored: Stored = {
+    integrationId: id,
+    name: i.name.trim(),
+    system: i.system as SystemKind,
+    host: where.host,
+    auth: { kind: 'none' },
+    operations: [],
+    addedBy: i.by,
+    addedAt: new Date().toISOString(),
+    database: { engine: where.engine, where: where.shown },
+    sealed: await seal(c, id, { baseUrl: '', database: where.sealed }),
+  };
+  await writeAll(c, [...all, stored]);
+  return view(stored);
+}
+
 export async function removeIntegration(c: Ctx, id: string): Promise<boolean> {
   const all = await readAll(c);
   const next = all.filter((d) => d.integrationId !== id);
@@ -516,6 +579,52 @@ export async function setIntegrationIdentity(c: Ctx, id: string, name: string, s
   return change(c, id, (s) => ({ ...s, name: name.trim(), system }));
 }
 
+/**
+ * C11: an operation of a database integration: its statement (checked against the contract and the engine) and where its outputs
+ * are in the row it returns. Nothing of HTTP applies.
+ */
+function checkDatabaseOperation(
+  o: Omit<IntegrationOperation, 'operationId' | 'verified' | 'own'>,
+  c: CapabilityContract,
+  engine: SqlEngine | undefined,
+): Omit<IntegrationOperation, 'operationId' | 'verified' | 'own'> {
+  if (engine === undefined) bad('"statement" is for a database integration; this one is reached over HTTP');
+  if (o.statement === undefined) bad('an operation of a database runs a "statement": { sql, params }');
+  for (const k of [
+    'query',
+    'body',
+    'files',
+    'xmlBody',
+    'pagination',
+    'bodyFormat',
+    'responseFormat',
+    'idempotencyHeader',
+    'succeedsWhen',
+    'notFoundStatus',
+  ] as const)
+    if (o[k] !== undefined) bad(`"${k}" is for a system reached over HTTP, not a database`);
+  if (c.moneyInput !== undefined) bad(`“${c.title}” moves money: XO does not move money by writing to a database`);
+  const statement = checkStatement(o.statement, c, engine!);
+  const outputs = new Set(c.outputs.map((x) => x.name));
+  for (const [k, p] of Object.entries(o.outputs ?? {})) {
+    if (!outputs.has(k)) bad(`“${k}” is not an output of “${c.title}” (its outputs: ${[...outputs].join(', ')})`);
+    const ptr = p.startsWith('exists:') ? p.slice(7) : p;
+    if (p !== 'succeeded' && p !== 'status' && !/^\/[^/~]{1,63}$/.test(ptr))
+      bad(`where “${k}” is: a column of the row it returns (/id), exists:/column, or succeeded`);
+  }
+  if (c.verification.kind === 'receipt' && (o.outputs ?? {})[c.verification.field] === undefined)
+    bad(`say where “${c.verification.field}” is (succeeded, or a column it returns): XO checks it to know the change happened`);
+  return {
+    capability: o.capability,
+    label: o.label.trim(),
+    // what XO's checks and the run's record read: a find is a read, everything else a change
+    method: c.sideEffect === 'none' ? 'GET' : 'POST',
+    path: '/',
+    statement,
+    outputs: { ...(o.outputs ?? {}) },
+  };
+}
+
 /** Adds an operation, or replaces the one with the same capability and label (a replaced operation must be checked again). */
 export async function putOperation(
   c: Ctx,
@@ -524,7 +633,8 @@ export async function putOperation(
   /** C9: an application's own contract, and whether a manager accepted it (applications.ts keeps the review). */
   own?: { readonly contract: CapabilityContract; readonly accepted: boolean },
 ): Promise<IntegrationOperation> {
-  const clean = checkOperation(o, own?.contract);
+  const engine = (await getIntegration(c, id))?.database?.engine;
+  const clean = checkOperation(o, own?.contract, engine);
   let out!: IntegrationOperation;
   await change(c, id, (s) => {
     const same = s.operations.find((x) => x.capability === clean.capability && x.label.toLowerCase() === clean.label.toLowerCase());
@@ -632,6 +742,13 @@ export function requestFor(
   contract: CapabilityContract = contractOf(o) ?? (o.own !== undefined ? o.own.contract : contractById(o.capability)!),
 ): OperationRequest {
   const types = new Map(contract.inputs.map((i) => [i.name, i.type]));
+  // C11: a database's request is its statement and the values bound to it, exactly as they would go
+  if (o.statement !== undefined)
+    return {
+      method: o.method,
+      path: '/',
+      body: { statement: o.statement.sql, values: o.statement.params.map((p) => paramValue(p, inputs, types)) },
+    };
   const body: Record<string, Json> = {};
   // C4: a JSON body may nest (`text[body]`, `values[0][0]`); a form keeps the bracketed names as they are
   const nest = (o.bodyFormat ?? 'json') === 'json';
@@ -778,6 +895,26 @@ export async function callOperation(
     };
   }
   const secrets = await unseal(c, s, 'call');
+  // C11: a database: the statement, in its own transaction
+  if (s.database !== undefined) {
+    if (o.statement === undefined) throw new ConnectorError('DENIED', `“${o.label}” has no statement`, 'none');
+    const flags = new Set(contract.outputs.filter((x) => x.role === 'flag').map((x) => x.name));
+    const req = requestFor(o, inputs, contract);
+    const out = await runStatement(
+      s.database.engine,
+      secrets.database ?? '',
+      o.statement,
+      (req.body as { values: SqlValue[] }).values,
+      contract,
+      {
+        commit: true,
+        allowPrivate: opts.egress?.allowPrivateNetwork === true,
+      },
+    );
+    const outputs: Record<string, string> = {};
+    for (const [k, p] of Object.entries(o.outputs)) outputs[k] = outputValue(p, out, out.ok, flags.has(k));
+    return { status: out.status, ok: out.ok, outputs };
+  }
   const base = new URL(secrets.baseUrl);
   const req = requestFor(o, inputs, contract);
   const prefix = base.pathname.replace(/\/+$/, '');
@@ -1095,6 +1232,61 @@ export async function getFromIntegration(
  * A manager checks an operation before XO uses it. A read is called once with the sample (its answer's outputs are shown); a
  * change is never called: the manager confirms the exact request XO would send for the sample, by its digest.
  */
+/** C11: what a database change would do, run with a row's values and rolled back. */
+export interface OperationPreview {
+  /** How many rows it would change; none when the database refused it. */
+  readonly rows?: number;
+  /** "would change 1 row", "would change no row", or why it could not be done ("the database refused the statement (23505)"). */
+  readonly words: string;
+  /** What it would return (its RETURNING row): column names and values, shown to the person deciding. */
+  readonly returned?: Readonly<Record<string, Json>>;
+  readonly ok: boolean;
+}
+
+/**
+ * C11: runs a database integration's change with these inputs and rolls it back: what it would do, and nothing changed. A find is
+ * run as it is (it changes nothing). Refused for an integration reached over HTTP: XO cannot try a change there without making it.
+ */
+export async function previewOperation(
+  c: Ctx,
+  integrationId: string,
+  operationId: string,
+  inputs: Inputs,
+  egress?: Partial<EgressPolicy>,
+): Promise<OperationPreview> {
+  const s = (await readAll(c)).find((x) => x.integrationId === integrationId);
+  const o = s?.operations.find((x) => x.operationId === operationId);
+  if (s === undefined || o === undefined) throw new XoError(ErrorCode.NOT_FOUND, 'no such integration operation');
+  if (s.database === undefined || o.statement === undefined) bad('only a database’s change can be tried without being made');
+  const contract = contractOf(o);
+  if (contract === undefined) bad(contractWaiting(o, s.name) ?? `“${o.capability}” is not a capability XO knows`);
+  if (isSandbox(c.workspace)) return { words: 'not tried: this is a sandbox, which reaches no database', ok: true };
+  const secrets = await unseal(c, s, 'preview');
+  const req = requestFor(o, inputs, contract);
+  try {
+    const out = await runStatement(
+      s.database!.engine,
+      secrets.database ?? '',
+      o.statement!,
+      (req.body as { values: SqlValue[] }).values,
+      contract!,
+      {
+        commit: false,
+        allowPrivate: egress?.allowPrivateNetwork === true,
+      },
+    );
+    const rows = out.outcome.rowCount;
+    return {
+      rows,
+      words: contract!.sideEffect === 'none' ? (out.outcome.rows.length > 0 ? 'finds a row' : 'finds no row') : previewWords(rows),
+      ...(out.outcome.rows[0] !== undefined ? { returned: out.outcome.rows[0] as Record<string, Json> } : {}),
+      ok: contract!.sideEffect === 'none' || rows > 0,
+    };
+  } catch (e) {
+    return { words: e instanceof Error ? e.message : 'it could not be run', ok: false };
+  }
+}
+
 export async function verifyOperation(
   c: Ctx,
   integrationId: string,
@@ -1107,7 +1299,14 @@ export async function verifyOperation(
       readonly result?: CallResult;
       readonly request?: ReturnType<typeof requestFor>;
     }
-  | { readonly verified: false; readonly request: ReturnType<typeof requestFor>; readonly digest: string; readonly why: string }
+  | {
+      readonly verified: false;
+      readonly request: ReturnType<typeof requestFor>;
+      readonly digest: string;
+      readonly why: string;
+      /** C11: what a database change would do with the sample (run and rolled back). */
+      readonly preview?: OperationPreview;
+    }
 > {
   const s = await getIntegration(c, integrationId);
   const o = s?.operations.find((x) => x.operationId === operationId);
@@ -1138,13 +1337,20 @@ export async function verifyOperation(
   }
   const request = requestFor(o, i.sample, contract);
   const digest = requestDigest(request);
-  if (i.confirm !== digest)
+  if (i.confirm !== digest) {
+    // C11: a database change is run with the sample and rolled back, so the manager sees what it would do
+    const preview = s.database !== undefined ? await previewOperation(c, integrationId, operationId, i.sample, i.egress) : undefined;
     return {
       verified: false,
       request,
       digest,
-      why: 'nothing was sent: confirm this is the request the system expects (send its "confirm" value back)',
+      ...(preview !== undefined ? { preview } : {}),
+      why:
+        s.database !== undefined
+          ? `nothing was changed: XO ran it with the sample and rolled it back (it ${preview?.words ?? 'could not be run'}); confirm this is the statement the database expects (send its "confirm" value back)`
+          : 'nothing was sent: confirm this is the request the system expects (send its "confirm" value back)',
     };
+  }
   const verified = { by: i.by, at, how: 'confirmed_request' as const, saw: digest };
   const next = await change(c, integrationId, (x) => ({
     ...x,

@@ -1674,8 +1674,20 @@ export class FakeXo {
           integrationId: `int_${this.integrationList.length + 1}`,
           name: b['name'],
           system: b['system'],
-          host: new URL(b['url']).hostname,
-          auth: b['auth'],
+          // C11: a database of the business's own: what a person sees is the host and database, never the connection string
+          ...(b['database'] !== undefined
+            ? {
+                host: b['database']['engine'] === 'postgres' ? new URL(b['database']['connection']).hostname : 'this instance',
+                auth: { kind: 'none' },
+                database: {
+                  engine: b['database']['engine'],
+                  where:
+                    b['database']['engine'] === 'postgres'
+                      ? `${new URL(b['database']['connection']).hostname}${new URL(b['database']['connection']).pathname}`
+                      : b['database']['connection'],
+                },
+              }
+            : { host: new URL(b['url']).hostname, auth: b['auth'] }),
           operations: [] as Array<Record<string, any>>,
         };
         this.integrationList.push(i);
@@ -1686,6 +1698,14 @@ export class FakeXo {
         const o = i?.['operations'].find((x: Record<string, any>) => x['operationId'] === m![2]);
         if (o === undefined) return err(404, 'XO_NOT_FOUND', 'no such integration operation');
         const b = body as Record<string, any>;
+        if (o['statement'] !== undefined && o['method'] !== 'GET' && b['confirm'] !== 'sha256:abc')
+          return reply(200, {
+            verified: false,
+            request: { method: 'POST', path: '/', body: { statement: o['statement']['sql'], values: Object.values(b['sample'] ?? {}) } },
+            digest: 'sha256:abc',
+            why: 'nothing was changed: XO ran it with the sample and rolled it back (it would change 1 row); confirm this is the statement',
+            preview: { rows: 1, words: 'would change 1 row', returned: { id: 7 }, ok: true },
+          });
         if (o['method'] !== 'GET' && b['confirm'] !== 'sha256:abc')
           return reply(200, {
             verified: false,
@@ -1708,7 +1728,12 @@ export class FakeXo {
       if (method === 'PUT' && (m = path.match(/\/integrations\/([^/]+)\/operations$/))) {
         const i = this.integrationList.find((x) => x['integrationId'] === m![1]);
         if (i === undefined) return err(404, 'XO_NOT_FOUND', 'no such integration');
-        const op = { ...(body as Record<string, any>), operationId: `op_${i['operations'].length + 1}` };
+        const sent = body as Record<string, any>;
+        const op = {
+          ...sent,
+          ...(sent['statement'] !== undefined ? { method: sent['capability'] === 'records.record.find' ? 'GET' : 'POST', path: '/' } : {}),
+          operationId: `op_${i['operations'].length + 1}`,
+        };
         i['operations'].push(op);
         return reply(201, { operation: op });
       }

@@ -146,7 +146,7 @@ const CAPABILITY_PATHS: Record<string, Record<string, unknown>> = {
       summary: 'Declare another system XO may use through the capability contracts (ADR 0092; manage role, recent sign-in)',
       'x-xo-permission': 'manage',
       description:
-        'Body `{ name, system, url, auth: { kind: "bearer"|"header"|"oauth2"|"none", header?, tokenUrl?, clientId?, scope?, clientAuth? }, key?, refreshToken? }`. For `oauth2` (C13) the key is the client secret and `refreshToken` is required; XO refreshes the access token itself. The address, key and tokens are sealed and never shown again; every call goes through egress (https, public addresses, pinned, no redirects). An operation (PUT …/operations) may also declare `bodyFormat: "multipart"` with `files` (field → `{input}` naming a workspace document), `responseFormat` (`json`, `xml`, `text`; output pointer `/` is the whole text) and `pagination` (`cursorParam`, `nextCursor`, `items`, `maxPages`, `find: { field, equals }`).',
+        'Body `{ name, system, url, auth: { kind: "bearer"|"header"|"oauth2"|"none", header?, tokenUrl?, clientId?, scope?, clientAuth? }, key?, refreshToken? }`. For `oauth2` (C13) the key is the client secret and `refreshToken` is required; XO refreshes the access token itself. The address, key and tokens are sealed and never shown again; every call goes through egress (https, public addresses, pinned, no redirects). An operation (PUT …/operations) may also declare `bodyFormat: "multipart"` with `files` (field → `{input}` naming a workspace document), `responseFormat` (`json`, `xml`, `text`; output pointer `/` is the whole text) and `pagination` (`cursorParam`, `nextCursor`, `items`, `maxPages`, `find: { field, equals }`). C11: a database of the business’s own instead is `{ name, system, database: { engine: "postgres" | "sqlite", connection } }`: a PostgreSQL connection string (sealed; its host checked like any egress) or an SQLite file in the instance’s `XO_DATABASE_DIR`; its operations are statements.',
       parameters: [P('workspaceId')],
       responses: { '201': { description: '{ integration }' } },
     },
@@ -165,7 +165,7 @@ const CAPABILITY_PATHS: Record<string, Record<string, unknown>> = {
         'Add or replace an operation: the contract it fulfils, method, path, fields and where its outputs are (ADR 0092; manage role, recent sign-in)',
       'x-xo-permission': 'manage',
       description:
-        'Body `{ capability, label, method, path, query?, body?, bodyFormat? (json | form), outputs, maxAmount?, maxRunTotal? }`. Templates use the contract’s input names in braces; field names may use bracket notation (`metadata[ref]`). Checked against the contract; a replaced operation must be checked again. Money operations need maxAmount and maxRunTotal.',
+        'Body `{ capability, label, method, path, query?, body?, bodyFormat? (json | form), outputs, maxAmount?, maxRunTotal? }`. Templates use the contract’s input names in braces; field names may use bracket notation (`metadata[ref]`). Checked against the contract; a replaced operation must be checked again. Money operations need maxAmount and maxRunTotal. C11: a database integration’s operation is `{ capability, label, statement: { sql, params, maxRows? }, outputs }`: one SELECT (a find), or one INSERT, UPDATE or DELETE (an UPDATE or DELETE with WHERE), with `?` (SQLite) or `$1…` (PostgreSQL) for each value and `params` naming, in order, the input (`{reference}`) or constant (`json:"active"`) bound to each; outputs are columns of the row it returns (`/id`, `exists:/id`) or `succeeded`. A change touching more rows than `maxRows` (default 1) is rolled back and refused.',
       parameters: [P('workspaceId'), P('integrationId')],
       responses: { '201': { description: '{ operation }' }, '400': { description: 'The operation does not keep its contract' } },
     },
@@ -184,11 +184,12 @@ const CAPABILITY_PATHS: Record<string, Record<string, unknown>> = {
         'Check an operation before XO uses it: a read is called once with a sample; a change is confirmed by its exact request’s digest, never sent (ADR 0092; manage role, recent sign-in)',
       'x-xo-permission': 'manage',
       description:
-        'Body `{ sample, confirm? }`. For a change without `confirm`, nothing is sent: the answer says verified false, with the request XO would send and its digest.',
+        'Body `{ sample, confirm? }`. For a change without `confirm`, nothing is sent: the answer says verified false, with the request XO would send and its digest. C11: for a database’s change XO runs the statement with the sample and rolls it back, and the answer also carries `preview: { ok, words, rows?, returned? }` (what it would do; nothing changed).',
       parameters: [P('workspaceId'), P('integrationId'), P('operationId')],
       responses: {
         '200': {
-          description: '{ verified: true, operation, result? }, or for an unconfirmed change { verified: false, request, digest, why }',
+          description:
+            '{ verified: true, operation, result? }, or for an unconfirmed change { verified: false, request, digest, why, preview? }',
         },
       },
     },

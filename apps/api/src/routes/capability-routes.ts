@@ -32,6 +32,7 @@ import { planMembers } from '../goals/members.js';
 import { workspaceOrganisation } from '../organisation/organisation.js';
 import { resolveEntityType, wordsOfGoal } from '@xo/understanding';
 import {
+  addDatabaseIntegration,
   addIntegration,
   getIntegration,
   listIntegrations,
@@ -150,6 +151,25 @@ export function registerCapabilityRoutes(
     await requirePermission(req, w, 'manage', dataConfig, { action: 'declare an integration' });
     await requireRecentAuthentication(req, w, dataConfig, 'declare an integration');
     const b = await body(req);
+    // C11: a database of the business's own, written by declared statements
+    if (b['database'] !== undefined) {
+      const d = (typeof b['database'] === 'object' && b['database'] !== null ? b['database'] : {}) as Record<string, unknown>;
+      const i = await addDatabaseIntegration(ctx(w), {
+        name: typeof b['name'] === 'string' ? b['name'] : '',
+        system: typeof b['system'] === 'string' ? b['system'] : '',
+        engine: d['engine'],
+        connection: d['connection'],
+        by: callerIdentityId(req),
+        allowPrivate: options.egress?.allowPrivateNetwork === true,
+      });
+      await recordAudit(req, w, dataConfig, {
+        event: 'integration.added',
+        result: 'succeeded',
+        target: { kind: 'integration', id: i.integrationId },
+        detail: { system: i.system, database: i.database!.engine },
+      });
+      return json(201, { integration: i });
+    }
     const auth = b['auth'] as
       | {
           kind?: unknown;
@@ -373,6 +393,8 @@ export function registerCapabilityRoutes(
       outputs: record(b['outputs'], 'outputs') ?? {},
       ...(maxAmount !== undefined ? { maxAmount } : {}),
       ...(maxRunTotal !== undefined ? { maxRunTotal } : {}),
+      // C11: a database integration's operation is a statement
+      ...(b['statement'] !== undefined ? { statement: b['statement'] as never } : {}),
     } as Omit<IntegrationOperation, 'operationId' | 'verified'>);
     await recordAudit(req, w, dataConfig, {
       event: 'integration.operation_set',

@@ -2111,7 +2111,9 @@ export class XoClient {
   }
   addIntegration(
     ws: string,
-    i: { name: string; system: string; url: string; auth: { kind: 'bearer' | 'header' | 'none'; header?: string }; key?: string },
+    i:
+      | { name: string; system: string; url: string; auth: { kind: 'bearer' | 'header' | 'none'; header?: string }; key?: string }
+      | { name: string; system: string; database: { engine: 'postgres' | 'sqlite'; connection: string } },
   ): Promise<Result<IntegrationView>> {
     return this.call('POST', `/workspaces/${enc(ws)}/integrations`, (b) => parseIntegration(obj(b, 'body')['integration']), this.json(i));
   }

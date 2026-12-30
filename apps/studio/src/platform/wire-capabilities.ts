@@ -62,6 +62,8 @@ export interface IntegrationOperationView {
   readonly label: string;
   readonly method: string;
   readonly path: string;
+  /** C11: a database's operation: the statement it runs. */
+  readonly statement?: string;
   readonly checked?: { readonly by: string; readonly at: string; readonly how: string };
 }
 export interface IntegrationView {
@@ -69,6 +71,8 @@ export interface IntegrationView {
   readonly name: string;
   readonly system: string;
   readonly host: string;
+  /** C11: the business's own database (its engine, and the host and database or the file's name). */
+  readonly database?: { readonly engine: 'postgres' | 'sqlite'; readonly where: string };
   readonly operations: readonly IntegrationOperationView[];
 }
 
@@ -83,6 +87,14 @@ export function parseIntegration(x: unknown, at = 'integration'): IntegrationVie
     name: str(o['name'], `${at}.name`),
     system: str(o['system'], `${at}.system`),
     host: str(o['host'], `${at}.host`),
+    ...(o['database'] !== undefined
+      ? ((d) => ({
+          database: {
+            engine: d['engine'] === 'postgres' ? ('postgres' as const) : ('sqlite' as const),
+            where: str(d['where'], `${at}.database.where`),
+          },
+        }))(obj(o['database'], `${at}.database`))
+      : {}),
     operations: arr(o['operations'] ?? [], `${at}.operations`).map((y, j) => {
       const p = obj(y, `${at}.operations[${j}]`);
       const v = p['verified'] !== undefined ? obj(p['verified'], 'verified') : undefined;
@@ -92,16 +104,25 @@ export function parseIntegration(x: unknown, at = 'integration'): IntegrationVie
         label: str(p['label'], 'label'),
         method: str(p['method'], 'method'),
         path: str(p['path'], 'path'),
+        ...(p['statement'] !== undefined ? { statement: str(obj(p['statement'], 'statement')['sql'], 'statement.sql') } : {}),
         ...(v !== undefined ? { checked: { by: str(v['by'], 'by'), at: str(v['at'], 'at'), how: str(v['how'], 'how') } } : {}),
       };
     }),
   };
 }
 
+/** C11: what a database change would do with the sample, run and rolled back. */
+export interface CheckPreview {
+  readonly ok: boolean;
+  readonly words: string;
+  readonly rows?: number;
+  readonly returned?: Readonly<Record<string, unknown>>;
+}
+
 /** The answer to checking an operation: checked, or (for a change) the exact request to confirm by its digest. */
 export type CheckOutcome =
   | { readonly verified: true; readonly outputs?: Readonly<Record<string, string>> }
-  | { readonly verified: false; readonly digest: string; readonly request: string; readonly why: string };
+  | { readonly verified: false; readonly digest: string; readonly request: string; readonly why: string; readonly preview?: CheckPreview };
 
 export function parseCheck(v: unknown): CheckOutcome {
   const b = obj(v, 'body');
@@ -110,11 +131,28 @@ export function parseCheck(v: unknown): CheckOutcome {
     const outputs = r !== undefined && r['outputs'] !== undefined ? (obj(r['outputs'], 'outputs') as Record<string, string>) : undefined;
     return { verified: true, ...(outputs !== undefined ? { outputs } : {}) };
   }
+  const pv = b['preview'] !== undefined ? obj(b['preview'], 'preview') : undefined;
+  const req = b['request'] !== undefined ? obj(b['request'], 'request') : {};
+  const body = req['body'] !== undefined && typeof req['body'] === 'object' ? obj(req['body'], 'request.body') : undefined;
   return {
     verified: false,
     digest: str(b['digest'], 'digest'),
-    request: JSON.stringify(b['request'] ?? {}, null, 2),
+    // C11: a database's request reads as its statement and the values bound to it
+    request:
+      body !== undefined && typeof body['statement'] === 'string'
+        ? `${body['statement']}\n\nvalues: ${JSON.stringify(body['values'] ?? [])}`
+        : JSON.stringify(b['request'] ?? {}, null, 2),
     why: str(b['why'] ?? '', 'why'),
+    ...(pv !== undefined
+      ? {
+          preview: {
+            ok: pv['ok'] === true,
+            words: str(pv['words'] ?? '', 'preview.words'),
+            ...(typeof pv['rows'] === 'number' ? { rows: pv['rows'] } : {}),
+            ...(pv['returned'] !== undefined ? { returned: obj(pv['returned'], 'preview.returned') } : {}),
+          },
+        }
+      : {}),
   };
 }
 

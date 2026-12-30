@@ -600,6 +600,26 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [K2] **A confirmed proposal is recorded, not put to work.** Confirming one records the decision with its quote; turning a
   recurring task into a workflow is still done through the ordinary design and approval.
 
+## Writing back to a business's own database (C11)
+
+- [C11] **What it writes.** One row-level statement per change: one INSERT, UPDATE or DELETE a manager declared (an UPDATE or
+  DELETE with WHERE; no DDL, session, lock, file or sequence words, no second statement, no INSERT … SELECT, no write inside a
+  WITH), each fulfilling one of XO's records contracts. A change touching more rows than declared (one by default, at most 1,000)
+  is rolled back and refused. XO does not move money by writing to a database. XO's checks of the SQL are a second line: the real
+  boundary is a database user that may change only the tables XO should, which only the business can create.
+- [C11] **Preview.** Before an approval XO runs each row's change and rolls it back, so the approval says what each would do and
+  leaves out a row the database would refuse or that would change nothing. A dry run runs the database's triggers and advances
+  sequences; a trigger with an effect outside the database (a `NOTIFY` is discarded on rollback; an extension that calls out is not)
+  is the business's to know. A row that changes between the preview and the approved run is written as the database then has it.
+- [C11] **Reversal.** What a run added is removed again when a person cancels it (the records contract's undo, by the id the
+  database returned), and read back gone. An UPDATE is changeable, not undone by XO: XO does not keep a row's earlier values. A
+  delete cannot be taken back.
+- [C11] **Engines.** PostgreSQL (one connection per call, with statement and lock timeouts; its host checked as any egress, a
+  private address refused unless the operator allows private networks) and SQLite files in the operator's `XO_DATABASE_DIR` (on a
+  worker thread, so the server never waits for the file; a statement past its time is stopped by ending the worker). MySQL, SQL
+  Server and Oracle are not supported. Tested against SQLite in the API suite and against PostgreSQL 16 when
+  `XO_TEST_POSTGRES_WRITE_URL` is set; not yet run against a business's production database.
+
 ## Inbound webhooks (C5)
 
 - [G9] `POST /hooks/:hookId` verifies Stripe, Slack, GitHub, Shopify, Razorpay, Svix and XO's own signatures over the exact bytes, refuses a delivery older than 5 minutes where the scheme carries a time, and accepts each event id once for 7 days (`apps/api/test/inbound-hooks.test.ts`). Each scheme is tested against signatures computed as the provider documents them, not against the providers themselves. A delivery starts a workflow XO built from a goal; it does not yet pass the delivery's fields into the run as inputs.

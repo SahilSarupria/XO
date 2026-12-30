@@ -192,6 +192,7 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_SYNC_MAX_FILE_MB` | integer 1–2048 | 50 |  | K15: a file larger than this is listed as too large and never read. |
 | `XO_SYNC_MAX_TOTAL_GB` | integer 1–10000 | 50 |  | K15: all files of one source connection together; the organisation’s plan storage still applies. |
 | `XO_EVENT_QUEUE_MAX` | integer 0–1000 | 10 |  | RT10: events (schedule slots, new documents, application events) queued behind a workflow run that still waits; one past it is refused with the reason. 0: none are queued. |
+| `XO_STEP_CONCURRENCY` | integer 1–16 |  |  | G2d: at most this many independent steps of one run at a time on this host (1 on a small host). Unset: each plan runs as many of its independent branches at once as it allows. |
 | `XO_PROCEDURE_STEP_TIMEOUT_MS` | integer 1–9999999999 |  |  | Per-step timeout for procedures. Unset: none. |
 | `XO_API_RUNTIME_LOCATIONS` | string |  |  | Where workflows may run, as shown in settings. |
 | `XO_SANDBOX_NET_GUARD` | 1 \| true \| 0 \| false |  |  | Set by the sandbox for its own workers. |
@@ -219,6 +220,7 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_OAUTH_GOOGLE_CLIENT_SECRET` (secret) | string |  |  | That Google client's secret. |
 | `XO_OAUTH_MICROSOFT_CLIENT_ID` | string |  |  | Microsoft Entra app (client) id used to connect Microsoft 365 / Outlook accounts for sending (delegated Mail.Send only). |
 | `XO_OAUTH_MICROSOFT_CLIENT_SECRET` (secret) | string |  |  | That app's client secret. |
+| `XO_DATABASE_DIR` | path |  |  | C11: the folder of SQLite files workspaces may declare as their own database and write back to (one row-level statement at a time, each tried and rolled back before it is approved). XO never opens a file outside it and never creates one. Unset: SQLite write-back is off; PostgreSQL databases are declared by their connection string. |
 | `XO_OAUTH_MICROSOFT_TENANT` | string | common |  | Which Microsoft accounts may connect: common, organizations, consumers, or one tenant id. |
 
 ## Operations

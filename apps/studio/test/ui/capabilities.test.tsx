@@ -276,6 +276,66 @@ describe('ADR 0094: expertise installed here, applications in full, kept version
   });
 });
 
+describe('C11: a database of the business’s own', () => {
+  it('declares a database by its connection string, a statement, and checks a change by trying it and rolling it back', async () => {
+    const api = new FakeXo();
+    api.capabilityList = [
+      cap('records.record.create', 'records', 'Create a record in another system', 'available', 'write', 'Your own system', 'Declare it', [
+        'reference',
+      ]),
+    ];
+    const user = await open(api);
+    await openTab(user, 'Your systems');
+    await user.click(await screen.findByText('Declare any other system by hand'));
+    await user.selectOptions(screen.getByLabelText('How XO reaches it'), 'Its database (PostgreSQL or SQLite)');
+    const form = screen.getByRole('form', { name: 'Declare a database' });
+    await user.type(within(form).getByLabelText('Name people will use'), 'Club DB');
+    const conn = within(form).getByLabelText(/Connection string \(kept sealed/);
+    expect(conn).toHaveAttribute('type', 'password');
+    await user.type(conn, 'postgres://xo:pw@db.club.example:5432/club?sslmode=require');
+    await user.click(within(form).getByRole('button', { name: 'Declare database' }));
+    await waitFor(() => expect(api.integrationList.length).toBe(1));
+    expect(api.integrationRequests[0]!.body).toEqual({
+      name: 'Club DB',
+      system: 'crm',
+      database: { engine: 'postgres', connection: 'postgres://xo:pw@db.club.example:5432/club?sslmode=require' },
+    });
+    const integration = await screen.findByLabelText('Integration: Club DB');
+    expect(within(integration).getByText(/crm · PostgreSQL · db\.club\.example\/club/)).toBeInTheDocument();
+    expect(screen.queryByText(/xo:pw/)).not.toBeInTheDocument();
+
+    const st = within(integration).getByRole('form', { name: 'Declare a statement' });
+    await user.type(within(st).getByLabelText('Your name for it'), 'Add member');
+    await user.type(
+      within(st).getByLabelText('The INSERT, UPDATE or DELETE it runs'),
+      'INSERT INTO members (ref) VALUES ($1) RETURNING id',
+    );
+    await user.type(within(st).getByLabelText('Its values, in order'), '{{reference}');
+    await user.clear(within(st).getByLabelText('Where each output is'));
+    await user.type(within(st).getByLabelText('Where each output is'), '{{"Record id": "/id"}');
+    await user.click(within(st).getByRole('button', { name: 'Declare statement' }));
+    await waitFor(() =>
+      expect(api.integrationRequests.at(-1)!.body).toEqual({
+        capability: 'records.record.create',
+        label: 'Add member',
+        statement: { sql: 'INSERT INTO members (ref) VALUES ($1) RETURNING id', params: ['{reference}'] },
+        outputs: { 'Record id': '/id' },
+      }),
+    );
+    expect(await within(integration).findByText(/INSERT INTO members \(ref\) VALUES \(\$1\) RETURNING id/)).toBeInTheDocument();
+    const check = within(integration).getByRole('form', { name: 'Check this operation' });
+    await user.type(within(check).getByLabelText('Sample reference'), 'M-9');
+    await user.click(within(check).getByRole('button', { name: 'Check' }));
+    const tried = await within(integration).findByLabelText('What it would do');
+    expect(tried).toHaveTextContent(
+      'Tried and rolled back With this sample it would change 1 row, and would give back id 7. Nothing was changed.',
+    );
+    expect(within(integration).getByText(/values: \["M-9"\]/)).toBeInTheDocument();
+    await user.click(within(integration).getByRole('button', { name: 'This is the statement the database expects' }));
+    expect(await within(integration).findByText('Checked')).toBeInTheDocument();
+  });
+});
+
 describe('C9: what an application defines itself, reviewed before anything uses it', () => {
   it('shows each own contract in full, accepts one by its digest, stops using another, and sets how often XO looks', async () => {
     const api = new FakeXo();

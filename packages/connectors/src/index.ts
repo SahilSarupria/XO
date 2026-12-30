@@ -14,3 +14,4 @@ export * from './sqlite-driver.js';
 export * from './confine.js';
 export * from './credentials/index.js';
 export * from './mail/index.js';
+export * from './sql-write.js';
