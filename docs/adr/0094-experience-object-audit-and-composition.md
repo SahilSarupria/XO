@@ -133,3 +133,18 @@ decides what each family consumes. The runtime's own model-run executor stays sw
 - **Hybrid and human-in-the-loop package capabilities, and reasoning traces as tools.** Only decision trees (deterministic) and
   `model` capabilities (judgments) become capabilities.
 - **The Stripe test-mode run** (ADR 0093) **and a benchmark against a general-purpose model.** Neither has been run.
+
+## Note, 2026-12-30: contracts an application defines itself (C9)
+
+The deferral above is lifted without giving up its reason. The capability list is still the one authority: an application only
+**proposes** a contract in its manifest (`contracts`, and `"capability": "own:<name>"` on the operations that do one). XO builds
+each with its own rules (capability-registry `application-contracts.ts`): a change is approved every run, done once per row
+through the ledger with an idempotency key, checked afterwards by a receipt or a read-back, and goes to a person when its outcome is
+unknown; it never moves money; its read-back and undo name only its own contracts or XO's. Its id carries the application's name
+(`records.loyalty_hub_points.award`), so it can never stand in for XO's contracts or another application's. A manager accepts
+each by its digest (`POST …/applications/{id}/contracts/{name}/review`, audited) before it joins the workspace's catalogue, before
+any operation doing it may be checked, and before a design may use it; the accepted contract is kept on the operations that do it,
+so a run never uses a contract a manager no longer accepts. An upgrade that changes a contract makes it proposed again and
+declares its operations again, not checked. Manifests are now checked every hour by default (`PUT …/applications/{id}/sync`, 15
+minutes to a day), and application SDKs exist for Python, Java and Go beside the TypeScript one (`sdks/app`), each held to the
+same cases as XO's own code.

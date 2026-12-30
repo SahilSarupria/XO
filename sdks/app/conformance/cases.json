@@ -1,0 +1,4010 @@
+{
+  "format": "xo.app-sdk-conformance/1",
+  "note": "Each SDK's checkManifest must return no problem for a case with none, and for every other case problems that contain each pattern (a regular expression). The TypeScript SDK runs XO's own code, so these cases are XO's answers.",
+  "cases": [
+    {
+      "name": "a manifest XO accepts, with contracts of its own",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:find_award",
+              "compare": ["Points"],
+              "receipt": "Award"
+            },
+            "undo": "own:revoke_award",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Revoked"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "only XO's contracts, and no contracts of its own",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "what XO refuses in the manifest and its operations",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "one",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [],
+        "operations": [
+          {
+            "id": "find",
+            "capability": "records.record.find",
+            "label": "x",
+            "method": "POST",
+            "path": "accounts",
+            "outputs": {
+              "Nope": "/x"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "records.teleport",
+            "label": "x",
+            "method": "GET",
+            "path": "/x",
+            "outputs": {}
+          },
+          {
+            "id": "pay",
+            "capability": "finance.payment.initiate",
+            "label": "Pay",
+            "method": "POST",
+            "path": "/pay",
+            "body": {
+              "to": "{payee}"
+            },
+            "outputs": {}
+          },
+          {
+            "id": "make",
+            "capability": "records.record.create",
+            "label": "Make",
+            "method": "GET",
+            "path": "/a/../b",
+            "body": {
+              "x": "{reference}",
+              "y": "{ghost}"
+            },
+            "outputs": {}
+          }
+        ],
+        "events": [
+          {
+            "name": "x",
+            "entity": "ghost"
+          },
+          {
+            "name": "x"
+          }
+        ]
+      },
+      "problems": [
+        "semantic version",
+        "a read is a GET",
+        "never sends “reference”",
+        "“Nope” is not an output",
+        "starts with /",
+        "declared twice",
+        "not one of XO's capability contracts",
+        "needs \"maxAmount\"",
+        "no entity is named “ghost”",
+        "a change is not a GET",
+        "“\\{ghost\\}” is not an input",
+        "no query, spaces or \\.\\.",
+        "event “x” is declared twice"
+      ]
+    },
+    {
+      "name": "an own contract does not move money",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "money",
+                "description": "worth"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:find_award",
+              "compare": ["Points"],
+              "receipt": "Award"
+            },
+            "undo": "own:revoke_award",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Revoked"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": [
+        "contract “award_points”: an application's own contract does not move money",
+        "operation “award”: its contract “award_points” has problems"
+      ]
+    },
+    {
+      "name": "a change says how XO checks it",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Revoked"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": ["contract “award_points”: a change says how XO checks it happened"]
+    },
+    {
+      "name": "a read-back names a contract that exists",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:ghost",
+              "compare": ["Points"]
+            },
+            "undo": "own:revoke_award",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Revoked"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": ["contract “award_points”: it is read back with “own:ghost”, which is neither one of its own contracts nor one of XO's"]
+    },
+    {
+      "name": "a read-back is itself a read",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:revoke_award",
+              "compare": ["Points"]
+            },
+            "undo": "own:revoke_award",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Revoked"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": ["contract “award_points”: a read-back must itself be a read"]
+    },
+    {
+      "name": "a read-back compares inputs",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:find_award",
+              "compare": ["Colour"]
+            },
+            "undo": "own:revoke_award",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Revoked"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": ["contract “award_points”: the read-back compares “Colour”, which is not an input"]
+    },
+    {
+      "name": "a receipt is an output",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:find_award",
+              "compare": ["Points"],
+              "receipt": "Award"
+            },
+            "undo": "own:revoke_award",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Gone"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": ["contract “revoke_award”: its receipt “Gone” is not an output"]
+    },
+    {
+      "name": "an undo changes something",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:find_award",
+              "compare": ["Points"],
+              "receipt": "Award"
+            },
+            "undo": "own:find_award",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Revoked"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": ["contract “award_points”: it is undone by “records.loyalty_hub_points.find”, which changes nothing"]
+    },
+    {
+      "name": "an undo names a contract that exists",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:find_award",
+              "compare": ["Points"],
+              "receipt": "Award"
+            },
+            "undo": "own:ghost",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Revoked"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": ["contract “award_points”: it is undone with “own:ghost”, which is neither"]
+    },
+    {
+      "name": "what cannot be taken back has no undo",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "irreversible",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:find_award",
+              "compare": ["Points"],
+              "receipt": "Award"
+            },
+            "undo": "own:revoke_award",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Revoked"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": ["contract “award_points”: what cannot be taken back has no undo"]
+    },
+    {
+      "name": "a read is neither checked nor undone",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:find_award",
+              "compare": ["Points"],
+              "receipt": "Award"
+            },
+            "undo": "own:revoke_award",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "undo": "own:revoke_award"
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Revoked"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": ["contract “find_award”: a read is not verified or undone"]
+    },
+    {
+      "name": "data and orchestration are XO's own work",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:find_award",
+              "compare": ["Points"],
+              "receipt": "Award"
+            },
+            "undo": "own:revoke_award",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "orchestration",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Revoked"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": ["contract “revoke_award”: “orchestration” is not a family an application's contract belongs to"]
+    },
+    {
+      "name": "names, words and fields",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:find_award",
+              "compare": ["Points"],
+              "receipt": "Award"
+            },
+            "undo": "own:revoke_award",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "Award!",
+            "verb": "revoke",
+            "title": "",
+            "verbs": [],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "x"
+              },
+              {
+                "name": "Award",
+                "type": "colour",
+                "role": "hue",
+                "description": "y"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Revoked"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": [
+        "its object is one lower-case word",
+        "it names 1 to 12 verbs",
+        "its title is text of up to 120 characters",
+        "“Award” has no type XO knows",
+        "“Award” has the unknown role “hue”"
+      ]
+    },
+    {
+      "name": "an input declared twice",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:find_award",
+              "compare": ["Points"],
+              "receipt": "Award"
+            },
+            "undo": "own:revoke_award",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "x"
+              },
+              {
+                "name": "Award",
+                "type": "string",
+                "description": "y"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Revoked"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": ["contract “revoke_award”: the input “Award” is declared twice"]
+    },
+    {
+      "name": "yes and no words only on a flag",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:find_award",
+              "compare": ["Points"],
+              "receipt": "Award"
+            },
+            "undo": "own:revoke_award",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "status",
+                "description": "x",
+                "says": {
+                  "yes": ["found"],
+                  "no": ["missing"]
+                }
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Revoked"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": ["contract “find_award”: “Found” has yes/no words but is not a flag"]
+    },
+    {
+      "name": "a contract defined twice",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:find_award",
+              "compare": ["Points"],
+              "receipt": "Award"
+            },
+            "undo": "own:revoke_award",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Revoked"
+            }
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": ["contract “find_award”: it is defined twice"]
+    },
+    {
+      "name": "an operation names an own contract the manifest does not define",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:find_award",
+              "compare": ["Points"],
+              "receipt": "Award"
+            },
+            "undo": "own:revoke_award",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Revoked"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          },
+          {
+            "id": "teleport",
+            "capability": "own:teleport",
+            "label": "Teleport",
+            "method": "POST",
+            "path": "/t",
+            "outputs": {}
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": ["operation “teleport”: “own:teleport” is not one of the manifest's \"contracts\""]
+    },
+    {
+      "name": "an operation of an own contract sends what it needs, and says its receipt",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:find_award",
+              "compare": ["Points"],
+              "receipt": "Award"
+            },
+            "undo": "own:revoke_award",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Revoked"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}"
+            },
+            "outputs": {}
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": ["operation “award”: it never sends “Points”"]
+    },
+    {
+      "name": "a receipt the operation must read",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:find_award",
+              "compare": ["Points"],
+              "receipt": "Award"
+            },
+            "undo": "own:revoke_award",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Revoked"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {}
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": ["operation “revoke”: say where “Revoked” is in the answer"]
+    },
+    {
+      "name": "a change of its own is not a GET",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:find_award",
+              "compare": ["Points"],
+              "receipt": "Award"
+            },
+            "undo": "own:revoke_award",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "receipt",
+              "field": "Revoked"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": ["operation “revoke”: a change is not a GET"]
+    },
+    {
+      "name": "a check XO knows",
+      "manifest": {
+        "format": "xo.application/1",
+        "name": "Loyalty Hub",
+        "version": "1.2.0",
+        "system": "crm",
+        "entities": [
+          {
+            "name": "member",
+            "key": "member_no",
+            "fields": [
+              {
+                "name": "member_no",
+                "role": "identifier"
+              }
+            ]
+          }
+        ],
+        "contracts": [
+          {
+            "name": "award_points",
+            "family": "records",
+            "object": "points",
+            "verb": "award",
+            "title": "Award loyalty points to a member",
+            "verbs": ["award", "give"],
+            "objects": ["loyalty points"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Member",
+                "type": "string",
+                "role": "identifier",
+                "description": "the member who gets them"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award made"
+              }
+            ],
+            "verification": {
+              "kind": "read_back",
+              "using": "own:find_award",
+              "compare": ["Points"],
+              "receipt": "Award"
+            },
+            "undo": "own:revoke_award",
+            "postcondition": "the member has the points"
+          },
+          {
+            "name": "find_award",
+            "family": "records",
+            "object": "points",
+            "verb": "find",
+            "title": "Find an award of loyalty points",
+            "verbs": ["find"],
+            "objects": ["award"],
+            "changes": false,
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Found",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it exists"
+              },
+              {
+                "name": "Points",
+                "type": "number",
+                "role": "quantity",
+                "description": "how many"
+              }
+            ]
+          },
+          {
+            "name": "revoke_award",
+            "family": "records",
+            "object": "points",
+            "verb": "revoke",
+            "title": "Take back an award of loyalty points",
+            "verbs": ["revoke"],
+            "objects": ["award"],
+            "changes": "write",
+            "inputs": [
+              {
+                "name": "Award",
+                "type": "string",
+                "role": "identifier",
+                "description": "the award"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "Revoked",
+                "type": "boolean",
+                "role": "flag",
+                "description": "whether it was taken back"
+              }
+            ],
+            "verification": {
+              "kind": "trust_me"
+            }
+          }
+        ],
+        "operations": [
+          {
+            "id": "find_member",
+            "capability": "records.record.find",
+            "label": "Find member",
+            "method": "GET",
+            "path": "/members",
+            "query": {
+              "no": "{reference}"
+            },
+            "outputs": {
+              "Record found": "/found"
+            }
+          },
+          {
+            "id": "award",
+            "capability": "own:award_points",
+            "label": "Award points",
+            "method": "POST",
+            "path": "/awards",
+            "body": {
+              "member": "{Member}",
+              "points": "{Points}"
+            },
+            "outputs": {
+              "Award": "/id"
+            }
+          },
+          {
+            "id": "find",
+            "capability": "own:find_award",
+            "label": "Find an award",
+            "method": "GET",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Found": "exists:/id",
+              "Points": "/points"
+            }
+          },
+          {
+            "id": "revoke",
+            "capability": "own:revoke_award",
+            "label": "Take back an award",
+            "method": "DELETE",
+            "path": "/awards/{Award}",
+            "outputs": {
+              "Revoked": "succeeded"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "member.changed",
+            "entity": "member"
+          }
+        ]
+      },
+      "problems": ["contract “revoke_award”: its verification is \\{ \"kind\": \"receipt\""]
+    }
+  ]
+}

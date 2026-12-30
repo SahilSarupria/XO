@@ -669,6 +669,10 @@ class XoClient:
         """DELETE /workspaces/{workspaceId}/applications/{applicationId} — Detach an application: its integration and operations are removed (ADR 0093; manage role)"""
         return self.request("DELETE", "/workspaces/%s/applications/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(application_id, safe="")), query)
 
+    def post_workspaces_applications_contracts_review(self, workspace_id: str, application_id: str, name: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/applications/{applicationId}/contracts/{name}/review — Accept or reject a contract the application defined itself, confirmed by its digest; nothing uses it until it is accepted (C9; manage role, recent sign-in)"""
+        return self.request("POST", "/workspaces/%s/applications/%s/contracts/%s/review" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(application_id, safe=""), urllib.parse.quote(name, safe="")), query, body)
+
     def post_workspaces_applications_key(self, workspace_id: str, application_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/applications/{applicationId}/key — A new key for the application’s use of XO; the old one stops working (ADR 0093; manage role, recent sign-in)"""
         return self.request("POST", "/workspaces/%s/applications/%s/key" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(application_id, safe="")), query, body)
@@ -684,6 +688,10 @@ class XoClient:
     def post_workspaces_applications_sync(self, workspace_id: str, application_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/applications/{applicationId}/sync — Fetch the application’s manifest again; a change is kept as a proposed upgrade, nothing else changes (ADR 0093; manage role)"""
         return self.request("POST", "/workspaces/%s/applications/%s/sync" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(application_id, safe="")), query, body)
+
+    def put_workspaces_applications_sync(self, workspace_id: str, application_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /workspaces/{workspaceId}/applications/{applicationId}/sync — How often XO fetches the application’s manifest on its own: 15 minutes to a day, an hour by default (C9; manage role)"""
+        return self.request("PUT", "/workspaces/%s/applications/%s/sync" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(application_id, safe="")), query, body)
 
     def post_workspaces_applications_upgrade(self, workspace_id: str, application_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/applications/{applicationId}/upgrade — Apply the proposed upgrade, confirmed by its digest; changed operations are no longer checked (ADR 0093; manage role, recent sign-in)"""

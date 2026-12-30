@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-651 operations in 113 areas.
+653 operations in 113 areas.
 
 ## agent
 
@@ -25,10 +25,12 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/applications` | Attach an application by its API address and key; XO fetches and checks its manifest (ADR 0093; manage role, recent sign-in) | `postWorkspacesApplications` / `post_workspaces_applications` |
 | `GET /workspaces/{workspaceId}/applications/{applicationId}` | One attached application, with any proposed upgrade and what it changes (ADR 0093; read role) | `getWorkspacesApplications` / `get_workspaces_applications` |
 | `DELETE /workspaces/{workspaceId}/applications/{applicationId}` | Detach an application: its integration and operations are removed (ADR 0093; manage role) | `deleteWorkspacesApplications` / `delete_workspaces_applications` |
+| `POST /workspaces/{workspaceId}/applications/{applicationId}/contracts/{name}/review` | Accept or reject a contract the application defined itself, confirmed by its digest; nothing uses it until it is accepted (C9; manage role, recent sign-in) | `postWorkspacesApplicationsContractsReview` / `post_workspaces_applications_contracts_review` |
 | `POST /workspaces/{workspaceId}/applications/{applicationId}/key` | A new key for the application’s use of XO; the old one stops working (ADR 0093; manage role, recent sign-in) | `postWorkspacesApplicationsKey` / `post_workspaces_applications_key` |
 | `PUT /workspaces/{workspaceId}/applications/{applicationId}/subscriptions` | Start an approved workflow when the application sends one of its events (ADR 0093; manage role) | `putWorkspacesApplicationsSubscriptions` / `put_workspaces_applications_subscriptions` |
 | `DELETE /workspaces/{workspaceId}/applications/{applicationId}/subscriptions/{event}/{workflowId}` | Stop starting a workflow on an application’s event (ADR 0093; manage role) | `deleteWorkspacesApplicationsSubscriptions` / `delete_workspaces_applications_subscriptions` |
 | `POST /workspaces/{workspaceId}/applications/{applicationId}/sync` | Fetch the application’s manifest again; a change is kept as a proposed upgrade, nothing else changes (ADR 0093; manage role) | `postWorkspacesApplicationsSync` / `post_workspaces_applications_sync` |
+| `PUT /workspaces/{workspaceId}/applications/{applicationId}/sync` | How often XO fetches the application’s manifest on its own: 15 minutes to a day, an hour by default (C9; manage role) | `putWorkspacesApplicationsSync` / `put_workspaces_applications_sync` |
 | `POST /workspaces/{workspaceId}/applications/{applicationId}/upgrade` | Apply the proposed upgrade, confirmed by its digest; changed operations are no longer checked (ADR 0093; manage role, recent sign-in) | `postWorkspacesApplicationsUpgrade` / `post_workspaces_applications_upgrade` |
 
 ## apps

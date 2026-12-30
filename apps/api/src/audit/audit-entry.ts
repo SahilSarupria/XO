@@ -142,6 +142,9 @@ export const AUDIT_EVENTS = [
   'application.unsubscribed',
   'application.decided',
   'application.event_received',
+  // C9: a manager's review of a contract an application defined itself, and how often XO checks an application
+  'application.contract_reviewed',
+  'application.sync_interval_set',
   // ADR 0093: the organisation as a private, versioned package (ids, versions and counts only)
   'organisation.exported',
   'organisation.imported',

@@ -202,3 +202,6 @@ sealed under the instance credentials key. The public key is given with every ex
 - An SDK for applications. The API is small and documented, and an SDK is a packaging step.
 - Model-run (non-deterministic) package capabilities through the registry. Only decision trees are providers.
 - Running the Stripe sandbox test, and the benchmark that would compare XO with a general-purpose model on goals like these.
+
+Note, 2026-12-30 (C9): an application's own contracts, a periodic manifest check (hourly by default) and SDKs for applications
+(TypeScript, Python, Java, Go) now exist; see ADR 0094's note of the same date.

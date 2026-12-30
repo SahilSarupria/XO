@@ -9,8 +9,25 @@
  *
  * What XO does with the manifest is in docs/adr/0093: operations arrive NOT checked, a manager checks each one, and a changed
  * manifest is proposed to a manager as an upgrade, never applied on its own.
+ *
+ * C9: an application may define contracts of its own (`contracts`) for what none of XO's contracts says, and map operations to them
+ * with `"capability": "own:<name>"`. XO builds each with its own rules (a change is approved every run, done once per row, checked
+ * afterwards, and never moves money), under an id carrying the application's name, and a manager reviews each before anything uses
+ * it. `checkManifest` says what XO would refuse in them too. The same checks, and a client, exist for Python, Java and Go
+ * (sdks/app), each tested against the same cases (sdks/app/conformance).
  */
-import { CATALOGUE, contractById, type Role } from '@xo/capability-registry';
+import {
+  applicationContracts,
+  applicationSlug,
+  CATALOGUE,
+  contractById,
+  ownContractId,
+  type AppContractDeclaration,
+  type CapabilityContract,
+  type Role,
+} from '@xo/capability-registry';
+
+export type { AppContractDeclaration, AppContractField } from '@xo/capability-registry';
 
 export const MANIFEST_PATH = '/.well-known/xo-application.json';
 export const MANIFEST_FORMAT = 'xo.application/1';
@@ -33,9 +50,12 @@ export interface ApplicationManifest {
     readonly key?: string;
     readonly fields: readonly { readonly name: string; readonly role: Role }[];
   }[];
+  /** C9: contracts it defines itself, for what none of XO's contracts says; each is reviewed by a manager before anything uses it. */
+  readonly contracts?: readonly AppContractDeclaration[];
   /** What it can do, each as one of XO's capability contracts with its exact request (paths relative to the API address). */
   readonly operations: readonly {
     readonly id: string;
+    /** One of XO's contracts (`records.record.create`), or one of its own (`own:award_points`). */
     readonly capability: string;
     readonly label: string;
     readonly method: Method;
@@ -52,7 +72,12 @@ export interface ApplicationManifest {
   readonly events?: readonly { readonly name: string; readonly entity?: string; readonly description?: string }[];
 }
 
-const TEMPLATE = /\{([A-Za-z_][A-Za-z0-9_]*)\}/g;
+/** Permissions of what XO does itself, never another system's. */
+const XO_OWN: readonly string[] = ['workspace.read', 'workspace.write', 'workspace.author', 'model.use', 'workspace.review'];
+
+/** `{name}` or `{name|escape}`, as XO reads them. */
+const TEMPLATE = /\{([^{}]{1,60})\}/g;
+const nameIn = (inner: string): string => (inner.lastIndexOf('|') < 0 ? inner : inner.slice(0, inner.lastIndexOf('|')));
 
 /**
  * What XO would refuse in a manifest, each said in words; empty when it would accept it. A check of the shape and of each
@@ -64,23 +89,42 @@ export function checkManifest(m: ApplicationManifest): string[] {
   if (!/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,59}$/.test(m.name ?? ''))
     out.push('"name" uses letters, digits, spaces, dots, dashes and underscores');
   if (!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]{1,30})?$/.test(m.version ?? '')) out.push('"version" is a semantic version (2.1.0)');
+  // C9: its own contracts, built with XO's rules (the very code XO runs when the application is attached)
+  const slug = applicationSlug(m.name ?? '');
+  const decls = m.contracts ?? [];
+  if (!Array.isArray(decls) || decls.length > 20) out.push('"contracts" is a list of at most 20');
+  const own = applicationContracts({ name: m.name ?? '', slug }, Array.isArray(decls) ? decls : []);
+  for (const p of own.problems) out.push(p.name !== '' ? `contract “${p.name}”: ${p.problem}` : p.problem);
+  const ownByName = new Map<string, CapabilityContract>();
+  for (const d of Array.isArray(decls) ? decls : []) {
+    const c = own.contracts.find((x) => x.id === ownContractId(slug, d));
+    if (c !== undefined) ownByName.set(d.name, c);
+  }
   const ids = new Set<string>();
   for (const o of m.operations ?? []) {
     const at = `operation “${o.id}”`;
     if (!/^[a-z][a-z0-9_.-]{0,59}$/.test(o.id)) out.push(`${at}: its id uses lower-case letters, digits, dots, dashes and underscores`);
     if (ids.has(o.id)) out.push(`${at} is declared twice`);
     ids.add(o.id);
-    const c = contractById(o.capability);
+    const ownName = o.capability.startsWith('own:') ? o.capability.slice(4) : undefined;
+    const c = ownName !== undefined ? ownByName.get(ownName) : contractById(o.capability);
     if (c === undefined) {
-      out.push(`${at}: “${o.capability}” is not one of XO's capability contracts (${CATALOGUE.length} exist)`);
+      out.push(
+        ownName !== undefined
+          ? (decls as readonly AppContractDeclaration[]).some((d) => d.name === ownName)
+            ? `${at}: its contract “${ownName}” has problems (above)`
+            : `${at}: “${o.capability}” is not one of the manifest's "contracts"`
+          : `${at}: “${o.capability}” is not one of XO's capability contracts (${CATALOGUE.length} exist)`,
+      );
       continue;
     }
-    if (c.family === 'orchestration' || ['workspace.read', 'workspace.write'].includes(c.permission))
-      out.push(`${at}: “${o.capability}” is something XO does itself`);
+    if (c.family === 'orchestration' || XO_OWN.includes(c.permission)) out.push(`${at}: “${o.capability}” is something XO does itself`);
     if (c.sideEffect === 'none' && o.method !== 'GET') out.push(`${at}: a read is a GET`);
     if (c.sideEffect !== 'none' && o.method === 'GET') out.push(`${at}: a change is not a GET`);
     const sent = new Set(
-      [o.path, ...Object.values(o.query ?? {}), ...Object.values(o.body ?? {})].flatMap((t) => [...t.matchAll(TEMPLATE)].map((x) => x[1]!)),
+      [o.path, ...Object.values(o.query ?? {}), ...Object.values(o.body ?? {})].flatMap((t) =>
+        [...t.matchAll(TEMPLATE)].map((x) => nameIn(x[1]!)),
+      ),
     );
     for (const i of c.inputs)
       if (i.required && !sent.has(i.name)) out.push(`${at}: it never sends “${i.name}”, which ${o.capability} needs`);
@@ -89,7 +133,10 @@ export function checkManifest(m: ApplicationManifest): string[] {
       if (!c.outputs.some((x) => x.name === k)) out.push(`${at}: “${k}” is not an output of ${o.capability}`);
     if (c.moneyInput !== undefined && (o.maxAmount === undefined || o.maxRunTotal === undefined))
       out.push(`${at}: it moves money, so it needs "maxAmount" and "maxRunTotal"`);
+    if (c.verification.kind === 'receipt' && (o.outputs ?? {})[c.verification.field] === undefined)
+      out.push(`${at}: say where “${c.verification.field}” is in the answer: XO checks it to know the change happened`);
     if (!o.path.startsWith('/')) out.push(`${at}: its path starts with /`);
+    else if (/[?#\s\\]|\.\./.test(o.path)) out.push(`${at}: its path holds no query, spaces or ..`);
   }
   const events = new Set<string>();
   for (const e of m.events ?? []) {
@@ -166,9 +213,22 @@ export class XoAppClient {
     return parsed as T;
   }
 
-  /** What XO knows of this application, and the decisions it may ask for (with the facts each takes). */
+  /** What XO knows of this application (and, C9, whether a manager accepted each contract it defined), and the decisions it may ask for. */
   me(): Promise<{
-    application: { name: string; version: string; events: readonly { name: string }[] };
+    application: {
+      name: string;
+      version: string;
+      events: readonly { name: string }[];
+      contracts: readonly {
+        name: string;
+        capability: string;
+        title: string;
+        digest: string;
+        review: 'proposed' | 'accepted' | 'rejected';
+        reviewedAt?: string;
+      }[];
+      syncEveryMinutes: number;
+    };
     decisions: readonly {
       decision: string;
       package: string;
@@ -215,6 +275,13 @@ export class XoAppClient {
       ...(opts.id !== undefined ? { id: opts.id } : {}),
       ...(opts.data !== undefined ? { data: opts.data } : {}),
     });
+  }
+
+  /** V4: how decisions XO gave turned out (`confirmed` or `corrected`), by the decision ids XO returned. */
+  outcomes(
+    outcomes: readonly { readonly decisionId: string; readonly outcome: 'confirmed' | 'corrected' }[],
+  ): Promise<{ recorded: number; unknown: readonly string[] }> {
+    return this.call('POST', '/apps/v1/outcomes', { outcomes });
   }
 
   /** Tell XO the manifest changed; XO fetches it and proposes any change to a manager. */

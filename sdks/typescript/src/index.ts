@@ -826,6 +826,11 @@ export class XoClient {
     return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/applications/${encodeURIComponent(applicationId)}`, query);
   }
 
+  /** POST /workspaces/{workspaceId}/applications/{applicationId}/contracts/{name}/review — Accept or reject a contract the application defined itself, confirmed by its digest; nothing uses it until it is accepted (C9; manage role, recent sign-in) */
+  postWorkspacesApplicationsContractsReview<T = unknown>(workspaceId: string, applicationId: string, name: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/applications/${encodeURIComponent(applicationId)}/contracts/${encodeURIComponent(name)}/review`, query, body);
+  }
+
   /** POST /workspaces/{workspaceId}/applications/{applicationId}/key — A new key for the application’s use of XO; the old one stops working (ADR 0093; manage role, recent sign-in) */
   postWorkspacesApplicationsKey<T = unknown>(workspaceId: string, applicationId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/applications/${encodeURIComponent(applicationId)}/key`, query, body);
@@ -844,6 +849,11 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/applications/{applicationId}/sync — Fetch the application’s manifest again; a change is kept as a proposed upgrade, nothing else changes (ADR 0093; manage role) */
   postWorkspacesApplicationsSync<T = unknown>(workspaceId: string, applicationId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/applications/${encodeURIComponent(applicationId)}/sync`, query, body);
+  }
+
+  /** PUT /workspaces/{workspaceId}/applications/{applicationId}/sync — How often XO fetches the application’s manifest on its own: 15 minutes to a day, an hour by default (C9; manage role) */
+  putWorkspacesApplicationsSync<T = unknown>(workspaceId: string, applicationId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/workspaces/${encodeURIComponent(workspaceId)}/applications/${encodeURIComponent(applicationId)}/sync`, query, body);
   }
 
   /** POST /workspaces/{workspaceId}/applications/{applicationId}/upgrade — Apply the proposed upgrade, confirmed by its digest; changed operations are no longer checked (ADR 0093; manage role, recent sign-in) */

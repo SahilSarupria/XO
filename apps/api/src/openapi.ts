@@ -241,6 +241,28 @@ const APPLICATION_PATHS: Record<string, Record<string, unknown>> = {
       parameters: [P('workspaceId'), P('applicationId')],
       responses: { '200': { description: '{ application, changed }' } },
     },
+    put: {
+      summary: 'How often XO fetches the application’s manifest on its own: 15 minutes to a day, an hour by default (C9; manage role)',
+      'x-xo-permission': 'manage',
+      description: 'Body `{ syncEveryMinutes }`. XO also fetches it at once when the application says it changed.',
+      parameters: [P('workspaceId'), P('applicationId')],
+      responses: { '200': { description: '{ application }' }, '400': { description: 'Not a whole number of minutes from 15 to 1440' } },
+    },
+  },
+  '/workspaces/{workspaceId}/applications/{applicationId}/contracts/{name}/review': {
+    post: {
+      summary:
+        'Accept or reject a contract the application defined itself, confirmed by its digest; nothing uses it until it is accepted (C9; manage role, recent sign-in)',
+      'x-xo-permission': 'manage',
+      description:
+        'Body `{ decision: "accept" | "reject", digest }`, the digest as the application shows it. Accepted, the operations that do it may be checked and then used by designs; rejected (or rejected after being accepted), nothing uses them and they are not checked any more. An upgrade that changes the contract makes it proposed again.',
+      parameters: [P('workspaceId'), P('applicationId'), P('name')],
+      responses: {
+        '200': { description: '{ application }' },
+        '404': { description: 'The application defines no such contract' },
+        '412': { description: 'Not the contract XO has now' },
+      },
+    },
   },
   '/workspaces/{workspaceId}/applications/{applicationId}/upgrade': {
     post: {

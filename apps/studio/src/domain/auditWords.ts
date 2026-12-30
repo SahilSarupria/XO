@@ -6,9 +6,11 @@
 const EVENT_WORDS: Readonly<Record<string, string>> = {
   'access.denied': 'Was refused',
   'application.attached': 'Attached an application',
+  'application.contract_reviewed': 'Reviewed something an application defined itself',
   'application.detached': 'Detached an application',
   'application.key_rotated': 'Gave an application a new key',
   'application.subscribed': 'Started a workflow from an application’s event',
+  'application.sync_interval_set': 'Changed how often XO checks an application',
   'application.synced': 'Looked for changes in an application',
   'application.unsubscribed': 'Stopped starting a workflow from an application’s event',
   'application.upgraded': 'Applied an application’s new version',

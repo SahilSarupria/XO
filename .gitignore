@@ -50,3 +50,6 @@ out/
 # Python bytecode (D2 client tests)
 __pycache__/
 *.pyc
+
+# C9: the Java application SDK's build output
+sdks/app/java/build/

@@ -467,11 +467,22 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   and asks every installed XO that answers the same question, acting only where their yes/no answers agree. Conflicts between
   numeric or text answers are not detected; any applicable prohibition stops the row. Rules that overlap (same days, same work,
   conditions one row can meet) are shown with the rule that decides there (V10, below).
-- [C9] **Applications.** An application's operations must map to XO's catalogue contracts; it cannot add contracts of its own (on
-  purpose: one authority). Its entities map onto the organisation's lists by column names (at least half of the fields); a
-  mapping is not confirmed by a person. An event's key focuses its run on that record; other event fields are not passed into
-  the run. Manifests are checked daily by the scheduler. The per-application limit (600 requests a minute) is kept in memory
-  on one instance.
+- [C9] **Applications.** An application may define up to 20 contracts of its own for what none of XO's says (C9, ADR 0094's note
+  of 2026-12-30). XO builds each with its own rules (a change is approved every run, done once per row through the ledger with an
+  idempotency key, checked afterwards by a receipt or a read-back, and goes to a person when its outcome is unknown) under an id
+  carrying the application's name, and a manager accepts each by its digest before anything uses it. An application's own
+  contract never moves money, has no preconditions beyond its required inputs, and its read-back and undo name only its own
+  contracts or XO's. A design finds one from the goal's words and the contract's verbs and objects, like XO's own; how well
+  depends on the words the application chose. Its entities map onto the organisation's lists by column names (at least half of
+  the fields); a mapping is not confirmed by a person. An event's key focuses its run on that record; other event fields are not
+  passed into the run. XO fetches each manifest every hour by default (a manager sets 15 minutes to a day), and at once when
+  the application says it changed; the audit log keeps each change found and when an application stops or starts answering,
+  not every check that found nothing. The per-application limit (600 requests a minute) is kept in memory on one instance.
+- [C9] **SDKs.** The application SDKs for TypeScript, Python, Java and Go (`packages/app-sdk`, `sdks/app`) check a manifest early and
+  call `/apps/v1`; XO checks everything again when the application is attached. The Python, Java and Go checks are ports of
+  XO's own, held to the same cases (`sdks/app/conformance`); a rule added to XO reaches them only when a case for it is added
+  and the ports are changed. They are not yet published to PyPI, Maven Central or a Go module proxy, and the Java SDK returns
+  XO's answers as maps rather than typed objects.
 - [X4] **Snapshots.** Snapshots are private to the workspace and are moved by hand (download, then import). There is no registry
   publication, marketplace or ecosystem distribution, and learning does not produce new XO versions. Importing proposes only
   the organisation's statements; integrations, applications and packages are listed for a manager to set up again. A signature

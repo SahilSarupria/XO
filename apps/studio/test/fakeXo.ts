@@ -1764,6 +1764,25 @@ export class FakeXo {
         },
       });
     }
+    // C9: a manager's review of what an application defines itself, and how often XO looks for changes
+    if (method === 'POST' && (m = path.match(/^\/workspaces\/[^/]+\/applications\/([^/]+)\/contracts\/([^/]+)\/review$/))) {
+      this.xoRequests.push({ method, path, body });
+      const a = this.applicationList.find((x) => x['applicationId'] === m![1]);
+      const c = (a?.['contracts'] as Array<Record<string, any>> | undefined)?.find((x) => x['name'] === decodeURIComponent(m![2]!));
+      if (a === undefined || c === undefined) return err(404, 'XO_NOT_FOUND', 'no such contract');
+      const b = body as unknown as { decision: string; digest: string };
+      if (b.digest !== c['digest']) return err(412, 'XO_PRECONDITION_FAILED', 'that is not the contract XO has now');
+      c['review'] = b.decision === 'accept' ? 'accepted' : 'rejected';
+      return reply(200, { application: a });
+    }
+    if (method === 'PUT' && (m = path.match(/^\/workspaces\/[^/]+\/applications\/([^/]+)\/sync$/))) {
+      const a = this.applicationList.find((x) => x['applicationId'] === m![1]);
+      const n = (body as unknown as { syncEveryMinutes: number }).syncEveryMinutes;
+      if (a === undefined) return err(404, 'XO_NOT_FOUND', 'no such application');
+      if (n < 15 || n > 1440) return err(400, 'XO_INVALID_ARGUMENT', 'from 15 minutes to a day');
+      a['syncEveryMinutes'] = n;
+      return reply(200, { application: a });
+    }
     if (method === 'POST' && /^\/workspaces\/[^/]+\/applications\/[^/]+\/key$/.test(path))
       return reply(200, { appKey: 'xoapp.ws.app_1.second' });
     if ((method === 'PUT' || method === 'DELETE') && /\/applications\/[^/]+\/subscriptions/.test(path)) {

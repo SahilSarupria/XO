@@ -10,6 +10,47 @@ changed manifest later (`POST /apps/v1/changed`) is kept as a proposed upgrade; 
 it changes is checked again before XO uses it. `POST …/applications/{applicationId}/key` gives the application its key (the old one
 stops working).
 
+XO fetches the manifest by itself every hour, or as often as a manager sets (`PUT …/applications/{applicationId}/sync` with
+`{ syncEveryMinutes }`, 15 to 1440), and at once when the application says it changed.
+
+## Contracts of your own
+
+Map each operation to one of XO's capability contracts where one says what it does (`GET /workspaces/{id}/capabilities` lists
+them). For what none says, define a contract of your own in the manifest's `contracts` (at most 20) and name it on the operation as
+`"capability": "own:<name>"`:
+
+```json
+{
+  "name": "award_points",
+  "family": "records",
+  "object": "points",
+  "verb": "award",
+  "title": "Award loyalty points to a member",
+  "verbs": ["award", "give"],
+  "objects": ["loyalty points"],
+  "changes": "write",
+  "inputs": [
+    { "name": "Member", "type": "string", "role": "identifier", "description": "the member who gets them" },
+    { "name": "Points", "type": "number", "role": "quantity", "description": "how many" }
+  ],
+  "outputs": [{ "name": "Award", "type": "string", "role": "identifier", "description": "the award made" }],
+  "verification": { "kind": "read_back", "using": "own:find_award", "compare": ["Points"], "receipt": "Award" },
+  "undo": "own:revoke_award"
+}
+```
+
+`changes` is `false` for a read, `"write"` for a change that can be changed again, `"irreversible"` for one that cannot. A change
+says how XO checks it happened: a `receipt` (an output that says it did) or a `read_back` with a read (one of yours, or one of XO's)
+comparing inputs. XO adds its own rules: a person approves every run, it is done once per row, and an unknown outcome goes to a
+person. An own contract never moves money; map payments onto XO's payment contracts, which have limits.
+
+XO gives each an id carrying your application's name (`records.loyalty_hub_points.award`). A manager reads it in Studio (what it
+takes, gives, how it is checked and undone) and accepts it; until then nothing uses it, and its operations cannot be checked. If a
+later version changes it, it waits for review again and its operations are checked again. `GET /apps/v1/me` shows each one's review.
+
+Check a manifest before you publish it with an SDK: TypeScript (`@xo/app-sdk`), Python (`xo_app`), Java (`dev.xo.app`) or Go
+(`xoapp`), all in [sdks/app](../../sdks/app/README.md). Each also has a client for `/apps/v1`.
+
 ## Asking for decisions
 
 `POST /apps/v1/decide` with the facts, and either one `decision` by name or several. The answer carries the decision's fields, the

@@ -15,12 +15,49 @@ export interface ApplicationView {
   readonly events: readonly string[];
   readonly entities: readonly string[];
   readonly subscriptions: number;
+  /** C9: the contracts it defined itself, and whether a manager accepted each. */
+  readonly contracts: readonly OwnContractView[];
+  /** C9: how often XO looks for changes, in minutes. */
+  readonly syncEveryMinutes: number;
+  /** C9: false when XO could not reach it the last time it looked. */
+  readonly reachable?: boolean;
+  readonly syncedAt?: string;
   readonly pending?: {
     readonly digest: string;
     readonly version: string;
     readonly added: readonly string[];
     readonly removed: readonly string[];
     readonly changed: readonly string[];
+    /** C9: its own contracts that the new version adds, removes or changes (a changed one is reviewed again). */
+    readonly contracts: { readonly added: readonly string[]; readonly removed: readonly string[]; readonly changed: readonly string[] };
+  };
+}
+
+export type ContractReview = 'proposed' | 'accepted' | 'rejected';
+
+export interface OwnContractView {
+  readonly name: string;
+  readonly capability: string;
+  readonly title: string;
+  readonly sideEffect: 'none' | 'write' | 'irreversible';
+  readonly digest: string;
+  readonly review: ContractReview;
+  readonly reviewedAt?: string;
+}
+
+const REVIEWS: readonly ContractReview[] = ['proposed', 'accepted', 'rejected'];
+function parseOwnContract(v: unknown, at: string): OwnContractView {
+  const c = obj(v, at);
+  const review = str(c['review'], `${at}.review`) as ContractReview;
+  const sideEffect = str(c['sideEffect'], `${at}.sideEffect`) as OwnContractView['sideEffect'];
+  return {
+    name: str(c['name'], `${at}.name`),
+    capability: str(c['capability'], `${at}.capability`),
+    title: str(c['title'], `${at}.title`),
+    sideEffect: ['none', 'write', 'irreversible'].includes(sideEffect) ? sideEffect : 'write',
+    digest: str(c['digest'], `${at}.digest`),
+    review: REVIEWS.includes(review) ? review : 'proposed',
+    ...(typeof c['reviewedAt'] === 'string' ? { reviewedAt: c['reviewedAt'] } : {}),
   };
 }
 
@@ -48,6 +85,10 @@ export function parseApplication(v: unknown): ApplicationView {
     events: arr(a['events'] ?? [], 'events').map((x, i) => str(obj(x, `events[${i}]`)['name'], 'name')),
     entities: arr(a['entities'] ?? [], 'entities').map((x, i) => str(obj(x, `entities[${i}]`)['name'], 'name')),
     subscriptions: arr(a['subscriptions'] ?? [], 'subscriptions').length,
+    contracts: arr(a['contracts'] ?? [], 'contracts').map((x, i) => parseOwnContract(x, `contracts[${i}]`)),
+    syncEveryMinutes: typeof a['syncEveryMinutes'] === 'number' ? a['syncEveryMinutes'] : 60,
+    ...(typeof a['reachable'] === 'boolean' ? { reachable: a['reachable'] } : {}),
+    ...(typeof a['syncedAt'] === 'string' ? { syncedAt: a['syncedAt'] } : {}),
     ...(p !== undefined && d !== undefined
       ? {
           pending: {
@@ -56,6 +97,11 @@ export function parseApplication(v: unknown): ApplicationView {
             added: strs(d['added'], 'added'),
             removed: strs(d['removed'], 'removed'),
             changed: strs(d['changed'], 'changed'),
+            contracts: ((c) => ({
+              added: strs(c['added'], 'contracts.added'),
+              removed: strs(c['removed'], 'contracts.removed'),
+              changed: strs(c['changed'], 'contracts.changed'),
+            }))(d['contracts'] === undefined ? {} : obj(d['contracts'], 'diff.contracts')),
           },
         }
       : {}),
@@ -97,7 +143,23 @@ export const parseSnapshots = (v: unknown): SnapshotView[] => arr(obj(v, 'body')
 // ---------------------------------------------------------------------------------------------------------------------------
 // ADR 0094
 
+/** C9: one of the application's own contracts in full, for a manager deciding whether to accept it. */
+export interface OwnContractDetail extends OwnContractView {
+  readonly reviewedBy?: string;
+  readonly inputs: readonly { readonly name: string; readonly type: string; readonly required: boolean; readonly description: string }[];
+  readonly outputs: readonly { readonly name: string; readonly type: string; readonly description: string }[];
+  /** How XO checks a change happened, in words. */
+  readonly checked: string;
+  /** Whether it can be taken back, in words. */
+  readonly undone: string;
+  readonly approval: 'never' | 'per_run';
+  readonly postconditions: readonly string[];
+  /** The operations that do it. */
+  readonly operations: readonly string[];
+}
+
 export interface ApplicationDetail {
+  readonly contracts: readonly OwnContractDetail[];
   readonly operations: readonly { readonly id: string; readonly label: string; readonly checked: boolean }[];
   readonly waitingForCheck: readonly { readonly workflowId: string; readonly name: string }[];
   readonly needsRedesign: readonly { readonly workflowId: string; readonly name: string }[];
@@ -117,6 +179,7 @@ export function parseApplicationDetail(v: unknown): ApplicationDetail {
   const a = obj(v, 'application');
   const p = a['pending'] === undefined ? undefined : obj(a['pending'], 'pending');
   return {
+    contracts: arr(a['contracts'] ?? [], 'contracts').map((x, i) => parseOwnContractDetail(x, `contracts[${i}]`)),
     operations: arr(a['operations'] ?? [], 'operations').map((x, i) => {
       const o = obj(x, `operations[${i}]`);
       return { id: str(o['id'], 'id'), label: str(o['label'], 'label'), checked: o['checked'] === true };
@@ -138,6 +201,49 @@ export function parseApplicationDetail(v: unknown): ApplicationDetail {
       const s = obj(x, `subscriptions[${i}]`);
       return { event: str(s['event'], 'event'), workflowId: str(s['workflowId'], 'workflowId') };
     }),
+  };
+}
+
+function parseOwnContractDetail(v: unknown, at: string): OwnContractDetail {
+  const c = obj(v, at);
+  const field = (x: unknown, i: number, what: string) => {
+    const f = obj(x, `${at}.${what}[${i}]`);
+    return {
+      name: str(f['name'], 'name'),
+      type: typeof f['type'] === 'string' ? f['type'] : 'string',
+      required: f['required'] === true,
+      description: typeof f['description'] === 'string' ? f['description'] : '',
+    };
+  };
+  const v0 = c['verification'] === undefined ? {} : obj(c['verification'], `${at}.verification`);
+  const r0 = c['reversibility'] === undefined ? {} : obj(c['reversibility'], `${at}.reversibility`);
+  const checked =
+    v0['kind'] === 'receipt'
+      ? `XO checks the application’s answer says “${String(v0['field'])}”`
+      : v0['kind'] === 'read_back'
+        ? `XO reads it back afterwards${Array.isArray(v0['compare']) && v0['compare'].length > 0 ? ` and compares ${(v0['compare'] as unknown[]).map((k) => `“${String(k)}”`).join(', ')}` : ''}`
+        : 'It only reads: nothing to check';
+  const undone =
+    r0['kind'] === 'reversible'
+      ? 'It can be undone when a person cancels a run'
+      : r0['kind'] === 'irreversible'
+        ? 'It cannot be taken back'
+        : r0['kind'] === 'changeable'
+          ? 'It can be changed again, not undone by XO'
+          : 'It changes nothing';
+  return {
+    ...parseOwnContract(v, at),
+    ...(typeof c['reviewedBy'] === 'string' ? { reviewedBy: c['reviewedBy'] } : {}),
+    inputs: arr(c['inputs'] ?? [], `${at}.inputs`).map((x, i) => field(x, i, 'inputs')),
+    outputs: arr(c['outputs'] ?? [], `${at}.outputs`).map((x, i) => {
+      const { required: _r, ...f } = field(x, i, 'outputs');
+      return f;
+    }),
+    checked,
+    undone,
+    approval: c['approval'] === 'per_run' ? 'per_run' : 'never',
+    postconditions: strs(c['postconditions'], `${at}.postconditions`),
+    operations: strs(c['operations'], `${at}.operations`),
   };
 }
 

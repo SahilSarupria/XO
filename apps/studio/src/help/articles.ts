@@ -260,6 +260,14 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
           'Nothing goes until a person approves exactly which documents go into which folder. XO makes its own folders in the drive, reads each file back to check its name, size and contents arrived as sent, and never files the same document into the same folder twice. On Google Drive, XO sees only the folders and files it made.',
         ],
       },
+      {
+        heading: 'Applications that describe themselves',
+        paragraphs: [
+          'An application your business uses can describe itself to XO: what it keeps, what it can do and what it tells XO. Someone who manages the workspace attaches it under Settings, Your systems, with its address and key. What it can do arrives not checked, and each action is checked before XO uses it.',
+          'An application can also say it does something none of XO’s own capabilities describes, such as awarding loyalty points. XO holds that to the same rules as everything else: a person approves it every run, XO does it once per row, checks afterwards that it happened, and never lets it move money. Nothing uses it until a manager has read what it takes, what it gives and how XO checks it, and accepted it. If the application later changes it, it waits for review again.',
+          'XO looks for changes in each application every hour, or as often as a manager sets, from every 15 minutes to once a day. Nothing changes until a manager applies what XO found.',
+        ],
+      },
     ],
   },
   {

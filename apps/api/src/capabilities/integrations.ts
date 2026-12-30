@@ -107,7 +107,25 @@ export interface IntegrationOperation {
     /** What the check saw: the status of a live read, or the digest of the request confirmed. */
     readonly saw: string;
   };
+  /**
+   * C9: the operation does a contract its application defined itself (capabilities/applications.ts). XO checks the request against
+   * that contract; nothing uses the operation, nor may a manager check it, until a manager accepted the contract.
+   */
+  readonly own?: { readonly contract: CapabilityContract; readonly accepted: boolean };
 }
+
+/**
+ * The contract an operation does: one of XO's, or its application's own once a manager accepted it. Nothing for an application's
+ * contract waiting for review (or rejected): the operation is then not used.
+ */
+export const contractOf = (o: Pick<IntegrationOperation, 'capability' | 'own'>): CapabilityContract | undefined =>
+  o.own !== undefined ? (o.own.accepted && o.own.contract.id === o.capability ? o.own.contract : undefined) : contractById(o.capability);
+
+/** Why an operation's contract cannot be used, in words, or nothing when it can. */
+export const contractWaiting = (o: Pick<IntegrationOperation, 'label' | 'own'>, integration: string): string | undefined =>
+  o.own !== undefined && !o.own.accepted
+    ? `“${o.label}” does “${o.own.contract.title}”, which “${integration}” defined itself; a manager reviews that before XO uses it`
+    : undefined;
 
 export interface Integration {
   readonly integrationId: string;
@@ -257,9 +275,12 @@ export function escapeValue(v: string, e: Escape | undefined): string {
 
 /** Checks an operation against its contract; returns it cleaned, or throws with what is wrong. */
 export function checkOperation(
-  o: Omit<IntegrationOperation, 'operationId' | 'verified'>,
-): Omit<IntegrationOperation, 'operationId' | 'verified'> {
-  const contract = contractById(o.capability);
+  o: Omit<IntegrationOperation, 'operationId' | 'verified' | 'own'>,
+  /** C9: an application's own contract the operation does (only an application's manifest names one). */
+  own?: CapabilityContract,
+): Omit<IntegrationOperation, 'operationId' | 'verified' | 'own'> {
+  if (own !== undefined && own.id !== o.capability) bad(`the operation does “${o.capability}”, not “${own.id}”`);
+  const contract = own ?? contractById(o.capability);
   if (contract === undefined) bad(`“${o.capability}” is not a capability XO knows (GET /capabilities lists them)`);
   const c = contract!;
   if (
@@ -499,17 +520,41 @@ export async function setIntegrationIdentity(c: Ctx, id: string, name: string, s
 export async function putOperation(
   c: Ctx,
   id: string,
-  o: Omit<IntegrationOperation, 'operationId' | 'verified'>,
+  o: Omit<IntegrationOperation, 'operationId' | 'verified' | 'own'>,
+  /** C9: an application's own contract, and whether a manager accepted it (applications.ts keeps the review). */
+  own?: { readonly contract: CapabilityContract; readonly accepted: boolean },
 ): Promise<IntegrationOperation> {
-  const clean = checkOperation(o);
+  const clean = checkOperation(o, own?.contract);
   let out!: IntegrationOperation;
   await change(c, id, (s) => {
     const same = s.operations.find((x) => x.capability === clean.capability && x.label.toLowerCase() === clean.label.toLowerCase());
     if (same === undefined && s.operations.length >= 40) bad('an integration has at most 40 operations');
-    out = { ...clean, operationId: same?.operationId ?? `op_${randomBytes(8).toString('hex')}` };
+    // declared again: not checked any more (the check was of the operation as it was)
+    out = { ...clean, ...(own !== undefined ? { own } : {}), operationId: same?.operationId ?? `op_${randomBytes(8).toString('hex')}` };
     return { ...s, operations: same !== undefined ? s.operations.map((x) => (x === same ? out : x)) : [...s.operations, out] };
   });
   return out;
+}
+
+/**
+ * C9: a manager's review of an application's own contract reaches the operations that do it. Accepted with the very contract the
+ * manager saw (its digest is checked by the caller); refused or reopened, the operations are not checked any more either, so a
+ * contract accepted again is checked again before anything uses it. Returns how many operations it reached.
+ */
+export async function setOwnContract(c: Ctx, id: string, contract: CapabilityContract, accepted: boolean): Promise<number> {
+  let n = 0;
+  await change(c, id, (s) => ({
+    ...s,
+    operations: s.operations.map((x) => {
+      if (x.own === undefined || x.own.contract.id !== contract.id) return x;
+      n++;
+      const { verified: v, ...rest } = x;
+      return accepted
+        ? { ...rest, ...(v !== undefined ? { verified: v } : {}), own: { contract, accepted } }
+        : { ...rest, own: { contract, accepted } };
+    }),
+  }));
+  return n;
 }
 
 export async function removeOperation(c: Ctx, id: string, operationId: string): Promise<boolean> {
@@ -584,7 +629,7 @@ export interface OperationRequest {
 export function requestFor(
   o: IntegrationOperation,
   inputs: Inputs,
-  contract: CapabilityContract = contractById(o.capability)!,
+  contract: CapabilityContract = contractOf(o) ?? (o.own !== undefined ? o.own.contract : contractById(o.capability)!),
 ): OperationRequest {
   const types = new Map(contract.inputs.map((i) => [i.name, i.type]));
   const body: Record<string, Json> = {};
@@ -709,7 +754,10 @@ export async function callOperation(
   if (s === undefined) throw new ConnectorError('DENIED', 'the integration was removed', 'none');
   const o = s.operations.find((x) => x.operationId === operationId);
   if (o === undefined) throw new ConnectorError('DENIED', 'the operation was removed from the integration', 'none');
-  const contract = contractById(o.capability)!;
+  const contract = contractOf(o);
+  // C9: an application's own contract is used only once a manager accepted it
+  if (contract === undefined)
+    throw new ConnectorError('DENIED', contractWaiting(o, s.name) ?? `“${o.capability}” is not a capability XO knows`, 'none');
   // D7: in a sandbox the call is captured, exactly as it would go, and answered 200 with empty outputs; nothing leaves
   if (isSandbox(c.workspace)) {
     const req = requestFor(o, inputs, contract);
@@ -1064,7 +1112,12 @@ export async function verifyOperation(
   const s = await getIntegration(c, integrationId);
   const o = s?.operations.find((x) => x.operationId === operationId);
   if (s === undefined || o === undefined) throw new XoError(ErrorCode.NOT_FOUND, 'no such integration operation');
-  const contract = contractById(o.capability)!;
+  const contract = contractOf(o);
+  if (contract === undefined)
+    throw new XoError(
+      ErrorCode.PRECONDITION_FAILED,
+      `${contractWaiting(o, s.name) ?? `“${o.capability}” is not a capability XO knows`}: review it under Settings → Applications first`,
+    );
   const missing = contract.inputs.filter((x) => x.required && (i.sample[x.name] === undefined || i.sample[x.name] === ''));
   if (missing.length > 0) bad(`the sample needs ${missing.map((x) => `“${x.name}”`).join(', ')}`);
   const at = new Date().toISOString();

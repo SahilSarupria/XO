@@ -106,16 +106,41 @@ export function packageProviders(w: WorkspaceMeans): Provider[] {
   }));
 }
 
-/** The catalogue and what installed packages add: the one list goals are read against. */
+/**
+ * C9: the provider an attached application is for the contracts it defined itself and a manager accepted. Its operations are the
+ * application's integration operations, checked by a manager like any other (ADR 0092).
+ */
+export function applicationProviders(w: WorkspaceMeans): Provider[] {
+  return (w.applications ?? []).map((a) => ({
+    id: `app:${a.integrationId}`,
+    name: a.name,
+    via: 'integration' as const,
+    system: 'any' as const,
+    bindings: a.contracts.map((c) => ({
+      capability: c.id,
+      status: 'implemented' as const,
+      requires: { kind: 'integration' as const },
+      evidence: 'none' as const,
+    })),
+    connect: `“${a.name}” defines it: once its manifest maps an operation to it, a manager checks that under Settings → Your systems`,
+  }));
+}
+
+/**
+ * The catalogue and what installed packages and attached applications add: the one list goals are read against. XO's own contracts
+ * come first and are never replaced; an application's own contract carries its name in its id, so it cannot stand in for another.
+ */
 export function workspaceCatalogue(w: WorkspaceMeans, catalogue: readonly CapabilityContract[] = CATALOGUE): CapabilityContract[] {
   const seen = new Set(catalogue.map((c) => c.id));
-  const extra = (w.packages ?? []).flatMap((p) => p.contracts).filter((c) => !seen.has(c.id) && (seen.add(c.id), true));
+  const extra = [...(w.packages ?? []).flatMap((p) => p.contracts), ...(w.applications ?? []).flatMap((a) => a.contracts)].filter(
+    (c) => !seen.has(c.id) && (seen.add(c.id), true),
+  );
   return [...catalogue, ...extra];
 }
 
 /** Every capability with its state in this workspace and every way it could be done, best first. */
 export function resolveCapabilities(w: WorkspaceMeans, catalogue: readonly CapabilityContract[] = CATALOGUE): ResolvedCapability[] {
-  const providers = [...PROVIDERS, ...packageProviders(w)];
+  const providers = [...PROVIDERS, ...packageProviders(w), ...applicationProviders(w)];
   return workspaceCatalogue(w, catalogue).map((contract) => {
     const means = providers
       .flatMap((p) => p.bindings.filter((x) => x.capability === contract.id).flatMap((x) => meansOf(p, x, contract, w)))

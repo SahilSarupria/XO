@@ -249,6 +249,16 @@ export interface WorkspaceMeans {
   readonly stopped?: readonly string[];
   /** ADR 0093: what installed XO packages can do here: their contracts, and the provider that does them. */
   readonly packages?: readonly PackageCapabilities[];
+  /** C9: the contracts attached applications defined themselves and a manager accepted; done through the application's integration. */
+  readonly applications?: readonly ApplicationCapabilities[];
+}
+
+/** C9: one attached application's own contracts, as a manager accepted them. */
+export interface ApplicationCapabilities {
+  readonly name: string;
+  /** The application's integration, which has the operations that do them. */
+  readonly integrationId: string;
+  readonly contracts: readonly CapabilityContract[];
 }
 
 /** One installed XO package's capabilities (its decisions), as the registry reasons over them. */

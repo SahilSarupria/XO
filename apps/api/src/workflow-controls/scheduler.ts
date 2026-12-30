@@ -3,7 +3,7 @@ import { withWorkspaceProtection } from '../protection/data-protection.js';
 import { recheckDomainClaims } from '../organizations/domains.js';
 import { readdir } from 'node:fs/promises';
 import type { EgressPolicy } from '@xo/connectors';
-import { listApplications, markApplicationTried, syncApplication } from '../capabilities/applications.js';
+import { listApplications, markApplicationTried, syncApplication, syncEveryMs } from '../capabilities/applications.js';
 import { sweepTokenVaults } from '../protection/data-protection.js';
 import {
   effectiveRetention,
@@ -700,12 +700,11 @@ export async function recoverConstructedRuns(
 }
 
 /** ADR 0094: how long an attached application goes before XO fetches its manifest again on its own. */
-export const APPLICATION_SYNC_MS = 24 * 60 * 60 * 1000;
-
 /**
- * ADR 0094: fetches the manifest of every attached application not synced in the last day. A changed manifest is kept as a
- * proposed upgrade for a manager (as when a manager or the application asks); nothing else changes. An application that cannot
- * be reached is tried again next day, and said in the audit log.
+ * ADR 0094, C9: fetches the manifest of every attached application whose interval has passed (an hour unless a manager set 15
+ * minutes to a day). A changed manifest is kept as a proposed upgrade for a manager (as when a manager or the application asks);
+ * nothing else changes. An application that cannot be reached is tried again at its next interval. The audit log says each change
+ * found, and when an application stops or starts answering, not every check that found nothing new.
  */
 export async function syncDueApplications(deps: SchedulerDeps, now: Date): Promise<number> {
   let synced = 0;
@@ -721,16 +720,22 @@ export async function syncDueApplications(deps: SchedulerDeps, now: Date): Promi
     if (!ws.ok) continue;
     const c = { workspace: ws.value, dataConfig: deps.dataConfig, env };
     for (const a of await listApplications(c).catch(() => [])) {
-      if (now.getTime() - Date.parse(a.syncedAt) < APPLICATION_SYNC_MS) continue;
+      if (now.getTime() - Date.parse(a.syncedAt) < syncEveryMs(a)) continue;
       let outcome: string;
+      let worth: boolean;
       try {
+        const known = a.pending?.digest;
         const r = await syncApplication(c, a.applicationId, deps.egress);
         outcome = r.changed ? `changed: ${r.application.pending?.manifest.version ?? ''} proposed` : 'unchanged';
+        // a new change, or answering again after it did not: said; the same change found again, or nothing new: not
+        worth = (r.changed && r.application.pending?.digest !== known) || a.reachable === false;
         synced++;
       } catch (cause) {
         outcome = `not reached: ${cause instanceof Error ? cause.message : String(cause)}`;
+        worth = a.reachable !== false;
         await markApplicationTried(c, a.applicationId, now).catch(() => undefined);
       }
+      if (!worth) continue;
       await openWorkspaceAuditLog(ws.value, deps.dataConfig)
         .append({
           event: 'application.synced',

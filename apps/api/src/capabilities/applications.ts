@@ -14,11 +14,28 @@
  * until a manager checks it again.
  *
  * The application gets its own key for XO's app-facing API (app-routes.ts), shown once; only its hash is kept.
+ *
+ * C9: an application may also define contracts of its own, for what none of XO's contracts says (`contracts` in its manifest, and
+ * `"capability": "own:<name>"` on the operations that do them). XO builds each with its own rules (capability-registry
+ * application-contracts.ts) under an id that carries the application's name, and keeps it proposed: a manager accepts or rejects
+ * each, by its digest, before anything may use it or a manager may check an operation that does it. An upgrade that changes a
+ * contract makes it proposed again and declares its operations again, not checked. XO checks the manifest every hour by default
+ * (`syncEveryMinutes`, 15 minutes to a day), and at once when the application says it changed.
  */
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ROLES, SYSTEM_KINDS, type Role, type SystemKind } from '@xo/capability-registry';
+import {
+  applicationContracts,
+  applicationSlug,
+  ownContractId,
+  ROLES,
+  SYSTEM_KINDS,
+  type AppContractDeclaration,
+  type CapabilityContract,
+  type Role,
+  type SystemKind,
+} from '@xo/capability-registry';
 import type { EgressPolicy } from '@xo/connectors';
 import { ErrorCode, XoError } from '@xo/errors';
 import { engineDir } from '../constructed/engine.js';
@@ -32,6 +49,7 @@ import {
   removeIntegration,
   removeOperation,
   setIntegrationIdentity,
+  setOwnContract,
   type Ctx,
   type Integration,
   type IntegrationOperation,
@@ -49,7 +67,10 @@ export interface AppEntity {
 }
 export interface AppOperation {
   readonly id: string;
+  /** One of XO's contracts, or (C9) the id XO gave one of the application's own (`own:<name>` in the manifest). */
   readonly capability: string;
+  /** C9: the name of the application's own contract it does, when it does one. */
+  readonly own?: string;
   readonly label: string;
   readonly method: Method;
   readonly path: string;
@@ -77,6 +98,8 @@ export interface ApplicationManifest {
   readonly entities: readonly AppEntity[];
   readonly operations: readonly AppOperation[];
   readonly events: readonly AppEvent[];
+  /** C9: contracts the application defines itself (absent when it defines none, so older manifests keep their digest). */
+  readonly contracts?: readonly AppContractDeclaration[];
 }
 
 export interface ManifestDiff {
@@ -87,7 +110,22 @@ export interface ManifestDiff {
   readonly changed: readonly string[];
   readonly entities: { readonly added: readonly string[]; readonly removed: readonly string[]; readonly changed: readonly string[] };
   readonly events: { readonly added: readonly string[]; readonly removed: readonly string[] };
+  /** C9: the application's own contracts, by name. A changed one is reviewed again, and the operations doing it checked again. */
+  readonly contracts?: { readonly added: readonly string[]; readonly removed: readonly string[]; readonly changed: readonly string[] };
 }
+
+/** C9: one of the application's own contracts, as XO built it, and a manager's review of it. */
+export interface OwnContract {
+  readonly name: string;
+  readonly contract: CapabilityContract;
+  /** sha256 of the contract as XO built it: a manager accepts exactly this. */
+  readonly digest: string;
+  readonly review: 'proposed' | 'accepted' | 'rejected';
+  readonly by?: string;
+  readonly at?: string;
+}
+
+export const SYNC_MINUTES = { min: 15, max: 1440, default: 60 } as const;
 
 export interface Subscription {
   readonly event: string;
@@ -111,6 +149,14 @@ export interface Application {
   readonly attachedBy: string;
   readonly attachedAt: string;
   readonly syncedAt: string;
+  /** C9: the name its own contracts' ids carry, fixed when it was attached (`records.<slug>_points.award`). */
+  readonly slug?: string;
+  /** C9: its own contracts and their review. */
+  readonly contracts?: readonly OwnContract[];
+  /** C9: how often XO fetches its manifest, in minutes (default an hour). */
+  readonly syncEveryMinutes?: number;
+  /** C9: whether XO reached it the last time it tried (an audit entry is kept when this changes, not for every check). */
+  readonly reachable?: boolean;
   readonly pending?: {
     readonly digest: string;
     readonly manifest: ApplicationManifest;
@@ -171,7 +217,18 @@ export const manifestDigest = (m: ApplicationManifest): string => `sha256:${crea
  * contract exactly as a manager's own declaration would be (checkOperation): reads are GETs, changes are not, every required
  * input is sent, outputs are where the answer says, money has its limits.
  */
-export function checkManifest(raw: unknown): ApplicationManifest {
+export function checkManifest(raw: unknown, slug?: string): ApplicationManifest {
+  return checkedManifest(raw, slug).manifest;
+}
+
+/** The manifest checked, with the application's own contracts as XO built them (C9). */
+export function checkedManifest(
+  raw: unknown,
+  slug?: string,
+): {
+  readonly manifest: ApplicationManifest;
+  readonly contracts: readonly { readonly name: string; readonly contract: CapabilityContract }[];
+} {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) bad('the manifest is not a JSON object');
   const m = raw as Record<string, unknown>;
   if (m['format'] !== MANIFEST_FORMAT) bad(`the manifest's "format" is not "${MANIFEST_FORMAT}"`);
@@ -199,6 +256,18 @@ export function checkManifest(raw: unknown): ApplicationManifest {
       fields,
     };
   });
+  // C9: the application's own contracts, built with XO's rules; each problem is said, and none is half-taken
+  const declared = list(m['contracts'], 'contracts', 20) as AppContractDeclaration[];
+  const appSlug = slug ?? applicationSlug(name);
+  const own = applicationContracts({ name, slug: appSlug }, declared);
+  if (own.problems.length > 0)
+    bad(
+      own.problems
+        .slice(0, 5)
+        .map((p) => (p.name !== '' ? `contract “${p.name}”: ${p.problem}` : p.problem))
+        .join('; '),
+    );
+  const ownByName = new Map(declared.map((d) => [d.name, own.contracts.find((c) => c.id === ownContractId(appSlug, d))!] as const));
   const seen = new Set<string>();
   const operations = list(m['operations'], 'operations', 40).map((o, i): AppOperation => {
     const x = (o ?? {}) as Record<string, unknown>;
@@ -211,24 +280,32 @@ export function checkManifest(raw: unknown): ApplicationManifest {
     const body = strRecord(x['body'], `operation “${id}” body`);
     const maxAmount = num('maxAmount');
     const maxRunTotal = num('maxRunTotal');
-    let checked: Omit<IntegrationOperation, 'operationId' | 'verified'>;
+    const named = str(x['capability'], `operation “${id}” capability`, 120);
+    const ownName = named.startsWith('own:') ? named.slice(4) : undefined;
+    const ownContract = ownName !== undefined ? ownByName.get(ownName) : undefined;
+    if (ownName !== undefined && ownContract === undefined)
+      bad(`operation “${id}” does “${named}”, which the manifest's "contracts" does not define`);
+    let checked: Omit<IntegrationOperation, 'operationId' | 'verified' | 'own'>;
     try {
-      checked = checkOperation({
-        capability: str(x['capability'], `operation “${id}” capability`, 120),
-        label: str(x['label'], `operation “${id}” label`, 80),
-        method: (typeof x['method'] === 'string' ? x['method'].toUpperCase() : '') as Method,
-        path: str(x['path'], `operation “${id}” path`, 300),
-        ...(query !== undefined ? { query } : {}),
-        ...(body !== undefined ? { body } : {}),
-        ...(x['bodyFormat'] !== undefined ? { bodyFormat: x['bodyFormat'] as 'json' | 'form' } : {}),
-        outputs: strRecord(x['outputs'], `operation “${id}” outputs`) ?? {},
-        ...(maxAmount !== undefined ? { maxAmount } : {}),
-        ...(maxRunTotal !== undefined ? { maxRunTotal } : {}),
-      });
+      checked = checkOperation(
+        {
+          capability: ownContract?.id ?? named,
+          label: str(x['label'], `operation “${id}” label`, 80),
+          method: (typeof x['method'] === 'string' ? x['method'].toUpperCase() : '') as Method,
+          path: str(x['path'], `operation “${id}” path`, 300),
+          ...(query !== undefined ? { query } : {}),
+          ...(body !== undefined ? { body } : {}),
+          ...(x['bodyFormat'] !== undefined ? { bodyFormat: x['bodyFormat'] as 'json' | 'form' } : {}),
+          outputs: strRecord(x['outputs'], `operation “${id}” outputs`) ?? {},
+          ...(maxAmount !== undefined ? { maxAmount } : {}),
+          ...(maxRunTotal !== undefined ? { maxRunTotal } : {}),
+        },
+        ownContract,
+      );
     } catch (e) {
       throw new XoError(ErrorCode.INVALID_ARGUMENT, `operation “${id}”: ${(e as Error).message}`);
     }
-    return { id, ...checked };
+    return { id, ...checked, ...(ownName !== undefined ? { own: ownName } : {}) };
   });
   const events = list(m['events'], 'events', 40).map((e): AppEvent => {
     const x = (e ?? {}) as Record<string, unknown>;
@@ -241,17 +318,51 @@ export function checkManifest(raw: unknown): ApplicationManifest {
     };
   });
   if (new Set(events.map((e) => e.name)).size !== events.length) bad('an event is declared twice');
+  // a contract nothing does is still reviewed: an application may add the operation in its next version
   return {
-    format: MANIFEST_FORMAT,
-    name,
-    version,
-    system: system as SystemKind,
-    ...(m['description'] !== undefined ? { description: str(m['description'], '"description"', 500) } : {}),
-    entities,
-    operations,
-    events,
+    manifest: {
+      format: MANIFEST_FORMAT,
+      name,
+      version,
+      system: system as SystemKind,
+      ...(m['description'] !== undefined ? { description: str(m['description'], '"description"', 500) } : {}),
+      entities,
+      operations,
+      events,
+      ...(declared.length > 0 ? { contracts: declared.map((d) => normalDeclaration(d)) } : {}),
+    },
+    contracts: declared.map((d) => ({ name: d.name, contract: ownByName.get(d.name)! })),
   };
 }
+
+/** A declaration as XO keeps it: only the fields it reads, so an extra field never changes the digest. */
+function normalDeclaration(d: AppContractDeclaration): AppContractDeclaration {
+  const field = (f: AppContractDeclaration['inputs'][number]) => ({
+    name: f.name,
+    type: f.type,
+    ...(f.role !== undefined ? { role: f.role } : {}),
+    ...(f.required !== undefined ? { required: f.required } : {}),
+    description: f.description,
+    ...(f.says !== undefined ? { says: { yes: [...f.says.yes], no: [...f.says.no] } } : {}),
+  });
+  return {
+    name: d.name,
+    family: d.family,
+    object: d.object,
+    verb: d.verb,
+    title: d.title,
+    verbs: [...d.verbs],
+    objects: [...d.objects],
+    changes: d.changes,
+    inputs: d.inputs.map(field),
+    outputs: d.outputs.map(field),
+    ...(d.verification !== undefined ? { verification: d.verification } : {}),
+    ...(d.undo !== undefined ? { undo: d.undo } : {}),
+    ...(d.postcondition !== undefined ? { postcondition: d.postcondition } : {}),
+  };
+}
+
+export const contractDigest = (c: CapabilityContract): string => `sha256:${createHash('sha256').update(canonical(c)).digest('hex')}`;
 
 /** What changed between two versions of an application's manifest. */
 export function diffManifests(a: ApplicationManifest, b: ApplicationManifest): ManifestDiff {
@@ -264,16 +375,29 @@ export function diffManifests(a: ApplicationManifest, b: ApplicationManifest): M
   });
   const o = cmp(ops(a), ops(b));
   const ev = (m: ApplicationManifest) => new Set(m.events.map((e) => e.name));
+  const owns = (m: ApplicationManifest) => new Map((m.contracts ?? []).map((d) => [d.name, canonical(d)]));
+  const contracts = cmp(owns(a), owns(b));
+  // C9: an operation whose own contract changed has changed too, even when its request did not: it is checked again
+  const meaning = b.operations
+    .filter((x) => x.own !== undefined && contracts.changed.includes(x.own) && !o.added.includes(x.id) && !o.changed.includes(x.id))
+    .map((x) => x.id);
   return {
     from: a.version,
     to: b.version,
     ...o,
+    changed: [...o.changed, ...meaning],
     entities: cmp(ents(a), ents(b)),
     events: { added: [...ev(b)].filter((k) => !ev(a).has(k)), removed: [...ev(a)].filter((k) => !ev(b).has(k)) },
+    ...(contracts.added.length + contracts.removed.length + contracts.changed.length > 0 ? { contracts } : {}),
   };
 }
 
-async function fetchManifest(c: Ctx, integrationId: string, egress?: Partial<EgressPolicy>): Promise<ApplicationManifest> {
+async function fetchManifest(
+  c: Ctx,
+  integrationId: string,
+  egress?: Partial<EgressPolicy>,
+  slug?: string,
+): Promise<ReturnType<typeof checkedManifest>> {
   let got: { status: number; body: unknown };
   try {
     got = await getFromIntegration(c, integrationId, MANIFEST_PATH, egress !== undefined ? { egress } : {});
@@ -281,7 +405,29 @@ async function fetchManifest(c: Ctx, integrationId: string, egress?: Partial<Egr
     throw new XoError(ErrorCode.PRECONDITION_FAILED, `XO could not reach the application: ${(e as Error).message}`);
   }
   if (got.status !== 200) throw new XoError(ErrorCode.PRECONDITION_FAILED, `the application answered ${got.status} for ${MANIFEST_PATH}`);
-  return checkManifest(got.body);
+  return checkedManifest(got.body, slug);
+}
+
+const slugOf = (a: Pick<Application, 'slug' | 'name'>): string => a.slug ?? applicationSlug(a.name);
+
+/** C9: the own contracts of a manifest XO already checked (its operations already name them by the ids XO gave them). */
+function ownContractsOf(m: ApplicationManifest, slug: string): { readonly name: string; readonly contract: CapabilityContract }[] {
+  const decls = m.contracts ?? [];
+  const built = applicationContracts({ name: m.name, slug }, decls);
+  if (built.problems.length > 0) bad(`the application's own contracts no longer hold: ${built.problems[0]!.problem}`);
+  return decls.map((d) => ({ name: d.name, contract: built.contracts.find((c) => c.id === ownContractId(slug, d))! }));
+}
+
+/** C9: the review each of a manifest's own contracts has: kept where the contract is the same, proposed where it is new or changed. */
+function reviewed(
+  built: readonly { readonly name: string; readonly contract: CapabilityContract }[],
+  before: readonly OwnContract[] = [],
+): OwnContract[] {
+  return built.map(({ name, contract }) => {
+    const digest = contractDigest(contract);
+    const was = before.find((x) => x.name === name && x.digest === digest);
+    return was ?? { name, contract, digest, review: 'proposed' };
+  });
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -303,11 +449,20 @@ export async function getApplication(c: Ctx, id: string): Promise<Application> {
   return view(a);
 }
 
-/** Declares (or re-declares) an application's operations on its integration: every one starts not checked. */
-async function declareOperations(c: Ctx, integrationId: string, ops: readonly AppOperation[]) {
+/**
+ * Declares (or re-declares) an application's operations on its integration: every one starts not checked. One that does an own
+ * contract carries it, usable only once the contract is accepted.
+ */
+async function declareOperations(c: Ctx, integrationId: string, ops: readonly AppOperation[], contracts: readonly OwnContract[]) {
   const out: { id: string; operationId: string }[] = [];
-  for (const { id, ...o } of ops) {
-    const op = await putOperation(c, integrationId, o);
+  for (const { id, own: name, ...o } of ops) {
+    const mine = name !== undefined ? contracts.find((x) => x.name === name) : undefined;
+    const op = await putOperation(
+      c,
+      integrationId,
+      o,
+      mine !== undefined ? { contract: mine.contract, accepted: mine.review === 'accepted' } : undefined,
+    );
     out.push({ id, operationId: op.operationId });
   }
   return out;
@@ -340,11 +495,19 @@ export async function attachApplication(
     ...(i.egress?.allowPrivateNetwork === true ? { allowPrivate: true } : {}),
   });
   try {
-    const manifest = await fetchManifest(c, temp.integrationId, i.egress);
+    const { manifest, contracts: built } = await fetchManifest(c, temp.integrationId, i.egress);
     if (all.some((a) => a.name.toLowerCase() === manifest.name.toLowerCase()))
       throw new XoError(ErrorCode.ALREADY_EXISTS, `an application named “${manifest.name}” is already attached`);
+    const slug = applicationSlug(manifest.name);
+    // C9: an application's own contracts carry its name, so two applications cannot share one
+    if (built.length > 0 && all.some((a) => (a.contracts ?? []).length > 0 && slugOf(a) === slug))
+      throw new XoError(
+        ErrorCode.ALREADY_EXISTS,
+        `another application's own contracts already carry the name “${slug}”: rename one of them`,
+      );
     await renameIntegration(c, temp.integrationId, manifest.name, manifest.system);
-    const operations = await declareOperations(c, temp.integrationId, manifest.operations);
+    const contracts = reviewed(built);
+    const operations = await declareOperations(c, temp.integrationId, manifest.operations, contracts);
     const applicationId = `app_${randomBytes(12).toString('hex')}`;
     const { key, hash } = newAppKey(c.workspace.workspaceId, applicationId);
     const at = new Date().toISOString();
@@ -362,6 +525,10 @@ export async function attachApplication(
       attachedBy: i.by,
       attachedAt: at,
       syncedAt: at,
+      slug,
+      ...(contracts.length > 0 ? { contracts } : {}),
+      syncEveryMinutes: SYNC_MINUTES.default,
+      reachable: true,
       keyHash: hash,
     };
     await writeAll(c, [...all, stored]);
@@ -386,15 +553,15 @@ export async function syncApplication(
   egress?: Partial<EgressPolicy>,
 ): Promise<{ readonly application: Application; readonly changed: boolean }> {
   const a = await getApplication(c, id);
-  const manifest = await fetchManifest(c, a.integrationId, egress);
+  const { manifest } = await fetchManifest(c, a.integrationId, egress, slugOf(a));
   const digest = manifestDigest(manifest);
   const at = new Date().toISOString();
   const changed = digest !== a.digest;
   const next = await update(c, id, (s) => {
     const { pending: _p, ...rest } = s;
     return changed
-      ? { ...rest, syncedAt: at, pending: { digest, manifest, diff: diffManifests(s.manifest, manifest), foundAt: at } }
-      : { ...rest, syncedAt: at };
+      ? { ...rest, syncedAt: at, reachable: true, pending: { digest, manifest, diff: diffManifests(s.manifest, manifest), foundAt: at } }
+      : { ...rest, syncedAt: at, reachable: true };
   });
   return { application: next, changed };
 }
@@ -424,15 +591,18 @@ export async function upgradeApplication(c: Ctx, id: string, confirm: string): P
     if (opId !== undefined) await removeOperation(c, a.integrationId, opId);
     byId.delete(r);
   }
+  // C9: the own contracts as the new manifest defines them, each keeping its review only where it is the same contract
+  const contracts = reviewed(ownContractsOf(m, slugOf(a)), a.contracts);
   const declared = await declareOperations(
     c,
     a.integrationId,
     m.operations.filter((o) => added.includes(o.id) || changed.includes(o.id)),
+    contracts,
   );
   for (const d of declared) byId.set(d.id, d.operationId);
   await setIdentityIfNeeded(c, a.integrationId, m);
   return update(c, id, (s) => {
-    const { pending: _p, ...rest } = s;
+    const { pending: _p, contracts: _c, ...rest } = s;
     return {
       ...rest,
       version: m.version,
@@ -440,6 +610,7 @@ export async function upgradeApplication(c: Ctx, id: string, confirm: string): P
       ...(m.description !== undefined ? { description: m.description } : {}),
       digest: manifestDigest(m),
       manifest: m,
+      ...(contracts.length > 0 ? { contracts } : {}),
       operations: m.operations.map((o) => ({ id: o.id, operationId: byId.get(o.id)! })),
       // a subscription to an event the application no longer sends ends with it
       subscriptions: s.subscriptions.filter((x) => m.events.some((e) => e.name === x.event)),
@@ -507,7 +678,45 @@ export async function applicationForKey(c: Ctx, key: string): Promise<Applicatio
   return timingSafeEqual(Buffer.from(sha256(key), 'hex'), Buffer.from(a.keyHash, 'hex')) ? view(a) : undefined;
 }
 
-/** ADR 0094: an application XO could not reach on its own daily check is tried again the next day, not every tick. */
+/** ADR 0094: an application XO could not reach on its own check is tried again at its next one, not every tick. */
 export async function markApplicationTried(c: Ctx, id: string, now: Date): Promise<void> {
-  await update(c, id, (s) => ({ ...s, syncedAt: now.toISOString() }));
+  await update(c, id, (s) => ({ ...s, syncedAt: now.toISOString(), reachable: false }));
+}
+
+/** C9: how often XO fetches the application's manifest: 15 minutes to a day. */
+export async function setSyncInterval(c: Ctx, id: string, minutes: number): Promise<Application> {
+  if (!Number.isInteger(minutes) || minutes < SYNC_MINUTES.min || minutes > SYNC_MINUTES.max)
+    bad(`"syncEveryMinutes" is a whole number of minutes from ${SYNC_MINUTES.min} to ${SYNC_MINUTES.max} (a day)`);
+  return update(c, id, (s) => ({ ...s, syncEveryMinutes: minutes }));
+}
+
+/** When the application's manifest is next fetched. */
+export const syncEveryMs = (a: Pick<Application, 'syncEveryMinutes'>): number => (a.syncEveryMinutes ?? SYNC_MINUTES.default) * 60_000;
+
+/**
+ * C9: a manager's review of one of the application's own contracts, confirmed by the digest of the contract the manager saw. An
+ * accepted contract may be used: its operations may be checked, and once checked, designs use them. A rejected one (or one
+ * rejected after being accepted) is used by nothing, and its operations are not checked any more.
+ */
+export async function reviewContract(
+  c: Ctx,
+  id: string,
+  i: { readonly name: string; readonly decision: 'accept' | 'reject'; readonly digest: string; readonly by: string },
+): Promise<{ readonly application: Application; readonly contract: OwnContract; readonly operations: number }> {
+  const a = await getApplication(c, id);
+  const own = (a.contracts ?? []).find((x) => x.name === i.name);
+  if (own === undefined) throw new XoError(ErrorCode.NOT_FOUND, `“${a.name}” defines no contract named “${i.name}”`);
+  if (own.digest !== i.digest)
+    throw new XoError(
+      ErrorCode.PRECONDITION_FAILED,
+      'that is not the contract XO has now (the application may have changed it): review it again',
+    );
+  const review = i.decision === 'accept' ? 'accepted' : 'rejected';
+  const next: OwnContract = { ...own, review, by: i.by, at: new Date().toISOString() };
+  const operations = await setOwnContract(c, a.integrationId, own.contract, review === 'accepted');
+  const application = await update(c, id, (s) => ({
+    ...s,
+    contracts: (s.contracts ?? []).map((x) => (x.name === i.name ? next : x)),
+  }));
+  return { application, contract: next, operations };
 }

@@ -19,6 +19,11 @@ import { recordAppDecisions, recordAppOutcomes, type AppOutcome } from '../learn
  *                                                                         (manage role)
  *   DELETE /workspaces/:ws/applications/:id/subscriptions/:event/:wf     stop that (manage role)
  *   DELETE /workspaces/:ws/applications/:id                              detach it and remove its operations (manage role)
+ *   POST   /workspaces/:ws/applications/:id/contracts/:name/review       C9: accept or reject a contract the application defined
+ *                                                                         itself, confirmed by its digest (manage role, recently
+ *                                                                         signed in); nothing uses it until it is accepted
+ *   PUT    /workspaces/:ws/applications/:id/sync                         C9: how often XO fetches its manifest, 15 minutes to a
+ *                                                                         day (manage role)
  *
  * An application uses XO with its own key (`Authorization: Bearer xoapp.…`), never a person's:
  *
@@ -45,7 +50,10 @@ import {
   detachApplication,
   getApplication,
   listApplications,
+  reviewContract,
   rotateAppKey,
+  setSyncInterval,
+  SYNC_MINUTES,
   subscribe,
   syncApplication,
   unsubscribe,
@@ -117,6 +125,18 @@ const shown = (a: Application) => ({
     operationId: a.operations.find((x) => x.id === o.id)?.operationId,
   })),
   subscriptions: a.subscriptions,
+  // C9: the contracts it defined itself, and whether a manager accepted each
+  contracts: (a.contracts ?? []).map((x) => ({
+    name: x.name,
+    capability: x.contract.id,
+    title: x.contract.title,
+    sideEffect: x.contract.sideEffect,
+    digest: x.digest,
+    review: x.review,
+    ...(x.at !== undefined ? { reviewedAt: x.at } : {}),
+  })),
+  syncEveryMinutes: a.syncEveryMinutes ?? SYNC_MINUTES.default,
+  ...(a.reachable !== undefined ? { reachable: a.reachable } : {}),
   attachedAt: a.attachedAt,
   syncedAt: a.syncedAt,
   ...(a.pending !== undefined
@@ -169,8 +189,40 @@ export function registerApplicationRoutes(
       dataConfig,
       (u) => u.means.integrationId === a.integrationId && u.means.operationId !== undefined && !present.has(u.means.operationId),
     );
+    // C9: for a manager reviewing them, each own contract in full (what it takes and gives, how XO checks and undoes it) and the
+    // operations that do it
+    const contracts = (a.contracts ?? []).map((x) => {
+      const full = base.contracts.find((y) => y.name === x.name)!;
+      const c = x.contract;
+      return {
+        ...full,
+        ...(x.by !== undefined ? { reviewedBy: x.by } : {}),
+        family: c.family,
+        verbs: c.verbs,
+        objects: c.objects,
+        inputs: c.inputs.map((f) => ({
+          name: f.name,
+          type: f.type,
+          ...(f.role !== undefined ? { role: f.role } : {}),
+          required: f.required,
+          description: f.description,
+        })),
+        outputs: c.outputs.map((f) => ({
+          name: f.name,
+          type: f.type,
+          ...(f.role !== undefined ? { role: f.role } : {}),
+          description: f.description,
+        })),
+        approval: c.approval,
+        verification: c.verification,
+        reversibility: c.reversibility,
+        postconditions: c.postconditions,
+        operations: a.manifest.operations.filter((o) => o.own === x.name).map((o) => o.label),
+      };
+    });
     return {
       ...base,
+      contracts,
       operations: base.operations.map((o) => ({ ...o, checked: o.operationId !== undefined && !unchecked.has(o.operationId) })),
       waitingForCheck: brief(await workflowsUsingOperations(w, dataConfig, a.integrationId, unchecked)),
       needsRedesign: brief(gone),
@@ -230,7 +282,10 @@ export function registerApplicationRoutes(
     return json(201, {
       application: await shownIn(w, application),
       appKey,
-      note: 'Give this key to the application for XO’s API; it is shown once. Every operation starts not checked: a manager checks each one under Settings before any workflow uses it.',
+      note:
+        application.contracts !== undefined && application.contracts.length > 0
+          ? 'Give this key to the application for XO’s API; it is shown once. The application defines contracts of its own: a manager reviews each before anything uses it. Every operation starts not checked: a manager checks each one under Settings before any workflow uses it.'
+          : 'Give this key to the application for XO’s API; it is shown once. Every operation starts not checked: a manager checks each one under Settings before any workflow uses it.',
     });
   });
 
@@ -272,6 +327,43 @@ export function registerApplicationRoutes(
         removed: before.pending?.diff.removed.length ?? 0,
         changed: before.pending?.diff.changed.length ?? 0,
       },
+    });
+    return json(200, { application: await shownIn(w, a) });
+  });
+
+  router.post('/workspaces/:workspaceId/applications/:applicationId/contracts/:name/review', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'manage', dataConfig, { action: 'review a contract an application defined' });
+    await requireRecentAuthentication(req, w, dataConfig, 'review a contract an application defined');
+    const b = await body(req);
+    const decision = b['decision'] === 'accept' || b['decision'] === 'reject' ? b['decision'] : bad('"decision" is accept or reject');
+    const digest = typeof b['digest'] === 'string' ? b['digest'] : bad('"digest" is the contract’s digest, as the application shows it');
+    const r = await reviewContract(ctx(w), req.params['applicationId'] ?? '', {
+      name: req.params['name'] ?? '',
+      decision,
+      digest,
+      by: callerIdentityId(req),
+    });
+    await recordAudit(req, w, dataConfig, {
+      event: 'application.contract_reviewed',
+      result: 'succeeded',
+      target: { kind: 'application', id: r.application.applicationId, label: `${r.application.name}@${r.application.version}` },
+      detail: { contract: r.contract.contract.id, decision: r.contract.review, operations: r.operations },
+    });
+    return json(200, { application: await shownIn(w, r.application) });
+  });
+
+  router.put('/workspaces/:workspaceId/applications/:applicationId/sync', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'manage', dataConfig, { action: 'change how often XO checks an application' });
+    const b = await body(req);
+    const minutes = typeof b['syncEveryMinutes'] === 'number' ? b['syncEveryMinutes'] : bad('"syncEveryMinutes" is a number of minutes');
+    const a = await setSyncInterval(ctx(w), req.params['applicationId'] ?? '', minutes);
+    await recordAudit(req, w, dataConfig, {
+      event: 'application.sync_interval_set',
+      result: 'succeeded',
+      target: { kind: 'application', id: a.applicationId, label: `${a.name}@${a.version}` },
+      detail: { syncEveryMinutes: minutes },
     });
     return json(200, { application: await shownIn(w, a) });
   });

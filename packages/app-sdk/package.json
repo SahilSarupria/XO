@@ -2,7 +2,7 @@
   "name": "@xo/app-sdk",
   "version": "0.1.0",
   "private": true,
-  "description": "For an application that plugs into XO (ADR 0093, 0094): the xo.application/1 manifest's types and an early check of it against XO's capability contracts, and a small client for XO's app-facing API (/apps/v1: who am I, decide, events, changed). Uses fetch; no other dependency than XO's contracts.",
+  "description": "For an application that plugs into XO (ADR 0093, 0094, C9): the xo.application/1 manifest's types and an early check of it against XO's capability contracts (and the contracts the application defines itself), and a small client for XO's app-facing API (/apps/v1: who am I, decide, outcomes, events, changed). The same checks and client exist for Python, Java and Go in sdks/app. Uses fetch; no other dependency than XO's contracts.",
   "license": "Apache-2.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -17,7 +17,8 @@
     "build": "tsc -b tsconfig.json",
     "clean": "rm -rf dist *.tsbuildinfo",
     "test": "node ../../scripts/run-tests.mjs test",
-    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test",
+    "catalogue": "node --import tsx scripts/generate-catalogue.ts"
   },
   "dependencies": {
     "@xo/capability-registry": "0.1.0"

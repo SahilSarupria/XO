@@ -2165,6 +2165,30 @@ export class XoClient {
     return this.call('DELETE', `/workspaces/${enc(ws)}/applications/${enc(applicationId)}`, () => undefined);
   }
   /** ADR 0094: one application with the workflows each change touches and how its data maps onto the business's lists. */
+  /** C9: accept or reject a contract the application defined itself, by the digest of the contract the manager saw. */
+  reviewApplicationContract(
+    ws: string,
+    applicationId: string,
+    name: string,
+    decision: 'accept' | 'reject',
+    digest: string,
+  ): Promise<Result<ApplicationView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/applications/${enc(applicationId)}/contracts/${enc(name)}/review`,
+      (b) => parseApplication(obj(b, 'body')['application']),
+      this.json({ decision, digest }),
+    );
+  }
+  /** C9: how often XO looks for changes in the application, 15 minutes to a day. */
+  setApplicationSync(ws: string, applicationId: string, syncEveryMinutes: number): Promise<Result<ApplicationView>> {
+    return this.call(
+      'PUT',
+      `/workspaces/${enc(ws)}/applications/${enc(applicationId)}/sync`,
+      (b) => parseApplication(obj(b, 'body')['application']),
+      this.json({ syncEveryMinutes }),
+    );
+  }
   applicationDetail(ws: string, applicationId: string): Promise<Result<{ application: ApplicationView; detail: ApplicationDetail }>> {
     return this.call('GET', `/workspaces/${enc(ws)}/applications/${enc(applicationId)}`, (b) => {
       const a = obj(b, 'body')['application'];

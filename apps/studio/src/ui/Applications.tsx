@@ -7,12 +7,16 @@
  * XO shows what would change and which workflows that touches; a manager applies it, and anything that changed is checked again.
  * The application's own key for XO is shown once, when it is attached or given a new one.
  *
+ * C9: what an application defines itself (a contract for something none of XO's says) is shown in full — what it takes and gives,
+ * how XO checks it, whether it can be undone — and waits for a manager to accept it before anything uses it. A manager also sets
+ * how often XO looks for changes (15 minutes to a day).
+ *
  * Kept versions are signed copies of what XO was told and shown about the business: kept here, downloaded as a file, and taken
  * into another workspace for review (nothing in one is used until someone approves it).
  */
 import { useState } from 'react';
 import type { ApiProblem } from '../platform/client';
-import type { ApplicationDetail, ApplicationView, ImportOutcomeView } from '../platform/wire-applications';
+import type { ApplicationDetail, ApplicationView, ImportOutcomeView, OwnContractDetail } from '../platform/wire-applications';
 import { Badge, Button, ProblemNotice, loadedValue, useLoad, When } from './primitives';
 import { Banner, Disclosure, Field, Select, TextArea, TextField } from './kit';
 import { useSession } from './session';
@@ -122,6 +126,19 @@ function Application(props: {
         </div>
       </header>
       {a.description !== undefined ? <p className="muted small">{a.description}</p> : null}
+      {a.reachable === false ? (
+        <p className="small" role="status">
+          XO could not reach {a.name} the last time it looked for changes; it tries again {every(a.syncEveryMinutes)}.
+        </p>
+      ) : null}
+      {d !== undefined && d.contracts.length > 0 ? (
+        <OwnContracts
+          app={a.name}
+          contracts={d.contracts}
+          canManage={props.canManage}
+          onReview={(name, decision, digest) => run(client.reviewApplicationContract(props.ws, a.applicationId, name, decision, digest))}
+        />
+      ) : null}
       {d !== undefined ? (
         <>
           <ul className="ys-ops" aria-label={`What ${a.name} can do`}>
@@ -164,6 +181,11 @@ function Application(props: {
               a.pending.added.length > 0 ? `new: ${a.pending.added.join(', ')}` : '',
               a.pending.changed.length > 0 ? `changed: ${a.pending.changed.join(', ')} (to be checked again)` : '',
               a.pending.removed.length > 0 ? `gone: ${a.pending.removed.join(', ')}` : '',
+              a.pending.contracts.added.length > 0 ? `defines anew: ${a.pending.contracts.added.join(', ')} (to be reviewed)` : '',
+              a.pending.contracts.changed.length > 0
+                ? `defines differently: ${a.pending.contracts.changed.join(', ')} (to be reviewed again)`
+                : '',
+              a.pending.contracts.removed.length > 0 ? `no longer defines: ${a.pending.contracts.removed.join(', ')}` : '',
             ]
               .filter((x) => x !== '')
               .join(' · ') || 'nothing XO uses changed'}
@@ -211,9 +233,27 @@ function Application(props: {
         </div>
       ) : null}
       {props.canManage ? (
+        <div className="ys-check">
+          <Field label="XO looks for changes">
+            <Select
+              value={String(a.syncEveryMinutes)}
+              onChange={(e) => run(client.setApplicationSync(props.ws, a.applicationId, Number(e.target.value)))}
+              options={SYNC_CHOICES.filter((m) => m !== a.syncEveryMinutes)
+                .concat(a.syncEveryMinutes)
+                .sort((x, y) => x - y)
+                .map((m) => ({ value: String(m), label: every(m) }))}
+            />
+          </Field>
+        </div>
+      ) : (
+        <p className="muted small">
+          XO looks for changes in {a.name} {every(a.syncEveryMinutes)}.
+        </p>
+      )}
+      {props.canManage ? (
         <div className="row ys-actions">
           <Button variant="quiet" onClick={() => run(client.syncApplication(props.ws, a.applicationId))}>
-            Look for changes
+            Look for changes now
           </Button>
           <Button
             variant="quiet"
@@ -243,6 +283,82 @@ function Application(props: {
         </div>
       ) : null}
     </article>
+  );
+}
+
+const SYNC_CHOICES: readonly number[] = [15, 30, 60, 180, 360, 720, 1440];
+/** "every hour", "every 15 minutes", "once a day". */
+export function every(minutes: number): string {
+  if (minutes === 1440) return 'once a day';
+  if (minutes === 60) return 'every hour';
+  if (minutes % 60 === 0) return `every ${minutes / 60} hours`;
+  return `every ${minutes} minutes`;
+}
+
+const REVIEW_WORDS = { proposed: 'Waiting for review', accepted: 'Accepted', rejected: 'Not accepted' } as const;
+const REVIEW_TONE = { proposed: 'warning', accepted: 'success', rejected: 'neutral' } as const;
+
+/**
+ * C9: what the application defines itself, each in full, for a manager to accept before anything uses it (or to stop using it).
+ * Accepting is for the contract exactly as shown: the request carries its digest, so a contract the application changed meanwhile
+ * is refused and shown again.
+ */
+function OwnContracts(props: {
+  app: string;
+  contracts: readonly OwnContractDetail[];
+  canManage: boolean;
+  onReview: (name: string, decision: 'accept' | 'reject', digest: string) => void;
+}) {
+  const waiting = props.contracts.filter((c) => c.review === 'proposed').length;
+  return (
+    <section className="stack" aria-label={`What ${props.app} defines itself`}>
+      <div>
+        <h5>What {props.app} defines itself</h5>
+        <p className="muted small">
+          {props.app} does things none of XO’s own capabilities describes. XO holds each to its own rules — a change is approved by a person
+          every run, done once per row and checked afterwards — and nothing uses one until a manager accepts it.
+          {waiting > 0 ? ` ${waiting} ${waiting === 1 ? 'waits' : 'wait'} for review.` : ''}
+        </p>
+      </div>
+      <ul className="ys-ops" aria-label={`Contracts ${props.app} defines`}>
+        {props.contracts.map((c) => (
+          <li key={c.name} className="ys-op">
+            <div className="ys-op-head">
+              <strong>{c.title}</strong>
+              <Badge tone={REVIEW_TONE[c.review]}>{REVIEW_WORDS[c.review]}</Badge>
+            </div>
+            <p className="small">
+              {c.sideEffect === 'none'
+                ? 'It only reads.'
+                : c.sideEffect === 'irreversible'
+                  ? 'It changes something for good.'
+                  : 'It changes something.'}{' '}
+              {c.checked}. {c.undone}.{c.approval === 'per_run' ? ' A person approves it every run.' : ''}
+            </p>
+            <p className="muted small">
+              Takes{' '}
+              {c.inputs.length === 0 ? 'nothing' : c.inputs.map((i) => `${i.name}${i.required ? '' : ' (if there is one)'}`).join(', ')}
+              {c.outputs.length > 0 ? `; gives ${c.outputs.map((o) => o.name).join(', ')}` : ''}.
+              {c.operations.length > 0 ? ` Done by “${c.operations.join('”, “')}”.` : ' Nothing of the application does it yet.'}
+            </p>
+            {props.canManage ? (
+              <div className="row">
+                {c.review !== 'accepted' ? (
+                  <Button variant="primary" onClick={() => props.onReview(c.name, 'accept', c.digest)}>
+                    Accept
+                  </Button>
+                ) : null}
+                {c.review !== 'rejected' ? (
+                  <Button variant="quiet" onClick={() => props.onReview(c.name, 'reject', c.digest)}>
+                    {c.review === 'accepted' ? 'Stop using it' : 'Do not accept'}
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

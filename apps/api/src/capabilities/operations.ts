@@ -34,6 +34,8 @@ import { callDestination } from '../goals/destinations.js';
 import { fingerprintOf, readBatch, sendOne, type PlanContext } from '../goals/operations.js';
 import {
   callOperation,
+  contractOf,
+  contractWaiting,
   getIntegration,
   listIntegrations,
   type CallResult,
@@ -411,8 +413,35 @@ export function capabilityRuntime(
     // a changed or unchecked operation is never used: the approval was for the operation as it was checked
     if (o.verified === undefined)
       throw new ConnectorError('DENIED', `“${o.label}” in “${i.name}” is not checked; a manager checks it before XO uses it`, 'none');
+    // C9: nor one doing an application's own contract a manager has not accepted (or no longer accepts)
+    const waiting = contractWaiting(o, i.name);
+    if (waiting !== undefined) throw new ConnectorError('DENIED', waiting, 'none');
     return { i, o };
   };
+  /**
+   * C9: the contract a use does: one of XO's, or the application's own contract as a manager accepted it on the operation that
+   * does it (never a copy kept with the design, so a contract no longer accepted stops the run before anything is done).
+   */
+  const contractOfUse = async (
+    u: Pick<CapabilityUse, 'capability' | 'means'>,
+    operationId = u.means.operationId,
+  ): Promise<CapabilityContract> => {
+    const known = contractById(u.capability);
+    if (known !== undefined) return known;
+    const i = u.means.integrationId !== undefined ? await getIntegration(c, u.means.integrationId) : undefined;
+    const o = i?.operations.find((x) => x.operationId === operationId);
+    const own = o !== undefined ? contractOf(o) : undefined;
+    if (own === undefined || own.id !== u.capability)
+      throw new ConnectorError(
+        'DENIED',
+        (o !== undefined && i !== undefined ? contractWaiting(o, i.name) : undefined) ??
+          `“${u.capability}” is no longer something “${u.means.name}” does`,
+        'none',
+      );
+    return own;
+  };
+  /** The contract of an operation of the same integration (a read-back's reader, an undo). */
+  const contractOfOp = (o: IntegrationOperation): CapabilityContract | undefined => contractOf(o);
   const load = async (runId: string) => {
     const b = await readBatch(c, workflowId, runId);
     if (b === undefined) throw new Error('this run has no records gathered yet');
@@ -765,7 +794,7 @@ export function capabilityRuntime(
       const left: LeftOut[] = [];
       const policies = await listPolicies(c.workspace, c.dataConfig);
       for (const u of effects) {
-        const contract = contractById(u.capability)!;
+        const contract = await contractOfUse(u);
         const op = u.means.via === 'integration' ? (await integration(u).catch(() => undefined))?.o : undefined;
         let runTotal = 0;
         // G2f: rows past the run's limit are left out, each with the reason (and those the run did not take from its list)
@@ -900,7 +929,7 @@ export function capabilityRuntime(
     const u = useOf(args);
     const run = await readRun(c, workflowId, ctx.runId);
     if (run.results?.[u.id] !== undefined) return run.results[u.id]!;
-    const contract = contractById(u.capability)!;
+    const contract = await contractOfUse(u);
     const mine = (run.prepared ?? []).filter((p) => p.use === u.id);
     let done = 0;
     let failed = 0;
@@ -1036,7 +1065,12 @@ export function capabilityRuntime(
             checked: v.receipt !== undefined ? 'receipt' : 'status_only',
             note: `not read back: “${i.name}” has no checked operation for ${contractById(v.using)?.title.toLowerCase() ?? v.using}`,
           };
-        const using = contractById(v.using)!;
+        const using = contractOfOp(reader);
+        if (using === undefined)
+          return {
+            kind: 'unknown',
+            why: `it was accepted, but “${reader.label}” cannot be used to read it back: ${contractWaiting(reader, i.name) ?? 'its contract is unknown'}`,
+          };
         const readerInputs = readBackInputs(contract, using, p.inputs, r.outputs);
         if (readerInputs === undefined)
           return {
@@ -1112,10 +1146,11 @@ export function capabilityRuntime(
     const { i } = await integration(u);
     const run = await readRun(c, workflowId, ctx.runId);
     const ledger = await capabilityLedger(c, workflowId);
-    const contract = contractById(u.capability)!;
-    const undoContract = contractById(u.undo.capability)!;
+    const contract = await contractOfUse(u);
+    const undoContract = await contractOfUse({ capability: u.undo.capability, means: u.means }, u.undo.operationId);
     const v = contract.verification;
     const reader = v.kind === 'read_back' ? i.operations.find((x) => x.capability === v.using && x.verified !== undefined) : undefined;
+    const readerContract = reader !== undefined ? contractOfOp(reader) : undefined;
     let undone = 0;
     let readBack = 0;
     for (const p of (run.prepared ?? []).filter((x) => x.use === u.id)) {
@@ -1157,7 +1192,7 @@ export function capabilityRuntime(
         const gone = !back.ok && (back.status === 404 || back.status === 410);
         if (!gone) {
           if (!back.ok) throw new Error(`${p.label} was undone, and reading it back was refused (status ${back.status})`);
-          if (readBackMismatch(contract, contractById(v.kind === 'read_back' ? v.using : u.capability)!, p.inputs, back) === undefined)
+          if (readBackMismatch(contract, readerContract ?? contract, p.inputs, back) === undefined)
             throw new Error(`${p.label} was undone, but reading it back still shows the change as it was made`);
         }
         checked = 'read_back';

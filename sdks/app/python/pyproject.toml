@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xo-app"
+version = "0.1.0"
+description = "For an application that plugs into XO: the xo.application/1 manifest checked as XO checks it, and a client for XO's app-facing API (/apps/v1). The standard library only."
+readme = "../README.md"
+requires-python = ">=3.9"
+license = { text = "Apache-2.0" }
+
+[tool.setuptools]
+packages = ["xo_app"]
+
+[tool.setuptools.package-data]
+xo_app = ["catalogue.json"]

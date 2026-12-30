@@ -1,0 +1,971 @@
+{
+ "format": "xo.app-sdk-catalogue/1",
+ "families": [
+  "data",
+  "documents",
+  "communication",
+  "finance",
+  "people",
+  "records",
+  "decisions",
+  "orchestration",
+  "monitoring"
+ ],
+ "roles": [
+  "identifier",
+  "name",
+  "email",
+  "phone",
+  "url",
+  "money",
+  "quantity",
+  "percent",
+  "date",
+  "status",
+  "category",
+  "flag",
+  "reference",
+  "text",
+  "document"
+ ],
+ "types": [
+  "string",
+  "number",
+  "boolean",
+  "date",
+  "file"
+ ],
+ "contracts": [
+  {
+   "id": "data.list.read",
+   "family": "data",
+   "title": "Read a list the business keeps",
+   "permission": "workspace.read",
+   "sideEffect": "none",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "rows"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "data.rows.lookup",
+   "family": "data",
+   "title": "Bring in columns from a related list",
+   "permission": "workspace.read",
+   "sideEffect": "none",
+   "inputs": [
+    {
+     "name": "key",
+     "required": true,
+     "role": "identifier"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "columns"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "data.rows.filter",
+   "family": "data",
+   "title": "Keep only the rows a condition describes",
+   "permission": "workspace.read",
+   "sideEffect": "none",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "rows"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "data.rows.compute",
+   "family": "data",
+   "title": "Work out a value for each row (days until, difference, total)",
+   "permission": "workspace.read",
+   "sideEffect": "none",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "value"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "data.rows.group",
+   "family": "data",
+   "title": "Total, count or average rows by a column",
+   "permission": "workspace.read",
+   "sideEffect": "none",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "groups"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "data.rows.dedupe",
+   "family": "data",
+   "title": "Remove duplicate rows",
+   "permission": "workspace.read",
+   "sideEffect": "none",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "rows"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "documents.file.match",
+   "family": "documents",
+   "title": "Find each record’s own files",
+   "permission": "workspace.read",
+   "sideEffect": "none",
+   "inputs": [
+    {
+     "name": "owner",
+     "required": true,
+     "role": "identifier"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "files",
+     "role": "document"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "documents.file.extract",
+   "family": "documents",
+   "title": "Read named details out of documents",
+   "permission": "workspace.read",
+   "sideEffect": "none",
+   "inputs": [
+    {
+     "name": "document",
+     "required": true,
+     "role": "document"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "details"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "documents.file.find",
+   "family": "documents",
+   "title": "Find a document in another system",
+   "permission": "documents.read",
+   "sideEffect": "none",
+   "inputs": [
+    {
+     "name": "reference",
+     "required": true,
+     "role": "identifier"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Document link",
+     "role": "url"
+    },
+    {
+     "name": "Document found",
+     "role": "flag"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "documents.file.create",
+   "family": "documents",
+   "title": "Create a document from a template in another system",
+   "permission": "documents.write",
+   "sideEffect": "write",
+   "inputs": [
+    {
+     "name": "reference",
+     "required": true,
+     "role": "identifier"
+    },
+    {
+     "name": "name",
+     "required": false,
+     "role": "name"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Document id",
+     "role": "identifier"
+    },
+    {
+     "name": "Document link",
+     "role": "url"
+    }
+   ],
+   "verification": {
+    "kind": "receipt",
+    "field": "Document id"
+   }
+  },
+  {
+   "id": "documents.file.archive",
+   "family": "documents",
+   "title": "File or archive a document",
+   "permission": "documents.write",
+   "sideEffect": "write",
+   "inputs": [
+    {
+     "name": "document",
+     "required": true,
+     "role": "identifier"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Archived",
+     "role": "flag"
+    }
+   ],
+   "verification": {
+    "kind": "receipt",
+    "field": "Archived"
+   }
+  },
+  {
+   "id": "documents.signature.request",
+   "family": "documents",
+   "title": "Ask someone to sign a document",
+   "permission": "signatures.request",
+   "sideEffect": "irreversible",
+   "inputs": [
+    {
+     "name": "email",
+     "required": true,
+     "role": "email"
+    },
+    {
+     "name": "document",
+     "required": true,
+     "role": "document"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Signature request",
+     "role": "identifier"
+    }
+   ],
+   "verification": {
+    "kind": "receipt",
+    "field": "Signature request"
+   }
+  },
+  {
+   "id": "communication.email.send",
+   "family": "communication",
+   "title": "Send each record an email",
+   "permission": "mail.send",
+   "sideEffect": "irreversible",
+   "inputs": [
+    {
+     "name": "to",
+     "required": true,
+     "role": "email"
+    },
+    {
+     "name": "subject",
+     "required": true
+    },
+    {
+     "name": "body",
+     "required": true
+    },
+    {
+     "name": "attachments",
+     "required": false,
+     "role": "document"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Email sent",
+     "role": "flag"
+    }
+   ],
+   "verification": {
+    "kind": "receipt",
+    "field": "Email sent"
+   }
+  },
+  {
+   "id": "communication.email.read",
+   "family": "communication",
+   "title": "Read the messages that arrive in a mailbox",
+   "permission": "mail.read",
+   "sideEffect": "none",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "messages",
+     "role": "document"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "communication.chat.post",
+   "family": "communication",
+   "title": "Post a message to a chat channel",
+   "permission": "chat.post",
+   "sideEffect": "irreversible",
+   "inputs": [
+    {
+     "name": "text",
+     "required": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Posted",
+     "role": "flag"
+    },
+    {
+     "name": "Message id",
+     "role": "identifier"
+    }
+   ],
+   "verification": {
+    "kind": "read_back",
+    "using": "communication.chat.find",
+    "compare": [
+     "text"
+    ],
+    "receipt": "Posted"
+   }
+  },
+  {
+   "id": "communication.chat.find",
+   "family": "communication",
+   "title": "Find a message XO posted in a chat channel",
+   "permission": "chat.read",
+   "sideEffect": "none",
+   "inputs": [
+    {
+     "name": "message",
+     "required": true,
+     "role": "identifier"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Found",
+     "role": "flag"
+    },
+    {
+     "name": "Text"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "communication.webhook.post",
+   "family": "communication",
+   "title": "Send each row to another system’s webhook",
+   "permission": "webhook.post",
+   "sideEffect": "irreversible",
+   "inputs": [
+    {
+     "name": "row",
+     "required": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Delivered",
+     "role": "flag"
+    }
+   ],
+   "verification": {
+    "kind": "receipt",
+    "field": "Delivered"
+   }
+  },
+  {
+   "id": "communication.text.send",
+   "family": "communication",
+   "title": "Send each record a text message",
+   "permission": "messages.send",
+   "sideEffect": "irreversible",
+   "inputs": [
+    {
+     "name": "phone",
+     "required": true,
+     "role": "phone"
+    },
+    {
+     "name": "text",
+     "required": true
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Message id",
+     "role": "identifier"
+    }
+   ],
+   "verification": {
+    "kind": "receipt",
+    "field": "Message id"
+   }
+  },
+  {
+   "id": "communication.alert.send",
+   "family": "communication",
+   "title": "Tell the workspace’s own people what a run found",
+   "permission": "mail.send",
+   "sideEffect": "irreversible",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "outcome"
+    }
+   ],
+   "verification": {
+    "kind": "receipt",
+    "field": "outcome"
+   }
+  },
+  {
+   "id": "finance.payment.verify",
+   "family": "finance",
+   "title": "Verify whether a payment was received",
+   "permission": "payments.read",
+   "sideEffect": "none",
+   "inputs": [
+    {
+     "name": "reference",
+     "required": true,
+     "role": "identifier"
+    },
+    {
+     "name": "amount",
+     "required": false,
+     "role": "money"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Paid",
+     "role": "flag"
+    },
+    {
+     "name": "Amount paid",
+     "role": "money"
+    },
+    {
+     "name": "Paid on",
+     "role": "date"
+    },
+    {
+     "name": "Payment id",
+     "role": "identifier"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "finance.bill.find",
+   "family": "finance",
+   "title": "Find a bill or charge in the accounting system",
+   "permission": "accounts.read",
+   "sideEffect": "none",
+   "inputs": [
+    {
+     "name": "reference",
+     "required": true,
+     "role": "identifier"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Bill id",
+     "role": "identifier"
+    },
+    {
+     "name": "Amount due",
+     "role": "money"
+    },
+    {
+     "name": "Due on",
+     "role": "date"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "finance.bill.create",
+   "family": "finance",
+   "title": "Raise a bill in the accounting system",
+   "permission": "accounts.write",
+   "sideEffect": "write",
+   "inputs": [
+    {
+     "name": "reference",
+     "required": true,
+     "role": "identifier"
+    },
+    {
+     "name": "amount",
+     "required": true,
+     "role": "money"
+    },
+    {
+     "name": "due",
+     "required": false,
+     "role": "date"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Bill id",
+     "role": "identifier"
+    }
+   ],
+   "verification": {
+    "kind": "read_back",
+    "using": "finance.bill.find",
+    "compare": [
+     "amount"
+    ]
+   }
+  },
+  {
+   "id": "finance.bill.void",
+   "family": "finance",
+   "title": "Void a bill",
+   "permission": "accounts.write",
+   "sideEffect": "irreversible",
+   "inputs": [
+    {
+     "name": "bill",
+     "required": true,
+     "role": "identifier"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Voided",
+     "role": "flag"
+    }
+   ],
+   "verification": {
+    "kind": "receipt",
+    "field": "Voided"
+   }
+  },
+  {
+   "id": "finance.payment.initiate",
+   "family": "finance",
+   "title": "Pay someone",
+   "permission": "payments.initiate",
+   "sideEffect": "irreversible",
+   "inputs": [
+    {
+     "name": "payee",
+     "required": true,
+     "role": "identifier"
+    },
+    {
+     "name": "amount",
+     "required": true,
+     "role": "money"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Payment id",
+     "role": "identifier"
+    }
+   ],
+   "moneyInput": "amount",
+   "verification": {
+    "kind": "read_back",
+    "using": "finance.payment.verify",
+    "compare": [
+     "amount"
+    ]
+   }
+  },
+  {
+   "id": "finance.refund.initiate",
+   "family": "finance",
+   "title": "Refund a payment",
+   "permission": "payments.initiate",
+   "sideEffect": "irreversible",
+   "inputs": [
+    {
+     "name": "payment",
+     "required": true,
+     "role": "identifier"
+    },
+    {
+     "name": "amount",
+     "required": true,
+     "role": "money"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Refund id",
+     "role": "identifier"
+    }
+   ],
+   "moneyInput": "amount",
+   "verification": {
+    "kind": "receipt",
+    "field": "Refund id"
+   }
+  },
+  {
+   "id": "people.approval.request",
+   "family": "people",
+   "title": "Have a person approve before something happens",
+   "permission": "workspace.review",
+   "sideEffect": "none",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "decision"
+    }
+   ],
+   "verification": {
+    "kind": "receipt",
+    "field": "decision"
+   }
+  },
+  {
+   "id": "people.escalation.raise",
+   "family": "people",
+   "title": "Hand a case to a person",
+   "permission": "workspace.review",
+   "sideEffect": "none",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "raised"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "records.record.find",
+   "family": "records",
+   "title": "Find a record in another system",
+   "permission": "records.read",
+   "sideEffect": "none",
+   "inputs": [
+    {
+     "name": "reference",
+     "required": true,
+     "role": "identifier"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Record id",
+     "role": "identifier"
+    },
+    {
+     "name": "Record found",
+     "role": "flag"
+    },
+    {
+     "name": "Record status",
+     "role": "status"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "records.record.create",
+   "family": "records",
+   "title": "Create a record in another system",
+   "permission": "records.write",
+   "sideEffect": "write",
+   "inputs": [
+    {
+     "name": "reference",
+     "required": true,
+     "role": "identifier"
+    },
+    {
+     "name": "name",
+     "required": false,
+     "role": "name"
+    },
+    {
+     "name": "email",
+     "required": false,
+     "role": "email"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Record id",
+     "role": "identifier"
+    }
+   ],
+   "verification": {
+    "kind": "read_back",
+    "using": "records.record.find",
+    "compare": [
+     "reference"
+    ]
+   }
+  },
+  {
+   "id": "records.record.update",
+   "family": "records",
+   "title": "Update a record in another system",
+   "permission": "records.write",
+   "sideEffect": "write",
+   "inputs": [
+    {
+     "name": "reference",
+     "required": true,
+     "role": "identifier"
+    },
+    {
+     "name": "status",
+     "required": false,
+     "role": "status"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Updated",
+     "role": "flag"
+    }
+   ],
+   "verification": {
+    "kind": "read_back",
+    "using": "records.record.find",
+    "compare": [
+     "status"
+    ]
+   }
+  },
+  {
+   "id": "records.record.delete",
+   "family": "records",
+   "title": "Delete a record in another system",
+   "permission": "records.delete",
+   "sideEffect": "irreversible",
+   "inputs": [
+    {
+     "name": "reference",
+     "required": true,
+     "role": "identifier"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "Deleted",
+     "role": "flag"
+    }
+   ],
+   "verification": {
+    "kind": "receipt",
+    "field": "Deleted"
+   }
+  },
+  {
+   "id": "decisions.rows.classify",
+   "family": "decisions",
+   "title": "Sort each row into named labels",
+   "permission": "model.use",
+   "sideEffect": "none",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "label",
+     "role": "category"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "decisions.rows.summarise",
+   "family": "decisions",
+   "title": "Summarise each row or document",
+   "permission": "model.use",
+   "sideEffect": "none",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "summary"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "decisions.rows.draft",
+   "family": "decisions",
+   "title": "Draft a reply for each row",
+   "permission": "model.use",
+   "sideEffect": "none",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "draft"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "orchestration.schedule.run",
+   "family": "orchestration",
+   "title": "Run on a schedule",
+   "permission": "workspace.author",
+   "sideEffect": "none",
+   "inputs": [],
+   "outputs": [],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "orchestration.event.new_documents",
+   "family": "orchestration",
+   "title": "Run when new documents arrive",
+   "permission": "workspace.author",
+   "sideEffect": "none",
+   "inputs": [],
+   "outputs": [],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "orchestration.wait.timer",
+   "family": "orchestration",
+   "title": "Wait a set time, then carry on",
+   "permission": "workspace.author",
+   "sideEffect": "none",
+   "inputs": [],
+   "outputs": [],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "monitoring.report.write",
+   "family": "monitoring",
+   "title": "Keep a table of what each run found",
+   "permission": "workspace.read",
+   "sideEffect": "none",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "rows"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  },
+  {
+   "id": "monitoring.threshold.watch",
+   "family": "monitoring",
+   "title": "Watch for rows that cross a threshold, and alert",
+   "permission": "workspace.read",
+   "sideEffect": "none",
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "found"
+    }
+   ],
+   "verification": {
+    "kind": "none",
+    "why": "a read changes nothing; what it returned is kept with the run"
+   }
+  }
+ ]
+}

@@ -173,7 +173,7 @@ describe('ADR 0093: applications and kept versions', () => {
       version: '2.0.0',
       diff: { added: [], removed: [], changed: ['create_quote'] },
     };
-    await user.click(screen.getByRole('button', { name: 'Look for changes' }));
+    await user.click(screen.getByRole('button', { name: 'Look for changes now' }));
     await screen.findByText(/changed: create_quote \(to be checked again\)/);
     await user.click(screen.getByRole('button', { name: 'Apply 2.0.0' }));
     await waitFor(() => expect(api.applicationList[0]!['version']).toBe('2.0.0'));
@@ -253,7 +253,7 @@ describe('ADR 0094: expertise installed here, applications in full, kept version
       diff: { added: [], removed: [], changed: ['create_quote'] },
     };
     api.applicationList[0]!['affects'] = [{ workflowId: 'cwf_1', name: 'Renewal quotes' }];
-    await user.click(app.getByRole('button', { name: 'Look for changes' }));
+    await user.click(app.getByRole('button', { name: 'Look for changes now' }));
     expect(await screen.findByText('Workflows it touches: “Renewal quotes”.')).toBeInTheDocument();
 
     await user.click(app.getByRole('button', { name: 'Give it a new key' }));
@@ -273,6 +273,80 @@ describe('ADR 0094: expertise installed here, applications in full, kept version
     );
     expect(done).toHaveTextContent('PolicyDesk 1.0.0, desk_a 1.0.0 (from the Library)');
     expect((api.xoRequests.at(-1)?.body as { archive: string }).archive).toBe('AQID');
+  });
+});
+
+describe('C9: what an application defines itself, reviewed before anything uses it', () => {
+  it('shows each own contract in full, accepts one by its digest, stops using another, and sets how often XO looks', async () => {
+    const api = new FakeXo();
+    api.capabilityList = [];
+    const user = await open(api);
+    await openTab(user, 'Your systems');
+    const form = await screen.findByRole('form', { name: 'Attach an application' });
+    await user.type(within(form).getByLabelText('Its address'), 'https://hub.example.com/api');
+    await user.click(within(form).getByRole('button', { name: 'Attach' }));
+    await screen.findByLabelText('Application: PolicyDesk');
+    const own = (review: string) => ({
+      name: 'award_points',
+      capability: 'records.policydesk_points.award',
+      title: 'Award loyalty points to a member',
+      sideEffect: 'write',
+      digest: 'sha256:award',
+      review,
+      inputs: [
+        { name: 'Member', type: 'string', required: true, description: 'who gets them' },
+        { name: 'Note', type: 'string', required: false, description: 'why' },
+      ],
+      outputs: [{ name: 'Award', type: 'string', description: 'the award made' }],
+      approval: 'per_run',
+      verification: { kind: 'read_back', using: 'records.policydesk_points.find', compare: ['Points'] },
+      reversibility: { kind: 'reversible', by: 'records.policydesk_points.revoke' },
+      postconditions: ['the member has the points'],
+      operations: ['Award points'],
+    });
+    api.applicationList[0]!['contracts'] = [
+      own('proposed'),
+      {
+        ...own('accepted'),
+        name: 'find_award',
+        title: 'Find an award',
+        sideEffect: 'none',
+        approval: 'never',
+        verification: { kind: 'none' },
+        reversibility: { kind: 'none' },
+        digest: 'sha256:find',
+      },
+    ];
+    api.applicationList[0]!['syncEveryMinutes'] = 60;
+    api.applicationList[0]!['reachable'] = false;
+    await user.click(screen.getByRole('button', { name: 'Look for changes now' }));
+    const section = within(await screen.findByRole('region', { name: 'What PolicyDesk defines itself' }));
+    expect(section.getByText(/1 waits for review\./)).toBeInTheDocument();
+    const award = within(section.getByText('Award loyalty points to a member').closest('li')!);
+    expect(award.getByText('Waiting for review')).toBeInTheDocument();
+    expect(
+      award.getByText(
+        /It changes something\. XO reads it back afterwards and compares “Points”\. It can be undone when a person cancels a run\. A person approves it every run\./,
+      ),
+    ).toBeInTheDocument();
+    expect(award.getByText(/Takes Member, Note \(if there is one\); gives Award\. Done by “Award points”\./)).toBeInTheDocument();
+    expect(
+      screen.getByText(/XO could not reach PolicyDesk the last time it looked for changes; it tries again every hour\./),
+    ).toBeInTheDocument();
+    await user.click(award.getByRole('button', { name: 'Accept' }));
+    await waitFor(() => expect(api.applicationList[0]!['contracts'][0]['review']).toBe('accepted'));
+    expect(api.xoRequests.find((r) => r.path.endsWith('/contracts/award_points/review'))?.body).toEqual({
+      decision: 'accept',
+      digest: 'sha256:award',
+    });
+    const find = within(section.getByText('Find an award').closest('li')!);
+    expect(find.getByText('Accepted')).toBeInTheDocument();
+    expect(find.getByText(/It only reads\. It only reads: nothing to check\. It changes nothing\./)).toBeInTheDocument();
+    await user.click(find.getByRole('button', { name: 'Stop using it' }));
+    await waitFor(() => expect(api.applicationList[0]!['contracts'][1]['review']).toBe('rejected'));
+    // how often XO looks for changes
+    await user.selectOptions(screen.getByLabelText('XO looks for changes'), 'every 15 minutes');
+    await waitFor(() => expect(api.applicationList[0]!['syncEveryMinutes']).toBe(15));
   });
 });
 
