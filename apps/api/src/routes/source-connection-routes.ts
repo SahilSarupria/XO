@@ -486,6 +486,13 @@ export function registerSourceConnectionRoutes(
           (c) => c.state === 'active' && c.provider === d.provider && c.capabilities.includes('message.send'),
         ).length;
       else if (d.setup.via === 'people_directory') connected = people?.provider === d.setup.provider ? 1 : 0;
+      // G2g: the sign-ins that may file into a drive
+      else if (d.setup.via === 'drive_filing') {
+        const provider = d.setup.provider;
+        connected = accounts.filter(
+          (c) => c.state === 'active' && c.provider === provider && c.capabilities.includes('files.write'),
+        ).length;
+      }
       return {
         ...d,
         available: a.available,

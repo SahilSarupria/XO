@@ -55,10 +55,20 @@ scopes needed to know which account was connected:
 | `mail.lookup`    | `openid email https://www.googleapis.com/auth/gmail.readonly` (restricted)                               | `openid email offline_access Mail.ReadBasic` (delegated)                                   |
 | `mail.read`      | `openid email https://www.googleapis.com/auth/gmail.readonly` (restricted)                               | `openid email offline_access Mail.Read` (delegated)                                        |
 | `directory.read` | `openid email https://www.googleapis.com/auth/admin.directory.user.readonly` (a Workspace administrator) | `openid email offline_access User.Read.All Calendars.ReadBasic` (delegated, admin consent) |
+| `files.write`    | `openid email https://www.googleapis.com/auth/drive.file` (non-sensitive)                                | `openid email offline_access Files.ReadWrite` (delegated)                                  |
 
 `directory.read` (K9) reads the organization's people (address, name, title, department, manager, whether the account is on) and,
 with Microsoft, the free/busy "out of office" of the people others report to over the next 14 days. It is used only by the
 workspace's people directory (`PUT /workspaces/{ws}/directory`), so an approval reaches the person its rule means.
+
+`files.write` (G2g) files a workflow's approved documents into folders XO makes in the person's drive, and reads each one back.
+On Google, `drive.file` reaches only the files and folders the app made (or that a person opened with it), so XO never sees the
+rest of the drive; Google classes it as _non-sensitive_. On Microsoft, `Files.ReadWrite` (delegated) is the least-privileged
+permission that writes into a folder of the person's own choosing in their own OneDrive (`Files.ReadWrite.AppFolder` keeps to one
+folder named after the app); it reaches no SharePoint library and no one else's files (`Files.ReadWrite.All` would). Sources:
+Google, "Choose Google Drive API scopes" and "Upload file data" (resumable uploads); Microsoft Learn, "Upload or replace the contents
+of a driveItem" and "driveItem: createUploadSession" (simple uploads up to 4 MB here, larger ones in parts of multiples of 320 KiB,
+the upload address used without the token). Checked 2026-12-30; **confirm both before production**.
 
 `mail.read` (Phase 1.1, ADR 0068) reads a mailbox's messages as sources (`docs/SOURCE_CONNECTIONS.md#mailboxes`). Password
 credentials (`POST …/credentials/basic`) take the providers `smtp`, `imap` and `pop3`; reading mail needs `message.read`.

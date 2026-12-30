@@ -4,23 +4,65 @@
   "system": "chat",
   "docs": "https://api.slack.com/methods/chat.postMessage",
   "connect": [
-    "At api.slack.com/apps, create an app for your workspace and give its bot the chat:write scope.",
+    "At api.slack.com/apps, create an app for your workspace and give its bot the chat:write scope, and channels:history (groups:history for a private channel) so XO can read back what it posted.",
     "Install it to the workspace and copy the Bot User OAuth Token (xoxb-…); invite the bot to the channel (/invite @your-app).",
     "Give XO the token and the channel’s id (open the channel’s details: the id is at the bottom)."
   ],
   "url": "https://slack.com/api",
-  "auth": { "kind": "bearer" },
-  "credentials": { "key": "Bot token (xoxb-…)" },
-  "options": [{ "name": "channel", "label": "Channel id", "pattern": "^[CGD][A-Z0-9]{6,15}$", "example": "C0123456789" }],
+  "auth": {
+    "kind": "bearer"
+  },
+  "credentials": {
+    "key": "Bot token (xoxb-…)"
+  },
+  "options": [
+    {
+      "name": "channel",
+      "label": "Channel id",
+      "pattern": "^[CGD][A-Z0-9]{6,15}$",
+      "example": "C0123456789"
+    }
+  ],
   "operations": [
     {
       "capability": "communication.chat.post",
       "label": "Post in the channel",
       "method": "POST",
       "path": "/chat.postMessage",
-      "body": { "channel": "{{channel}}", "text": "{text}" },
-      "succeedsWhen": { "field": "/ok", "equals": "true" },
-      "outputs": { "Posted": "/ok" }
+      "body": {
+        "channel": "{{channel}}",
+        "text": "{text}"
+      },
+      "succeedsWhen": {
+        "field": "/ok",
+        "equals": "true"
+      },
+      "outputs": {
+        "Posted": "/ok",
+        "Message id": "/ts"
+      }
+    },
+    {
+      "capability": "communication.chat.find",
+      "label": "Find a message it posted",
+      "method": "GET",
+      "path": "/conversations.history",
+      "query": {
+        "channel": "{{channel}}",
+        "oldest": "{message}",
+        "latest": "{message}",
+        "inclusive": "true",
+        "limit": "1"
+      },
+      "succeedsWhen": {
+        "field": "/ok",
+        "equals": "true"
+      },
+      "outputs": {
+        "Found": "exists:/messages/0/ts",
+        "Text": "/messages/0/text"
+      },
+      "note": "Reads back only the one message XO posted (its timestamp is its id); needs channels:history, or groups:history for a private channel."
     }
   ]
 }

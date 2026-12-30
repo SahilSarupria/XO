@@ -32,7 +32,8 @@ import type { ProviderFactory } from '../chat/model-provider.js';
 import { lowerCapabilities } from '../capabilities/operations.js';
 import { classifyGoal, isProse, type ClassifyInput } from '../capabilities/classify.js';
 import { kindsOfDesign, releaseFor } from '../goals/goal-release.js';
-import { lowerGoalPlan } from '../constructed/engine.js';
+import { goalPlanShape, lowerGoalPlan } from '../constructed/engine.js';
+import { filingDrives } from '../source-connections/drive-filing.js';
 import { editsByModel, workspaceModelPrice } from '../goals/design-edit.js';
 import { listDestinations } from '../goals/destinations.js';
 import { averageDocChars, estimatePlan } from '../goals/estimate.js';
@@ -110,6 +111,11 @@ export function registerDesignEditRoutes(
         id: d.destinationId,
         name: d.name,
         kind: d.kind,
+      })),
+      drives: (await filingDrives({ workspace: w, dataConfig }).catch(() => [])).map((d) => ({
+        id: d.credentialId,
+        name: d.name,
+        provider: d.provider,
       })),
     };
   };
@@ -285,16 +291,7 @@ export function registerDesignEditRoutes(
     const words = planWords(next, batch);
     const uses = d.trace.capabilities?.uses ?? [];
     const lowered = await lowerCapabilities({ workspace: w, dataConfig, env }, uses);
-    const component = lowerGoalPlan({
-      drafts: next.message !== undefined || next.destination !== undefined,
-      sends: next.message?.send === true || next.destination !== undefined,
-      report: next.report !== undefined,
-      alert: next.alert !== undefined,
-      filing: next.filing !== undefined,
-      wait: next.wait !== undefined,
-      followUp: next.followUp !== undefined,
-      capabilities: lowered,
-    });
+    const component = lowerGoalPlan({ ...goalPlanShape(next), capabilities: lowered });
     const modelPrice = await workspaceModelPrice(w, dataConfig, env);
     const docChars = next.stages.some((x) => x.op === 'judge' && x.files) ? await averageDocChars(ws, batch) : undefined;
     const estimate = estimatePlan({

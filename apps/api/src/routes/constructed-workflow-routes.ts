@@ -146,7 +146,8 @@ import {
 import { classifyGoal, isProse, type ClassifyInput, type GoalClassification } from '../capabilities/classify.js';
 import { observeGap } from '../capabilities/xo-proposals.js';
 import { envProviderFactory, guardedFactory, type ProviderFactory } from '../chat/model-provider.js';
-import { lowerGoalPlan } from '../constructed/engine.js';
+import { goalPlanShape, lowerGoalPlan } from '../constructed/engine.js';
+import { filingDrives } from '../source-connections/drive-filing.js';
 import { planGoal } from '../goals/planner.js';
 import {
   planOperations,
@@ -668,6 +669,14 @@ export async function setAsideFor(
       for (const c of m.calls)
         if (FAILED.has(c.status) || c.status === 'refused')
           add(('why' in c && c.why) || WORDS[c.status] || 'the other system refused it', { ...base, label: c.label, kind: 'change' });
+      // G2g: a document that was not filed into the drive, or that XO cannot tell was filed as sent
+      for (const f of m.filing?.files ?? [])
+        if (f.status === 'failed' || f.status === 'unknown' || f.status === 'in_doubt')
+          add(f.why ?? (f.status === 'failed' ? 'it was not filed into the drive' : 'XO cannot tell it was filed into the drive as sent'), {
+            ...base,
+            label: `${f.folder}/${f.name}`,
+            kind: 'change',
+          });
     }
   }
   const list = [...groups.values()].sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason));
@@ -760,7 +769,9 @@ export async function constructedEngine(
       operations: { ...operations(deps, w, wf, by), ...caps.xo },
       connectors: caps.connectors,
       ...(reviewer !== undefined ? { reviewer } : {}),
-      ...(plan !== undefined ? { guard: planGuard(pc, wf.workflowId, plan.destination) } : {}),
+      ...(plan !== undefined
+        ? { guard: planGuard(pc, wf.workflowId, plan.destination, { filingOut: plan.filing?.drive !== undefined }) }
+        : {}),
     },
   );
   journal = engine.store;
@@ -1114,6 +1125,12 @@ export function registerConstructedWorkflowRoutes(
           name: d.name,
           kind: d.kind,
         })),
+        // G2g: the drives a sign-in may file documents into
+        drives: (await filingDrives({ workspace: w, dataConfig }).catch(() => [])).map((d) => ({
+          id: d.credentialId,
+          name: d.name,
+          provider: d.provider,
+        })),
       };
       const tz = typeof b['timezone'] === 'string' && b['timezone'].length <= 64 ? b['timezone'] : 'UTC';
       let timezone = 'UTC';
@@ -1165,16 +1182,7 @@ export function registerConstructedWorkflowRoutes(
           (/text messages/i.test(line) && cp.uses.some((u) => u.capability === 'communication.text.send')) ||
           (/signature/i.test(line) && cp.uses.some((u) => u.capability === 'documents.signature.request'));
         const lowered = await lowerCapabilities({ workspace: w, dataConfig, env }, cp.uses);
-        const component = lowerGoalPlan({
-          drafts: p.plan.message !== undefined || p.plan.destination !== undefined,
-          sends: p.plan.message?.send === true || p.plan.destination !== undefined,
-          report: p.plan.report !== undefined,
-          alert: p.plan.alert !== undefined,
-          filing: p.plan.filing !== undefined,
-          wait: p.plan.wait !== undefined,
-          followUp: p.plan.followUp !== undefined,
-          capabilities: lowered,
-        });
+        const component = lowerGoalPlan({ ...goalPlanShape(p.plan), capabilities: lowered });
         const capabilities: NonNullable<DesignTrace['capabilities']> = {
           uses: cp.uses,
           gaps: cp.gaps.map((x) => ({

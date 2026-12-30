@@ -710,6 +710,28 @@ export function stepConcurrency(env: Readonly<Record<string, string | undefined>
   return Number.isInteger(n) && n >= 1 && n <= 16 ? n : undefined;
 }
 
+/** The shape of a plan from a goal, as `lowerGoalPlan` takes it: one place, so a design and its edits lower the same way. */
+export function goalPlanShape(p: {
+  readonly message?: { readonly send: boolean };
+  readonly destination?: unknown;
+  readonly report?: unknown;
+  readonly alert?: unknown;
+  readonly filing?: { readonly drive?: unknown };
+  readonly wait?: unknown;
+  readonly followUp?: unknown;
+}) {
+  return {
+    drafts: p.message !== undefined || p.destination !== undefined,
+    sends: p.message?.send === true || p.destination !== undefined,
+    report: p.report !== undefined,
+    alert: p.alert !== undefined,
+    filing: p.filing !== undefined,
+    filingOut: p.filing?.drive !== undefined,
+    wait: p.wait !== undefined,
+    followUp: p.followUp !== undefined,
+  };
+}
+
 export function lowerGoalPlan(i: {
   /** Something is prepared to leave the workspace (emails, or rows for a destination). */
   readonly drafts: boolean;
@@ -718,6 +740,11 @@ export function lowerGoalPlan(i: {
   readonly report: boolean;
   readonly alert?: boolean;
   readonly filing?: boolean;
+  /**
+   * G2g: the documents go into a person's own drive: prepared with the drafts, filed only after the one approval (it covers them),
+   * each read back.
+   */
+  readonly filingOut?: boolean;
   /** G2e: after the approval, wait (until the moment `plan_wait` works out) before sending. */
   readonly wait?: boolean;
   /** RT11: after sending, wait for replies, then remind those who did not reply (after a person approves the reminders). */
@@ -827,29 +854,43 @@ export function lowerGoalPlan(i: {
       inputs: { records: { from: 'steps.gather.records' } },
     });
   }
-  if (i.drafts) {
+  // G2g: documents for a person's drive are prepared with the drafts (the same step), and approved with them
+  const out = i.filing === true && i.filingOut === true;
+  const sending = i.drafts && i.sends;
+  if (i.drafts || out) {
     ops.push('draft_messages');
-    steps.push(act('draft', 'draft_messages', 'write', writesAfter, { count: { type: 'integer' }, summary: { type: 'string' } }));
+    steps.push(
+      act('draft', 'draft_messages', 'write', writesAfter, {
+        count: { type: 'integer' },
+        summary: { type: 'string' },
+        ...(out ? { files: { type: 'integer' }, filing: { type: 'string' } } : {}),
+      }),
+    );
   }
-  const approving = (i.drafts && i.sends) || effects;
+  const approving = sending || effects || out;
   if (approving) {
-    const both = i.drafts && i.sends && effects;
+    const asks = [
+      ...(sending ? [{ when: 'count > 0', say: 'Send these? {{steps.draft.summary}}' }] : []),
+      ...(out ? [{ when: 'files > 0', say: 'File these? {{steps.draft.filing}}' }] : []),
+      ...(effects ? [{ when: 'effects > 0', say: 'Do these? {{steps.prepare.summary}}' }] : []),
+    ];
     steps.push({
       id: 'approve',
       type: 'approve',
       determinism: 'human',
-      needs: [...(i.drafts && i.sends ? ['draft'] : []), ...(effects ? ['prepare'] : [])],
-      runIf: both ? 'count > 0 || effects > 0' : effects ? 'effects > 0' : 'count > 0',
+      needs: [...(sending || out ? ['draft'] : []), ...(effects ? ['prepare'] : [])],
+      runIf: asks.map((a) => a.when).join(' || '),
       timeoutMs: 7 * DAY,
       roles: ['reviewer'],
       onTimeout: 'escalate',
       onError: 'escalate',
-      summary: `${i.drafts && i.sends ? 'Send these? {{steps.draft.summary}}' : ''}${both ? ' ' : ''}${effects ? 'Do these? {{steps.prepare.summary}}' : ''}`,
+      summary: asks.map((a) => a.say).join(' '),
       inputs: {
-        ...(i.drafts && i.sends ? { summary: { from: 'steps.draft.summary' }, count: { from: 'steps.draft.count' } } : {}),
+        ...(sending ? { summary: { from: 'steps.draft.summary' }, count: { from: 'steps.draft.count' } } : {}),
+        ...(out ? { filing: { from: 'steps.draft.filing' }, files: { from: 'steps.draft.files' } } : {}),
         ...(effects ? { changes: { from: 'steps.prepare.summary' }, effects: { from: 'steps.prepare.count' } } : {}),
       },
-      evidence: [...(i.drafts && i.sends ? ['summary'] : []), ...(effects ? ['changes'] : [])],
+      evidence: [...(sending ? ['summary'] : []), ...(out ? ['filing'] : []), ...(effects ? ['changes'] : [])],
       outputs: { decision: { type: 'enum', enum: ['approved', 'rejected'] } },
     });
   }
@@ -1031,13 +1072,33 @@ export function lowerGoalPlan(i: {
   }
   if (i.filing === true) {
     ops.push('file_documents');
-    steps.push(act('file', 'file_documents', 'write', writesAfter, { filed: { type: 'integer' } }));
+    if (out)
+      // G2g: only what the person approved leaves for the drive; a run with nothing to file skips the approval, and this with it
+      steps.push({
+        ...act(
+          'file',
+          'file_documents',
+          'write',
+          ['approve'],
+          { filed: { type: 'integer' }, summary: { type: 'string' } },
+          { join: 'any', runIf: "decision == 'approved'" },
+        ),
+        inputs: { decision: { from: 'steps.approve.decision', optional: true } },
+      });
+    else steps.push(act('file', 'file_documents', 'write', writesAfter, { filed: { type: 'integer' } }));
   }
   if (i.report) {
     ops.push('write_report');
     // the run's own table, kept with it: a cancel keeps it (RT12), it is not a change to undo
     steps.push(
-      act('report', 'write_report', 'write', i.drafts ? ['draft'] : writesAfter, { rows: { type: 'integer' } }, { keepOnCancel: true }),
+      act(
+        'report',
+        'write_report',
+        'write',
+        i.drafts || out ? ['draft'] : writesAfter,
+        { rows: { type: 'integer' } },
+        { keepOnCancel: true },
+      ),
     );
   }
   const capConnectors = new Map<string, { name: string; sideEffect: 'read' | 'write' | 'irreversible' }[]>();
@@ -1059,7 +1120,7 @@ export function lowerGoalPlan(i: {
   const confirming = caps.reads.some((r) => r.confirm === true);
   const features = [
     ...(approving || confirming ? ['approve'] : []),
-    ...((i.drafts && i.sends) || effects || confirming ? ['join_any'] : []),
+    ...(sending || effects || confirming || out ? ['join_any'] : []),
     ...(compensations.length > 0 ? ['compensation'] : []),
     ...(ceilings.length > 0 ? ['authority_ceilings'] : []),
     ...(waits || (i.followUp === true && i.drafts && i.sends) ? ['wait_timer', 'wait_until'] : []),
@@ -1085,7 +1146,7 @@ export function lowerGoalPlan(i: {
             ? { sent: { from: 'steps.send.sent', optional: true }, outcome: { from: 'steps.send.summary', optional: true } }
             : {}),
           ...(i.alert === true ? { alert: { from: 'steps.alert.outcome' } } : {}),
-          ...(i.filing === true ? { filed: { from: 'steps.file.filed' } } : {}),
+          ...(i.filing === true ? { filed: { from: 'steps.file.filed', ...(out ? { optional: true } : {}) } } : {}),
         },
         maxConcurrency: PLAN_CONCURRENCY,
         runTimeoutMs: 7 * DAY,

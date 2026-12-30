@@ -752,9 +752,67 @@ export interface PlanRunView {
   readonly calls: readonly { readonly label: string; readonly status: string; readonly why?: string }[];
   readonly alert?: string;
   readonly filed?: number;
+  /** G2g: the documents this run files into a person's own drive, and what happened to each. */
+  readonly filing?: PlanRunFilingView;
+}
+
+export interface PlanRunFilingView {
+  /** "Google Drive of ops@acme.example". */
+  readonly drive: string;
+  readonly provider: string;
+  /** Filed into the same folder before, so not prepared again. */
+  readonly alreadyFiled: number;
+  readonly notPrepared: readonly { readonly name: string; readonly why: string }[];
+  readonly summary?: string;
+  readonly files: readonly {
+    readonly name: string;
+    readonly folder: string;
+    readonly size: number;
+    /** prepared (waiting for the approval), filed, failed, unknown, or in_doubt (stopped while it was being filed). */
+    readonly status: string;
+    /** The name it has in the drive, once filed. */
+    readonly filedAs?: string;
+    /** What reading it back compared. */
+    readonly checked?: string;
+    readonly link?: string;
+    readonly why?: string;
+  }[];
 }
 
 const STATUSES = ['drafted', 'sent', 'in_doubt', 'failed', 'uncertain'] as const;
+
+function filingOf(v: unknown): PlanRunFilingView {
+  const f = obj(v, 'messages.filing');
+  const summary = optStr(f['summary'], 'filing.summary');
+  return {
+    drive: str(f['drive'], 'filing.drive'),
+    provider: str(f['provider'], 'filing.provider'),
+    alreadyFiled: Number(f['alreadyFiled'] ?? 0),
+    notPrepared: arr(f['notPrepared'] ?? [], 'filing.notPrepared').map((x, i) => {
+      const n = obj(x, `filing.notPrepared[${i}]`);
+      return { name: str(n['name'], 'name'), why: str(n['why'], 'why') };
+    }),
+    ...(summary !== undefined ? { summary } : {}),
+    files: arr(f['files'] ?? [], 'filing.files').map((x, i) => {
+      const d = obj(x, `filing.files[${i}]`);
+      const filedAs = optStr(d['filedAs'], 'filedAs');
+      const checked = optStr(d['checked'], 'checked');
+      const link = optStr(d['link'], 'link');
+      const why = optStr(d['why'], 'why');
+      return {
+        name: str(d['name'], 'name'),
+        folder: str(d['folder'], 'folder'),
+        size: Number(d['size'] ?? 0),
+        status: str(d['status'], 'status'),
+        ...(filedAs !== undefined ? { filedAs } : {}),
+        ...(checked !== undefined ? { checked } : {}),
+        // a link opens only on the drive's own https address
+        ...(link !== undefined && link.startsWith('https://') ? { link } : {}),
+        ...(why !== undefined ? { why } : {}),
+      };
+    }),
+  };
+}
 
 export function parsePlanRun(v: unknown): PlanRunView {
   const b = obj(v, 'body');
@@ -794,6 +852,7 @@ export function parsePlanRun(v: unknown): PlanRunView {
     }),
     ...(typeof m['alert'] === 'string' ? { alert: m['alert'] } : {}),
     ...(typeof m['filed'] === 'number' ? { filed: m['filed'] } : {}),
+    ...(m['filing'] !== undefined ? { filing: filingOf(m['filing']) } : {}),
     sending: { state: s['state'] === 'on' ? 'on' : 'off', ...(credentialId !== undefined ? { credentialId } : {}) },
   };
 }

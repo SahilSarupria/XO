@@ -128,7 +128,8 @@ gaps remained:
 7. **Each change once, checked, honest about doubt.** A capability ledger keeps, for each prepared change, its start and its
    outcome:
    - _done_, with the system's identifiers and how it was checked (receipt, read-back, or status only when no read-back operation
-     is declared, which is said);
+     is declared, which is said); (G2g, 30 Dec 2026: a read-back may need the receipt first, and is asked with the identifier the
+     change's answer gave when the reader needs one the change did not have: a chat message is found by the id its post got;)
    - _failed with no effect_ (the system refused, or the call was refused before sending);
    - _unknown_ (no readable answer, or a read-back that disagrees).
 

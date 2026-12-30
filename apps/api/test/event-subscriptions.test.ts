@@ -129,7 +129,8 @@ test('D4: a subscribed endpoint receives signed events for runs and approvals, i
       assert.equal(dec.status, 200, dec.bodyText);
 
       const typesSeen = () => hook.got.map((g) => JSON.parse(g.body) as { type: string; id: string; data: Record<string, unknown> });
-      await until(() => typesSeen().some((e) => e.type === 'run.finished'));
+      // both are sent; the decision's event is emitted once the decision returns, which on a busy machine can be after the run's end
+      await until(() => typesSeen().some((e) => e.type === 'run.finished') && typesSeen().some((e) => e.type === 'approval.decided'));
       const seen = typesSeen().filter((e) => e.type !== 'ping');
       const order = seen.map((e) => e.type);
       assert.ok(order.indexOf('run.started') < order.indexOf('approval.requested'), order.join(' '));

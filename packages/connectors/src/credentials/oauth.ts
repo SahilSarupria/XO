@@ -26,8 +26,12 @@ import { ConnectorError } from '../types.js';
  * on) and, with Microsoft, whether they are out of office in the coming days, so an approval reaches the right person. Never
  * writes, never reads a mailbox or a calendar's events.
  */
+/**
+ * `files.write` (G2g): file a workflow's documents into the person's drive, in folders XO makes there, and read each one back. Never
+ * reads, changes or deletes anything else in the drive.
+ */
 export type OAuthCapability =
-  'message.send' | 'files.read' | 'mail.lookup' | 'mail.read' | 'forms.read' | 'directory.read' | 'calendar.read';
+  'message.send' | 'files.read' | 'mail.lookup' | 'mail.read' | 'forms.read' | 'directory.read' | 'calendar.read' | 'files.write';
 export const OAUTH_CAPABILITIES: readonly OAuthCapability[] = [
   'message.send',
   'files.read',
@@ -36,6 +40,7 @@ export const OAUTH_CAPABILITIES: readonly OAuthCapability[] = [
   'forms.read',
   'directory.read',
   'calendar.read',
+  'files.write',
 ];
 
 export interface OAuthClientConfig {
@@ -99,6 +104,10 @@ export const GOOGLE: OAuthProvider = {
     // calendar.read (K2): events.list on the calendars a person chooses. calendar.events.readonly reads events and nothing else (not
     // the calendar list's settings, not free/busy of others); Google classes it as SENSITIVE.
     'calendar.read': ['https://www.googleapis.com/auth/calendar.events.readonly'],
+    // files.write (G2g): files.create and files.get on files and folders the app made. drive.file reaches only what the app created
+    // (or a person opened with it), so XO files into folders it makes and never sees the rest of the drive; a person may move those
+    // folders anywhere in their drive and XO still reaches them. Google classes it as NON-SENSITIVE (no verification of the scope).
+    'files.write': ['https://www.googleapis.com/auth/drive.file'],
   },
   // offline: a refresh token; consent: Google issues the refresh token only on a consent screen. No include_granted_scopes: a
   // grant never silently picks up scopes from an earlier consent.
@@ -140,6 +149,11 @@ export const MICROSOFT: OAuthProvider = {
     // calendar.read (K2): GET /me/calendars/{id}/events (series masters and single events, with their recurrence, attendees and
     // body preview). Calendars.Read is the least-privileged delegated permission that returns an event's subject and body.
     'calendar.read': ['Calendars.Read'],
+    // files.write (G2g): PUT /me/drive/root:/{path}:/content and createUploadSession into the signed-in person's own OneDrive, then GET
+    // the item back. Files.ReadWrite (delegated) is the least-privileged permission that writes into folders of their own choosing
+    // (Files.ReadWrite.AppFolder keeps to one folder named after the app, which a person cannot move out of it); no SharePoint
+    // library and no one else's files (that would be Files.ReadWrite.All).
+    'files.write': ['Files.ReadWrite'],
   },
   authorizeParams: { prompt: 'select_account' },
   implicitScopes: ['openid', 'email', 'profile', 'offline_access'],

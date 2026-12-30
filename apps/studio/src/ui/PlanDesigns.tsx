@@ -17,6 +17,7 @@ import type {
   DesignReleaseView,
   ConstructedWorkflowView,
   PlanEmailView,
+  PlanRunFilingView,
   PlanRunView,
   TableView,
   WorkflowDesignView,
@@ -648,10 +649,15 @@ export function PlanWorkflow(props: {
   const sendingOn = (emails?.sending.state ?? loadedValue(sendingNow.state)) === 'on';
   const outcome = typeof run?.outputs?.['outcome'] === 'string' ? (run.outputs['outcome'] as string) : undefined;
   const calls = emails?.calls ?? [];
+  const filing = emails?.filing;
+  const toFile = filing?.files.filter((f) => f.status === 'prepared') ?? [];
   const leaving = [
     drafts.length > 0 ? plural(drafts.length, 'email') : '',
     calls.length > 0 && w.destination !== undefined ? `${plural(calls.length, 'row')} to ${w.destination}` : '',
+    // G2g: the documents for a person's own drive
+    toFile.length > 0 && filing !== undefined ? `${plural(toFile.length, 'document')} into ${filing.drive}` : '',
   ].filter((x) => x !== '');
+  const onlyFiling = drafts.length === 0 && calls.length === 0 && toFile.length > 0;
   return (
     <div className="plan-run">
       {w.replacedBy !== undefined ? (
@@ -734,7 +740,8 @@ export function PlanWorkflow(props: {
             {`${plural(emails.read, 'row')} read${emails.records !== emails.read ? `, ${emails.records} in the result` : ''}.`}
             {w.sends !== undefined ? ` ${plural(drafts.length, 'email')} drafted.` : ''}
             {emails.alert !== undefined ? ` Your email: ${emails.alert}.` : ''}
-            {emails.filed !== undefined ? ` ${plural(emails.filed, 'document')} filed.` : ''}
+            {emails.filed !== undefined && filing === undefined ? ` ${plural(emails.filed, 'document')} filed.` : ''}
+            {filing?.summary !== undefined ? ` ${filing.summary}` : ''}
             {emails.alreadySent > 0 ? ` ${plural(emails.alreadySent, 'email')} already sent before, so not drafted again.` : ''}
           </p>
           {waiting?.step?.startsWith('confirm_') === true ? (
@@ -757,15 +764,15 @@ export function PlanWorkflow(props: {
           {waiting !== undefined && waiting.step?.startsWith('confirm_') !== true && leaving.length > 0 ? (
             <div className="plan-approve" role="group" aria-label="Approve what would leave">
               <p>
-                <strong>Read them before they go.</strong> Approving sends exactly {leaving.join(' and ')}
+                <strong>Read them before they go.</strong> Approving {onlyFiling ? 'files' : 'sends'} exactly {leaving.join(' and ')}
                 {drafts.length > 0 && !sendingOn ? '; emails go once sending is switched on, and while it is off none goes.' : '.'}
               </p>
               <div className="cmp-actions">
                 <Button variant="primary" onClick={() => decide('approve')}>
-                  {sendingOn || drafts.length === 0 ? `Approve and send ${leaving.join(' and ')}` : 'Approve'}
+                  {sendingOn || drafts.length === 0 ? `Approve and ${onlyFiling ? 'file' : 'send'} ${leaving.join(' and ')}` : 'Approve'}
                 </Button>
                 <Button variant="secondary" onClick={() => decide('reject')}>
-                  Don’t send
+                  {onlyFiling ? 'Don’t file' : 'Don’t send'}
                 </Button>
               </div>
             </div>
@@ -792,6 +799,7 @@ export function PlanWorkflow(props: {
               runs.reload();
             }}
           />
+          {filing !== undefined && filing.files.length > 0 ? <FilingList filing={filing} open={waiting !== undefined} /> : null}
           {drafts.length > 0 ? (
             <details className="cmp-more" open={waiting !== undefined}>
               <summary>The {plural(drafts.length, 'email')}</summary>
@@ -879,5 +887,50 @@ export function PlanWorkflow(props: {
       ) : null}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
     </div>
+  );
+}
+
+const FILING_STATUS: Readonly<Record<string, { readonly tone: 'neutral' | 'success' | 'warning' | 'danger'; readonly words: string }>> = {
+  prepared: { tone: 'neutral', words: 'Waiting for the approval' },
+  filed: { tone: 'success', words: 'Filed' },
+  failed: { tone: 'danger', words: 'Not filed' },
+  unknown: { tone: 'warning', words: 'Check it in the drive' },
+  in_doubt: { tone: 'warning', words: 'Check it in the drive' },
+};
+
+/** G2g: each document for the person's own drive: where it goes, and once filed, how it read back and where to open it. */
+function FilingList(props: { filing: PlanRunFilingView; open: boolean }) {
+  const f = props.filing;
+  return (
+    <details className="cmp-more" open={props.open}>
+      <summary>
+        The {plural(f.files.length, 'document')} for {f.drive}
+      </summary>
+      <ul className="plan-filing" aria-label={`Documents for ${f.drive}`}>
+        {f.files.map((d, i) => {
+          const s = FILING_STATUS[d.status] ?? { tone: 'neutral' as const, words: d.status };
+          return (
+            <li key={`${d.folder}/${d.name}/${i}`}>
+              <span className="plan-filing-name">
+                {d.folder}/{d.filedAs ?? d.name}
+              </span>{' '}
+              <Badge tone={s.tone}>{s.words}</Badge>
+              {d.checked !== undefined ? <span className="small muted"> Read back: {d.checked}.</span> : null}
+              {d.why !== undefined ? <span className="small"> {d.why}</span> : null}
+              {d.link !== undefined ? (
+                <>
+                  {' '}
+                  <a href={d.link} target="_blank" rel="noopener noreferrer">
+                    Open in the drive
+                  </a>
+                </>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      {f.alreadyFiled > 0 ? <p className="small muted">{plural(f.alreadyFiled, 'document')} filed there before: not filed again.</p> : null}
+      {f.notPrepared.length > 0 ? <p className="small">Not filed: {f.notPrepared.map((n) => `${n.name} (${n.why})`).join('; ')}.</p> : null}
+    </details>
   );
 }

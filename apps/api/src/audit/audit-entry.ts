@@ -118,6 +118,8 @@ export const AUDIT_EVENTS = [
   'constructed_workflow.run_retried',
   'constructed_workflow.decision_refused',
   'constructed_workflow.run_interrupted',
+  // G2g: a run's approved documents filed into a person's own drive, each read back (ids and counts only)
+  'constructed_workflow.documents_filed',
   'destination.added',
   'destination.removed',
   // ADR 0091: what the organisation said about itself, forgot, or taught XO by approving a workflow (ids and counts only)

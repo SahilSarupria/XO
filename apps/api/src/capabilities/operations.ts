@@ -1022,13 +1022,26 @@ export function capabilityRuntime(
         return { kind: 'done', receipt, checked: 'receipt' };
       }
       if (v.kind === 'read_back') {
+        // G2g: the answer must first say it happened, as a receipt does
+        if (v.receipt !== undefined) {
+          const got = r.outputs[v.receipt];
+          if (got === undefined || got === '' || got === 'no')
+            return { kind: 'unknown', why: `the system answered ${r.status} but not “${v.receipt}”, so XO cannot tell it happened` };
+        }
         const reader = i.operations.find((x) => x.capability === v.using && x.verified !== undefined);
         if (reader === undefined)
           return {
             kind: 'done',
             receipt,
-            checked: 'status_only',
+            checked: v.receipt !== undefined ? 'receipt' : 'status_only',
             note: `not read back: “${i.name}” has no checked operation for ${contractById(v.using)?.title.toLowerCase() ?? v.using}`,
+          };
+        const using = contractById(v.using)!;
+        const readerInputs = readBackInputs(contract, using, p.inputs, r.outputs);
+        if (readerInputs === undefined)
+          return {
+            kind: 'unknown',
+            why: `it was accepted, but the system did not say what it made (“${contract.outputs.find((o) => o.role === 'identifier')?.name ?? 'its id'}”), so XO cannot read it back`,
           };
         let back: CallResult;
         try {
@@ -1036,13 +1049,13 @@ export function capabilityRuntime(
             c,
             i.integrationId,
             reader.operationId,
-            p.inputs,
+            readerInputs,
             opts.egress !== undefined ? { egress: opts.egress } : {},
           );
         } catch {
           return { kind: 'unknown', why: 'it was accepted, and reading it back failed' };
         }
-        const mismatch = readBackMismatch(contract, contractById(v.using)!, p.inputs, back);
+        const mismatch = readBackMismatch(contract, using, p.inputs, back);
         return mismatch === undefined
           ? { kind: 'done', receipt, checked: 'read_back' }
           : { kind: 'unknown', why: `it was accepted, but reading it back ${mismatch}` };
@@ -1248,6 +1261,45 @@ function prepareSummary(
   };
 }
 
+/**
+ * G2g: what the read-back is asked with: the change's own inputs, and, for the reader's identifier when the change has none of that
+ * name, the identifier the change's answer gave (a message's id, say). Undefined: the reader needs an identifier the answer lacked.
+ */
+export function readBackInputs(
+  change: CapabilityContract,
+  reader: CapabilityContract,
+  inputs: Readonly<Record<string, string>>,
+  answer: Readonly<Record<string, string>>,
+): Record<string, string> | undefined {
+  const out: Record<string, string> = { ...inputs };
+  for (const ri of reader.inputs) {
+    if ((out[ri.name] ?? '') !== '' || ri.role !== 'identifier') continue;
+    const made = change.outputs.find((o) => o.role === 'identifier');
+    const v = made !== undefined ? (answer[made.name] ?? '').trim() : '';
+    if (v === '') {
+      if (ri.required) return undefined;
+      continue;
+    }
+    out[ri.name] = v;
+  }
+  return out;
+}
+
+/** Text as a chat system may give it back: markup and entities undone, spaces collapsed. */
+const plainText = (s: string): string =>
+  s
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]{0,200}>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+
 /** Whether a read-back shows what the change asked for: compared by role (an amount with an amount, a status with a status). */
 function readBackMismatch(
   change: CapabilityContract,
@@ -1271,13 +1323,20 @@ function readBackMismatch(
         return 'did not find it';
       continue;
     }
-    const out = reader.outputs.find((o) => o.role === role);
+    // G2g: an output of the same name first (a message's Text for the text posted), then one of the same role
+    const out =
+      reader.outputs.find((o) => o.name.toLowerCase() === k.toLowerCase()) ??
+      (role !== undefined ? reader.outputs.find((o) => o.role === role) : undefined);
     if (out === undefined) continue;
+    const found = reader.outputs.find((o) => o.role === 'flag');
+    if (found !== undefined && back.outputs[found.name] === 'no') return 'did not find it';
     const got = (back.outputs[out.name] ?? '').trim();
     const same =
       numberOf(got) !== undefined && numberOf(want) !== undefined
         ? numberOf(got) === numberOf(want)
-        : got.toLowerCase() === want.toLowerCase();
+        : role === undefined || role === 'text'
+          ? plainText(got) === plainText(want)
+          : got.toLowerCase() === want.toLowerCase();
     if (!same) return `shows “${out.name}” as “${got.slice(0, 40)}”, not “${want.slice(0, 40)}”`;
   }
   return undefined;

@@ -230,6 +230,142 @@ describe('a workflow XO planned that sends rows elsewhere and runs on its own', 
   });
 });
 
+describe('G2g: documents filed into a person’s own drive', () => {
+  it('lists each document and its folder before approving, files on approval, and shows each read back with its link', async () => {
+    const calls: { method: string; path: string; body?: unknown }[] = [];
+    const plan = {
+      stages: [{ op: 'records' }, { op: 'match_files' }],
+      filing: { folder: 'Certificates', drive: { id: 'cred_1', name: 'Google Drive of ops@acme.example', provider: 'google' } },
+    };
+    const trace = {
+      kind: 'plan',
+      origin: 'goal',
+      steps: [
+        'File each row’s documents into the folder “Certificates” in “Google Drive of ops@acme.example” (folders XO makes there), and read each one back; a document already filed there is not filed again',
+        'A person approves exactly what would leave the workspace: each document filed into “Google Drive of ops@acme.example”',
+      ],
+      evidence: ['2 documents would be filed today into “Google Drive of ops@acme.example”'],
+      warnings: [],
+      notBuilt: [],
+      plan,
+    };
+    let filed = false;
+    const files = () => [
+      filed
+        ? {
+            name: 'Asha Rao certificate.pdf',
+            folder: 'Certificates',
+            size: 30,
+            status: 'filed',
+            filedAs: 'Asha Rao certificate.pdf',
+            checked: 'name, size, MD5 and folder',
+            link: 'https://drive.google.com/file/d/f1/view',
+          }
+        : { name: 'Asha Rao certificate.pdf', folder: 'Certificates', size: 30, status: 'prepared' },
+      filed
+        ? {
+            name: 'Ben Ortiz certificate.pdf',
+            folder: 'Certificates',
+            size: 30,
+            status: 'unknown',
+            why: 'reading it back: its MD5 differs',
+          }
+        : { name: 'Ben Ortiz certificate.pdf', folder: 'Certificates', size: 30, status: 'prepared' },
+    ];
+    const fetchImpl = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = decodeURIComponent(new URL(String(input), 'http://x').pathname.replace(/^\/api/, ''));
+      const method = init?.method ?? 'GET';
+      calls.push({ method, path, ...(typeof init?.body === 'string' ? { body: JSON.parse(init.body) } : {}) });
+      if (path === '/workspaces/w1/compositions')
+        return reply(412, { error: { code: 'XO_PRECONDITION_FAILED', message: 'XO cannot build this kind of workflow yet.' } });
+      if (path === '/workspaces/w1/workflow-designs')
+        return reply(201, { designs: [{ designId: 'wd_1', digest: 'd1', name: 'Certificates to the drive', goal: 'g', trace }] });
+      if (path === '/workspaces/w1/workflow-designs/wd_1/approve') return reply(201, { workflow: { workflowId: 'cwf_1' } });
+      if (path === '/workspaces/w1/constructed-workflows')
+        return reply(200, {
+          workflows: [{ workflowId: 'cwf_1', name: 'Certificates to the drive', approvedAt: '2026-12-30T00:00:00Z', trace }],
+        });
+      if (path === '/workspaces/w1/credentials') return reply(200, { credentials: [] });
+      if (path === '/workspaces/w1/constructed-workflows/cwf_1/triggers' && method === 'GET')
+        return reply(200, { triggers: { onNew: false, paused: false } });
+      if (path === '/workspaces/w1/constructed-workflows/cwf_1/runs' && method === 'GET') return reply(200, { runs: [] });
+      if (path === '/workspaces/w1/constructed-workflows/cwf_1/runs')
+        return reply(201, {
+          run: {
+            runId: 'run_1',
+            state: 'waiting',
+            waitingFor: [
+              {
+                runId: 'run_1:0',
+                approvalId: 'ap_1',
+                summary: 'File these? 2 documents into Google Drive of ops@acme.example: Certificates (2).',
+                digest: 'c'.repeat(64),
+              },
+            ],
+          },
+        });
+      if (path === '/workspaces/w1/constructed-workflows/cwf_1/runs/run_1:0/approvals/ap_1') {
+        filed = true;
+        return reply(200, { run: { runId: 'run_1', state: 'completed', waitingFor: [] } });
+      }
+      if (path === '/workspaces/w1/constructed-workflows/cwf_1/runs/run_1/messages')
+        return reply(200, {
+          messages: {
+            records: 2,
+            read: 2,
+            drafts: [],
+            notDrafted: [],
+            alreadySent: [],
+            calls: [],
+            ...(filed ? { filed: 1 } : {}),
+            filing: {
+              drive: 'Google Drive of ops@acme.example',
+              provider: 'google',
+              alreadyFiled: 0,
+              notPrepared: [],
+              ...(filed
+                ? {
+                    summary:
+                      '1 document filed into Google Drive of ops@acme.example, each read back (name, size, MD5 and folder). 1 document XO cannot tell: check it in the drive.',
+                  }
+                : {}),
+              files: files(),
+            },
+          },
+          sending: { state: 'off' },
+        });
+      return reply(404, { error: { code: 'XO_NOT_FOUND', message: `no route ${method} ${path}` } });
+    };
+    const user = userEvent.setup();
+    render(
+      <SessionProvider apiKey="k" fetchImpl={fetchImpl} onSignOut={() => undefined}>
+        <Compose workspaceId="w1" canManage onInstalled={() => undefined} />
+      </SessionProvider>,
+    );
+    await user.type(screen.getByLabelText('What should the workflow do?'), 'File each member’s certificate into Google Drive');
+    await user.click(screen.getByRole('button', { name: 'Find a way' }));
+    const card = within(await screen.findByRole('article', { name: 'Certificates to the drive' }));
+    await user.click(card.getByRole('button', { name: 'Use this workflow' }));
+    const inUse = within(await screen.findByRole('article', { name: 'Workflow in use' }));
+    await user.click(inUse.getByRole('button', { name: 'Run it now' }));
+    const approve = await inUse.findByRole('button', { name: 'Approve and file 2 documents into Google Drive of ops@acme.example' });
+    expect(inUse.getByText(/Approving files exactly 2 documents into Google Drive of ops@acme\.example\./)).toBeInTheDocument();
+    expect(inUse.getByRole('button', { name: 'Don’t file' })).toBeInTheDocument();
+    const list = within(inUse.getByRole('list', { name: 'Documents for Google Drive of ops@acme.example' }));
+    expect(list.getByText('Certificates/Asha Rao certificate.pdf')).toBeInTheDocument();
+    expect(list.getAllByText('Waiting for the approval')).toHaveLength(2);
+    await user.click(approve);
+    expect(calls.find((c) => c.path.endsWith('/approvals/ap_1'))?.body).toMatchObject({ action: 'approve', digest: 'c'.repeat(64) });
+    expect(await inUse.findByText(/1 document filed into Google Drive of ops@acme\.example, each read back/)).toBeInTheDocument();
+    const after = within(inUse.getByRole('list', { name: 'Documents for Google Drive of ops@acme.example' }));
+    expect(after.getByText('Filed')).toBeInTheDocument();
+    expect(after.getByText(/Read back: name, size, MD5 and folder\./)).toBeInTheDocument();
+    expect(after.getByRole('link', { name: 'Open in the drive' })).toHaveAttribute('href', 'https://drive.google.com/file/d/f1/view');
+    expect(after.getByText('Check it in the drive')).toBeInTheDocument();
+    expect(after.getByText(/its MD5 differs/)).toBeInTheDocument();
+  });
+});
+
 describe('ADR 0094: a design says who does each part', () => {
   it('names the installed XO and its version, the application, what changes, and where several XOs must agree', async () => {
     const trace = {

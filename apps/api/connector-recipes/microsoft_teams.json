@@ -4,7 +4,7 @@
   "system": "chat",
   "docs": "https://learn.microsoft.com/graph/api/chatmessage-post",
   "connect": [
-    "In Microsoft Entra admin center, register an app with the delegated Microsoft Graph permission ChannelMessage.Send (and offline_access), and note its client id, a client secret and your tenant.",
+    "In Microsoft Entra admin center, register an app with the delegated Microsoft Graph permissions ChannelMessage.Send and ChannelMessage.Read.All (so XO can read back what it posted; an administrator consents to it) and offline_access, and note its client id, a client secret and your tenant.",
     "Sign in to it once as the person XO posts as, and keep the refresh token.",
     "Give XO the team’s id and the channel’s id (in Teams, Get link to channel: groupId is the team, the 19:… part the channel)."
   ],
@@ -12,9 +12,13 @@
   "auth": {
     "kind": "oauth2",
     "tokenUrl": "https://login.microsoftonline.com/{{tenant}}/oauth2/v2.0/token",
-    "scope": "https://graph.microsoft.com/ChannelMessage.Send offline_access"
+    "scope": "https://graph.microsoft.com/ChannelMessage.Send https://graph.microsoft.com/ChannelMessage.Read.All offline_access"
   },
-  "credentials": { "clientId": "Application (client) id", "key": "Client secret", "refreshToken": "Refresh token" },
+  "credentials": {
+    "clientId": "Application (client) id",
+    "key": "Client secret",
+    "refreshToken": "Refresh token"
+  },
   "options": [
     {
       "name": "tenant",
@@ -41,8 +45,26 @@
       "label": "Post in the channel",
       "method": "POST",
       "path": "/messages",
-      "body": { "body[contentType]": "text", "body[content]": "{text}" },
-      "outputs": { "Posted": "exists:/id" }
+      "body": {
+        "body[contentType]": "text",
+        "body[content]": "{text}"
+      },
+      "outputs": {
+        "Posted": "exists:/id",
+        "Message id": "/id"
+      }
+    },
+    {
+      "capability": "communication.chat.find",
+      "label": "Find a message it posted",
+      "method": "GET",
+      "path": "/messages/{message}",
+      "notFoundStatus": 404,
+      "outputs": {
+        "Found": "exists:/id",
+        "Text": "/body/content"
+      },
+      "note": "Reads back the one message XO posted, by its id; needs ChannelMessage.Read.All, which an administrator consents to."
     }
   ]
 }

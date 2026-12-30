@@ -248,12 +248,34 @@ export const CATALOGUE: readonly CapabilityContract[] = [
     verbs: ['post', 'send', 'share', 'notify', 'tell'],
     objects: ['channel', 'chat', 'message', 'team'],
     inputs: [f('text', 'string', 'what it says')],
-    outputs: [f('Posted', 'boolean', 'whether it was posted', { role: 'flag' })],
+    outputs: [
+      f('Posted', 'boolean', 'whether it was posted', { role: 'flag' }),
+      // G2g: the message's own id, so XO can read it back from the channel
+      opt('Message id', 'string', 'the message’s identifier in the channel', { role: 'identifier' }),
+    ],
     postconditions: ['the message is in the channel'],
     permission: 'chat.post',
     reversibility: { kind: 'irreversible' },
     idempotency: 'ledger',
-    verification: { kind: 'receipt', field: 'Posted' },
+    // G2g: the answer must say it was posted; then, where the system has a checked way to find a message, it is read back from
+    // the channel and its text compared with what was sent
+    verification: { kind: 'read_back', using: 'communication.chat.find', compare: ['text'], receipt: 'Posted' },
+  }),
+  read({
+    id: 'communication.chat.find',
+    family: 'communication',
+    title: 'Find a message XO posted in a chat channel',
+    verbs: ['find', 'look up'],
+    objects: ['posted message'],
+    inputs: [f('message', 'string', 'the message’s identifier in the channel', { role: 'identifier' })],
+    outputs: [
+      f('Found', 'boolean', 'whether the message is in the channel', {
+        role: 'flag',
+        says: { yes: ['found', 'there'], no: ['missing', 'not found'] },
+      }),
+      opt('Text', 'string', 'what the message says'),
+    ],
+    permission: 'chat.read',
   }),
   change({
     id: 'communication.webhook.post',

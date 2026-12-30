@@ -3334,6 +3334,21 @@ export class XoClient {
   connectDirectory(ws: string): Promise<Result<DirectoryEntry[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/connect/directory`, parseDirectory);
   }
+  /**
+   * G2g: starts consent for filing a workflow's documents into the person's own drive (folders XO makes there); the person finishes it
+   * at the provider, in their browser.
+   */
+  startFilingConsent(
+    ws: string,
+    provider: DriveProvider,
+  ): Promise<Result<{ readonly authorizationUrl: string; readonly expiresAt: string }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/credentials/oauth`,
+      parseConsent,
+      this.json({ provider, capabilities: ['files.write'] }),
+    );
+  }
   /** The workspace's accounts that can read files. */
   driveAccounts(ws: string): Promise<Result<DriveAccount[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/credentials`, parseDriveAccounts);

@@ -21,7 +21,10 @@ const GOAL_PLAN_PATHS: Record<string, Record<string, unknown>> = {
       'x-xo-permission': 'read',
       parameters: ['workspaceId', 'workflowId', 'runId'].map((name) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
       responses: {
-        '200': { description: '{ messages: { drafts, notDrafted, alreadySent, files }, sending }' },
+        '200': {
+          description:
+            '{ messages: { drafts, notDrafted, alreadySent, files, calls, alert?, filed?, filing? }, sending }. G2g: `filing` when the plan files into a person’s own drive: { drive, provider, alreadyFiled, notPrepared, summary?, files: [{ name, folder, size, status: prepared | filed | failed | unknown | in_doubt, filedAs?, checked?, link?, why? }] }',
+        },
         '404': { description: 'No such run' },
       },
     },
@@ -4792,7 +4795,7 @@ export const openApiDocument = {
         summary: 'Start connecting an account with OAuth (authorization code + PKCE S256) (UW-9; manage role, recent sign-in)',
         'x-xo-permission': 'manage',
         description:
-          'Body { provider: google | microsoft, capabilities: ["message.send"], loginHint? }. XO asks for capabilities, never scope names: each maps to the narrowest scope (gmail.send; Mail.Send) plus identity. Returns the provider URL to open; the consent expires in 10 minutes and is completed by the provider redirecting the browser to GET /oauth/callback. A grant that lacks a needed scope or exceeds what was asked is refused and nothing is stored. Audited as credential.oauth.started, then credential.created or credential.oauth.failed.',
+          'Body { provider: google | microsoft, capabilities: ["message.send"], loginHint? }. XO asks for capabilities, never scope names: each maps to the narrowest scope (gmail.send; Mail.Send; G2g: files.write is drive.file, or Files.ReadWrite on the person\'s own OneDrive) plus identity. Returns the provider URL to open; the consent expires in 10 minutes and is completed by the provider redirecting the browser to GET /oauth/callback. A grant that lacks a needed scope or exceeds what was asked is refused and nothing is stored. Audited as credential.oauth.started, then credential.created or credential.oauth.failed.',
         parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
           '201': { description: '{ authorizationUrl, provider, scopes, expiresAt }' },

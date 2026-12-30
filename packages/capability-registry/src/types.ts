@@ -109,7 +109,16 @@ export interface FailureSemantics {
 }
 
 export type Verification =
-  | { readonly kind: 'read_back'; readonly using: string; readonly compare: readonly string[] }
+  | {
+      readonly kind: 'read_back';
+      readonly using: string;
+      readonly compare: readonly string[];
+      /**
+       * G2g: an output the answer itself must hold first (as a receipt does), before it is read back: a system that took the change
+       * but did not say so is not trusted to have made it, and a system with no way to read it back still has its receipt checked.
+       */
+      readonly receipt?: string;
+    }
   | { readonly kind: 'receipt'; readonly field: string }
   | { readonly kind: 'none'; readonly why: string };
 

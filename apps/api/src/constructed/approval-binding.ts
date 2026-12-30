@@ -71,7 +71,10 @@ export async function preparedDigest(
   const drafts = b?.drafts ?? [];
   const calls = b?.calls ?? [];
   const prepared = caps.prepared ?? [];
-  if (drafts.length === 0 && calls.length === 0 && prepared.length === 0) return undefined;
+  // G2g: documents for a person's drive: which drive, and each document (by its checksum) and the folder it goes in
+  const filing = b?.filingOut;
+  const files = filing?.files ?? [];
+  if (drafts.length === 0 && calls.length === 0 && prepared.length === 0 && files.length === 0) return undefined;
   const sending = drafts.length > 0 ? await readSending(c, workflowId) : undefined;
   return sha256(
     canonicalJson({
@@ -93,6 +96,15 @@ export async function preparedDigest(
         inputs: p.inputs,
         files: (p.files ?? []).map((f) => ({ name: f.name, sha256: f.sha256 })),
       })),
+      // present only when the run files into a drive, so digests of runs that do not are unchanged
+      ...(files.length > 0
+        ? {
+            filing: {
+              drive: filing!.drive.id,
+              files: files.map((f) => ({ filingId: f.filingId, name: f.name, sha256: f.sha256, folder: f.folder })),
+            },
+          }
+        : {}),
     } as never),
   );
 }
@@ -146,8 +158,11 @@ export function approvedStill(
       };
 }
 
-/** The steps of a plan that act on its approval: the send, and each change for another system. */
-export const actsOnApproval = (stepId: string): boolean => stepId === 'send' || stepId.startsWith('do_');
+/**
+ * The steps of a plan that act on its approval: the send, the filing (G2g: into a person's drive; filing in XO waits for no
+ * approval, so there is no decision to compare it with), and each change for another system.
+ */
+export const actsOnApproval = (stepId: string): boolean => stepId === 'send' || stepId === 'file' || stepId.startsWith('do_');
 
 /**
  * The guard a plan's runner asks before each write (ADR 0097): a step that acts on the approval goes on only while what it would
@@ -157,6 +172,7 @@ export function planGuard(
   c: PlanContext,
   workflowId: string,
   destination?: { readonly id: string; readonly event: string },
+  opts: { readonly filingOut?: boolean } = {},
 ): (call: GuardedCall) => Promise<string | undefined> {
   const store = new RunStore(
     join(engineDir({ workspace: c.workspace, dataConfig: c.dataConfig, env: c.env }, `constructed/${workflowId}`), 'runs'),
@@ -167,7 +183,7 @@ export function planGuard(
       const use = call.stepId.slice('settle_'.length);
       return confirmedStill(await store.read(call.runId), use, await draftsDigest(c, workflowId, call.runId, use));
     }
-    if (!actsOnApproval(call.stepId)) return undefined;
+    if (!actsOnApproval(call.stepId) || (call.stepId === 'file' && opts.filingOut !== true)) return undefined;
     return approvedStill(await store.read(call.runId), await preparedDigest(c, workflowId, call.runId, destination)).refuse;
   };
 }

@@ -400,3 +400,15 @@
   margin: var(--s-1) 0 0;
   padding-inline-start: var(--s-4);
 }
+
+/* G2g: the documents for a person's own drive */
+.plan-filing {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.plan-filing-name {
+  overflow-wrap: anywhere;
+}

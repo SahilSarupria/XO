@@ -40,6 +40,7 @@ import type { ProviderFactory } from '../chat/model-provider.js';
 import { FsSourceStore } from '../sources/fs-source-store.js';
 import { workspaceSourcesStore } from '../workspace/workspace-context.js';
 import { callDestination } from './destinations.js';
+import { fileApproved, filingSummary, prepareFiling, type FiledOutcome, type PreparedFiling } from './drive-filing.js';
 import { modelJudge } from './judge.js';
 import { planMembers } from './members.js';
 import type { AuditService } from '../audit/audit-service.js';
@@ -78,6 +79,11 @@ export interface RunBatch {
   readonly alreadyCalled?: number;
   readonly alert?: { readonly outcome: string };
   readonly filed?: number;
+  /** G2g: the documents this run would file into a person's drive, prepared with the drafts: what a person approves. */
+  readonly filingOut?: PreparedFiling;
+  /** G2g: what happened to each of them, by filing id, kept as it happened. */
+  readonly filedOut?: Readonly<Record<string, FiledOutcome>>;
+  readonly filedSummary?: string;
   /** RT11: the reminders drafted after the wait for replies, and who had replied by then. */
   readonly reminders?: readonly PlanDraft[];
   readonly replied?: readonly string[];
@@ -499,6 +505,19 @@ export function planOperations(c: PlanContext, workflowId: string, stored: AnyBo
       return { records: batch.items.length, summary: gatherSummary(batch) };
     },
     draft_messages: async (_args, ctx) => {
+      // G2g: the documents for the person's drive are prepared with the drafts, so one approval covers both
+      const out = plan.filing?.drive;
+      let filing: PreparedFiling | undefined;
+      if (out !== undefined) {
+        const now = await load(ctx.runId);
+        filing = now.filingOut ?? (await prepareFiling(c, workflowId, out, now.batch.filings));
+        if (now.filingOut === undefined) {
+          const prepared = filing;
+          await updateBatch(c, workflowId, ctx.runId, (l) => ({ ...l, filingOut: l.filingOut ?? prepared }));
+        }
+      }
+      const filingOutputs: Record<string, number | string> =
+        filing !== undefined ? { files: filing.files.length, filing: filingSummary(filing) } : {};
       const b = await load(ctx.runId);
       if (b.drafts === undefined) {
         const events = await messageEvents(c, workflowId);
@@ -545,11 +564,13 @@ export function planOperations(c: PlanContext, workflowId: string, stored: AnyBo
         return {
           count: drafts.length + calls.length,
           summary: `${approvalSummary(drafts, next, plan)}${await sendingNote(c, workflowId, drafts.length, plan)}`,
+          ...filingOutputs,
         };
       }
       return {
         count: b.drafts.length + (b.calls ?? []).length,
         summary: `${approvalSummary(b.drafts, b, plan)}${await sendingNote(c, workflowId, b.drafts.length, plan)}`,
+        ...filingOutputs,
       };
     },
     // G2e: the moment the wait before sending ends, worked out once (its output is journaled, so a restart keeps it)
@@ -685,8 +706,19 @@ export function planOperations(c: PlanContext, workflowId: string, stored: AnyBo
       await updateBatch(c, workflowId, ctx.runId, (l) => ({ ...l, alert: { outcome } }));
       return { outcome };
     },
-    file_documents: async (_args, ctx) => {
+    file_documents: async (args, ctx) => {
       const b = await load(ctx.runId);
+      // G2g: into the person's own drive, only what was approved, each read back
+      if (plan.filing?.drive !== undefined) {
+        if (b.filed !== undefined) return { filed: b.filed, summary: b.filedSummary ?? '' };
+        if (args['decision'] !== 'approved' || b.filingOut === undefined)
+          return { filed: 0, summary: 'Nothing was filed: it was not approved.' };
+        const r = await fileApproved(c, workflowId, ctx.runId, b.filingOut, b.filedOut ?? {}, async (id, o) =>
+          updateBatch(c, workflowId, ctx.runId, (l) => ({ ...l, filedOut: { ...(l.filedOut ?? {}), [id]: o } })),
+        );
+        await updateBatch(c, workflowId, ctx.runId, (l) => ({ ...l, filed: r.filed, filedSummary: r.summary }));
+        return r;
+      }
       if (b.filed !== undefined) return { filed: b.filed };
       const store = new FsSourceStore(workspaceSourcesStore(c.workspace, c.dataConfig));
       let filed = 0;
@@ -968,6 +1000,29 @@ export async function runMessages(c: PlanContext, workflowId: string, runId: str
     }),
     ...(b.alert !== undefined ? { alert: b.alert.outcome } : {}),
     ...(b.filed !== undefined ? { filed: b.filed } : {}),
+    // G2g: each document for the person's drive, and what happened to it
+    ...(b.filingOut !== undefined
+      ? {
+          filing: {
+            drive: b.filingOut.drive.name,
+            provider: b.filingOut.drive.provider,
+            alreadyFiled: b.filingOut.alreadyFiled,
+            notPrepared: b.filingOut.notPrepared,
+            ...(b.filedSummary !== undefined ? { summary: b.filedSummary } : {}),
+            files: b.filingOut.files.slice(0, 500).map((f) => {
+              const o = b.filedOut?.[f.filingId];
+              return {
+                name: f.name,
+                folder: f.folder,
+                size: f.size,
+                status: o === undefined ? ('prepared' as const) : o.state === 'sending' ? ('in_doubt' as const) : o.state,
+                ...(o?.state === 'filed' ? { filedAs: o.name, checked: o.checked, ...(o.link !== undefined ? { link: o.link } : {}) } : {}),
+                ...(o !== undefined && 'why' in o ? { why: o.why } : {}),
+              };
+            }),
+          },
+        }
+      : {}),
   };
 }
 

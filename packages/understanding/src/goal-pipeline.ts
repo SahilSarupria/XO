@@ -36,6 +36,7 @@ import type { Dataset } from './construct.js';
 import {
   APPROVE,
   DRAFT_ONLY,
+  DRIVE_NAMED,
   EACH,
   FILE_WORDS,
   FILTER_TESTS,
@@ -53,6 +54,7 @@ import {
   columnFacts,
   compact,
   datasetWords,
+  driveProvider,
   emailColumn,
   filtersIn,
   findHeader,
@@ -208,7 +210,14 @@ export interface BoundPlan {
     readonly onlyWhenFound: boolean;
   };
   readonly destination?: { readonly id: string; readonly name: string; readonly event: string; readonly fields: readonly string[] };
-  readonly filing?: { readonly folder: string };
+  readonly filing?: {
+    readonly folder: string;
+    /**
+     * G2g: the person's own drive the documents go into (in the folder, under folders XO makes there), after a person approves; each
+     * is read back. Absent: a folder in XO.
+     */
+    readonly drive?: { readonly id: string; readonly name: string; readonly provider: 'google' | 'microsoft' };
+  };
   /**
    * G2e: after a person approves, wait this long before sending: `days` calendar days, or `workingDays` (Monday to Friday), to
    * `at` (HH:MM) in `timezone` on the day it ends. At most 7 calendar days or 5 working days.
@@ -293,7 +302,7 @@ export type ProposedStep =
       readonly onlyWhenFound?: boolean;
     }
   | { readonly op: 'call_destination'; readonly destination: string; readonly event?: string; readonly fields?: readonly string[] }
-  | { readonly op: 'file_documents'; readonly folder: string }
+  | { readonly op: 'file_documents'; readonly folder: string; readonly drive?: string }
   | { readonly op: 'report'; readonly columns?: readonly string[]; readonly title?: string }
   | { readonly op: 'trigger'; readonly schedule?: Partial<Schedule>; readonly onNew?: boolean };
 
@@ -1321,6 +1330,12 @@ const FILE_IN_FOLDER =
   /\b(?:file|move|put|save|keep)\b[^.]{0,60}?\b(?:into|in|to)\s+(?:the\s+|a\s+|our\s+)?(?:([\p{L}\p{N}][\p{L}\p{N} &'-]{0,40}?)\s+folder\b|folder\s+(?:called|named)\s+["'“]?([\p{L}\p{N}][\p{L}\p{N} &'-]{0,40}?)["'”]?(?=[,.;:!?]|\s+(?:and|then)\b|$))/iu;
 /** G2j: words that say the goal writes to people, not only hands rows to another system. */
 const WRITES = /\b(?:e-?mail\w*|write\s+to|message|letter|remind\w*|tell|notify|inform)\b/i;
+/** G2g: the kind of document a row owns, said with a possessive ("each member’s certificate", "every claim's photos"). */
+const OWN_DOCUMENT =
+  /\b(?:each|every|all)\s+[\p{L}][\p{L}\p{N}-]{0,30}?(?:'s|’s|s'|s’)\s+(?:own\s+)?([\p{L}][\p{L}\p{N} -]{1,40}?)(?=\s+(?:in|into|to|onto|on|and|then|as|by|from)\b|[,.;:!?]|$)/iu;
+/** G2g: documents sent into a drive the goal names ("upload them to Google Drive", "save the scans in our OneDrive"). */
+const DRIVE_FILING =
+  /\b(?:file|move|put|save|keep|upload|copy|store|back\s+up|send)\b[^.]{0,80}?\b(?:into|in|to|onto|on)\s+(?:(?:our|my|the|their|a)\s+)?(?:(?:shared|team|company)\s+)?(?:google\s+drive|g-?drive|one\s?drive|drive)\b/i;
 const FILE_INTO =
   /\b(?:file|move|put|sort|organi[sz]e)\b[^.]{0,60}?\b(?:into|in)\s+(?:a\s+)?folders?\s+(?:by|per|for\s+each|named\s+(?:after|by))\s+([\p{L}][\p{L}\p{N} ]{1,40}?)(?=[,.;:!?]|\s+(?:and|then)\b|$)/iu;
 const ALERT_ME =
@@ -1412,7 +1427,10 @@ export function readGoal(goal: string, ws: PlanWorkspace, opts: { readonly timez
   for (const [re, needs] of NOT_POSSIBLE) {
     const m = re.exec(goal);
     // a change in another system the workspace has a destination for is possible
-    if (m !== null && !(destination !== undefined && needs.startsWith('changing records')))
+    if (
+      m !== null &&
+      !((destination !== undefined || (DRIVE_NAMED.test(goal) && (ws.drives ?? []).length > 0)) && needs.startsWith('changing records'))
+    )
       notPossible.push({ part: clauseAround(goal, m.index), needs });
   }
   const steps: ProposedStep[] = [];
@@ -1598,14 +1616,18 @@ export function readGoal(goal: string, ws: PlanWorkspace, opts: { readonly timez
     !steps.some((s) => s.op === 'check_files') &&
     (FILE_WORDS.test(goal) || (thing !== undefined && !thingIsColumn && messageToRecords));
   if (wantsFiles) {
-    const words = thing !== undefined ? wordsOfGoal(thing).filter((w) => !GENERIC_FILE.has(w)) : [];
+    // "their certificate", or (G2g) "each member’s certificate"
+    const asked = thing ?? OWN_DOCUMENT.exec(goal)?.[1];
+    const words = asked !== undefined ? wordsOfGoal(asked).filter((w) => !GENERIC_FILE.has(w)) : [];
     const kind = org !== undefined && top !== undefined ? ownedKind(org, top.d.id, words) : undefined;
+    // G2g: a kind the goal did not name (the records' only kind of document) still keeps the words the goal asked for
+    const named = org !== undefined && words.length > 0 && resolveDocumentKind(org, words) !== undefined;
     // ADR 0091: a kind of document the organisation keeps for these records is matched the way it is known to belong to them
     if (kind?.belongsTo !== undefined)
       steps.push({
         op: 'match_files',
         columns: [...kind.belongsTo.columns],
-        words: kindWords(kind),
+        words: named ? kindWords(kind) : [...new Set([...kindWords(kind), ...words])],
         extensions: /\bpdfs?\b/i.test(goal) ? ['.pdf'] : [],
       });
     else steps.push({ op: 'match_files', words, extensions: /\bpdfs?\b/i.test(goal) ? ['.pdf'] : [] });
@@ -1709,12 +1731,29 @@ export function readGoal(goal: string, ws: PlanWorkspace, opts: { readonly timez
     }
   }
   if (destination !== undefined) steps.push({ op: 'call_destination', destination: destination.id });
+  // G2g: "into Google Drive", "to our OneDrive": the person's own drive, when one is connected that may file there
+  const driveSaid = DRIVE_NAMED.exec(goal);
+  const drive = (() => {
+    if (driveSaid === null) return undefined;
+    const provider = driveProvider(driveSaid[1]!);
+    const fits = (ws.drives ?? []).filter((d) => provider === undefined || d.provider === provider);
+    if (fits.length === 1) return fits[0];
+    notPossible.push({
+      part: clauseAround(goal, driveSaid.index),
+      needs:
+        fits.length === 0
+          ? `filing into ${provider === 'microsoft' ? 'OneDrive' : provider === 'google' ? 'Google Drive' : 'a drive'} needs a sign-in that may file there: connect one under Settings → Connected accounts (File documents into a drive)`
+          : `${fits.length} drives could be meant (${fits.map((d) => d.name).join(', ')}): say which, by its account`,
+    });
+    return undefined;
+  })();
   const fileInto = FILE_INTO.exec(goal);
   // G2j: "file new certificates into the Certificates folder", "put them in a folder called Received": one folder for all
   const fileInFolder = fileInto === null ? FILE_IN_FOLDER.exec(goal) : null;
   if (fileInFolder !== null) {
     const folder = (fileInFolder[1] ?? fileInFolder[2] ?? '').trim().replace(/[{}]/g, '');
-    if (folder !== '') steps.push({ op: 'file_documents', folder: folder.slice(0, 120) });
+    if (folder !== '')
+      steps.push({ op: 'file_documents', folder: folder.slice(0, 120), ...(drive !== undefined ? { drive: drive.id } : {}) });
   }
   if (fileInto !== null) {
     const col = fromDocuments
@@ -1722,14 +1761,36 @@ export function readGoal(goal: string, ws: PlanWorkspace, opts: { readonly timez
           wordsOfGoal(c).some((w) => wordsOfGoal(fileInto[1]!).includes(w)),
         ) ?? steps.find((s): s is Extract<ProposedStep, { op: 'judge' }> => s.op === 'judge')?.into[0])
       : scope.find((f) => wordsOfGoal(f.header).some((w) => wordsOfGoal(fileInto[1]!).includes(w)))?.header;
-    if (col !== undefined) steps.push({ op: 'file_documents', folder: `{${col}}` });
+    if (col !== undefined) steps.push({ op: 'file_documents', folder: `{${col}}`, ...(drive !== undefined ? { drive: drive.id } : {}) });
+  }
+  // "upload each claim's photos to Google Drive": no folder named, so one folder XO makes there
+  if (drive !== undefined && !steps.some((x) => x.op === 'file_documents') && DRIVE_FILING.test(goal))
+    steps.push({ op: 'file_documents', folder: 'Filed by XO', drive: drive.id });
+  // G2g: filing a row's documents needs the row's documents: matched to each row when the goal did not already ask for them
+  const firstFiling = steps.findIndex((x) => x.op === 'file_documents');
+  if (firstFiling >= 0 && !fromDocuments && !steps.some((x) => x.op === 'match_files' || x.op === 'check_files')) {
+    // what kind of document: "their certificate", "each member’s certificate", "each claim's photos"
+    const kind = thing ?? OWN_DOCUMENT.exec(goal)?.[1];
+    steps.splice(firstFiling, 0, {
+      op: 'match_files',
+      words: kind !== undefined ? wordsOfGoal(kind).filter((w) => !GENERIC_FILE.has(w)) : [],
+      extensions: /\bpdfs?\b/i.test(goal) ? ['.pdf'] : [],
+    });
   }
   if (toMe) {
     const found = WHEN_FOUND.test(goal);
     steps.push({ op: 'alert', to: ['me'], onlyWhenFound: found });
   }
   const wantsReport = REPORT.test(goal);
-  if (wantsReport || (!messageToRecords && !toMe && destination === undefined && fileInto === null && fileInFolder === null))
+  if (
+    wantsReport ||
+    (!messageToRecords &&
+      !toMe &&
+      destination === undefined &&
+      fileInto === null &&
+      fileInFolder === null &&
+      !steps.some((x) => x.op === 'file_documents'))
+  )
     steps.push({ op: 'report' });
 
   // when it runs
@@ -2230,7 +2291,15 @@ export async function bindPlan(
           dropped.push(`filing into ${q(s.folder)}: the rows have no column ${qs(unknown)}`);
           break;
         }
-        filing = { folder: s.folder.replace(/\{([^{}]{1,60})\}/g, (_a, h: string) => `{${header(h)!}}`).slice(0, 200) };
+        const folder = s.folder.replace(/\{([^{}]{1,60})\}/g, (_a, h: string) => `{${header(h)!}}`).slice(0, 200);
+        // G2g: the person's own drive, when the plan names one a sign-in may file into; otherwise a folder in XO
+        const named = s.drive;
+        const d = named === undefined ? undefined : (ws.drives ?? []).find((x) => x.id === named || same(x.name, named));
+        if (named !== undefined && d === undefined)
+          dropped.push(
+            `filing into ${q(named)}: no such drive; a person connects one under Settings → Connected accounts (File documents into a drive), so the documents are filed in XO`,
+          );
+        filing = { folder, ...(d !== undefined ? { drive: { id: d.id, name: d.name, provider: d.provider } } : {}) };
         break;
       }
       case 'report': {
@@ -2573,10 +2642,16 @@ export function planWords(
         `${n(batch.sharedAddresses, 'address', 'addresses')} ${batch.sharedAddresses === 1 ? 'belongs' : 'belong'} to more than one row: those rows go in one email`,
       );
   }
-  const leaves = plan.message?.send === true || plan.destination !== undefined;
+  const leaves = plan.message?.send === true || plan.destination !== undefined || plan.filing?.drive !== undefined;
   if (leaves)
     steps.push(
-      `A person approves exactly what would leave the workspace: ${[plan.message?.send ? 'each email’s recipient, subject and attachments' : '', plan.destination !== undefined ? `each row sent to ${q(plan.destination.name)}` : ''].filter((x) => x !== '').join(', and ')}`,
+      `A person approves exactly what would leave the workspace: ${[
+        plan.message?.send ? 'each email’s recipient, subject and attachments' : '',
+        plan.destination !== undefined ? `each row sent to ${q(plan.destination.name)}` : '',
+        plan.filing?.drive !== undefined ? `each document filed into ${q(plan.filing.drive.name)}` : '',
+      ]
+        .filter((x) => x !== '')
+        .join(', and ')}`,
     );
   if (plan.wait !== undefined && leaves) steps.push(`Then wait ${waitWords(plan.wait)} before sending`);
   if (plan.message?.send === true) {
@@ -2597,8 +2672,14 @@ export function planWords(
   if (leaves && approvalAdded)
     warnings.push('XO added an approval before anything leaves the workspace: nothing goes without a person approving it');
   if (plan.filing !== undefined) {
-    steps.push(`File each row’s documents into the folder ${q(plan.filing.folder)}`);
-    evidence.push(`${n(batch.filings.length, 'document')} would be filed today`);
+    steps.push(
+      plan.filing.drive !== undefined
+        ? `File each row’s documents into the folder ${q(plan.filing.folder)} in ${q(plan.filing.drive.name)} (folders XO makes there), and read each one back; a document already filed there is not filed again`
+        : `File each row’s documents into the folder ${q(plan.filing.folder)}`,
+    );
+    evidence.push(
+      `${n(batch.filings.length, 'document')} would be filed today${plan.filing.drive !== undefined ? ` into ${q(plan.filing.drive.name)}` : ''}`,
+    );
   }
   if (plan.alert !== undefined) {
     steps.push(
@@ -2639,6 +2720,8 @@ export interface PlanBrief {
   }[];
   readonly files: { readonly count: number; readonly byType: Readonly<Record<string, number>>; readonly inFolders: number };
   readonly destinations: readonly { readonly id: string; readonly name: string; readonly kind: string }[];
+  /** G2g: drives a plan may file documents into (a person's own Google Drive or OneDrive). */
+  readonly drives: readonly { readonly id: string; readonly name: string }[];
   readonly people: number;
 }
 
@@ -2680,6 +2763,7 @@ export async function planBrief(ws: PlanWorkspace): Promise<PlanBrief> {
     related,
     files: { count: files.length, byType, inFolders: files.filter((f) => (f.folder ?? '') !== '').length },
     destinations: (ws.destinations ?? []).map((d) => ({ id: d.id, name: d.name, kind: d.kind })),
+    drives: (ws.drives ?? []).map((d) => ({ id: d.id, name: d.name })),
     people: (ws.members ?? []).length,
   };
 }
@@ -2848,7 +2932,8 @@ export function proposalFromModel(answer: string): { proposal?: PlanProposal; pr
           });
         break;
       case 'file_documents':
-        if (str(s['folder']) !== undefined) steps.push({ op, folder: str(s['folder'])! });
+        if (str(s['folder']) !== undefined)
+          steps.push({ op, folder: str(s['folder'])!, ...(str(s['drive']) !== undefined ? { drive: str(s['drive'])! } : {}) });
         break;
       case 'report':
         steps.push({ op, columns: strs(s['columns']), ...(str(s['title']) !== undefined ? { title: str(s['title'])! } : {}) });

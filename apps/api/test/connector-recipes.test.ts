@@ -74,7 +74,18 @@ function fakeVendors() {
     if (p === '/v1/payouts') return send(200, { id: 'pout_1' });
     // Slack
     if (p === '/api/chat.postMessage')
-      return send(200, JSON.parse(body).text === 'nobody hears' ? { ok: false, error: 'not_in_channel' } : { ok: true });
+      return send(
+        200,
+        JSON.parse(body).text === 'nobody hears' ? { ok: false, error: 'not_in_channel' } : { ok: true, ts: '1767100000.000100' },
+      );
+    // G2g: the one message at that timestamp, read back
+    if (p === '/api/conversations.history')
+      return send(
+        200,
+        url.searchParams.get('oldest') === '1767100000.000100' && url.searchParams.get('latest') === '1767100000.000100'
+          ? { ok: true, messages: [{ ts: '1767100000.000100', text: 'Run finished' }] }
+          : { ok: true, messages: [] },
+      );
     // HubSpot
     if (p === '/crm/v3/objects/contacts/asha@x.example') return send(200, { id: 'h-1', properties: { hs_lead_status: 'NEW' } });
     if (p.startsWith('/crm/v3/objects/contacts/')) return send(404, { status: 'error', category: 'OBJECT_NOT_FOUND' });
@@ -89,6 +100,9 @@ function fakeVendors() {
     if (p.endsWith('/messages') && p.startsWith('/v21.0/')) return send(200, { messages: [{ id: 'wamid.1' }] });
     // Teams
     if (p.endsWith('/messages') && p.startsWith('/v1.0/teams/')) return send(201, { id: '1700000000000' });
+    if (p.endsWith('/messages/1700000000000') && p.startsWith('/v1.0/teams/'))
+      return send(200, { id: '1700000000000', body: { contentType: 'html', content: '<p>Done</p>' } });
+    if (/\/messages\/\d+$/.test(p) && p.startsWith('/v1.0/teams/')) return send(404, { error: { code: 'NotFound' } });
     // Tally
     if (p === '/' && req.method === 'POST')
       return send(
@@ -293,7 +307,15 @@ test('C4: each recipe against a fake of its system: sign-in, escaping, nested bo
 
       // Slack: "ok": false is a failure, whatever the status
       const slack = await connect('slack', { channel: 'C0123456789' });
-      assert.equal((await slack('Post in the channel', { text: 'Run finished' })).outputs['Posted'], 'yes');
+      const slackPost = await slack('Post in the channel', { text: 'Run finished' });
+      assert.equal(slackPost.outputs['Posted'], 'yes');
+      // G2g: the message's timestamp is its id; reading back takes only that one message
+      assert.equal(slackPost.outputs['Message id'], '1767100000.000100');
+      const slackBack = await slack('Find a message it posted', { message: '1767100000.000100' });
+      assert.deepEqual(slackBack.outputs, { Found: 'yes', Text: 'Run finished' });
+      assert.equal(last().query.get('channel'), 'C0123456789');
+      assert.equal(last().query.get('inclusive'), 'true');
+      assert.equal((await slack('Find a message it posted', { message: '1767100000.000999' })).outputs['Found'], 'no');
       const quiet = await slack('Post in the channel', { text: 'nobody hears' });
       assert.equal(quiet.ok, false);
 
@@ -346,11 +368,16 @@ test('C4: each recipe against a fake of its system: sign-in, escaping, nested bo
         teamId: 'fbe2bf47-16c8-47cf-b4a5-4b9b187c508b',
         channelId: '19:4a95f7d8db4c4e7fae857bcebe0623e6@thread.tacv2',
       });
-      assert.equal((await teams('Post in the channel', { text: 'Done' })).outputs['Posted'], 'yes');
+      const teamsPost = await teams('Post in the channel', { text: 'Done' });
+      assert.equal(teamsPost.outputs['Posted'], 'yes');
+      assert.equal(teamsPost.outputs['Message id'], '1700000000000');
       assert.equal(
         last().path,
         '/v1.0/teams/fbe2bf47-16c8-47cf-b4a5-4b9b187c508b/channels/19:4a95f7d8db4c4e7fae857bcebe0623e6@thread.tacv2/messages',
       );
+      const teamsBack = await teams('Find a message it posted', { message: '1700000000000' });
+      assert.deepEqual(teamsBack.outputs, { Found: 'yes', Text: '<p>Done</p>' });
+      assert.equal((await teams('Find a message it posted', { message: '1700000000999' })).outputs['Found'], 'no', '404: not there');
 
       // Tally: an XML query posted, the value escaped for TDL and for XML; the answer's sign and date read as XO keeps them
       const tally = await connect('tally', { address: 'http://192.168.1.20:9000', company: 'Harbour Traders' });

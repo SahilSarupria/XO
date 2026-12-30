@@ -131,6 +131,35 @@ function fake(calls: Call[]) {
           },
         ],
       });
+    // G2g: the providers this XO can connect, and the consent for filing into a drive
+    if (path === `${W}/credentials/providers`)
+      return reply(200, {
+        oauth: [
+          {
+            provider: 'google',
+            displayName: 'Google',
+            configured: true,
+            providerRevocation: true,
+            capabilities: [
+              { capability: 'message.send', scopes: ['openid', 'email', 'https://www.googleapis.com/auth/gmail.send'] },
+              { capability: 'files.write', scopes: ['openid', 'email', 'https://www.googleapis.com/auth/drive.file'] },
+            ],
+          },
+          {
+            provider: 'microsoft',
+            displayName: 'Microsoft',
+            configured: false,
+            providerRevocation: false,
+            capabilities: [{ capability: 'files.write', scopes: ['openid', 'email', 'offline_access', 'Files.ReadWrite'] }],
+          },
+        ],
+      });
+    if (path === `${W}/credentials/oauth` && method === 'POST')
+      return reply(201, {
+        authorizationUrl: 'https://accounts.google.com/o/oauth2/v2/auth?state=s1',
+        expiresAt: '2026-12-30T12:00:00.000Z',
+        scopes: ['openid', 'email', 'https://www.googleapis.com/auth/drive.file'],
+      });
     if (path === `${W}/credentials/cred_g/revoke`)
       return reply(200, {
         credential: {
@@ -328,5 +357,28 @@ describe('connected accounts', () => {
     show(<ConnectedAccounts workspace={ws({ role: 'viewer', isOwner: false })} />, []);
     const table = within(await screen.findByRole('table', { name: 'Connected accounts' }));
     expect(table.queryByRole('button', { name: 'Revoke' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'File documents into a drive' })).not.toBeInTheDocument();
+  });
+
+  it('G2g: connects a drive for filing, asking for exactly the narrow permission, only from a provider this XO set up', async () => {
+    const calls: Call[] = [];
+    show(<ConnectedAccounts workspace={ws()} />, calls);
+    const user = userEvent.setup();
+    expect(await screen.findByRole('heading', { name: 'File documents into a drive' })).toBeInTheDocument();
+    expect(screen.getByText(/only after a person approves which documents go into which folder/)).toBeInTheDocument();
+    const connect = await screen.findByRole('button', { name: 'Connect Google Drive for filing' });
+    // Microsoft is not set up on this XO: not offered
+    expect(screen.queryByRole('button', { name: 'Connect OneDrive for filing' })).not.toBeInTheDocument();
+    await user.click(connect);
+    expect(calls.find((c) => c.path.endsWith('/credentials/oauth') && c.method === 'POST')?.body).toEqual({
+      provider: 'google',
+      capabilities: ['files.write'],
+    });
+    const open = await screen.findByRole('link', { name: 'Open Google Drive to allow filing' });
+    expect(open).toHaveAttribute('href', 'https://accounts.google.com/o/oauth2/v2/auth?state=s1');
+    expect(open).toHaveAttribute('rel', 'noopener noreferrer');
+    const asked = within(await screen.findByRole('list', { name: 'Permissions asked of Google' }));
+    expect(asked.getByText('https://www.googleapis.com/auth/drive.file')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/Waiting for you to allow it/);
   });
 });

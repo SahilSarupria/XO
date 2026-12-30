@@ -249,7 +249,15 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         heading: 'Systems your workflows use',
         paragraphs: [
           'A workflow that sends, records or looks something up in another system (a spreadsheet, a CRM, an accounting system, a chat app) does it through a connection. Choose the system you use from the list, give its sign-in once, and say which of its actions XO may take. XO checks each action before it is used, and an action that moves money needs its limits first.',
+          'After a change, XO reads it back from the system where it can: a record it added, a message it posted in a channel. Something that does not read back as XO sent it goes to a person, and XO does not try it again.',
           'Secrets you give are sealed and never shown again, not even to admins.',
+        ],
+      },
+      {
+        heading: 'Filing documents into your drive',
+        paragraphs: [
+          'A workflow can file the documents it works on into your own Google Drive or OneDrive, for example “file each member’s certificate into the Certificates folder in our Google Drive”. Connect the drive once under Settings, Connected accounts, File documents into a drive.',
+          'Nothing goes until a person approves exactly which documents go into which folder. XO makes its own folders in the drive, reads each file back to check its name, size and contents arrived as sent, and never files the same document into the same folder twice. On Google Drive, XO sees only the folders and files it made.',
         ],
       },
     ],

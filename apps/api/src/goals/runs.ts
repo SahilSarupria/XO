@@ -97,7 +97,9 @@ export async function planRunner(c: PlanContext, wf: PlanWorkflowRef, reviewer?:
       connectors: caps.connectors,
       ...(reviewer !== undefined ? { reviewer } : {}),
       // ADR 0097: the send and each change go on only while they are what a person approved
-      guard: planGuard(c, wf.workflowId, asPipeline(wf.trace.plan!).destination),
+      guard: planGuard(c, wf.workflowId, asPipeline(wf.trace.plan!).destination, {
+        filingOut: asPipeline(wf.trace.plan!).filing?.drive !== undefined,
+      }),
     },
   );
   journal = engine.store;
@@ -282,7 +284,9 @@ export async function dryRunPlan(c: PlanContext, wf: PlanWorkflowRef, asOf: stri
     component: wf.component,
     operations: { ...planOperations(c, wf.workflowId, wf.trace.plan!), ...caps.xo },
     connectors: caps.connectors,
-    guard: planGuard(c, wf.workflowId, asPipeline(wf.trace.plan!).destination),
+    guard: planGuard(c, wf.workflowId, asPipeline(wf.trace.plan!).destination, {
+      filingOut: asPipeline(wf.trace.plan!).filing?.drive !== undefined,
+    }),
     preview: true,
   });
   const runId = `run_${randomBytes(16).toString('hex')}`;

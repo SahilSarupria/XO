@@ -3,13 +3,15 @@
  * what XO may do with it, whether it still works — and, for someone who manages the workspace, revoking it (at the provider when
  * the provider allows, and XO's copy always) or giving a new app password. XO never shows a secret.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { can } from '../domain/access';
 import type { ApiProblem } from '../platform/client';
 import type { Workspace } from '../platform/wire';
 import type { ConnectedAccount } from '../platform/wire-privacy';
+import type { DriveProvider } from '../platform/wire-sources';
 import { Banner, ConfirmButton, DataTable, Field, TextField } from './kit';
 import { Badge, Button, EmptyState, formatWhen, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
+import { ScopesNote } from './ScopesNote';
 import { useSession } from './session';
 
 const CAPABILITY_WORDS: Readonly<Record<string, string>> = {
@@ -17,7 +19,7 @@ const CAPABILITY_WORDS: Readonly<Record<string, string>> = {
   'message.read': 'read email',
   'files.read': 'read files',
   'forms.read': 'read form responses',
-  'files.write': 'write files',
+  'files.write': 'file documents into the drive',
   'calendar.read': 'read calendars',
 };
 const PROVIDER_WORDS: Readonly<Record<string, string>> = { google: 'Google', microsoft: 'Microsoft', zoho: 'Zoho' };
@@ -152,6 +154,106 @@ export function ConnectedAccounts(props: { workspace: Workspace }) {
         </Banner>
       ) : null}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+      {manage ? (
+        <FileIntoDrive
+          ws={ws}
+          filing={list.filter((a) => a.state === 'active' && a.capabilities.includes('files.write'))}
+          onCheck={accounts.reload}
+        />
+      ) : null}
     </div>
+  );
+}
+
+const DRIVE_NAME: Readonly<Record<DriveProvider, string>> = { google: 'Google Drive', microsoft: 'OneDrive' };
+const CONSENT_POLL_MS = 4000;
+
+/**
+ * G2g: a drive a workflow may file its documents into: a sign-in with the `files.write` permission. The workflow files there only
+ * after a person approves which documents go where, in folders XO makes, and reads each file back.
+ */
+function FileIntoDrive(props: { ws: string; filing: readonly ConnectedAccount[]; onCheck: () => void }) {
+  const { client } = useSession();
+  const providers = useLoad(() => client.oauthProviders(props.ws), [client, props.ws]);
+  const [consent, setConsent] = useState<{ provider: DriveProvider; authorizationUrl: string; expiresAt: string } | undefined>(undefined);
+  const [starting, setStarting] = useState<DriveProvider | undefined>(undefined);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const before = useRef(props.filing.length);
+  const check = useRef(props.onCheck);
+  check.current = props.onCheck;
+  // while the person is at the provider, look for the new sign-in now and then; stop once it is here
+  useEffect(() => {
+    if (consent === undefined) return;
+    if (props.filing.length > before.current) {
+      setConsent(undefined);
+      return;
+    }
+    const t = setInterval(() => check.current(), CONSENT_POLL_MS);
+    return () => clearInterval(t);
+  }, [consent, props.filing.length]);
+  const offered = (loadedValue(providers.state) ?? []).filter(
+    (p): p is typeof p & { provider: DriveProvider } =>
+      (p.provider === 'google' || p.provider === 'microsoft') && p.configured && p.capabilities.some((c) => c.capability === 'files.write'),
+  );
+  const start = async (provider: DriveProvider) => {
+    setProblem(undefined);
+    setStarting(provider);
+    const r = await client.startFilingConsent(props.ws, provider);
+    setStarting(undefined);
+    if (!r.ok) return setProblem(r.problem);
+    before.current = props.filing.length;
+    setConsent({ provider, ...r.value });
+  };
+  return (
+    <section className="stack" aria-labelledby="file-into-drive">
+      <h3 id="file-into-drive">File documents into a drive</h3>
+      <p className="small">
+        A workflow can file the documents it works on into your own Google Drive or OneDrive. It files only after a person approves which
+        documents go into which folder, makes its own folders there, and reads each file back to check it arrived as sent. On Google Drive
+        XO sees only the folders and files it made; on OneDrive the permission covers your own files, and XO only adds what it files.
+      </p>
+      {props.filing.length > 0 ? (
+        <ul aria-label="Drives workflows can file into" className="small">
+          {props.filing.map((a) => (
+            <li key={a.credentialId}>
+              {DRIVE_NAME[a.provider as DriveProvider] ?? a.provider} of {who(a)}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {providers.state.phase === 'loading' ? <Skeleton label="Loading the drives XO can connect" rows={1} /> : null}
+      {providers.state.phase === 'error' ? <ProblemNotice problem={providers.state.problem} onRetry={providers.reload} /> : null}
+      {providers.state.phase === 'ready' && offered.length === 0 ? (
+        <p className="muted small">No drive provider is set up on this XO, so none can be connected yet.</p>
+      ) : null}
+      {consent === undefined ? (
+        <div className="row">
+          {offered.map((p) => (
+            <Button key={p.provider} onClick={() => void start(p.provider)} pending={starting === p.provider}>
+              Connect {DRIVE_NAME[p.provider]} for filing
+            </Button>
+          ))}
+        </div>
+      ) : (
+        <div className="stack">
+          <a className="btn btn-primary" href={consent.authorizationUrl} target="_blank" rel="noopener noreferrer">
+            Open {DRIVE_NAME[consent.provider]} to allow filing
+          </a>
+          <ScopesNote workspaceId={props.ws} provider={consent.provider} capability="files.write" />
+          <p className="muted small" role="status">
+            Waiting for you to allow it. This page carries on by itself once you have; the link works until {formatWhen(consent.expiresAt)}.
+          </p>
+          <div className="row">
+            <Button variant="quiet" onClick={props.onCheck}>
+              I have allowed it
+            </Button>
+            <Button variant="quiet" onClick={() => setConsent(undefined)}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+    </section>
   );
 }

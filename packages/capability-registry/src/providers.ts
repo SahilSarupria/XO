@@ -35,6 +35,8 @@ export const EXTERNAL_CAPABILITIES: readonly string[] = CATALOGUE.filter(
       'communication.text.send',
       // C4: a chat app (Slack, Teams) posts through its own API, not only through a channel's incoming webhook
       'communication.chat.post',
+      // G2g: and finds a message it posted, to read it back
+      'communication.chat.find',
     ].includes(c.id),
 ).map((c) => c.id);
 
@@ -149,8 +151,8 @@ export const PROVIDERS: readonly Provider[] = [
     'records.record.delete',
   ]),
   recipe('quickbooks', 'QuickBooks Online', 'accounting', ['finance.bill.find', 'finance.bill.create', 'finance.payment.verify']),
-  recipe('slack', 'Slack', 'chat', ['communication.chat.post']),
-  recipe('microsoft_teams', 'Microsoft Teams', 'chat', ['communication.chat.post']),
+  recipe('slack', 'Slack', 'chat', ['communication.chat.post', 'communication.chat.find']),
+  recipe('microsoft_teams', 'Microsoft Teams', 'chat', ['communication.chat.post', 'communication.chat.find']),
   // ---- named systems: contracts known, no recipe yet (a declared integration reaches them today if they have an HTTPS API)
   vendor('xero', 'Xero', 'accounting', ['finance.bill.find', 'finance.bill.create', 'finance.bill.void', 'finance.payment.verify']),
   vendor('stripe', 'Stripe', 'payments', ['finance.payment.verify', 'finance.refund.initiate', 'finance.payment.initiate']),

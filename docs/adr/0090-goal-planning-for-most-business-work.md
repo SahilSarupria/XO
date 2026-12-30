@@ -66,8 +66,12 @@ general steps that, combined, covers most of what businesses ask, with an honest
 ## Not yet
 
 - Destinations are webhooks and chat channels. APIs that need their own sign-in, database writes and payments are named as not
-  possible, with what they would take.
-- Filing moves no bytes: a folder in XO, not in another storage system.
+  possible, with what they would take. (G2g, 30 Dec 2026: an API that needs its own sign-in is reached as a declared integration,
+  ADR 0092, with OAuth per integration, C13; a chat message posted there is read back from the channel by the id it got.)
+- Filing moves no bytes: a folder in XO, not in another storage system. (G2g, 30 Dec 2026: superseded for a person's own drive. A
+  plan may file each row's documents into folders XO makes in a Google Drive or OneDrive a person connected for filing
+  (`files.write`); the documents are prepared with the drafts, filed only after the one approval, each read back, and never filed
+  twice. See `docs/KNOWN_LIMITATIONS.md`.)
 - Judgment reads up to 12,000 characters of a row's documents (its first three files); scans are not read (ADR 0069).
 - One source per plan (a list or the files); combining lists of different layouts is a lookup, not a join of many to many.
 - Schedules are checked on the scheduler's tick (30 seconds by default). (G15, superseding the first version of this line) A slot missed while XO was down follows the instance's `XO_SCHEDULE_MISSED_SLOTS`, as hand-written workflows do: `run_latest` runs the most recent missed slot on restart if it ended within 24 hours (recorded as late) and records the slots before it as skipped; `skip` runs none. A slot from before XO first watched the plan never runs. The trigger view shows `missed` and the policy.

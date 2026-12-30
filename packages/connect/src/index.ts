@@ -21,6 +21,7 @@ export * from './source-connections/entity.js';
 export * from './source-connections/names.js';
 export * from './source-connections/items.js';
 export * from './source-connections/cloud-drives.js';
+export * from './source-connections/drive-filing.js';
 export * from './source-connections/mailboxes.js';
 export * from './source-connections/calendars.js';
 export * from './source-connections/agent.js';

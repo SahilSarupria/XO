@@ -37,6 +37,8 @@ export interface PlanWorkspace {
   readonly members?: readonly PlanMember[];
   /** ADR 0090: places outside XO a plan may send records to (a webhook, a chat channel), named by a manager. */
   readonly destinations?: readonly PlanDestination[];
+  /** G2g: drives a plan may file documents into: a person's own Google Drive or OneDrive, through a sign-in that may file there. */
+  readonly drives?: readonly PlanDrive[];
   /**
    * ADR 0091: what XO understands about the organisation (its things, their names and the words its people use, its kinds of
    * documents and whose they are). Goals are read through it before the documents' own words.
@@ -55,6 +57,13 @@ export interface PlanDestination {
   readonly id: string;
   readonly name: string;
   readonly kind: 'webhook' | 'chat';
+}
+
+export interface PlanDrive {
+  readonly id: string;
+  /** "Google Drive of ops@acme.example". */
+  readonly name: string;
+  readonly provider: 'google' | 'microsoft';
 }
 
 export type FilterTest =
@@ -655,6 +664,16 @@ export const NOT_POSSIBLE: readonly [RegExp, string][] = [
     'changing records in another system needs a connection to that system',
   ],
 ];
+
+/**
+ * G2g: a drive a goal names to file into: "into Google Drive", "to our OneDrive", "in the drive". `provider` is undefined when the
+ * goal does not say whose drive ("the drive").
+ */
+export const DRIVE_NAMED =
+  /\b(?:into|in|to|onto|on)\s+(?:(?:our|my|the|their|a)\s+)?(?:(?:shared|team|company)\s+)?(google\s+drive|g-?drive|one\s?drive|drive)\b/i;
+export function driveProvider(words: string): 'google' | 'microsoft' | undefined {
+  return /google|g-?drive/i.test(words) ? 'google' : /one\s?drive/i.test(words) ? 'microsoft' : undefined;
+}
 
 export const emailColumn = (facts: readonly ColumnFact[]) =>
   [...facts].filter((f) => f.email >= 0.5).sort((a, b) => b.email - a.email || b.filled - a.filled)[0];

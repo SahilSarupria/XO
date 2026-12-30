@@ -20,6 +20,8 @@ export type ConnectorSetup =
   | { readonly via: 'email_sending'; readonly provider: string }
   | { readonly via: 'workflow_binding'; readonly kind: string }
   | { readonly via: 'people_directory'; readonly provider: 'google' | 'microsoft' }
+  /** G2g: a sign-in a workflow's approved documents are filed through, into the person's own drive. */
+  | { readonly via: 'drive_filing'; readonly provider: 'google' | 'microsoft' }
   | { readonly via: 'upload' };
 
 export interface DirectoryEntry {
@@ -120,6 +122,33 @@ export const CONNECTOR_DIRECTORY: readonly DirectoryEntry[] = Object.freeze([
     never: 'Changes a form, its questions or its answers.',
     setup: { via: 'source_connection', kind: 'google_drive' },
     requires: ['credentials_key', 'oauth_client_google'],
+  }),
+  // ---- G2g: drives a workflow files its approved documents into ----
+  e({
+    id: 'documents.google_drive_filing',
+    name: 'Filing into Google Drive',
+    category: 'documents',
+    direction: 'acts',
+    connectWith: 'sign_in',
+    provider: 'google',
+    capability: 'files.write',
+    does: 'Files the documents a workflow works on into folders XO makes in your Google Drive, after a person approves which go where, and reads each one back.',
+    never: 'Sees, changes, shares or deletes anything in the drive it did not make.',
+    setup: { via: 'drive_filing', provider: 'google' },
+    requires: ['credentials_key', 'oauth_client_google'],
+  }),
+  e({
+    id: 'documents.onedrive_filing',
+    name: 'Filing into OneDrive',
+    category: 'documents',
+    direction: 'acts',
+    connectWith: 'sign_in',
+    provider: 'microsoft',
+    capability: 'files.write',
+    does: 'Files the documents a workflow works on into folders in your own OneDrive, after a person approves which go where, and reads each one back.',
+    never: 'Changes, shares or deletes a file it did not file, or reaches a SharePoint library or anyone else’s drive.',
+    setup: { via: 'drive_filing', provider: 'microsoft' },
+    requires: ['credentials_key', 'oauth_client_microsoft'],
   }),
   // ---- mailboxes XO reads ----
   e({

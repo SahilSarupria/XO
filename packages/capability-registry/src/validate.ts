@@ -63,6 +63,8 @@ export function contractProblems(c: CapabilityContract, all: readonly Capability
     else if (using.sideEffect !== 'none') out.push('a read-back must itself be a read');
     for (const k of c.verification.compare)
       if (!c.inputs.some((i) => i.name === k)) out.push(`the read-back compares “${k}”, which is not an input`);
+    const receipt = c.verification.receipt;
+    if (receipt !== undefined && !c.outputs.some((o) => o.name === receipt)) out.push(`its receipt “${receipt}” is not an output`);
   }
   if (c.verification.kind === 'receipt') {
     const field = c.verification.field;
