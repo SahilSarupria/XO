@@ -79,8 +79,10 @@ export const XO_OPERATIONS: Readonly<Record<XoOperation, 'read' | 'write' | 'irr
   decide: 'read',
   // ADR 0094: an installed XO's model-run capability over each row, with its knowledge, on the workspace's model
   judge: 'read',
-  // X9: a judgment a person confirms: their confirmed answers become the run's columns (its own record; nothing leaves)
-  settle_judgment: 'write',
+  // X9: a judgment a person confirms: their confirmed answers become the run's columns (its own record; nothing leaves). A read,
+  // as preparing is: it writes only the run's own record, so an authority ceiling (worked out later, by preparing) is not asked
+  // before it; it still asks the guard first, since it acts on a person's confirmation (ACTS_ON_A_DECISION)
+  settle_judgment: 'read',
   // G2e: when a plan's wait before sending ends (read: it works out a moment, changes nothing)
   plan_wait: 'read',
   // RT11: when the wait for replies ends; the reminders to those who did not reply (drafted, then sent once approved)
@@ -342,12 +344,15 @@ export interface GuardedCall {
   readonly operation: string;
 }
 
+/** Operations that change only the run's own record, yet act on a person's decision: they ask the guard as writes do. */
+const ACTS_ON_A_DECISION: ReadonlySet<string> = new Set(['settle_judgment']);
+
 /** A connector whose writes and irreversible operations ask the guard first; a refusal provably sent nothing. */
 function guarded(id: string, c: Connector, guard: (call: GuardedCall) => Promise<string | undefined>): Connector {
   const operations: Record<string, Connector['operations'][string]> = {};
   for (const [name, op] of Object.entries(c.operations))
     operations[name] =
-      op.sideEffect === 'read'
+      op.sideEffect === 'read' && !ACTS_ON_A_DECISION.has(name)
         ? op
         : {
             ...op,
@@ -798,7 +803,7 @@ export function lowerGoalPlan(i: {
         timeoutMs: 30 * 60_000,
         connector: XO_CONNECTOR,
         operation: 'settle_judgment',
-        sideEffect: 'write',
+        sideEffect: 'read',
         idempotencyKey: `settle_${r.use}:{{run.id}}`,
         inputs: { use: { const: r.use }, decision: { from: `steps.confirm_${r.use}.decision`, optional: true } },
         outputs: { read: { type: 'integer' }, summary: { type: 'string' } },
@@ -808,6 +813,9 @@ export function lowerGoalPlan(i: {
   }
   // what comes after the reads waits for every one of them (each one's end: its settling, for a confirmed judgment)
   const afterReads = caps.reads.length > 0 ? caps.reads.map((r) => endOf.get(r.id)!) : ['gather'];
+  // G2d: an authority ceiling is known only once preparing has worked out the money, and the runner refuses any write before it is
+  // known (fail closed); so with a ceiling, the writes that would run beside preparing wait for it
+  const writesAfter = caps.effects.some((e) => e.ceiling !== undefined) ? ['prepare'] : afterReads;
   if (effects) {
     ops.push('prepare_effects', 'invoke_capability');
     steps.push({
@@ -821,7 +829,7 @@ export function lowerGoalPlan(i: {
   }
   if (i.drafts) {
     ops.push('draft_messages');
-    steps.push(act('draft', 'draft_messages', 'write', afterReads, { count: { type: 'integer' }, summary: { type: 'string' } }));
+    steps.push(act('draft', 'draft_messages', 'write', writesAfter, { count: { type: 'integer' }, summary: { type: 'string' } }));
   }
   const approving = (i.drafts && i.sends) || effects;
   if (approving) {
@@ -1019,17 +1027,17 @@ export function lowerGoalPlan(i: {
   }
   if (i.alert === true) {
     ops.push('send_alert');
-    steps.push(act('alert', 'send_alert', 'irreversible', afterReads, { outcome: { type: 'string' } }));
+    steps.push(act('alert', 'send_alert', 'irreversible', writesAfter, { outcome: { type: 'string' } }));
   }
   if (i.filing === true) {
     ops.push('file_documents');
-    steps.push(act('file', 'file_documents', 'write', afterReads, { filed: { type: 'integer' } }));
+    steps.push(act('file', 'file_documents', 'write', writesAfter, { filed: { type: 'integer' } }));
   }
   if (i.report) {
     ops.push('write_report');
     // the run's own table, kept with it: a cancel keeps it (RT12), it is not a change to undo
     steps.push(
-      act('report', 'write_report', 'write', i.drafts ? ['draft'] : afterReads, { rows: { type: 'integer' } }, { keepOnCancel: true }),
+      act('report', 'write_report', 'write', i.drafts ? ['draft'] : writesAfter, { rows: { type: 'integer' } }, { keepOnCancel: true }),
     );
   }
   const capConnectors = new Map<string, { name: string; sideEffect: 'read' | 'write' | 'irreversible' }[]>();
