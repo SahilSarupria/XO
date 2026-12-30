@@ -2,6 +2,7 @@ import { registerHostedDatabaseRoutes } from '../databases/hosted-databases.js';
 import { setNoticeMailer } from '../notifications/personal-notices.js';
 import { registerDataRequestRoutes } from './data-request-routes.js';
 import { registerInboundHookRoutes } from './inbound-hook-routes.js';
+import { registerNotifyRoutes } from './notify-routes.js';
 import { registerEventSubscriptionRoutes } from './event-subscription-routes.js';
 import { registerEncryptionRoutes } from './encryption-routes.js';
 import { registerRetentionRoutes } from './retention-routes.js';
@@ -419,6 +420,12 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     platformAnchors !== undefined ? { list: () => platformAnchors.list('platform:instance') } : undefined,
   );
   registerInboundHookRoutes(router, {
+    workspaceStore: deps.workspaceStore,
+    dataConfig: deps.workspaceDataConfig,
+    env: deps.env ?? process.env,
+  });
+  // C14: Google's and Microsoft's change notifications for source connections
+  registerNotifyRoutes(router, {
     workspaceStore: deps.workspaceStore,
     dataConfig: deps.workspaceDataConfig,
     env: deps.env ?? process.env,

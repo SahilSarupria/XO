@@ -1,5 +1,6 @@
 import { suppressedContacts } from './protection/data-requests.js';
 import { HOOK_PUBLIC_PREFIX } from './routes/inbound-hook-routes.js';
+import { NOTIFY_PUBLIC_PREFIX } from './source-connections/notifications.js';
 import { sendLedgerDir } from './email/send-ledger.js';
 import type { SendContext } from './ledgers/sending.js';
 import { companyDomainJoin } from './organizations/domain-join.js';
@@ -518,7 +519,13 @@ export function buildRouter(deps: ServerDeps = {}): Router {
       // C5: inbound webhooks prove themselves by their system's signature over the bytes received, never by a credential
       // S8: a SAML identity provider posts to its connection's ACS; the sign-in's state and request id are the binding
       // S8: SCIM requests prove themselves with the organization's provisioning token, checked by those routes
-      extraPublicPrefixes: [HOOK_PUBLIC_PREFIX, SCIM_PUBLIC_PREFIX, ...(signinBundle !== undefined ? [SAML_PUBLIC_PREFIX] : [])],
+      // C14: a provider's change notification proves itself by its channel's secret
+      extraPublicPrefixes: [
+        HOOK_PUBLIC_PREFIX,
+        NOTIFY_PUBLIC_PREFIX,
+        SCIM_PUBLIC_PREFIX,
+        ...(signinBundle !== undefined ? [SAML_PUBLIC_PREFIX] : []),
+      ],
     }),
   );
   // UW-1 (ADR 0010): the instance's single authorization point (see auth/authorization-point.ts). A host that also runs the scheduler

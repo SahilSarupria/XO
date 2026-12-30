@@ -59,7 +59,7 @@ export const SETTINGS: readonly SettingSpec[] = [
     group: 'server',
     kind: { type: 'url', httpsUnlessLoopback: true },
     description:
-      'The address people use to reach this instance (https, except on loopback). Printed by xo up, used for links, and its /auth/callback is an allowed sign-in return address.',
+      'The address people use to reach this instance (https, except on loopback). Printed by xo up, used for links, and its /auth/callback is an allowed sign-in return address. C14: when it is a public https address, Google Drive and Microsoft Graph tell XO of new files and mail at its /notify/ paths, so they arrive in moments rather than at the next sync.',
   },
   {
     name: 'XO_PUBLIC_API_URL',

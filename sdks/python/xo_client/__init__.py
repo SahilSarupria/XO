@@ -321,6 +321,18 @@ class XoClient:
         """GET /metrics — Prometheus metrics (UW-17), for a scraper sending Authorization: Bearer <XO_METRICS_TOKEN>"""
         return self.request("GET", "/metrics", query)
 
+    def post_notify_google(self, workspace_id: str, channel_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /notify/google/{workspaceId}/{channelId} — Google Drive tells XO a source connection changed (C14): proved by the channel’s token only"""
+        return self.request("POST", "/notify/google/%s/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(channel_id, safe="")), query, body)
+
+    def post_notify_graph(self, workspace_id: str, channel_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /notify/graph/{workspaceId}/{channelId} — Microsoft Graph tells XO a source connection changed (C14): proved by the subscription’s clientState only"""
+        return self.request("POST", "/notify/graph/%s/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(channel_id, safe="")), query, body)
+
+    def post_notify_graph_lifecycle(self, workspace_id: str, channel_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /notify/graph/{workspaceId}/{channelId}/lifecycle — Microsoft Graph’s lifecycle notices for a subscription (C14): renew, open again, or sync what was missed"""
+        return self.request("POST", "/notify/graph/%s/%s/lifecycle" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(channel_id, safe="")), query, body)
+
     def list_oauth_callback(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /oauth/callback — Where a provider returns after a person allows a connection (UW-9)"""
         return self.request("GET", "/oauth/callback", query)

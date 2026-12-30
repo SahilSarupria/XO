@@ -93,3 +93,8 @@ connect package a token.
   computer (it carries on by itself once the agent pairs), read-only account consent and folder browsing for a drive, and a server
   folder where allowed. `GET …/source-connections/options` tells it what this instance offers. The personal Connect screens (C7)
   show only where that service is served, which a standard instance does not do.
+
+Note, 2026-12-30 (C14): the deferral of change notifications is lifted. With a public https address (`XO_PUBLIC_BASE_URL`), Google
+Drive connections are watched with `changes.watch` and Microsoft Graph mail and drive connections with subscriptions; a
+notification proved by its channel's secret syncs the connection at once, and channels are renewed before they end
+(`apps/api/src/source-connections/notifications.ts`, KNOWN_LIMITATIONS [C14]). Listing on an interval stays the fallback.

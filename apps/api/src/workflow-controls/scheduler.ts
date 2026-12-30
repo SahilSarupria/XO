@@ -18,6 +18,7 @@ import { sweepSupportGrants } from '../routes/support-routes.js';
 import { FsSourceConnectionStore } from '../source-connections/store.js';
 import { readerFor } from '../source-connections/readers.js';
 import { syncConnection } from '../source-connections/sync.js';
+import { keepChannels, toldSince } from '../source-connections/notifications.js';
 import type { AuditAnchorSink } from '../audit/anchor.js';
 import { openWorkspaceAuditLog } from '../audit/workspace-audit-log.js';
 import { LocalFsBlobStore } from '@xo/storage';
@@ -108,6 +109,10 @@ export async function enforceRetention(
   return report;
 }
 
+/** C14: when each workspace's change notifications were last kept (in this process). */
+const channelsKeptAt = new Map<string, number>();
+const CHANNELS_EVERY_MS = 10 * 60_000;
+
 export async function runDueSchedules(deps: SchedulerDeps, now: Date): Promise<{ started: number; skipped: number }> {
   let started = 0;
   let skipped = 0;
@@ -135,9 +140,14 @@ export async function runDueSchedules(deps: SchedulerDeps, now: Date): Promise<{
       let arrived = 0;
       for (const c of await new FsSourceConnectionStore(ws.value, deps.dataConfig).list()) {
         // An agent's folder is synced by the agent on that computer, never from here.
-        if (c.retiredAt !== undefined || c.paused || c.sync.mode !== 'interval' || c.kind === 'agent_folder') continue;
-        const last = c.lastSync !== undefined ? Date.parse(c.lastSync.at) : 0;
-        if (now.getTime() - last < c.sync.everyMinutes * 60_000) continue;
+        if (c.retiredAt !== undefined || c.paused || c.kind === 'agent_folder') continue;
+        // C14: a connection told of a change it has not synced since is synced now (another instance was told, or XO restarted)
+        const told = await toldSince({ workspace: ws.value, dataConfig: deps.dataConfig }, c).catch(() => false);
+        if (!told) {
+          if (c.sync.mode !== 'interval') continue;
+          const last = c.lastSync !== undefined ? Date.parse(c.lastSync.at) : 0;
+          if (now.getTime() - last < c.sync.everyMinutes * 60_000) continue;
+        }
         let synced;
         try {
           synced = await syncConnection(
@@ -162,6 +172,17 @@ export async function runDueSchedules(deps: SchedulerDeps, now: Date): Promise<{
       if (arrived > 0) await runExtensionsAfterSync(ws.value, deps, now);
     } catch (cause) {
       deps.log?.(`scheduler: cannot sync source connections in ${id}: ${cause instanceof Error ? cause.message : String(cause)}`);
+    }
+    // C14: each connection's change notifications are kept open and renewed before they end (every 10 minutes at most)
+    if (now.getTime() - (channelsKeptAt.get(id) ?? 0) >= CHANNELS_EVERY_MS) {
+      channelsKeptAt.set(id, now.getTime());
+      await keepChannels(
+        { workspaceStore: deps.workspaceStore, dataConfig: deps.dataConfig, env: deps.env ?? process.env },
+        ws.value,
+        now,
+      ).catch((cause: unknown) =>
+        deps.log?.(`scheduler: change notifications not kept in ${id}: ${cause instanceof Error ? cause.message : String(cause)}`),
+      );
     }
     // UW-14d: token vaults past their retention are erased here, whether or not anything opens them again.
     try {

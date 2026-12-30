@@ -441,6 +441,8 @@ export class FakeSources {
           ],
           lastSync: this.report({ added: 2, skipped: { shortcut_not_followed: 1 } }),
           freshness: { state: 'current', asOf: '2026-11-17T09:00:05Z' },
+          // C14: the provider tells XO of changes as they happen
+          notifications: { state: 'live', until: '2026-11-23T09:00:05Z', lastNotifiedAt: '2026-11-17T09:00:04Z' },
           proposals: [
             {
               proposalId: 'rol_a',

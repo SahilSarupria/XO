@@ -4657,7 +4657,7 @@ export const openApiDocument = {
         summary: 'A source connection: its files, freshness, last sync, retired versions and proposed roles (UW-12a; read role)',
         'x-xo-permission': 'read',
         description:
-          'Proposals (contact_list, record_table, document_collection, per_person_documents) carry a label, what they rest on (basis), a strength, and their status: proposed until a person confirms or rejects it; `changedSinceDecision` when the files changed since.',
+          'Proposals (contact_list, record_table, document_collection, per_person_documents) carry a label, what they rest on (basis), a strength, and their status: proposed until a person confirms or rejects it; `changedSinceDecision` when the files changed since. C14: `notifications: { state: live | off | failing, why?, until?, lastNotifiedAt? }` says whether the provider tells XO of changes as they happen (Google Drive, Microsoft Graph mail and OneDrive, with a public https address).',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },

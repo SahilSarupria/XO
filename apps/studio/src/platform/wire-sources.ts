@@ -108,9 +108,18 @@ export interface ConnectionProposal {
   readonly changedSinceDecision: boolean;
 }
 
+/** C14: whether the provider tells XO of changes as they happen. */
+export interface ConnectionNotificationsView {
+  readonly state: 'live' | 'off' | 'failing';
+  readonly why?: string;
+  readonly until?: string;
+  readonly lastNotifiedAt?: string;
+}
+
 export interface SourceConnectionDetail extends SourceConnectionSummary {
   readonly items: readonly SourceConnectionItem[];
   readonly proposals: readonly ConnectionProposal[];
+  readonly notifications?: ConnectionNotificationsView;
 }
 
 export interface Pairing {
@@ -311,8 +320,19 @@ export function parseConnectionSummary(v: unknown, path = 'connection'): SourceC
 export function parseConnectionDetail(v: unknown, path = 'connection'): SourceConnectionDetail {
   const o = obj(v, path);
   const summary = parseConnectionSummary({ ...o, files: arr(o['items'], `${path}.items`).length }, path);
+  const n = o['notifications'] === undefined ? undefined : obj(o['notifications'], `${path}.notifications`);
   return {
     ...summary,
+    ...(n !== undefined
+      ? {
+          notifications: {
+            state: oneOf(n['state'], ['live', 'off', 'failing'] as const, `${path}.notifications.state`),
+            ...(typeof n['why'] === 'string' ? { why: n['why'] } : {}),
+            ...(typeof n['until'] === 'string' ? { until: n['until'] } : {}),
+            ...(typeof n['lastNotifiedAt'] === 'string' ? { lastNotifiedAt: n['lastNotifiedAt'] } : {}),
+          },
+        }
+      : {}),
     items: arr(o['items'], `${path}.items`).map((x, i) => {
       const it = obj(x, `${path}.items[${i}]`);
       return {

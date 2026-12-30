@@ -391,6 +391,21 @@ export class XoClient {
     return this.request<T>('GET', `/metrics`, query);
   }
 
+  /** POST /notify/google/{workspaceId}/{channelId} — Google Drive tells XO a source connection changed (C14): proved by the channel’s token only */
+  postNotifyGoogle<T = unknown>(workspaceId: string, channelId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/notify/google/${encodeURIComponent(workspaceId)}/${encodeURIComponent(channelId)}`, query, body);
+  }
+
+  /** POST /notify/graph/{workspaceId}/{channelId} — Microsoft Graph tells XO a source connection changed (C14): proved by the subscription’s clientState only */
+  postNotifyGraph<T = unknown>(workspaceId: string, channelId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/notify/graph/${encodeURIComponent(workspaceId)}/${encodeURIComponent(channelId)}`, query, body);
+  }
+
+  /** POST /notify/graph/{workspaceId}/{channelId}/lifecycle — Microsoft Graph’s lifecycle notices for a subscription (C14): renew, open again, or sync what was missed */
+  postNotifyGraphLifecycle<T = unknown>(workspaceId: string, channelId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/notify/graph/${encodeURIComponent(workspaceId)}/${encodeURIComponent(channelId)}/lifecycle`, query, body);
+  }
+
   /** GET /oauth/callback — Where a provider returns after a person allows a connection (UW-9) */
   listOauthCallback<T = unknown>(query?: Query): Promise<T> {
     return this.request<T>('GET', `/oauth/callback`, query);

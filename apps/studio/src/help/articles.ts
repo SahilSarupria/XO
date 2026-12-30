@@ -235,6 +235,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         heading: 'Bringing documents in',
         paragraphs: [
           'In Sources, Connections, connect a mailbox, a calendar, a drive or a folder on a computer. New documents arrive by themselves, and XO reads each once. XO only reads them: it never sends, moves or deletes anything where they live.',
+          'Google Drive, OneDrive and SharePoint, and Outlook or Microsoft 365 mail tell XO when something new arrives, so it reaches XO moments later rather than at the next sync. Other mailboxes and calendars are checked on the schedule you choose.',
           'From the mail and calendars it holds, XO can propose the work that repeats, who it is done with, deadlines and what the team promised, each with the words it came from. Nothing is acted on until you confirm it.',
         ],
       },

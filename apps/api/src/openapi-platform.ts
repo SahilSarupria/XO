@@ -80,6 +80,57 @@ export const platformPaths = {
       'x-xo-permission': 'manage',
     },
   },
+  '/notify/google/{workspaceId}/{channelId}': {
+    post: {
+      summary: 'Google Drive tells XO a source connection changed (C14): proved by the channel’s token only',
+      description:
+        'No credential: `X-Goog-Channel-ID` must be this channel and `X-Goog-Channel-Token` its secret (which only Google holds; XO keeps its hash). `X-Goog-Resource-State: sync` is the channel’s first message and syncs nothing; any other state syncs the connection soon after, once for a burst. Nothing of the notification is kept but its time and a count.',
+      security: [],
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'channelId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: { '200': r('{}'), '401': r('Not the channel XO opened'), '404': r('No such channel') },
+    },
+  },
+  '/notify/graph/{workspaceId}/{channelId}': {
+    post: {
+      summary: 'Microsoft Graph tells XO a source connection changed (C14): proved by the subscription’s clientState only',
+      description:
+        'No credential. With `?validationToken=…` (Graph proving the address while XO makes the subscription): answered 200 with the token as text/plain. Otherwise `{ value: [ { subscriptionId, clientState, … } ] }`: every notification must carry this subscription’s clientState; the connection syncs soon after, once for a burst.',
+      security: [],
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'channelId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'validationToken', in: 'query', required: false, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': r('The validation token, as text'),
+        '202': r('{}'),
+        '401': r('Not the subscription XO made'),
+        '404': r('No such channel'),
+      },
+    },
+  },
+  '/notify/graph/{workspaceId}/{channelId}/lifecycle': {
+    post: {
+      summary: 'Microsoft Graph’s lifecycle notices for a subscription (C14): renew, open again, or sync what was missed',
+      description:
+        'As the notification address: a validation, or `{ value: [ { subscriptionId, clientState, lifecycleEvent } ] }`. `reauthorizationRequired`: XO renews the subscription; `subscriptionRemoved`: XO opens a new one; `missed`: XO syncs the connection.',
+      security: [],
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'channelId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'validationToken', in: 'query', required: false, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': r('The validation token, as text'),
+        '202': r('{}'),
+        '401': r('Not the subscription XO made'),
+        '404': r('No such channel'),
+      },
+    },
+  },
   '/hooks/{hookId}': {
     post: {
       summary: 'A system’s delivery to an inbound webhook (C5): proved by its signature only',

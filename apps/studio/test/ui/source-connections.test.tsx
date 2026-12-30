@@ -113,6 +113,10 @@ describe('Connect: the workspace’s folders and drives (UW-12a)', () => {
       });
       expect(screen.getByText('Up to date')).toBeInTheDocument();
       expect(screen.getByText(/Left out, never read: 1 shortcuts to places outside the folder/)).toBeInTheDocument();
+      // C14: Google tells XO of changes as they happen
+      expect(screen.getByLabelText('Changes as they happen')).toHaveTextContent(
+        /^New and changed files reach XO moments after they arrive: Google tells XO of each change, most recently /,
+      );
 
       const found = screen.getByRole('region', { name: 'What XO found' });
       await user.click(within(found).getByRole('button', { name: 'Yes, that is right' }));

@@ -49,6 +49,7 @@ import type { Router } from '../http/router.js';
 import { json, type ApiRequest } from '../http/types.js';
 import { FsConversationStore, MAX_CONVERSATIONS_PER_IDENTITY } from '../intelligence/conversation-store.js';
 import { discoveryItems, retireConnection, sourceFolderRoots, syncConnection, type SyncDeps } from '../source-connections/sync.js';
+import { keepConnectionChannels, notificationsOf } from '../source-connections/notifications.js';
 import { driveHttp, imapFolderChoices, mailboxPort, readerFor } from '../source-connections/readers.js';
 import { probeMailbox, mailHostsOf } from '../source-connections/mail-probe.js';
 import { PAIRING_TTL_MS, agentLastSeen, newPairingCode, revokePairings, savePairing } from '../source-connections/agent-pairing.js';
@@ -370,7 +371,12 @@ export function registerSourceConnectionRoutes(
       return json(201, { connection: detailView(withExpiry), pairing: p });
     }
     const synced = await syncConnection(deps(req, w), created.connectionId, now);
-    return json(201, { connection: detailView(synced) });
+    // C14: the provider is asked to tell XO of changes as they happen (where it can, and this instance has a public address)
+    const notifications = await keepConnectionChannels(readerContext(w), synced, now).catch((e: unknown) => ({
+      state: 'failing' as const,
+      why: e instanceof Error ? e.message : 'not opened',
+    }));
+    return json(201, { connection: { ...detailView(synced), notifications } });
   });
 
   // What this instance can connect, so a client offers only that. Registered before `/:id` (as is drive-folders).
@@ -574,7 +580,7 @@ export function registerSourceConnectionRoutes(
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'read', dataConfig);
     const c = await one(req, w);
-    const view = detailView(c);
+    const view: Record<string, unknown> = { ...detailView(c), notifications: await notificationsOf(readerContext(w), c) };
     if (c.kind === 'agent_folder') {
       const seen = await agentLastSeen(dataConfig.dataRootDir, w.workspaceId, c.connectionId);
       if (seen !== undefined) (view['agent'] as Record<string, unknown>)['lastSeenAt'] = seen;
@@ -621,7 +627,9 @@ export function registerSourceConnectionRoutes(
         target: target(next),
         detail: { change: path },
       });
-      return json(200, { connection: detailView(next) });
+      // C14: a paused connection hears of nothing; a resumed one is told again
+      const notifications = await keepConnectionChannels(readerContext(w), next).catch(() => undefined);
+      return json(200, { connection: { ...detailView(next), ...(notifications !== undefined ? { notifications } : {}) } });
     });
   change('schedule', 'change how a source connection syncs', ['sync'], (_c, b) => ({ sync: syncPolicy(b['sync']) }));
   change('pause', 'pause a source connection', [], (c) => {
@@ -642,6 +650,7 @@ export function registerSourceConnectionRoutes(
     const c = await one(req, w);
     const retired = await retireConnection(deps(req, w), c.connectionId, revisionOf(b));
     await revokePairings(dataConfig.dataRootDir, c.connectionId);
+    await keepConnectionChannels(readerContext(w), retired).catch(() => undefined);
     return json(200, { connection: detailView(retired) });
   });
 

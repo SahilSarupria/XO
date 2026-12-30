@@ -620,6 +620,24 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   Server and Oracle are not supported. Tested against SQLite in the API suite and against PostgreSQL 16 when
   `XO_TEST_POSTGRES_WRITE_URL` is set; not yet run against a business's production database.
 
+## Changes as they happen (C14)
+
+- [C14] **What tells XO.** Google Drive (`changes.watch`) for Drive connections, and Microsoft Graph subscriptions for Outlook and
+  Microsoft 365 mail folders (new messages) and OneDrive or SharePoint drives (the drive's root). Gmail tells of new mail only
+  through Google Cloud Pub/Sub, which XO does not use: a Gmail mailbox, an IMAP or POP3 mailbox, a calendar and a local or agent
+  folder sync on their interval (an agent folder is watched by the agent itself). Channels need a public https address
+  (`XO_PUBLIC_BASE_URL`) the provider can reach; behind a firewall or on loopback there are none.
+- [C14] **What a notification does.** It only says "look now": XO syncs the connection a moment later through the broker, as any
+  sync. Google tells of changes anywhere in the person's Drive, not only in the connected folder, so a busy Drive syncs the folder
+  more often (at most once every few seconds a burst, a sync never running twice at once on an instance). A notification received
+  by another instance, or before a restart, is synced by the scheduler at its next tick. A notification is believed only with the
+  channel's secret; XO keeps its hash.
+- [C14] **Lifetimes.** A Google channel lives six days and is replaced a day before it ends; a Graph subscription lives about three
+  days and is renewed in place a day before. Graph's lifecycle notices are acted on (renew, open again, sync what was missed). A
+  channel that cannot be opened (no permission, the address cannot be proved) is tried again every 15 minutes while the
+  connection syncs on its interval, and the connection says why. Tested against fakes that answer as Google and Graph document;
+  not yet against Google or Microsoft themselves, which need a public address this workspace does not have.
+
 ## Inbound webhooks (C5)
 
 - [G9] `POST /hooks/:hookId` verifies Stripe, Slack, GitHub, Shopify, Razorpay, Svix and XO's own signatures over the exact bytes, refuses a delivery older than 5 minutes where the scheme carries a time, and accepts each event id once for 7 days (`apps/api/test/inbound-hooks.test.ts`). Each scheme is tested against signatures computed as the provider documents them, not against the providers themselves. A delivery starts a workflow XO built from a goal; it does not yet pass the delivery's fields into the run as inputs.

@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-653 operations in 113 areas.
+656 operations in 114 areas.
 
 ## agent
 
@@ -698,6 +698,14 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | --- | --- | --- |
 | `GET /workspaces/{workspaceId}/notifications` | In-app notifications derived from the audit log | `listWorkspacesNotifications` / `list_workspaces_notifications` |
 | `POST /workspaces/{workspaceId}/notifications/read` | Mark notifications read through a sequence number (per caller; only moves forward) | `postWorkspacesNotificationsRead` / `post_workspaces_notifications_read` |
+
+## notify
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `POST /notify/google/{workspaceId}/{channelId}` | Google Drive tells XO a source connection changed (C14): proved by the channel’s token only | `postNotifyGoogle` / `post_notify_google` |
+| `POST /notify/graph/{workspaceId}/{channelId}` | Microsoft Graph tells XO a source connection changed (C14): proved by the subscription’s clientState only | `postNotifyGraph` / `post_notify_graph` |
+| `POST /notify/graph/{workspaceId}/{channelId}/lifecycle` | Microsoft Graph’s lifecycle notices for a subscription (C14): renew, open again, or sync what was missed | `postNotifyGraphLifecycle` / `post_notify_graph_lifecycle` |
 
 ## oauth
 

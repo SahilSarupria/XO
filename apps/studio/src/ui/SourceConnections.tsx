@@ -1141,6 +1141,19 @@ function ConnectionDetail(props: {
       </p>
       {c.kind === 'agent_folder' ? <p role="status">{agentLine(c)}</p> : null}
       {!retired ? <p className="small">{scheduleLine(c)}</p> : null}
+      {!retired && c.notifications !== undefined && c.notifications.why !== 'this kind of connection has no change notifications' ? (
+        <p className="small" aria-label="Changes as they happen">
+          {c.notifications.state === 'live'
+            ? `${c.kind === 'mailbox' ? 'New mail reaches' : 'New and changed files reach'} XO moments after they arrive: ${c.kind === 'google_drive' ? 'Google' : 'Microsoft'} tells XO of each change${
+                c.notifications.lastNotifiedAt !== undefined ? `, most recently ${formatDate(c.notifications.lastNotifiedAt)}` : ''
+              }.`
+            : c.notifications.state === 'failing'
+              ? `XO could not ask to be told of changes as they happen (${c.notifications.why ?? 'not opened'}); it syncs on the schedule meanwhile and asks again soon.`
+              : c.notifications.why !== undefined && c.notifications.why !== 'paused'
+                ? `XO hears of changes only when it syncs: ${c.notifications.why}.`
+                : null}
+        </p>
+      ) : null}
       {pairing !== undefined && unpaired ? <PairingSteps pairing={pairing} serverAddress={props.options.agent.serverAddress} /> : null}
       {unpaired && pairing === undefined && manage ? (
         <p className="small">The pairing code is shown once. If it was lost or has expired, make a new one.</p>
