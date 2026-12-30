@@ -10,9 +10,6 @@ Format xo-evaluation/1; Node 22.
 - Thresholds awaiting the owner's ratification: 67. A proposal is shown beside its measure and is never a gate (UAC-19).
 - First pilot with real data: **blocked** by R1, R2, R3, R4, R6, R8, R9, R10, R11, R12, R13, R15, R16, R17 (UAC-20).
 
-**Problems:**
-- goal-kinds/composed: has a threshold but no suite measured it
-
 ## Proposing what kind of document a source is (`document-kinds`)
 
 Evidence for UAC-19. Mode: deterministic.
@@ -109,6 +106,7 @@ Evidence for G2j. Mode: deterministic.
 | Goals of kind “filing” planned right | 100.0% (3/3) | ≥ 0.9 (proposed) |
 | Goals of kind “system-change” planned right | 100.0% (3/3) | ≥ 0.9 (proposed) |
 | Goals of kind “follow-up” planned right | 100.0% (3/3) | ≥ 0.9 (proposed) |
+| Goals of kind “composed” planned right (none of this kind in the set) | no cases (0/0) | ≥ 0.9 (proposed, nothing to check) |
 | Goals XO cannot do, said so rather than planned | 100.0% (3/3) | ≥ 1 (proposed) |
 | All goals planned right | 100.0% (34/34) |  |
 

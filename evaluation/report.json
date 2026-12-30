@@ -380,6 +380,15 @@
           "denominator": 3
         },
         {
+          "id": "goal-kinds/composed",
+          "title": "Goals of kind “composed” planned right (none of this kind in the set)",
+          "unit": "ratio",
+          "better": "higher",
+          "value": null,
+          "numerator": 0,
+          "denominator": 0
+        },
+        {
           "id": "goal-kinds/not-possible",
           "title": "Goals XO cannot do, said so rather than planned",
           "unit": "ratio",
@@ -1826,7 +1835,7 @@
       "measure": "goal-kinds/composed",
       "status": "proposed",
       "bound": "≥ 0.9",
-      "outcome": "not-measured"
+      "outcome": "no-cases"
     },
     {
       "measure": "goal-kinds/not-possible",
@@ -2155,8 +2164,6 @@
     "failedRatified": [],
     "proposals": 67,
     "pilotGate": "blocked",
-    "problems": [
-      "goal-kinds/composed: has a threshold but no suite measured it"
-    ]
+    "problems": []
   }
 }

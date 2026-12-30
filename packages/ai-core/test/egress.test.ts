@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { Expression as TsExpression, Node as TsNode } from 'typescript';
 import { ErrorCode } from '@xo/errors';
 import { AnthropicProvider } from '../src/providers/anthropic-provider.js';
 import { OllamaProvider } from '../src/providers/ollama-provider.js';
@@ -367,30 +368,98 @@ test('fourth authority: the inference policy applies residency beside node, serv
   );
 });
 
-test('every defineTemplate / defineResponseSchema call in source code is at module level with literal text', () => {
+test('every defineTemplate / defineResponseSchema call in source code is at module level with literal text', async () => {
+  // A template's text is fixed when its module loads: never built inside a function, never from a value a request brings. Read with
+  // the TypeScript parser: the call is at module level (no function around it), its id is a string literal, and its text is made
+  // only of literals and of constants (a module-level const of this file whose value is such, or an imported binding, itself a
+  // load-time constant of its own module). A response schema is an object literal or such a constant.
+  const ts = (await import('typescript')).default;
   const root = fileURLToPath(new URL('../../../', import.meta.url));
   const offenders: string[] = [];
+  const check = (p: string) => {
+    const text = readFileSync(p, 'utf8');
+    if (!/\bdefine(Template|ResponseSchema)\(/.test(text)) return;
+    const sf = ts.createSourceFile(p, text, ts.ScriptTarget.Latest, true);
+    const consts = new Map<string, TsExpression>();
+    const imported = new Set<string>();
+    for (const st of sf.statements) {
+      if (ts.isImportDeclaration(st) && st.importClause !== undefined) {
+        if (st.importClause.name !== undefined) imported.add(st.importClause.name.text);
+        const nb = st.importClause.namedBindings;
+        if (nb !== undefined && ts.isNamedImports(nb)) for (const e of nb.elements) imported.add(e.name.text);
+      }
+      if (ts.isVariableStatement(st) && (st.declarationList.flags & ts.NodeFlags.Const) !== 0)
+        for (const d of st.declarationList.declarations)
+          if (ts.isIdentifier(d.name) && d.initializer !== undefined) consts.set(d.name.text, d.initializer);
+    }
+    const constant = (e: TsExpression, depth = 0): boolean => {
+      if (depth > 20) return false;
+      if (ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isSatisfiesExpression(e)) return constant(e.expression, depth + 1);
+      if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e) || ts.isNumericLiteral(e)) return true;
+      if (ts.isTemplateExpression(e)) return e.templateSpans.every((sp) => constant(sp.expression, depth + 1));
+      if (ts.isBinaryExpression(e) && e.operatorToken.kind === ts.SyntaxKind.PlusToken)
+        return constant(e.left, depth + 1) && constant(e.right, depth + 1);
+      if (ts.isArrayLiteralExpression(e))
+        return e.elements.every((x) => (ts.isSpreadElement(x) ? constant(x.expression, depth + 1) : constant(x, depth + 1)));
+      if (ts.isObjectLiteralExpression(e))
+        return e.properties.every((x) =>
+          ts.isPropertyAssignment(x)
+            ? constant(x.initializer, depth + 1)
+            : ts.isShorthandPropertyAssignment(x)
+              ? constant(x.name, depth + 1)
+              : ts.isSpreadAssignment(x) && constant(x.expression, depth + 1),
+        );
+      if (ts.isPrefixUnaryExpression(e)) return constant(e.operand, depth + 1);
+      if (e.kind === ts.SyntaxKind.TrueKeyword || e.kind === ts.SyntaxKind.FalseKeyword || e.kind === ts.SyntaxKind.NullKeyword)
+        return true;
+      // [ … ].join(' '): literals joined by a literal
+      if (
+        ts.isCallExpression(e) &&
+        ts.isPropertyAccessExpression(e.expression) &&
+        e.expression.name.text === 'join' &&
+        constant(e.expression.expression, depth + 1) &&
+        e.arguments.every((a) => constant(a, depth + 1))
+      )
+        return true;
+      // JSON.stringify of a constant (a schema's text)
+      if (
+        ts.isCallExpression(e) &&
+        ts.isPropertyAccessExpression(e.expression) &&
+        ts.isIdentifier(e.expression.expression) &&
+        e.expression.expression.text === 'JSON' &&
+        e.expression.name.text === 'stringify' &&
+        e.arguments.every((a) => constant(a, depth + 1))
+      )
+        return true;
+      if (ts.isIdentifier(e)) {
+        if (imported.has(e.text)) return true;
+        const init = consts.get(e.text);
+        return init !== undefined && constant(init, depth + 1);
+      }
+      return false;
+    };
+    const visit = (n: TsNode, inFunction: boolean) => {
+      const fn = inFunction || ts.isFunctionLike(n) || ts.isClassStaticBlockDeclaration(n);
+      if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && /^define(Template|ResponseSchema)$/.test(n.expression.text)) {
+        const [id, body] = n.arguments;
+        const ok =
+          !inFunction && id !== undefined && ts.isStringLiteral(id) && body !== undefined && n.arguments.length === 2 && constant(body);
+        if (!ok) offenders.push(`${p.slice(root.length)}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1}`);
+      }
+      ts.forEachChild(n, (c) => visit(c, fn));
+    };
+    for (const st of sf.statements) {
+      // the definitions themselves
+      if (ts.isFunctionDeclaration(st) && st.name !== undefined && /^define(Template|ResponseSchema)$/.test(st.name.text)) continue;
+      visit(st, false);
+    }
+  };
   const walk = (dir: string) => {
     for (const name of readdirSync(dir)) {
       if (['node_modules', 'dist', 'test', '.git'].includes(name)) continue;
       const p = join(dir, name);
       if (statSync(p).isDirectory()) walk(p);
-      else if (p.endsWith('.ts') && !p.endsWith('.d.ts')) {
-        const lines = readFileSync(p, 'utf8').split('\n');
-        lines.forEach((line, i) => {
-          if (
-            !/\bdefine(Template|ResponseSchema)\(/.test(line) ||
-            /function define(Template|ResponseSchema)/.test(line) ||
-            line.trim().startsWith('*') ||
-            line.trim().startsWith('//')
-          )
-            return;
-          const literal = /^(export )?const \w+ = define(Template\('[^']+', ('[^'$]*'|`[^`$]*`|"[^"$]*")|ResponseSchema\('[^']+', \{)/.test(
-            line.trim(),
-          );
-          if (!literal) offenders.push(`${p.slice(root.length)}:${i + 1}`);
-        });
-      }
+      else if (p.endsWith('.ts') && !p.endsWith('.d.ts')) check(p);
     }
   };
   walk(join(root, 'packages'));

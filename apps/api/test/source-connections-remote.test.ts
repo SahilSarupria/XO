@@ -516,7 +516,8 @@ test('agent loop: a change is sent within seconds, XO being unreachable is waite
       // A new file is sent soon after it appears, without waiting for the 15-minute schedule.
       await writeFile(join(folder, 'Certificates', 'Venky Iyengar.pdf'), PDF('venky'));
       await until('the new file', async () => (await keys()).includes('Certificates/Venky Iyengar.pdf'));
-      assert.ok(logs.some((l) => l.includes('synced (change)')));
+      // the agent says so once its sync returns, a moment after XO has the file
+      await until('the change sync said', () => logs.some((l) => l.includes('synced (change)')));
       // A hidden file changing does not cause a sync.
       const before = logs.length;
       await writeFile(join(folder, '.DS_Store'), 'x');

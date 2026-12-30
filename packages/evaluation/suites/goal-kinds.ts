@@ -264,15 +264,16 @@ function result(set: LoadedGoalSet, outcomes: readonly GoalOutcome[], external: 
   const measures: Measure[] = [];
   for (const kind of GOAL_KINDS) {
     const c = counts.get(kind);
-    if (c === undefined) continue;
+    // a kind with no goal in the set is measured as nothing (null), never as passing: its threshold cannot be met by this set
     measures.push({
       id: `goal-kinds/${kind}`,
-      title: `Goals of kind “${kind}” planned right`,
+      title:
+        c === undefined ? `Goals of kind “${kind}” planned right (none of this kind in the set)` : `Goals of kind “${kind}” planned right`,
       unit: 'ratio',
       better: 'higher',
-      value: c.passed / c.goals,
-      numerator: c.passed,
-      denominator: c.goals,
+      value: c === undefined ? null : c.passed / c.goals,
+      numerator: c?.passed ?? 0,
+      denominator: c?.goals ?? 0,
     });
   }
   const impossible = outcomes.filter((o) => !o.possible);
