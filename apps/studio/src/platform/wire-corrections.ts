@@ -2,7 +2,7 @@
  * X8 — what an XO decided on each row of a run (with the answers a correction may give instead), the corrections people made, and
  * the next version XO proposes from them, as Studio reads them.
  */
-import { arr, bool, num, obj, optStr, str, strArr } from './wire';
+import { WireParseError, arr, bool, num, obj, optStr, str, strArr } from './wire';
 
 export interface RowDecision {
   /** The workflow step that decided (what a correction names). */
@@ -184,4 +184,83 @@ export function parseNextVersions(v: unknown): { name: string; version: string; 
 export function parseNextVersionDraft(v: unknown): { draftId: string; name: string; version: string } {
   const b = obj(v, 'body');
   return { draftId: str(b['draftId'], 'draftId'), name: str(b['name'], 'name'), version: str(b['version'], 'version') };
+}
+
+// ------------------------------------------------------------------------------------------------ X9: answers a person confirms
+
+export type Verdict = 'yes' | 'no' | 'unsure';
+
+export interface DraftedRow {
+  readonly row: number;
+  readonly label: string;
+  readonly draft: { readonly verdict: Verdict; readonly answer: string; readonly basis: string; readonly by: string };
+  readonly facts: Readonly<Record<string, string>>;
+  readonly change?: { readonly verdict: Verdict; readonly note?: string; readonly by: string; readonly at: string };
+}
+
+export interface DraftedStep {
+  readonly use: string;
+  readonly step: string;
+  readonly xo: string;
+  readonly waiting: boolean;
+  readonly settled?: { readonly outcome: 'confirmed' | 'not_confirmed'; readonly by?: string; readonly at: string };
+  readonly rows: readonly DraftedRow[];
+}
+
+const verdict = (v: unknown, at: string): Verdict => {
+  const s = str(v, at);
+  if (s !== 'yes' && s !== 'no' && s !== 'unsure') throw new WireParseError(at, 'yes, no or unsure');
+  return s;
+};
+
+export function parseDrafts(v: unknown): DraftedStep[] {
+  return arr(obj(v, 'body')['drafts'], 'drafts').map((x, i) => {
+    const at = `drafts[${i}]`;
+    const d = obj(x, at);
+    const settled = d['settled'] === undefined ? undefined : obj(d['settled'], `${at}.settled`);
+    return {
+      use: str(d['use'], `${at}.use`),
+      step: str(d['step'], `${at}.step`),
+      xo: str(d['xo'], `${at}.xo`),
+      waiting: bool(d['waiting'], `${at}.waiting`),
+      ...(settled !== undefined
+        ? {
+            settled: {
+              outcome:
+                str(settled['outcome'], `${at}.settled.outcome`) === 'confirmed' ? ('confirmed' as const) : ('not_confirmed' as const),
+              ...(optStr(settled['by'], `${at}.settled.by`) !== undefined ? { by: optStr(settled['by'], `${at}.settled.by`)! } : {}),
+              at: str(settled['at'], `${at}.settled.at`),
+            },
+          }
+        : {}),
+      rows: arr(d['rows'], `${at}.rows`).map((y, j) => {
+        const k = `${at}.rows[${j}]`;
+        const r = obj(y, k);
+        const dr = obj(r['draft'], `${k}.draft`);
+        const ch = r['change'] === undefined ? undefined : obj(r['change'], `${k}.change`);
+        const note = ch === undefined ? undefined : optStr(ch['note'], `${k}.change.note`);
+        return {
+          row: num(r['row'], `${k}.row`),
+          label: str(r['label'], `${k}.label`),
+          draft: {
+            verdict: verdict(dr['verdict'], `${k}.draft.verdict`),
+            answer: str(dr['answer'], `${k}.draft.answer`),
+            basis: str(dr['basis'], `${k}.draft.basis`),
+            by: str(dr['by'], `${k}.draft.by`),
+          },
+          facts: r['facts'] === undefined ? {} : strRecord(r['facts'], `${k}.facts`),
+          ...(ch !== undefined
+            ? {
+                change: {
+                  verdict: verdict(ch['verdict'], `${k}.change.verdict`),
+                  ...(note !== undefined ? { note } : {}),
+                  by: str(ch['by'], `${k}.change.by`),
+                  at: str(ch['at'], `${k}.change.at`),
+                },
+              }
+            : {}),
+        };
+      }),
+    };
+  });
 }

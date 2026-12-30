@@ -155,6 +155,11 @@ export interface JudgmentShape {
   readonly name: string;
   readonly description: string;
   readonly inputs: readonly { readonly name: string; readonly type: 'number' | 'string' | 'boolean'; readonly description: string }[];
+  /**
+   * X9: the package declares it `human_in_the_loop`: the model drafts each answer and a person confirms it (or changes it) before
+   * anything uses it. Its contract asks for a person every run, and both the draft and the confirmation are kept with the answer.
+   */
+  readonly confirmedBy?: 'person';
 }
 
 /** The contract id a package's judgment has: `judgments.<package>_<capability>.judge`. */
@@ -194,6 +199,17 @@ export function judgmentContract(pkg: { readonly name: string }, j: JudgmentShap
       { name: `${headerOf(j.name)} answer`, type: 'string', role: 'text', required: false, description: 'the answer in words' },
       { name: `${headerOf(j.name)} basis`, type: 'string', role: 'text', required: false, description: 'what the answer rests on' },
       { name: 'Judged by', type: 'string', role: 'text', required: false, description: 'the package, its version and the model' },
+      ...(j.confirmedBy === 'person'
+        ? [
+            {
+              name: 'Confirmed by',
+              type: 'string' as const,
+              role: 'text' as const,
+              required: false,
+              description: 'the person who confirmed the answer, and whether they changed the draft',
+            },
+          ]
+        : []),
     ],
     preconditions: [],
     postconditions: [],
@@ -201,10 +217,22 @@ export function judgmentContract(pkg: { readonly name: string }, j: JudgmentShap
     sideEffect: 'none',
     reversibility: { kind: 'none' },
     idempotency: 'natural',
-    approval: 'never',
+    // X9: drafted by the model, confirmed by a person every run before any later step uses it
+    approval: j.confirmedBy === 'person' ? 'per_run' : 'never',
     failure: { retryable: ['rate_limited', 'unavailable'], maxAttempts: 2, onUnknown: 'escalate' },
-    verification: { kind: 'none', why: 'a judgment changes nothing; its basis and the model that gave it are kept with it' },
-    evidence: ['the package, its version and the capability', 'the model that answered', 'the basis the answer gave'],
+    verification: {
+      kind: 'none',
+      why:
+        j.confirmedBy === 'person'
+          ? 'a person confirms each drafted answer before it is used; the draft, its basis and the confirmation are kept with it'
+          : 'a judgment changes nothing; its basis and the model that gave it are kept with it',
+    },
+    evidence: [
+      'the package, its version and the capability',
+      'the model that answered',
+      'the basis the answer gave',
+      ...(j.confirmedBy === 'person' ? ['who confirmed it, and what they changed'] : []),
+    ],
   };
 }
 

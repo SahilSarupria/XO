@@ -15,6 +15,9 @@
  *      is sent, and the run says why.
  *
  * Decisions journaled before this existed carry no digest; their runs act as they did then (there is nothing to compare with).
+ *
+ * X9: a judgment a person confirms has its own approval (`confirm_<use>`), over its own digest: each row's draft and every change
+ * the person made to it. Its settling step is checked against that approval, not the run's last one.
  */
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
@@ -25,6 +28,36 @@ import { readBatch, readSending, type PlanContext } from '../goals/operations.js
 import { engineDir, type GuardedCall } from './engine.js';
 
 const sha256 = (s: string): string => createHash('sha256').update(s).digest('hex');
+
+/** X9: the step of a judgment a person confirms, and the step that settles it, for one capability use. */
+export const confirmStep = (use: string): string => `confirm_${use}`;
+export const useOfConfirm = (step: string): string | undefined => (step.startsWith('confirm_') ? step.slice('confirm_'.length) : undefined);
+
+/** X9: what a person confirms for one judgment: each row's draft and each change they made to it, as one digest. */
+export async function draftsDigest(c: PlanContext, workflowId: string, runId: string, use: string): Promise<string> {
+  const caps = await readCapabilityRun(c, workflowId, runId);
+  const drafted = caps.drafted?.[use] ?? {};
+  const changes = caps.changes?.[use] ?? {};
+  return sha256(
+    canonicalJson({
+      v: 1,
+      use,
+      rows: Object.keys(drafted)
+        .sort((a, b) => Number(a) - Number(b))
+        .map((k) => {
+          const d = drafted[k]!;
+          const ch = changes[k];
+          return {
+            row: Number(k),
+            verdict: d.verdict,
+            answer: d.answer,
+            basis: d.basis,
+            change: ch === undefined ? null : { verdict: ch.verdict, note: ch.note ?? null },
+          };
+        }),
+    } as never),
+  );
+}
 
 /** Everything a plan's run prepared to leave the workspace, as one digest; undefined when it prepared nothing. */
 export async function preparedDigest(
@@ -129,7 +162,31 @@ export function planGuard(
     join(engineDir({ workspace: c.workspace, dataConfig: c.dataConfig, env: c.env }, `constructed/${workflowId}`), 'runs'),
   );
   return async (call) => {
+    // X9: settling a confirmed judgment acts on its own confirmation, over its own drafts
+    if (call.stepId.startsWith('settle_')) {
+      const use = call.stepId.slice('settle_'.length);
+      return confirmedStill(await store.read(call.runId), use, await draftsDigest(c, workflowId, call.runId, use));
+    }
     if (!actsOnApproval(call.stepId)) return undefined;
     return approvedStill(await store.read(call.runId), await preparedDigest(c, workflowId, call.runId, destination)).refuse;
   };
+}
+
+/**
+ * X9: before a confirmed judgment is settled: whether its drafts and the person's changes are still what the person confirmed. A
+ * judgment that was not confirmed (rejected, or with nothing drafted) settles as not confirmed and needs no check.
+ */
+export function confirmedStill(entries: readonly JournalEntry[], use: string, digest: string): string | undefined {
+  const decided = [...entries].reverse().find((e) => e.type === 'approval_decided' && e.data['step'] === confirmStep(use));
+  if (decided === undefined || (decided.data['action'] !== 'approve' && decided.data['action'] !== 'edit_and_approve')) return undefined;
+  const subject = (decided.data['payload'] as { subject?: unknown } | undefined)?.subject;
+  if (typeof subject !== 'string') return undefined;
+  const approvalId = decided.data['approvalId'];
+  const requested = entries.find(
+    (e) => e.type === 'approval_requested' && (e.data['request'] as { approvalId?: unknown } | undefined)?.approvalId === approvalId,
+  );
+  if (requested === undefined) return 'the confirmation this step settles is not in the run’s record; nothing was used';
+  return shownDigest(requested.data['request'] as unknown as ApprovalRequest, digest) === subject
+    ? undefined
+    : 'the drafted answers or a person’s changes differ from what was confirmed; nothing was used. Run it again to confirm what is there now';
 }

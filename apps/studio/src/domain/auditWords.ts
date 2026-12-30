@@ -30,6 +30,7 @@ const EVENT_WORDS: Readonly<Record<string, string>> = {
   'composition.approved': 'Approved a workflow from a goal',
   'composition.proposed': 'Proposed a workflow from a goal',
   'constructed_workflow.decided': 'Decided a workflow’s approval',
+  'constructed_workflow.draft_changed': 'Changed an answer a model drafted, before confirming it',
   'constructed_workflow.decision_refused': 'Refused a decision on a workflow',
   'constructed_workflow.run_cancelled': 'Cancelled a run',
   'constructed_workflow.run_interrupted': 'A run was interrupted',

@@ -174,6 +174,8 @@ export interface ConstructedWorkflowView {
 export interface WaitingApproval {
   readonly runId: string;
   readonly approvalId: string;
+  /** The step that waits (X9: `confirm_<use>` is a person confirming answers a model drafted). */
+  readonly step?: string;
   readonly summary: string;
   readonly digest: string;
 }
@@ -628,9 +630,11 @@ export function parseConstructedRun(v: unknown): { run?: ConstructedRunView; why
         : {}),
       waitingFor: arr(r['waitingFor'] ?? [], 'run.waitingFor').map((x, i) => {
         const a = obj(x, `run.waitingFor[${i}]`);
+        const step = optStr(a['step'], `run.waitingFor[${i}].step`);
         return {
           runId: str(a['runId'], `run.waitingFor[${i}].runId`),
           approvalId: str(a['approvalId'], `run.waitingFor[${i}].approvalId`),
+          ...(step !== undefined ? { step } : {}),
           summary: str(a['summary'], `run.waitingFor[${i}].summary`),
           digest: str(a['digest'], `run.waitingFor[${i}].digest`),
         };

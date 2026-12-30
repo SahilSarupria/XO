@@ -517,6 +517,13 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [X8] **Drafts need an "outcome".** A proposal works for any decision, but it opens as a draft only for a decision that answers in an `outcome` field and has one decision (as XOs written in Studio and the starters do); other XOs' next versions are written from their files.
 - [X8] **The proposal reads the newest installed version.** Corrections made to earlier versions still count, scored against the newest decision.
 
+## A model drafts, a person confirms (X9)
+
+- [X9] **Measured with a scripted model.** The confirmation flow is tested end to end with a model that answers by rule; the register's gate is a real XO's judgment, drafted on a real model and confirmed by its professional on real cases.
+- [X9] **One confirmation per step and run.** A person confirms all of a step's drafts together, or none; an answer they cannot settle yet is changed to "not sure", which stays unanswered and is never acted on.
+- [X9] **As many rows as a judgment runs on.** Drafting covers the 200 rows one run judges; rows past them are not judged, and say so.
+- [X9] **Written as files, not in Studio.** An XO whose capability is drafted by a model is declared `human_in_the_loop` in its manifest (a starter folder or `xo create`); the Studio editor writes decisions only (X1).
+
 ## Is it a job for an XO, and XO proposals (ADR 0095)
 
 - [G1] **Classification reads the design.** A goal whose judgment the deterministic planner treats as a plain filter is called a

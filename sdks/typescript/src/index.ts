@@ -1146,6 +1146,16 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/constructed-workflows/${encodeURIComponent(workflowId)}/runs/${encodeURIComponent(runId)}/cancel`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/drafts — The answers a model drafted for a person to confirm, on each step that needs one, with the person’s changes so far (X9; read) */
+  listWorkspacesConstructedWorkflowsRunsDrafts<T = unknown>(workspaceId: string, workflowId: string, runId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/constructed-workflows/${encodeURIComponent(workflowId)}/runs/${encodeURIComponent(runId)}/drafts`, query);
+  }
+
+  /** PUT /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/drafts/{use}/rows/{row} — Change one drafted answer before confirming the drafts, or put the draft back (X9; review) */
+  putWorkspacesConstructedWorkflowsRunsDraftsRows<T = unknown>(workspaceId: string, workflowId: string, runId: string, use: string, row: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/workspaces/${encodeURIComponent(workspaceId)}/constructed-workflows/${encodeURIComponent(workflowId)}/runs/${encodeURIComponent(runId)}/drafts/${encodeURIComponent(use)}/rows/${encodeURIComponent(row)}`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/events — A run’s progress as server-sent events: its state each time it changes, until it ends or for five minutes (A1; read) */
   listWorkspacesConstructedWorkflowsRunsEvents<T = unknown>(workspaceId: string, workflowId: string, runId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/constructed-workflows/${encodeURIComponent(workflowId)}/runs/${encodeURIComponent(runId)}/events`, query);

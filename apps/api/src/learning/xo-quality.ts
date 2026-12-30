@@ -77,6 +77,36 @@ export async function agreeWithRun(w: WorkspaceRecord, dc: WorkspaceDataConfig, 
   return out.length;
 }
 
+/**
+ * X9: a person confirming a judgment the model drafted changed some of its answers: those drafts are corrected (the rest are
+ * agreed with when the confirmation is recorded). `rows` are the run's row numbers the person changed, for one step.
+ */
+export async function correctDrafts(
+  w: WorkspaceRecord,
+  dc: WorkspaceDataConfig,
+  runId: string,
+  useId: string,
+  rows: readonly number[],
+  at: string,
+): Promise<number> {
+  if (rows.length === 0) return 0;
+  const l = decisionLedger(w, dc);
+  const { records } = await l.read();
+  const ids = new Set(rows.map((k) => safe(`xd.${runId}.${useId}.${k}`)));
+  const out: OutcomeRecord[] = settle(records)
+    .filter((s) => ids.has(s.decision.id) && s.outcome === undefined)
+    .map((s) => ({
+      type: 'outcome',
+      id: safe(`xo.${s.decision.id}.changed`),
+      at,
+      decision: s.decision.id,
+      outcome: 'corrected',
+      answer: 'changed',
+    }));
+  if (out.length > 0) await l.append(out);
+  return out.length;
+}
+
 /** A person overrode an XO's decision on one row of a run. Returns how many decisions it corrected. */
 export async function overrideRow(w: WorkspaceRecord, dc: WorkspaceDataConfig, runId: string, row: number, at: string): Promise<number> {
   const l = decisionLedger(w, dc);

@@ -1,10 +1,10 @@
 import { PassThrough } from 'node:stream';
 import { scrubResponseBody } from '../protection/quote-scrub.js';
 import { repinned, upgradeReports, type WorkflowUpgrade } from '../capabilities/upgrade.js';
-import { readCapabilityRun, readExplanations } from '../capabilities/operations.js';
+import { readCapabilityRun, readExplanations, writeDraftChange, type DraftChange } from '../capabilities/operations.js';
 import { installedContent, installedPackages } from '../capabilities/packages.js';
 import { listPolicies } from '../organisation/policies.js';
-import { agreeWithRun, overrideRow, xoQuality } from '../learning/xo-quality.js';
+import { agreeWithRun, correctDrafts, overrideRow, xoQuality } from '../learning/xo-quality.js';
 import { recordCorrection, type XoCorrection } from '../learning/xo-corrections.js';
 import { answerOfColumns, answersOf } from '../authoring/next-version.js';
 import { decisionLedger } from '../learning/decisions.js';
@@ -159,7 +159,7 @@ import {
   type PlanContext,
 } from '../goals/operations.js';
 import { planWorkspace } from '../goals/workspace-view.js';
-import { planGuard, preparedDigest, shownDigest } from '../constructed/approval-binding.js';
+import { draftsDigest, planGuard, preparedDigest, shownDigest, useOfConfirm } from '../constructed/approval-binding.js';
 import { routeApprovalsByDirectory, routingNoteOf } from '../approvals/directory-routing.js';
 
 export type ConstructedKind = 'approval' | 'procedure' | 'plan';
@@ -820,6 +820,9 @@ export function registerConstructedWorkflowRoutes(
     wf.trace.kind === 'plan' && wf.trace.plan !== undefined ? asPipeline(wf.trace.plan) : undefined;
   /** ADR 0097: what the person deciding `a` is shown, as one digest (for a plan, with everything its run prepared to send). */
   const digestShown = async (w: WorkspaceRecord, wf: ConstructedWorkflow, a: ApprovalRequest) => {
+    // X9: a confirmation covers its own judgment's drafts and the person's changes to them
+    const confirming = useOfConfirm(a.step);
+    if (confirming !== undefined) return shownDigest(a, await draftsDigest(planContext(w, ''), wf.workflowId, a.runId, confirming));
     const plan = planOf(wf);
     return shownDigest(
       a,
@@ -1687,7 +1690,16 @@ export function registerConstructedWorkflowRoutes(
       if (e instanceof ApprovalError && e.code === 'ALREADY_DECIDED') throw new XoError(ErrorCode.PRECONDITION_FAILED, e.message);
       throw e;
     }
-    // X11: approving a run agrees with the XO decisions it carried
+    // X9: confirming drafted answers with some changed corrects those drafts; X11: approving agrees with the rest the run carried
+    const confirming = useOfConfirm(request.step);
+    if (action === 'approve' && confirming !== undefined) {
+      const caps = await readCapabilityRun(planContext(w, reviewerId), wf.workflowId, runId);
+      const drafted = caps.drafted?.[confirming] ?? {};
+      const changed = Object.entries(caps.changes?.[confirming] ?? {})
+        .filter(([k, ch]) => drafted[k] !== undefined && drafted[k]!.verdict !== ch.verdict)
+        .map(([k]) => Number(k));
+      await correctDrafts(w, dataConfig, runId, confirming, changed, new Date().toISOString()).catch(() => 0);
+    }
     if (action === 'approve') await agreeWithRun(w, dataConfig, runId, new Date().toISOString()).catch(() => 0);
     await recordAudit(req, w, dataConfig, {
       event: 'constructed_workflow.decided',
@@ -1698,6 +1710,89 @@ export function registerConstructedWorkflowRoutes(
     // the decision may be on one item of a batch: the view is of the run the item belongs to
     const parent = (await engine.runner.status(runId).catch(() => undefined)) !== undefined ? runId : r.runId;
     return json(200, { run: await view(w, wf, engine, parent, true) });
+  });
+
+  // X9: the answers a model drafted for a person to confirm, on each step that needs one, with the person's changes so far
+  router.get('/workspaces/:workspaceId/constructed-workflows/:workflowId/runs/:runId/drafts', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    const wf = await constructedWorkflowsStore(w, dataConfig).get(req.params['workflowId'] ?? '');
+    const runId = req.params['runId'] ?? '';
+    if (!/^run_[0-9a-f]{8,64}$/.test(runId)) bad('a run id');
+    const c = planContext(w, callerIdentityId(req));
+    const batch = await readBatchOf(c, wf.workflowId, runId).catch(() => undefined);
+    if (batch === undefined) throw new NotFoundError(`no run ${runId} of this workflow`);
+    const caps = await readCapabilityRun(c, wf.workflowId, runId);
+    const engine = await engineFor(w, wf, callerIdentityId(req));
+    const pending = (await engine.runner.listApprovals()).filter((a) => a.runId === runId);
+    const uses = (wf.trace.capabilities?.uses ?? []).filter((u) => caps.drafted?.[u.id] !== undefined);
+    return json(200, {
+      runId,
+      drafts: uses.map((u) => {
+        const drafted = caps.drafted?.[u.id] ?? {};
+        const changes = caps.changes?.[u.id] ?? {};
+        const waiting = pending.find((a) => useOfConfirm(a.step) === u.id);
+        const settled = caps.settled?.[u.id];
+        return {
+          use: u.id,
+          step: u.title,
+          xo: `${u.means.package?.name ?? ''}@${u.means.package?.version ?? ''}`,
+          waiting: waiting !== undefined,
+          ...(settled !== undefined ? { settled } : {}),
+          rows: Object.entries(drafted)
+            .map(([k, d]) => ({
+              row: Number(k),
+              label: batch.batch.items[Number(k)]?.label ?? `row ${Number(k) + 1}`,
+              draft: { verdict: d.verdict, answer: d.answer, basis: d.basis, by: d.by },
+              facts: d.facts,
+              ...(changes[k] !== undefined ? { change: changes[k] } : {}),
+            }))
+            .sort((a, b) => a.row - b.row),
+        };
+      }),
+    });
+  });
+
+  // X9: a person changes one drafted answer before confirming the drafts (or puts the draft back); only while they wait for one
+  router.put('/workspaces/:workspaceId/constructed-workflows/:workflowId/runs/:runId/drafts/:use/rows/:row', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'review', dataConfig, { action: 'change a drafted answer' });
+    const wf = await constructedWorkflowsStore(w, dataConfig).get(req.params['workflowId'] ?? '');
+    const runId = req.params['runId'] ?? '';
+    const use = req.params['use'] ?? '';
+    const row = Number(req.params['row']);
+    if (!/^run_[0-9a-f]{8,64}$/.test(runId) || !Number.isInteger(row) || row < 0 || row > 100_000 || !/^[A-Za-z0-9_-]{1,80}$/.test(use))
+      bad('a run id, a step and a row number');
+    const b = await body(req);
+    const verdict = b['verdict'];
+    const note = b['note'];
+    if (verdict !== 'yes' && verdict !== 'no' && verdict !== 'unsure') bad('"verdict" is yes, no or unsure');
+    if (note !== undefined && (typeof note !== 'string' || note.length > 1000)) bad('"note" says why, in at most 1,000 characters');
+    const by = callerIdentityId(req);
+    const engine = await engineFor(w, wf, by);
+    const waiting = (await engine.runner.listApprovals()).some((a) => a.runId === runId && useOfConfirm(a.step) === use);
+    if (!waiting)
+      throw new XoError(
+        ErrorCode.PRECONDITION_FAILED,
+        'these drafts are not waiting for a person: they were confirmed, not confirmed, or never drafted',
+      );
+    const c = planContext(w, by);
+    const draft = (await readCapabilityRun(c, wf.workflowId, runId)).drafted?.[use]?.[String(row)];
+    if (draft === undefined) throw new NotFoundError(`no drafted answer on row ${row} for this step`);
+    const text = typeof note === 'string' && note.trim() !== '' ? note.trim() : undefined;
+    // the draft as it was, with no note, is no change
+    const change: DraftChange | undefined =
+      verdict === draft.verdict && text === undefined
+        ? undefined
+        : { verdict: verdict as DraftChange['verdict'], ...(text !== undefined ? { note: text } : {}), by, at: new Date().toISOString() };
+    await serially(`cwf:${wf.workflowId}`, () => writeDraftChange(c, wf.workflowId, runId, use, row, change));
+    await recordAudit(req, w, dataConfig, {
+      event: 'constructed_workflow.draft_changed',
+      result: 'succeeded',
+      target: { kind: 'constructed-workflow', id: wf.workflowId },
+      detail: { runId, use, row, from: draft.verdict, to: change?.verdict ?? draft.verdict, restored: change === undefined },
+    });
+    return json(200, { runId, use, row, draft: { verdict: draft.verdict }, ...(change !== undefined ? { change } : {}) });
   });
 
   // X11: a person overrides what an XO decided on one row of a run (its quality counts it); the run's own columns are not changed

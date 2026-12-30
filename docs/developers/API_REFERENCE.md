@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-648 operations in 113 areas.
+650 operations in 113 areas.
 
 ## agent
 
@@ -213,6 +213,8 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/approvals/{approvalId}` | Decide an approval step (ADR 0082; review role, recent sign-in) | `postWorkspacesConstructedWorkflowsRunsApprovals` / `post_workspaces_constructed_workflows_runs_approvals` |
 | `POST /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/approvals/{approvalId}/assign` | Hand a waiting approval to one member, who is told and alone decides it then (V2; review) | `postWorkspacesConstructedWorkflowsRunsApprovalsAssign` / `post_workspaces_constructed_workflows_runs_approvals_assign` |
 | `POST /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/cancel` | Cancel a run of a constructed workflow through the engine (ADR 0097; author role) | `postWorkspacesConstructedWorkflowsRunsCancel` / `post_workspaces_constructed_workflows_runs_cancel` |
+| `GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/drafts` | The answers a model drafted for a person to confirm, on each step that needs one, with the person’s changes so far (X9; read) | `listWorkspacesConstructedWorkflowsRunsDrafts` / `list_workspaces_constructed_workflows_runs_drafts` |
+| `PUT /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/drafts/{use}/rows/{row}` | Change one drafted answer before confirming the drafts, or put the draft back (X9; review) | `putWorkspacesConstructedWorkflowsRunsDraftsRows` / `put_workspaces_constructed_workflows_runs_drafts_rows` |
 | `GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/events` | A run’s progress as server-sent events: its state each time it changes, until it ends or for five minutes (A1; read) | `listWorkspacesConstructedWorkflowsRunsEvents` / `list_workspaces_constructed_workflows_runs_events` |
 | `GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/explain` | Every decision and every row left out of a run, in plain words, with the facts, XO version, rules and organisation rule it went by (V3; read) | `listWorkspacesConstructedWorkflowsRunsExplain` / `list_workspaces_constructed_workflows_runs_explain` |
 | `GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/messages` | The emails of one run of a plan, and what happened to each (ADR 0089) | `listWorkspacesConstructedWorkflowsRunsMessages` / `list_workspaces_constructed_workflows_runs_messages` |

@@ -1,10 +1,13 @@
 import {
+  parseDrafts,
   parseNextVersionDraft,
   parseNextVersions,
   parseOverride,
   parseRunDecisions,
   type CorrectionMade,
+  type DraftedStep,
   type NextVersionView,
+  type Verdict,
   type RunDecisionsView,
 } from './wire-corrections';
 import { parsePilot, parsePilotReport, type PilotReportView, type PilotView } from './wire-pilot';
@@ -2286,6 +2289,26 @@ export class XoClient {
       `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/runs/${enc(runId)}/rows/${row}/override`,
       parseOverride,
       this.json(correction),
+    );
+  }
+  /** X9: the answers a model drafted for a person to confirm, on each step of a run that needs one. */
+  runDrafts(ws: string, workflowId: string, runId: string): Promise<Result<DraftedStep[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/runs/${enc(runId)}/drafts`, parseDrafts);
+  }
+  /** X9: change one drafted answer before confirming (the draft's own verdict, with no note, puts the draft back). */
+  changeDraft(
+    ws: string,
+    workflowId: string,
+    runId: string,
+    use: string,
+    row: number,
+    change: { verdict: Verdict; note?: string },
+  ): Promise<Result<void>> {
+    return this.call(
+      'PUT',
+      `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/runs/${enc(runId)}/drafts/${enc(use)}/rows/${row}`,
+      () => undefined,
+      this.json(change),
     );
   }
   /** X8: the next version of an installed XO, proposed from the corrections of the last `days`. */

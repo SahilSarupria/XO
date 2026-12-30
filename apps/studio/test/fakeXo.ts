@@ -1371,9 +1371,11 @@ export class FakeXo {
       this.inboxChangeCalls++;
       const q = new URLSearchParams(m[1]);
       if (q.get('etag') !== this.inboxEtag) return reply(200, { etag: this.inboxEtag, changed: true });
-      // Hold like the platform does, but not for long: a wait ends when the inbox changes or after a moment.
+      // Hold like the platform does: a wait ends when the inbox changes, or (sooner than the platform's 25 s, so a test that never
+      // changes it is not held) after 2.5 s, which is longer than the 2 s a client waits after an answer that came at once. A
+      // shorter hold made a change during that 2 s look late, by luck of timing.
       await new Promise<void>((resolve) => {
-        const t = setTimeout(resolve, 150);
+        const t = setTimeout(resolve, 2500);
         this.inboxWaiters.push(() => {
           clearTimeout(t);
           resolve();

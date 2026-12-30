@@ -1911,6 +1911,52 @@ export const openApiDocument = {
         },
       },
     },
+    '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/drafts': {
+      get: {
+        summary:
+          'The answers a model drafted for a person to confirm, on each step that needs one, with the person’s changes so far (X9; read)',
+        description:
+          'A package capability declared `human_in_the_loop` is drafted by the workspace’s model and waits for a person (`confirm_<step>` in the run’s waitingFor). Until it is confirmed no column says an answer. After it, `settled` says who confirmed it and when, or that it was not confirmed.',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'workflowId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'runId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': {
+            description:
+              '{ runId, drafts: [{ use, step, xo, waiting, settled?: { outcome: confirmed | not_confirmed, by?, at }, rows: [{ row, label, draft: { verdict: yes | no | unsure, answer, basis, by }, facts, change?: { verdict, note?, by, at } }] }] }',
+          },
+          '400': { description: 'Not a run id' },
+          '401': { description: 'Not signed in' },
+          '404': { description: 'No such run' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/drafts/{use}/rows/{row}': {
+      put: {
+        summary: 'Change one drafted answer before confirming the drafts, or put the draft back (X9; review)',
+        description:
+          'Body `{ verdict: yes | no | unsure, note? }`. The draft’s own verdict with no note puts the draft back. Only while the drafts wait for a person (412 otherwise). A change changes the confirmation’s digest: the run’s waitingFor gives the new one, and a confirmation of what was shown before is refused (412). Audited as constructed_workflow.draft_changed. Once confirmed, each changed draft counts as a correction of the XO (its quality); one it was not sure of is its abstention.',
+        'x-xo-permission': 'review',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'workflowId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'runId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'use', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'row', in: 'path', required: true, schema: { type: 'integer' } },
+        ],
+        responses: {
+          '200': { description: '{ runId, use, row, draft: { verdict }, change? }' },
+          '400': { description: 'Not a verdict, or a note over 1,000 characters' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'The caller may not review decisions' },
+          '404': { description: 'No drafted answer on that row' },
+          '412': { description: 'The drafts are not waiting for a person' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/rows/{row}/override': {
       post: {
         summary: 'A person overrides what an XO decided on one row of a run; its quality counts the override (X11; review)',

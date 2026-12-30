@@ -77,7 +77,8 @@ export async function renewalPackage(i: {
  * A claims-review XO whose one capability runs on a model: its knowledge graph, guidance and a worked example are what the
  * model is given (served to the generic family, as a local model is).
  */
-export async function claimsReviewPackage(): Promise<Buffer> {
+/** X9: `confirmed: true` declares the judgment human_in_the_loop (the model drafts, a person confirms). */
+export async function claimsReviewPackage(opts: { readonly confirmed?: boolean } = {}): Promise<Buffer> {
   const knowledge = {
     nodes: [
       {
@@ -120,7 +121,7 @@ export async function claimsReviewPackage(): Promise<Buffer> {
         estimatedLatencyMs: 1000,
         confidence: { score: 0.7, basis: 'self_reported' },
         execution: {
-          mode: 'model',
+          mode: opts.confirmed === true ? 'human_in_the_loop' : 'model',
           inputSchema: { type: 'object', properties: { damage_description: { type: 'string' } }, required: ['damage_description'] },
         },
       } as never,
@@ -212,7 +213,7 @@ export async function policyDesk(): Promise<{
         state.quotes.set(b.policy, id);
         return send(201, { id });
       }
-      send(404, { error: 'not here' });
+      return send(404, { error: 'not here' });
     });
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));

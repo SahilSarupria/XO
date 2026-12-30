@@ -70,18 +70,26 @@ const ID = /^[A-Za-z][A-Za-z0-9_.-]{0,59}$/;
 /**
  * ADR 0094: a package's model-run capabilities: manifest declarations whose execution mode is `model` and that say what facts
  * they take (an input schema of numbers, text or yes/no). A declaration without one cannot be filled from rows, so it is not one.
+ * X9: a declaration whose mode is `human_in_the_loop` is the same judgment, drafted by the model and confirmed by a person.
  */
 function judgmentsOf(declared: readonly CapabilityDeclaration[]): JudgmentShape[] {
   const out: JudgmentShape[] = [];
   for (const d of declared.slice(0, 50)) {
     const schema = d.execution?.inputSchema;
-    if (d.execution?.mode !== 'model' || schema === undefined || !ID.test(d.id)) continue;
+    const mode = d.execution?.mode;
+    if ((mode !== 'model' && mode !== 'human_in_the_loop') || schema === undefined || !ID.test(d.id)) continue;
     const inputs = Object.entries(schema.properties)
       .filter(([k, p]) => /^[A-Za-z_][A-Za-z0-9_]{0,59}$/.test(k) && ['number', 'string', 'boolean'].includes(p.type))
       .slice(0, 20)
       .map(([name, p]) => ({ name, type: p.type, description: headerOf(name).toLowerCase() }));
     if (inputs.length === 0) continue;
-    out.push({ id: d.id, name: d.name.slice(0, 80), description: d.description.slice(0, 300), inputs });
+    out.push({
+      id: d.id,
+      name: d.name.slice(0, 80),
+      description: d.description.slice(0, 300),
+      inputs,
+      ...(mode === 'human_in_the_loop' ? { confirmedBy: 'person' as const } : {}),
+    });
   }
   return out;
 }

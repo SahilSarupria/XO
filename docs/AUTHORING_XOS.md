@@ -49,6 +49,19 @@ after. **Open as a draft** makes the next minor version a draft here, with the p
 new checks rest on a knowledge item that says what the corrections changed. Nothing ships until the draft is signed by its author
 and a reviewer, published, installed, and a workflow is moved to it (X10).
 
+## A model drafts, a person confirms (X9)
+
+A capability an XO's model answers (a judgment) can be one a person confirms every time. Declare it in the manifest with
+`execution.mode: "human_in_the_loop"` and the facts it takes (`execution.inputSchema`), as for a `model` capability. In a run, the
+workspace's model drafts each row's answer with the XO's knowledge (yes, no or not sure, what it says, and what it rests on) and the
+run waits: no column says an answer until a person confirms them, so no later step can act on a draft. The person may change any
+answer and say why, then confirms them all or does not. A confirmation is decided on exactly what was shown: a change made after
+the page was read is refused, and the page reads again.
+
+The run's columns then carry the confirmed answer, what the model drafted (**Judged by**) and who confirmed it, and what they
+changed (**Confirmed by**); the run's decisions keep both. A changed draft counts against the XO's quality; one confirmed as
+drafted agrees with it; one the model was not sure of is its abstention.
+
 ## Signing
 
 The server never holds a signer's private key. In Sign and publish, Studio makes an Ed25519 key with the browser's own Web

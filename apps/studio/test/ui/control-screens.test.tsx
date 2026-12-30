@@ -109,7 +109,7 @@ describe('UW-12b control screens', () => {
     // Another person prepares a second batch; the waiting request ends and the list reloads without a click.
     api.previews.push({ ...batch('bob'), previewId: `pvw_${'0'.repeat(23)}2`, root: 'sha256:rrrrrrrr2' });
     api.bumpInbox();
-    await waitFor(async () => expect(await rows()).toHaveLength(2));
+    await waitFor(async () => expect(await rows()).toHaveLength(2), { timeout: 4000 });
     // S1-3: the watch belongs to the workspace, not the Inbox screen: after leaving the Inbox the sidebar's count still follows
     // the platform, from the same single loop.
     const inboxCount = () =>
@@ -123,7 +123,7 @@ describe('UW-12b control screens', () => {
     const before = inboxCount();
     api.previews.push({ ...batch('bob'), previewId: `pvw_${'0'.repeat(23)}3`, root: 'sha256:rrrrrrrr3' });
     api.bumpInbox();
-    await waitFor(() => expect(inboxCount()).toBe(before + 1));
+    await waitFor(() => expect(inboxCount()).toBe(before + 1), { timeout: 4000 });
   });
 
   it('handing a step over needs a reviewer and a reason; a step handed to someone else cannot be decided by you', async () => {

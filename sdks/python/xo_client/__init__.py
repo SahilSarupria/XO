@@ -925,6 +925,14 @@ class XoClient:
         """POST /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/cancel — Cancel a run of a constructed workflow through the engine (ADR 0097; author role)"""
         return self.request("POST", "/workspaces/%s/constructed-workflows/%s/runs/%s/cancel" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(workflow_id, safe=""), urllib.parse.quote(run_id, safe="")), query, body)
 
+    def list_workspaces_constructed_workflows_runs_drafts(self, workspace_id: str, workflow_id: str, run_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/drafts — The answers a model drafted for a person to confirm, on each step that needs one, with the person’s changes so far (X9; read)"""
+        return self.request("GET", "/workspaces/%s/constructed-workflows/%s/runs/%s/drafts" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(workflow_id, safe=""), urllib.parse.quote(run_id, safe="")), query)
+
+    def put_workspaces_constructed_workflows_runs_drafts_rows(self, workspace_id: str, workflow_id: str, run_id: str, use: str, row: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/drafts/{use}/rows/{row} — Change one drafted answer before confirming the drafts, or put the draft back (X9; review)"""
+        return self.request("PUT", "/workspaces/%s/constructed-workflows/%s/runs/%s/drafts/%s/rows/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(workflow_id, safe=""), urllib.parse.quote(run_id, safe=""), urllib.parse.quote(use, safe=""), urllib.parse.quote(row, safe="")), query, body)
+
     def list_workspaces_constructed_workflows_runs_events(self, workspace_id: str, workflow_id: str, run_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/events — A run’s progress as server-sent events: its state each time it changes, until it ends or for five minutes (A1; read)"""
         return self.request("GET", "/workspaces/%s/constructed-workflows/%s/runs/%s/events" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(workflow_id, safe=""), urllib.parse.quote(run_id, safe="")), query)

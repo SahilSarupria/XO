@@ -91,6 +91,8 @@ export interface JudgmentResult {
   readonly outputs: Readonly<Record<string, string>>;
   readonly judged: boolean;
   readonly why?: string;
+  /** X9: what the model answered, when it answered in the agreed shape and no rule withheld it (a draft a person may confirm). */
+  readonly draft?: { readonly verdict: 'yes' | 'no' | 'unsure'; readonly answer: string; readonly basis: string; readonly by: string };
 }
 
 /** One row judged by one of the package's model-run capabilities, under the organisation's and the package's rules. */
@@ -201,14 +203,17 @@ export async function judgeWith(
     );
   const warnings = after.violations.filter((v) => v.action === 'warn').map((v) => `warning: ${v.message}`);
   const by = [`${pkg.name} ${pkg.version}`, model, `used ${consumed.join(', ') || 'no components'}`, ...warnings].join('; ');
+  const draft = { verdict, answer: said, basis, by };
   if (verdict === 'unsure')
     return {
       outputs: { [`${head} answer`]: said, [`${head} basis`]: basis, 'Judged by': `not sure: ${by}` },
       judged: false,
       why: 'the model was not sure',
+      draft,
     };
   return {
     outputs: { [head]: verdict, [`${head} answer`]: said, [`${head} basis`]: basis, 'Judged by': by },
     judged: true,
+    draft,
   };
 }

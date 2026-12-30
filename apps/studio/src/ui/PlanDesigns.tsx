@@ -7,6 +7,7 @@
  * goes while sending is off, and each email goes once.
  */
 import { RunDecisions } from './RunDecisions';
+import { ConfirmDrafts } from './ConfirmDrafts';
 import type { WorkspaceRole } from '../platform/wire';
 import { useEffect, useRef, useState } from 'react';
 import type { ApiProblem } from '../platform/client';
@@ -726,10 +727,24 @@ export function PlanWorkflow(props: {
             {emails.filed !== undefined ? ` ${plural(emails.filed, 'document')} filed.` : ''}
             {emails.alreadySent > 0 ? ` ${plural(emails.alreadySent, 'email')} already sent before, so not drafted again.` : ''}
           </p>
-          {waiting !== undefined && leaving.length === 0 ? (
+          {waiting?.step?.startsWith('confirm_') === true ? (
+            <ConfirmDrafts
+              workspaceId={props.workspaceId}
+              workflowId={w.workflowId}
+              runId={waiting.runId}
+              step={waiting.step}
+              role={props.role}
+              onChanged={async () => {
+                const again = await client.constructedRun(props.workspaceId, w.workflowId, run.runId);
+                if (again.ok && again.value.run !== undefined) setRun(again.value.run);
+              }}
+              onDecide={(a) => decide(a)}
+            />
+          ) : null}
+          {waiting !== undefined && waiting.step?.startsWith('confirm_') !== true && leaving.length === 0 ? (
             <ChangesToApprove summary={waiting.summary} onDecide={(a) => void decide(a)} />
           ) : null}
-          {waiting !== undefined && leaving.length > 0 ? (
+          {waiting !== undefined && waiting.step?.startsWith('confirm_') !== true && leaving.length > 0 ? (
             <div className="plan-approve" role="group" aria-label="Approve what would leave">
               <p>
                 <strong>Read them before they go.</strong> Approving sends exactly {leaving.join(' and ')}
@@ -749,7 +764,13 @@ export function PlanWorkflow(props: {
           {run.escalation !== undefined ? <p className="cmp-bad">{run.escalation}</p> : null}
           <RunFacts run={run} />
           {runEnded(run.state) || run.state === 'waiting' ? (
-            <RunDecisions workspaceId={props.workspaceId} workflowId={w.workflowId} runId={run.runId} role={props.role} />
+            <RunDecisions
+              key={`${run.runId}:${run.state}`}
+              workspaceId={props.workspaceId}
+              workflowId={w.workflowId}
+              runId={run.runId}
+              role={props.role}
+            />
           ) : null}
           <RunActions
             workspaceId={props.workspaceId}

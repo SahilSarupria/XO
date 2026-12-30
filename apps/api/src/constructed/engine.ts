@@ -55,6 +55,7 @@ export type XoOperation =
   | 'invoke_capability'
   | 'decide'
   | 'judge'
+  | 'settle_judgment'
   | 'follow_up_when'
   | 'draft_reminders'
   | 'send_reminders';
@@ -78,6 +79,8 @@ export const XO_OPERATIONS: Readonly<Record<XoOperation, 'read' | 'write' | 'irr
   decide: 'read',
   // ADR 0094: an installed XO's model-run capability over each row, with its knowledge, on the workspace's model
   judge: 'read',
+  // X9: a judgment a person confirms: their confirmed answers become the run's columns (its own record; nothing leaves)
+  settle_judgment: 'write',
   // G2e: when a plan's wait before sending ends (read: it works out a moment, changes nothing)
   plan_wait: 'read',
   // RT11: when the wait for replies ends; the reminders to those who did not reply (drafted, then sent once approved)
@@ -744,10 +747,46 @@ export function lowerGoalPlan(i: {
       operation: r.operation,
       sideEffect: 'read',
       inputs: { use: { const: r.use }, records: { from: 'steps.gather.records' } },
-      outputs: { read: { type: 'integer' }, summary: { type: 'string' } },
+      outputs: { read: { type: 'integer' }, ...(r.confirm === true ? { drafted: { type: 'integer' } } : {}), summary: { type: 'string' } },
       onError: 'escalate',
     });
     last = r.id;
+    if (r.confirm === true) {
+      // X9: a person confirms (or changes) what the model drafted before anything after this step uses it; with nothing drafted
+      // there is nothing to confirm, and settling says why each row has no answer
+      ops.push('settle_judgment');
+      steps.push({
+        id: `confirm_${r.use}`,
+        type: 'approve',
+        determinism: 'human',
+        needs: [r.id],
+        runIf: 'drafted > 0',
+        timeoutMs: 7 * DAY,
+        roles: ['reviewer'],
+        onTimeout: 'escalate',
+        onError: 'escalate',
+        summary: `Confirm these answers? {{steps.${r.id}.summary}}`,
+        inputs: { summary: { from: `steps.${r.id}.summary` }, drafted: { from: `steps.${r.id}.drafted` } },
+        evidence: ['summary'],
+        outputs: { decision: { type: 'enum', enum: ['approved', 'rejected'] } },
+      });
+      steps.push({
+        id: `settle_${r.use}`,
+        type: 'act',
+        determinism: 'deterministic',
+        needs: [r.id, `confirm_${r.use}`],
+        join: 'any',
+        timeoutMs: 30 * 60_000,
+        connector: XO_CONNECTOR,
+        operation: 'settle_judgment',
+        sideEffect: 'write',
+        idempotencyKey: `settle_${r.use}:{{run.id}}`,
+        inputs: { use: { const: r.use }, decision: { from: `steps.confirm_${r.use}.decision`, optional: true } },
+        outputs: { read: { type: 'integer' }, summary: { type: 'string' } },
+        onError: 'escalate',
+      });
+      last = `settle_${r.use}`;
+    }
   }
   if (effects) {
     ops.push('prepare_effects', 'invoke_capability');
@@ -989,9 +1028,11 @@ export function lowerGoalPlan(i: {
   const ceilings = caps.effects
     .filter((e) => e.ceiling !== undefined)
     .map((e) => ({ value: { from: `steps.prepare.money_${e.use}` }, max: e.ceiling!, onExceed: 'escalate' }));
+  // X9: a judgment a person confirms has its own approval, and its settling joins over a confirmation that may be skipped
+  const confirming = caps.reads.some((r) => r.confirm === true);
   const features = [
-    ...(approving ? ['approve'] : []),
-    ...((i.drafts && i.sends) || effects ? ['join_any'] : []),
+    ...(approving || confirming ? ['approve'] : []),
+    ...((i.drafts && i.sends) || effects || confirming ? ['join_any'] : []),
     ...(compensations.length > 0 ? ['compensation'] : []),
     ...(ceilings.length > 0 ? ['authority_ceilings'] : []),
     ...(waits || (i.followUp === true && i.drafts && i.sends) ? ['wait_timer', 'wait_until'] : []),
@@ -1032,7 +1073,14 @@ export function lowerGoalPlan(i: {
 
 /** ADR 0092: a plan's capability steps as the lowering needs them (connector and operation per step). */
 export interface LoweredCapabilities {
-  readonly reads: readonly { readonly id: string; readonly use: string; readonly connector: string; readonly operation: string }[];
+  readonly reads: readonly {
+    readonly id: string;
+    readonly use: string;
+    readonly connector: string;
+    readonly operation: string;
+    /** X9: the model drafts each row's answer and a person confirms the drafts before any later step uses them. */
+    readonly confirm?: boolean;
+  }[];
   readonly effects: readonly {
     readonly use: string;
     readonly connector: string;

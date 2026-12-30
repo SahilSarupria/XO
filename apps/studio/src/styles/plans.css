@@ -342,3 +342,49 @@
   margin-top: var(--s-2);
   max-width: 32rem;
 }
+
+/* X9 — a person confirms the answers a model drafted */
+.cd-rows {
+  list-style: none;
+  margin: var(--s-2) 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+.cd-row {
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  display: grid;
+  gap: var(--s-1);
+  min-width: 0;
+}
+.cd-row p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.cd-verdict {
+  font-weight: 600;
+}
+.cd-yes {
+  color: var(--success);
+}
+.cd-no {
+  color: var(--danger);
+}
+.cd-unsure {
+  color: var(--text-2);
+}
+.cd-change {
+  display: grid;
+  gap: var(--s-2);
+  max-width: 32rem;
+}
+.cd-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}

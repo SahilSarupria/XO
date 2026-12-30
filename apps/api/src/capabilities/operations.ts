@@ -21,11 +21,13 @@ import {
   capabilityOperation,
   contractById,
   deriveValue,
+  headerOf,
   type CapabilityContract,
   type CapabilityUse,
   type UseInput,
 } from '@xo/capability-registry';
 import { ConnectorError, type Connector, type EgressPolicy, type Json } from '@xo/connectors';
+import { RunStore } from '@xo/workflow-runtime';
 import type { PlanItem } from '@xo/understanding';
 import { engineDir, XO_CONNECTOR, type LoweredCapabilities, type XoImplementation } from '../constructed/engine.js';
 import { callDestination } from '../goals/destinations.js';
@@ -87,7 +89,42 @@ export interface CapabilityRun {
   readonly cancelled?: { readonly notStarted: Readonly<Record<string, number>> };
   /** RT12: per change, what the cancel undid and how each undo was checked. */
   readonly undone?: Readonly<Record<string, { readonly undone: number; readonly readBack: number; readonly summary: string }>>;
+  /** X9: per judgment a person confirms, what the model drafted for each row (by row index), with the facts it read. */
+  readonly drafted?: Readonly<Record<string, Readonly<Record<string, JudgmentDraft>>>>;
+  /** X9: what a person changed in those drafts before confirming them (by row index). */
+  readonly changes?: Readonly<Record<string, Readonly<Record<string, DraftChange>>>>;
+  /** X9: how each judgment's drafts were settled: confirmed (by whom, when), not confirmed, or nothing drafted. */
+  readonly settled?: Readonly<
+    Record<string, { readonly outcome: 'confirmed' | 'not_confirmed'; readonly by?: string; readonly at: string }>
+  >;
 }
+
+/** X9: one row's answer as the model drafted it, before a person confirms it. */
+export interface JudgmentDraft {
+  readonly verdict: 'yes' | 'no' | 'unsure';
+  readonly answer: string;
+  readonly basis: string;
+  /** The package, its version and the model. */
+  readonly by: string;
+  /** The facts the model was given, by column header. */
+  readonly facts: Readonly<Record<string, string>>;
+}
+
+/** X9: a person's change to one drafted answer, before the drafts are confirmed. */
+export interface DraftChange {
+  readonly verdict: 'yes' | 'no' | 'unsure';
+  readonly note?: string;
+  readonly by: string;
+  readonly at: string;
+}
+
+/** X9: what a drafted row's columns say while the drafts wait for a person, and once a person did not confirm them. */
+export const WAITING_FOR_A_PERSON = 'waiting for a person: ';
+export const NOT_CONFIRMED = 'not confirmed: ';
+
+/** X9: a judgment the model drafts and a person confirms (the package declares it human_in_the_loop). */
+export const confirmed = (u: Pick<CapabilityUse, 'kind' | 'capability' | 'approval'>): boolean =>
+  u.kind === 'read' && u.capability.startsWith('judgments.') && u.approval === 'per_run';
 
 export type LedgerEvent =
   | { readonly type: 'started'; readonly at: string; readonly runId: string; readonly effectId: string; readonly fingerprint: string }
@@ -152,6 +189,9 @@ export interface RowExplanation {
   readonly facts: Readonly<Record<string, string>>;
   readonly rules: readonly string[];
   readonly policy?: string;
+  /** X9: what the model drafted, and the person's confirmation, for a judgment a person confirms. */
+  readonly drafted?: { readonly verdict: string; readonly answer: string; readonly basis: string; readonly by: string };
+  readonly confirmed?: { readonly by: string; readonly at: string; readonly changed: boolean; readonly note?: string };
 }
 const explainFile = (c: PlanContext, workflowId: string, runId: string) =>
   runFile(c, workflowId, runId).replace(/\.json$/, '.explain.jsonl');
@@ -179,6 +219,23 @@ export async function readExplanations(
     if (e.row >= rows.from && e.row < rows.from + rows.limit) by.set(`${e.row} ${e.use}`, e);
   }
   return [...by.values()].sort((a, b) => a.row - b.row || a.use.localeCompare(b.use));
+}
+
+/** X9: a person's change to one drafted answer (or, with none, the draft put back), kept with the run until it is confirmed. */
+export async function writeDraftChange(
+  c: PlanContext,
+  workflowId: string,
+  runId: string,
+  use: string,
+  row: number,
+  change: DraftChange | undefined,
+): Promise<void> {
+  const run = await readRun(c, workflowId, runId);
+  const { [String(row)]: _was, ...rest } = run.changes?.[use] ?? {};
+  await writeRun(c, workflowId, runId, {
+    ...run,
+    changes: { ...run.changes, [use]: change === undefined ? rest : { ...rest, [String(row)]: change } },
+  });
 }
 
 async function writeRun(c: PlanContext, workflowId: string, runId: string, r: CapabilityRun): Promise<void> {
@@ -469,6 +526,9 @@ export function capabilityRuntime(
     let not = 0;
     const ledgerRows: { outputs: Readonly<Record<string, string>>; decided: boolean }[] = [];
     const rows = Math.min(b.batch.items.length, 200);
+    // X9: a judgment a person confirms keeps what the model said as a draft; no column says an answer until a person confirms it
+    const drafting = confirmed(u);
+    const drafts: Record<string, JudgmentDraft> = {};
     for (let k = 0; k < rows; k++) {
       const values = rowValues(run, b.batch.items, k);
       const r =
@@ -483,6 +543,16 @@ export function capabilityRuntime(
               { policies, row: values, today: b.asOf },
             );
       const cols = added[String(k)] ?? {};
+      if (drafting && r.draft !== undefined) {
+        const facts = inputsOf(u, values, b.asOf);
+        drafts[String(k)] = { ...r.draft, facts: Object.fromEntries(Object.entries(facts).map(([n, v]) => [headerOf(n), v])) };
+        for (const [out, col] of Object.entries(u.outputs))
+          cols[col] = out === 'Judged by' ? `${WAITING_FOR_A_PERSON}drafted by ${r.draft.by}` : '';
+        added[String(k)] = cols;
+        ledgerRows.push({ outputs: r.outputs, decided: r.judged });
+        judged++;
+        continue;
+      }
       for (const [out, col] of Object.entries(u.outputs)) cols[col] = r.outputs[out] ?? '';
       added[String(k)] = cols;
       ledgerRows.push({ outputs: r.outputs, decided: r.judged });
@@ -496,13 +566,129 @@ export function capabilityRuntime(
       added[String(k)] = cols;
       not++;
     }
-    await writeRun(c, workflowId, ctx.runId, { ...run, added, reads: { ...run.reads, [u.id]: { read: judged, failed: not } } });
+    await writeRun(c, workflowId, ctx.runId, {
+      ...run,
+      added,
+      reads: { ...run.reads, [u.id]: { read: judged, failed: not } },
+      ...(drafting ? { drafted: { ...run.drafted, [u.id]: drafts } } : {}),
+    });
     await decisionLedger(c.workspace, c.dataConfig)
       .append(xoDecisionRecords(pkg.name, ctx.runId, u.id, ledgerRows, 'model', new Date().toISOString()))
       .catch(() => undefined);
+    if (drafting)
+      return {
+        read: judged,
+        drafted: judged,
+        summary: `${u.title} (${pkg.name} ${pkg.version}): ${plural(judged, 'answer')} drafted by the model for a person to confirm${not > 0 ? `, ${plural(not, 'row')} not judged (a fact missing, no model, or withheld by a rule)` : ''}.`,
+      };
     return {
       read: judged,
       summary: `${u.title} (${pkg.name} ${pkg.version}): ${plural(judged, 'row')} judged${not > 0 ? `, ${plural(not, 'row')} not judged (not sure, a fact missing, no model, or withheld by a rule)` : ''}.`,
+    };
+  };
+
+  // ---- settle (X9): a person confirmed the model's drafts (with any answers they changed), or did not; the run's columns say which
+  const settleJudgment = async (args: Readonly<Record<string, unknown>>, ctx: { runId: string }): Promise<Json> => {
+    const u = useOf(args);
+    const run = await readRun(c, workflowId, ctx.runId);
+    const done = run.settled?.[u.id];
+    if (done !== undefined)
+      return {
+        read: done.outcome === 'confirmed' ? Object.keys(run.drafted?.[u.id] ?? {}).length : 0,
+        summary: `${u.title}: settled before in this run`,
+      };
+    const drafts = run.drafted?.[u.id] ?? {};
+    const changes = run.changes?.[u.id] ?? {};
+    const at = new Date().toISOString();
+    if (Object.keys(drafts).length === 0) {
+      await writeRun(c, workflowId, ctx.runId, { ...run, settled: { ...run.settled, [u.id]: { outcome: 'not_confirmed', at } } });
+      return { read: 0, summary: `${u.title}: nothing was drafted, so there was nothing to confirm.` };
+    }
+    // who decided, from the run's own signed record of the confirmation
+    const store = new RunStore(
+      join(engineDir({ workspace: c.workspace, dataConfig: c.dataConfig, env: c.env }, `constructed/${workflowId}`), 'runs'),
+    );
+    const decidedEntry = [...(await store.read(ctx.runId))]
+      .reverse()
+      .find((e) => e.type === 'approval_decided' && e.data['step'] === `confirm_${u.id}`);
+    const by = typeof decidedEntry?.data['reviewerId'] === 'string' ? decidedEntry.data['reviewerId'] : undefined;
+    const ok = args['decision'] === 'approved';
+    const head = (out: string) => u.outputs[out];
+    const verdictOut = Object.keys(u.outputs).find((o) => o !== 'Judged by' && o !== 'Confirmed by' && !/ (?:answer|basis)$/.test(o));
+    const added: Record<string, Record<string, string>> = Object.fromEntries(Object.entries(run.added).map(([k, v]) => [k, { ...v }]));
+    let confirmedRows = 0;
+    let unsure = 0;
+    let changed = 0;
+    const day = at.slice(0, 10);
+    const explained: RowExplanation[] = [];
+    for (const [k, d] of Object.entries(drafts)) {
+      const cols = added[k] ?? {};
+      const set = (out: string | undefined, v: string) => {
+        const col = out === undefined ? undefined : head(out);
+        if (col !== undefined) cols[col] = v;
+      };
+      const answerOut = Object.keys(u.outputs).find((o) => / answer$/.test(o));
+      const basisOut = Object.keys(u.outputs).find((o) => / basis$/.test(o));
+      const ch = changes[k];
+      if (!ok) {
+        set(verdictOut, '');
+        set(answerOut, '');
+        set(basisOut, '');
+        set('Judged by', `${NOT_CONFIRMED}${by ?? 'a person'} did not confirm the drafted answers (drafted by ${d.by})`);
+        set('Confirmed by', `not confirmed${by !== undefined ? ` by ${by}` : ''} on ${day}`);
+        added[k] = cols;
+        continue;
+      }
+      const final = ch?.verdict ?? d.verdict;
+      const wasChanged = ch !== undefined && ch.verdict !== d.verdict;
+      if (wasChanged) changed++;
+      const confirmedBy = `${by ?? 'a person'} on ${day}${wasChanged ? `, changed the draft from “${d.verdict}” to “${final}”` : ''}${ch?.note !== undefined ? `: ${ch.note}` : ''}`;
+      if (final === 'unsure') {
+        unsure++;
+        set(verdictOut, '');
+        set(answerOut, d.answer);
+        set(basisOut, d.basis);
+        set('Judged by', `not sure: ${d.by}; the person left it unsure`);
+      } else {
+        confirmedRows++;
+        set(verdictOut, final);
+        set(answerOut, wasChanged ? (ch?.note ?? `A person changed the drafted answer (the model said “${d.verdict}”).`) : d.answer);
+        set(basisOut, d.basis);
+        set('Judged by', `drafted by ${d.by}`);
+      }
+      set('Confirmed by', confirmedBy);
+      added[k] = cols;
+      explained.push({
+        row: Number(k),
+        use: u.id,
+        step: u.title,
+        xo: `${u.means.package?.name ?? ''}@${u.means.package?.version ?? ''}`,
+        decided: final !== 'unsure',
+        ...(final === 'unsure' ? { withheld: 'not sure, and the person left it unsure' } : {}),
+        answer: Object.fromEntries(
+          Object.entries(u.outputs)
+            .filter(([o]) => o !== 'Judged by')
+            .map(([o, col]) => [o, cols[col] ?? '']),
+        ),
+        because: [`the model drafted “${d.verdict}”: ${d.answer}`, `confirmed by ${confirmedBy}`],
+        facts: d.facts,
+        rules: [],
+        drafted: { verdict: d.verdict, answer: d.answer, basis: d.basis, by: d.by },
+        confirmed: { by: by ?? '', at, changed: wasChanged, ...(ch?.note !== undefined ? { note: ch.note } : {}) },
+      });
+    }
+    await writeRun(c, workflowId, ctx.runId, {
+      ...run,
+      added,
+      settled: { ...run.settled, [u.id]: { outcome: ok ? 'confirmed' : 'not_confirmed', ...(by !== undefined ? { by } : {}), at } },
+    });
+    await appendExplanations(c, workflowId, ctx.runId, explained);
+    const n = Object.keys(drafts).length;
+    return {
+      read: ok ? confirmedRows : 0,
+      summary: ok
+        ? `${u.title}: ${plural(confirmedRows, 'answer')} confirmed by a person${changed > 0 ? ` (${changed} changed from the draft)` : ''}${unsure > 0 ? `, ${plural(unsure, 'row')} left unsure` : ''}.`
+        : `${u.title}: the ${plural(n, 'drafted answer')} ${n === 1 ? 'was' : 'were'} not confirmed, so nothing after this step uses them.`,
     };
   };
 
@@ -558,7 +744,7 @@ export function capabilityRuntime(
           if (u.when !== undefined && (values[u.when.column] ?? '').trim() === '') {
             // ADR 0093: a decision an installed XO did not give says why (a fact missing, a safety rule)
             const because = Object.values(run.added[String(k)] ?? {}).find((v) =>
-              /^(?:withheld by |for a person: |not decided: |not judged: |not sure: )/.test(v),
+              /^(?:withheld by |for a person: |not decided: |not judged: |not sure: |not confirmed: |waiting for a person: )/.test(v),
             );
             // V10: a decision held back for a person's check by the organisation's rule is named for a person
             left.push(
@@ -580,7 +766,7 @@ export function capabilityRuntime(
           const unread = (u.agree ?? []).find((a) => (values[a.column] ?? '').trim() === '');
           if (unread !== undefined) {
             const because = Object.values(run.added[String(k)] ?? {}).find((v) =>
-              /^(?:withheld by |for a person: |not decided: |not judged: |not sure: )/.test(v),
+              /^(?:withheld by |for a person: |not decided: |not judged: |not sure: |not confirmed: |waiting for a person: )/.test(v),
             );
             left.push(
               because?.startsWith(FOR_A_PERSON) === true
@@ -954,6 +1140,7 @@ export function capabilityRuntime(
       ...(uses.some((u) => u.kind === 'effect' && u.means.via !== 'integration') ? { invoke_capability: invoke } : {}),
       ...(uses.some((u) => u.kind === 'read' && u.means.via === 'package' && !u.capability.startsWith('judgments.')) ? { decide } : {}),
       ...(uses.some((u) => u.kind === 'read' && u.capability.startsWith('judgments.')) ? { judge } : {}),
+      ...(uses.some((u) => confirmed(u)) ? { settle_judgment: settleJudgment } : {}),
     },
     connectors,
   };
@@ -1057,6 +1244,7 @@ export async function lowerCapabilities(
         connector: u.means.integrationId ?? XO_CONNECTOR,
         operation:
           u.means.via === 'package' ? (u.capability.startsWith('judgments.') ? 'judge' : 'decide') : capabilityOperation(u.capability),
+        ...(confirmed(u) ? { confirm: true } : {}),
       })),
     effects: uses
       .filter((u) => u.kind === 'effect')

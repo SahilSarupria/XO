@@ -7,6 +7,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { LocalFsBlobStore } from '@xo/storage';
+import type { ModelProvider } from '@xo/ai-core';
 import { PackageTrustPolicy } from '@xo/package-sdk';
 import { createHttpServer } from '../../api/src/server';
 import { FsApiKeyStore } from '../../api/src/auth/fs-api-key-store';
@@ -19,7 +20,8 @@ export interface RealApi {
   stop(): Promise<void>;
 }
 
-export async function startRealApi(): Promise<RealApi> {
+/** A model for the run's own model calls (X9: judgments), when a test needs one; no outside model is ever reached. */
+export async function startRealApi(opts: { readonly model?: ModelProvider } = {}): Promise<RealApi> {
   const dir = await mkdtemp(join(tmpdir(), 'xo-studio-real-api-'));
   const keys = new FsApiKeyStore(new LocalFsBlobStore(join(dir, 'k')));
   const server: http.Server = createHttpServer({
@@ -28,6 +30,7 @@ export async function startRealApi(): Promise<RealApi> {
     apiKeyStore: keys,
     workspacesDir: join(dir, 'w'),
     workspaceDataDir: join(dir, 'd'),
+    ...(opts.model !== undefined ? { chatProviderFactory: (id: string) => (id === opts.model!.id ? opts.model : undefined) } : {}),
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;

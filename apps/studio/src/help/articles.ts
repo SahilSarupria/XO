@@ -297,6 +297,13 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         ],
       },
       {
+        heading: 'When a person confirms each answer',
+        paragraphs: [
+          'Some XOs answer with your workspace’s model, and their author asks that a person confirms each answer. A run of a workflow using one stops at that step: open it, read each drafted answer and what it rests on, change any that is wrong and say why, then choose Confirm these answers. Nothing after the step uses an answer until you do. If you choose Don’t use them, every answer stays blank and says why.',
+          'Each row then shows the answer you confirmed, what the model drafted, and who confirmed it.',
+        ],
+      },
+      {
         heading: 'When it gets a decision wrong',
         steps: [
           'Open the run, then What the XOs decided, row by row. On the row it got wrong, choose Correct this decision, pick what it should have been, and say why if you like.',
