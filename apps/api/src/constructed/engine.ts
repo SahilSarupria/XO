@@ -230,9 +230,12 @@ export async function engineRunner(
     vault: new MapVault({}),
   });
   const where = { dataRootDir: ctx.dataConfig.dataRootDir, workspaceId: ctx.workspace.workspaceId };
+  const steps = stepConcurrency(ctx.env);
   const runner = new WorkflowRunner({
     component: i.component,
     workflowId: i.component.workflows[0]!.id,
+    // G2d: a host may hold every run to fewer steps at once than a plan allows (XO_STEP_CONCURRENCY; 1 on a small host)
+    ...(steps !== undefined ? { maxStepConcurrency: steps } : {}),
     ...(i.preview === true
       ? {
           preview: true,
@@ -688,6 +691,20 @@ export function lowerProcedure(i: { readonly extensionId: string; readonly steps
  * drafts, and, when the plan sends, waits for a person to approve exactly those drafts before anything goes. The plan itself (its
  * lists, conditions, file matching and wording) is data the operations read from the approved workflow, pinned with it by digest.
  */
+/**
+ * G2d: steps of one run of a goal's plan at a time: branches that do not depend on each other (reads of different columns, and
+ * after an approval, each change and the send) run together, up to this many.
+ */
+export const PLAN_CONCURRENCY = 4;
+
+/** `XO_STEP_CONCURRENCY`: at most this many steps of one run at a time on this host (1–16); unset, each plan's own number. */
+export function stepConcurrency(env: Readonly<Record<string, string | undefined>>): number | undefined {
+  const raw = env['XO_STEP_CONCURRENCY'];
+  if (raw === undefined || raw.trim() === '') return undefined;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 1 && n <= 16 ? n : undefined;
+}
+
 export function lowerGoalPlan(i: {
   /** Something is prepared to leave the workspace (emails, or rows for a destination). */
   readonly drafts: boolean;
@@ -733,15 +750,18 @@ export function lowerGoalPlan(i: {
       inputs: { asOf: { from: 'input.asOf' } },
     },
   ];
-  // reads first: each adds columns to the run's rows, through its own system's connector (no approval: nothing changes)
-  let last = 'gather';
+  // reads first: each adds columns to the run's rows, through its own system's connector (no approval: nothing changes). G2d: a
+  // read waits only for the reads whose columns it reads (for a judgment a person confirms, for its settling, when its columns
+  // are written); reads that do not depend on each other run at the same time
+  const endOf = new Map(caps.reads.map((r) => [r.id, r.confirm === true ? `settle_${r.use}` : r.id]));
   for (const r of caps.reads) {
     if (r.connector === XO_CONNECTOR) ops.push(r.operation as XoOperation);
+    const after = (r.after ?? []).map((a) => endOf.get(a)).filter((a): a is string => a !== undefined);
     steps.push({
       id: r.id,
       type: 'act',
       determinism: 'deterministic',
-      needs: [last],
+      needs: after.length > 0 ? after : ['gather'],
       timeoutMs: 30 * 60_000,
       connector: r.connector,
       operation: r.operation,
@@ -750,7 +770,6 @@ export function lowerGoalPlan(i: {
       outputs: { read: { type: 'integer' }, ...(r.confirm === true ? { drafted: { type: 'integer' } } : {}), summary: { type: 'string' } },
       onError: 'escalate',
     });
-    last = r.id;
     if (r.confirm === true) {
       // X9: a person confirms (or changes) what the model drafted before anything after this step uses it; with nothing drafted
       // there is nothing to confirm, and settling says why each row has no answer
@@ -785,13 +804,14 @@ export function lowerGoalPlan(i: {
         outputs: { read: { type: 'integer' }, summary: { type: 'string' } },
         onError: 'escalate',
       });
-      last = `settle_${r.use}`;
     }
   }
+  // what comes after the reads waits for every one of them (each one's end: its settling, for a confirmed judgment)
+  const afterReads = caps.reads.length > 0 ? caps.reads.map((r) => endOf.get(r.id)!) : ['gather'];
   if (effects) {
     ops.push('prepare_effects', 'invoke_capability');
     steps.push({
-      ...act('prepare', 'prepare_effects', 'read', [last], {
+      ...act('prepare', 'prepare_effects', 'read', afterReads, {
         count: { type: 'integer' },
         summary: { type: 'string' },
         ...Object.fromEntries(caps.effects.filter((e) => e.ceiling !== undefined).map((e) => [`money_${e.use}`, { type: 'number' }])),
@@ -799,10 +819,9 @@ export function lowerGoalPlan(i: {
       inputs: { records: { from: 'steps.gather.records' } },
     });
   }
-  const draftNeeds = caps.reads.length > 0 ? [last] : ['gather'];
   if (i.drafts) {
     ops.push('draft_messages');
-    steps.push(act('draft', 'draft_messages', 'write', draftNeeds, { count: { type: 'integer' }, summary: { type: 'string' } }));
+    steps.push(act('draft', 'draft_messages', 'write', afterReads, { count: { type: 'integer' }, summary: { type: 'string' } }));
   }
   const approving = (i.drafts && i.sends) || effects;
   if (approving) {
@@ -1000,17 +1019,17 @@ export function lowerGoalPlan(i: {
   }
   if (i.alert === true) {
     ops.push('send_alert');
-    steps.push(act('alert', 'send_alert', 'irreversible', ['gather'], { outcome: { type: 'string' } }));
+    steps.push(act('alert', 'send_alert', 'irreversible', afterReads, { outcome: { type: 'string' } }));
   }
   if (i.filing === true) {
     ops.push('file_documents');
-    steps.push(act('file', 'file_documents', 'write', ['gather'], { filed: { type: 'integer' } }));
+    steps.push(act('file', 'file_documents', 'write', afterReads, { filed: { type: 'integer' } }));
   }
   if (i.report) {
     ops.push('write_report');
     // the run's own table, kept with it: a cancel keeps it (RT12), it is not a change to undo
     steps.push(
-      act('report', 'write_report', 'write', [i.drafts ? 'draft' : 'gather'], { rows: { type: 'integer' } }, { keepOnCancel: true }),
+      act('report', 'write_report', 'write', i.drafts ? ['draft'] : afterReads, { rows: { type: 'integer' } }, { keepOnCancel: true }),
     );
   }
   const capConnectors = new Map<string, { name: string; sideEffect: 'read' | 'write' | 'irreversible' }[]>();
@@ -1060,7 +1079,7 @@ export function lowerGoalPlan(i: {
           ...(i.alert === true ? { alert: { from: 'steps.alert.outcome' } } : {}),
           ...(i.filing === true ? { filed: { from: 'steps.file.filed' } } : {}),
         },
-        maxConcurrency: 1,
+        maxConcurrency: PLAN_CONCURRENCY,
         runTimeoutMs: 7 * DAY,
         // a run a person cancels undoes what can be undone; otherwise it is abandoned, never half-undone
         cancellation: { onCancel: compensations.length > 0 ? 'compensate' : 'abandon' },
@@ -1080,6 +1099,8 @@ export interface LoweredCapabilities {
     readonly operation: string;
     /** X9: the model drafts each row's answer and a person confirms the drafts before any later step uses them. */
     readonly confirm?: boolean;
+    /** G2d: the reads (by step id) whose columns this one reads; it waits for those only, and runs at the same time as the rest. */
+    readonly after?: readonly string[];
   }[];
   readonly effects: readonly {
     readonly use: string;

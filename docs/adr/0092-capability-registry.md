@@ -163,6 +163,7 @@ gaps remained:
 - **Compensation** runs only when a person cancels a run, and only for changes whose undo the same integration declared and a
   manager checked. It is tested for its lowering, not end to end.
 - **Concurrency.** Independent changes are independent in the graph, and the engine runs them one after another. Concurrency
-  exists only across the items of a batch.
+  exists only across the items of a batch. (G2d, 30 Dec 2026: superseded; independent reads, the branches after them, and each
+  change after the approval run at the same time, up to four steps of a run at once; see `docs/KNOWN_LIMITATIONS.md`.)
 - **Waiting.** `orchestration.wait.timer` is planned: the engine can wait, but plans cannot say so yet.
 - **Batches.** A run reads at most 500 rows through an integration and prepares at most 1,000 changes. (G2f, 14 Dec 2026: superseded; a run works on up to `XO_RUN_MAX_ROWS` rows, default 20,000, in kept batches; see `docs/KNOWN_LIMITATIONS.md`.)

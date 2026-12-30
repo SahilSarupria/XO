@@ -432,7 +432,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   against the goal's words and the catalogue. The model's proposals are tested with a scripted model, not measured on real
   models, and a model picking the wrong (but grounded) contract is caught only by the person reviewing the design.
 - [G2c] **Conditions and branches.** A condition on rows is yes or no on a flag a read added ("those who have paid", "the rest"). Other
-  conditions stay with the plan's own filters. Independent changes run one after another (no concurrency across branches).
+  conditions stay with the plan's own filters. Since G2d, independent branches run at the same time (below).
 - [RT12] **Verification.**
   - A change is read back only when the same integration has a checked read operation for its contract's read-back. Otherwise it
     is checked by its receipt or status, and the run says so.
@@ -516,6 +516,13 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [X8] **Its safety rules and the organisation's rules are never corrected.** A row a safety rule or an organisation rule withheld cannot be corrected (412): those rules are changed where they are written.
 - [X8] **Drafts need an "outcome".** A proposal works for any decision, but it opens as a draft only for a decision that answers in an `outcome` field and has one decision (as XOs written in Studio and the starters do); other XOs' next versions are written from their files.
 - [X8] **The proposal reads the newest installed version.** Corrections made to earlier versions still count, scored against the newest decision.
+
+## Branches at the same time (G2d)
+
+- [G2d] **Within one run, up to four steps at once.** A goal's plan runs reads that do not read each other's columns at the same time, then the branches after them (a draft, an alert, filing, a report), and after the one approval each change and the send. A host may hold every run to fewer (`XO_STEP_CONCURRENCY`, 1 to 16; 1 on a small host). Procedures written as steps in order still run in that order.
+- [G2d] **Dependencies are read from columns.** A read waits for the reads whose columns it reads (as an input, a computed fact, the condition it runs under, or an answer it is checked against), and for every earlier read when it takes the whole row. Reads change nothing, so their columns are all that connects them; a system whose answer to one read changes because of another read it was asked at the same time would be wrong to call that a read.
+- [G2d] **Measured with scripted models.** Two judgments on a slow scripted model run at once and take within 10% of the longer one; on a real model, the provider's own limits on calls at once decide how much of it holds.
+- [G2d] **One process per run.** Steps of one run keep their record one change at a time within the process that drives the run (its lease, ADR 0097); two processes never drive the same run at once.
 
 ## The same expertise on every model (L7)
 

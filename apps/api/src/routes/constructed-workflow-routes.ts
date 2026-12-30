@@ -1,7 +1,7 @@
 import { PassThrough } from 'node:stream';
 import { scrubResponseBody } from '../protection/quote-scrub.js';
 import { repinned, upgradeReports, type WorkflowUpgrade } from '../capabilities/upgrade.js';
-import { readCapabilityRun, readExplanations, writeDraftChange, type DraftChange } from '../capabilities/operations.js';
+import { readCapabilityRun, readExplanations, runTogether, writeDraftChange, type DraftChange } from '../capabilities/operations.js';
 import { installedContent, installedPackages } from '../capabilities/packages.js';
 import { listPolicies } from '../organisation/policies.js';
 import { agreeWithRun, correctDrafts, overrideRow, xoQuality } from '../learning/xo-quality.js';
@@ -207,6 +207,8 @@ export interface DesignTrace {
       readonly alternative?: string;
     }[];
     readonly proposed: readonly { readonly clause: string; readonly why: string }[];
+    /** G2d: the reads that run at the same time (none waits for another), as groups of use ids. */
+    readonly together?: readonly (readonly string[])[];
   };
   /**
    * ADR 0095: whether this goal is a job for an installed XO, a workflow alone, or needs judgment no installed XO gives; the
@@ -1182,6 +1184,7 @@ export function registerConstructedWorkflowRoutes(
             ...(x.alternative !== undefined ? { alternative: x.alternative } : {}),
           })),
           proposed: cp.proposed.map((x) => ({ clause: x.need.clause, why: x.why })),
+          ...(runTogether(cp.uses).length > 0 ? { together: runTogether(cp.uses) } : {}),
         };
         // G5: what a run will cost and save, before anyone approves it
         const docChars = p.plan.stages.some((x) => x.op === 'judge' && x.files) ? await averageDocChars(ws, p.batch) : undefined;

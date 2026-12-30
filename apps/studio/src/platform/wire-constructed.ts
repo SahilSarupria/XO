@@ -40,6 +40,8 @@ export interface WorkflowDesignView {
    * application or another system; whether it changes anything; the rows it is for; and other XOs that must agree.
    */
   readonly parts?: readonly DesignPartView[];
+  /** G2d: parts that run at the same time (none waits for another), as groups of their titles. */
+  readonly together?: readonly (readonly string[])[];
   /** ADR 0095: a job for an installed XO, a workflow alone, or judgment no installed XO gives; and why. */
   readonly classification?: ClassificationView;
   /** G6: an earlier design changed, and what that changed. */
@@ -277,6 +279,7 @@ export function parseDesign(x: unknown, at = 'design'): WorkflowDesignView {
       ? { destination: str(obj(plan['destination'], 'destination')['name'], 'destination.name') }
       : {}),
     ...(t['capabilities'] !== undefined ? { parts: partsOf(t['capabilities'], `${at}.trace.capabilities`) } : {}),
+    ...(t['capabilities'] !== undefined ? togetherOf(t['capabilities'], `${at}.trace.capabilities`) : {}),
     ...(t['classification'] !== undefined
       ? { classification: parseClassification(t['classification'], `${at}.trace.classification`) }
       : {}),
@@ -551,6 +554,22 @@ export function parseXoProposalDetail(v: unknown): { proposal: XoProposalView; k
       return { claimId: str(o['claimId'], 'claimId'), text: str(o['text'], 'text') };
     }),
   };
+}
+
+/** G2d: the groups of parts that run at the same time, by their titles (use ids the parts do not name are left out). */
+function togetherOf(v: unknown, at: string): { together?: string[][] } {
+  const c = obj(v, at);
+  if (c['together'] === undefined) return {};
+  const titles = new Map(
+    arr(c['uses'] ?? [], `${at}.uses`).map((x, i) => {
+      const u = obj(x, `${at}.uses[${i}]`);
+      return [str(u['id'], `${at}.uses[${i}].id`), str(u['title'], `${at}.uses[${i}].title`)] as const;
+    }),
+  );
+  const together = arr(c['together'], `${at}.together`)
+    .map((g, i) => strArr(g, `${at}.together[${i}]`).flatMap((id) => (titles.has(id) ? [titles.get(id)!] : [])))
+    .filter((g) => g.length > 1);
+  return together.length > 0 ? { together } : {};
 }
 
 function partsOf(v: unknown, at: string): DesignPartView[] {

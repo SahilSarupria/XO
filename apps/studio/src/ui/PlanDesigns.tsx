@@ -212,6 +212,16 @@ export function PlanDesignCard(props: {
               </li>
             ))}
           </ul>
+          {(d.together ?? []).map((g) => (
+            <div key={g.join('|')} className="plan-together">
+              <p className="muted small">These run at the same time, neither waiting for the other:</p>
+              <ul aria-label="Run at the same time">
+                {g.map((t) => (
+                  <li key={t}>{sentence(t)}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       ) : null}
 

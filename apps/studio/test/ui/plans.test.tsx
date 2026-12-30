@@ -284,6 +284,47 @@ describe('ADR 0094: a design says who does each part', () => {
     expect(parts[2]).toHaveTextContent('only where risk_desk agree; a disagreement goes to a person');
   });
 
+  it('G2d: says which parts run at the same time', async () => {
+    const trace = {
+      kind: 'plan',
+      origin: 'goal',
+      steps: ['Read the records in “Claims”'],
+      evidence: [],
+      warnings: [],
+      notBuilt: [],
+      capabilities: {
+        uses: [
+          { id: 'u1', title: 'Judge whether the damage described is covered', kind: 'read', means: { name: 'claims_review' } },
+          { id: 'u2', title: 'Judge whether the claim is urgent', kind: 'read', means: { name: 'urgency_check' } },
+        ],
+        together: [['u1', 'u2']],
+      },
+    };
+    const fetchImpl = async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), 'http://x').pathname.replace(/^\/api/, '');
+      if (path === '/workspaces/w1/compositions')
+        return reply(412, { error: { code: 'XO_PRECONDITION_FAILED', message: 'XO cannot build this kind of workflow yet.' } });
+      if (path === '/workspaces/w1/workflow-designs')
+        return reply(201, { designs: [{ designId: 'wd_1', digest: 'd1', name: 'Claims', goal: 'g', trace }] });
+      return reply(404, { error: { code: 'XO_NOT_FOUND', message: 'no route' } });
+    };
+    const user = userEvent.setup();
+    render(
+      <SessionProvider apiKey="k" fetchImpl={fetchImpl} onSignOut={() => undefined}>
+        <Compose workspaceId="w1" canManage onInstalled={() => undefined} />
+      </SessionProvider>,
+    );
+    await user.type(screen.getByLabelText('What should the workflow do?'), 'Judge each claim’s cover and urgency');
+    await user.click(screen.getByRole('button', { name: 'Find a way' }));
+    const card = within(await screen.findByRole('article', { name: 'Claims' }));
+    expect(card.getByText('These run at the same time, neither waiting for the other:')).toBeInTheDocument();
+    expect(
+      within(card.getByRole('list', { name: 'Run at the same time' }))
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['Judge whether the damage described is covered.', 'Judge whether the claim is urgent.']);
+  });
+
   it('ADR 0095: says whether the goal needs an XO, and why, and that a gap is only noted', async () => {
     const trace = {
       kind: 'plan',

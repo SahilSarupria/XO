@@ -139,6 +139,11 @@ export interface RunnerOptions {
   /** Upper bound on `forEach.concurrency` for this process (a low-resource host sets 1). The workflow's own value is honoured only up to this. */
   readonly maxItemConcurrency?: number;
   /**
+   * G2d: upper bound on a workflow's `maxConcurrency` (steps of one run at a time) for this process (a low-resource host sets 1).
+   * The workflow's own value is honoured only up to this.
+   */
+  readonly maxStepConcurrency?: number;
+  /**
    * RT6: a batch's items are put on this queue instead of being driven here, so workers in other processes (sharing the store,
    * with leases) drive them. The batch waits, and is brought up to date as its items end.
    */
@@ -1246,7 +1251,7 @@ export class WorkflowRunner {
           ))
             runnable.push(st);
         if (runnable.length === 0) return this.summary(runId, rec);
-        const batch = runnable.slice(0, Math.max(1, this.wf.maxConcurrency));
+        const batch = runnable.slice(0, Math.max(1, Math.min(this.wf.maxConcurrency, this.o.maxStepConcurrency ?? Infinity)));
         const failures = await Promise.all(batch.map((s) => this.runStep(runId, s, rec as RunRec)));
         const failed = failures.find((f) => f !== undefined);
         if (failed !== undefined) return failed;

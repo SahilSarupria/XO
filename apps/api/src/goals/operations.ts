@@ -17,7 +17,7 @@ import { capture, isSandbox, sandboxMessageId } from '../sandbox/sandbox.js';
 import { sendLedgerDir } from '../email/send-ledger.js';
 import { suppressedContacts } from '../protection/data-requests.js';
 import { createHash, randomBytes } from 'node:crypto';
-import { appendFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { runMaxRows } from '../capabilities/operations.js';
 import { join } from 'node:path';
 import type { AdapterCredential } from '@xo/adapters';
@@ -255,10 +255,41 @@ export async function listRunBatches(c: PlanContext, workflowId: string, since: 
   }
   return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, max);
 }
+const batchLocks = new Map<string, Promise<unknown>>();
+
+/**
+ * G2d: steps of one run may run at the same time (a draft, an alert and filing after the same reads), and each keeps what it did
+ * in the run's one batch record. One write at a time per run; a step's change is applied to the record as it is now, never to a
+ * copy it read when it started; each is written to a new file put in place of the old, so a reader never sees half of one.
+ */
+function inTurn(f: string, write: () => Promise<void>): Promise<void> {
+  const turn = (batchLocks.get(f) ?? Promise.resolve()).catch(() => undefined).then(write);
+  batchLocks.set(f, turn);
+  return turn.finally(() => {
+    if (batchLocks.get(f) === turn) batchLocks.delete(f);
+  });
+}
+
+async function writeWhole(f: string, b: RunBatch): Promise<void> {
+  await mkdir(join(f, '..'), { recursive: true });
+  const tmp = `${f}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
+  await writeFile(tmp, JSON.stringify(b));
+  await rename(tmp, f);
+}
+
 export async function writeBatch(c: PlanContext, workflowId: string, b: RunBatch): Promise<void> {
   const f = batchFile(c, workflowId, b.runId);
-  await mkdir(join(f, '..'), { recursive: true });
-  await writeFile(f, JSON.stringify(b));
+  await inTurn(f, () => writeWhole(f, b));
+}
+
+/** G2d: one step's own fields of a run's batch record, set on the record as it is now. */
+async function updateBatch(c: PlanContext, workflowId: string, runId: string, change: (latest: RunBatch) => RunBatch): Promise<void> {
+  const f = batchFile(c, workflowId, runId);
+  await inTurn(f, async () => {
+    const latest = await readBatch(c, workflowId, runId);
+    if (latest === undefined) throw new Error('this run has no records gathered yet');
+    await writeWhole(f, change(latest));
+  });
 }
 
 export async function messageEvents(c: PlanContext, workflowId: string): Promise<MessageEvent[]> {
@@ -507,7 +538,7 @@ export function planOperations(c: PlanContext, workflowId: string, stored: AnyBo
           else calls.push({ ...x, callId: `pc_${randomBytes(10).toString('hex')}`, fingerprint });
         }
         const next: RunBatch = { ...b, drafts, alreadySent, calls, alreadyCalled };
-        await writeBatch(c, workflowId, next);
+        await updateBatch(c, workflowId, ctx.runId, (l) => ({ ...l, drafts, alreadySent, calls, alreadyCalled }));
         const at = new Date().toISOString();
         for (const d of drafts)
           await appendEvent(c, workflowId, { type: 'drafted', at, runId: ctx.runId, draftId: d.draftId, fingerprint: d.fingerprint });
@@ -576,7 +607,7 @@ export function planOperations(c: PlanContext, workflowId: string, stored: AnyBo
           ...(/^<[^<>\s]+>$/.test(messageId) ? { inReplyTo: messageId } : {}),
         });
       }
-      await writeBatch(c, workflowId, { ...b, reminders, replied });
+      await updateBatch(c, workflowId, ctx.runId, (l) => ({ ...l, reminders, replied }));
       return { count: reminders.length, summary: reminderSummary(reminders, replied) };
     },
     send_reminders: async (args, ctx) => {
@@ -651,7 +682,7 @@ export function planOperations(c: PlanContext, workflowId: string, stored: AnyBo
         });
         outcome = r.outcome === 'sent' ? `emailed to ${plural(a.to.length, 'person', 'people')}` : `not emailed: ${r.why}`;
       }
-      await writeBatch(c, workflowId, { ...b, alert: { outcome } });
+      await updateBatch(c, workflowId, ctx.runId, (l) => ({ ...l, alert: { outcome } }));
       return { outcome };
     },
     file_documents: async (_args, ctx) => {
@@ -664,7 +695,7 @@ export function planOperations(c: PlanContext, workflowId: string, stored: AnyBo
         const r = await store.file(f.sourceId, { folder: f.folder, at, by: `workflow:${workflowId}` });
         if (r.ok) filed++;
       }
-      await writeBatch(c, workflowId, { ...b, filed });
+      await updateBatch(c, workflowId, ctx.runId, (l) => ({ ...l, filed }));
       return { filed };
     },
   };

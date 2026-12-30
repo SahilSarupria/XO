@@ -15,7 +15,7 @@ import { xoDecisionRecords } from '../learning/xo-quality.js';
  * the run's last step hands it to a person. Nothing here holds a value in the audit log: ids and counts only.
  */
 import { createHash, randomBytes } from 'node:crypto';
-import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   capabilityOperation,
@@ -230,18 +230,61 @@ export async function writeDraftChange(
   row: number,
   change: DraftChange | undefined,
 ): Promise<void> {
-  const run = await readRun(c, workflowId, runId);
-  const { [String(row)]: _was, ...rest } = run.changes?.[use] ?? {};
-  await writeRun(c, workflowId, runId, {
-    ...run,
-    changes: { ...run.changes, [use]: change === undefined ? rest : { ...rest, [String(row)]: change } },
+  await updateRun(c, workflowId, runId, (run) => {
+    const { [String(row)]: _was, ...rest } = run.changes?.[use] ?? {};
+    return { ...run, changes: { ...run.changes, [use]: change === undefined ? rest : { ...rest, [String(row)]: change } } };
   });
 }
 
-async function writeRun(c: PlanContext, workflowId: string, runId: string, r: CapabilityRun): Promise<void> {
+const runLocks = new Map<string, Promise<unknown>>();
+
+/**
+ * G2d: steps of one run may run at the same time, and each keeps what it did in the run's one record. One change at a time: each
+ * is applied to the record as it is now (never to a copy a step read when it started), and the record is written whole, to a new
+ * file put in place of the old, so a reader never sees half of one.
+ */
+async function updateRun(
+  c: PlanContext,
+  workflowId: string,
+  runId: string,
+  change: (latest: CapabilityRun) => CapabilityRun,
+): Promise<CapabilityRun> {
   const f = runFile(c, workflowId, runId);
-  await mkdir(join(f, '..'), { recursive: true });
-  await writeFile(f, JSON.stringify(r));
+  let result: CapabilityRun | undefined;
+  const turn = (runLocks.get(f) ?? Promise.resolve())
+    .catch(() => undefined)
+    .then(async () => {
+      result = change(await readRun(c, workflowId, runId));
+      await mkdir(join(f, '..'), { recursive: true });
+      const tmp = `${f}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
+      await writeFile(tmp, JSON.stringify(result));
+      await rename(tmp, f);
+    });
+  runLocks.set(f, turn);
+  try {
+    await turn;
+  } finally {
+    if (runLocks.get(f) === turn) runLocks.delete(f);
+  }
+  return result!;
+}
+
+/**
+ * A step's own columns (its use's outputs), row by row, put on the rows as they are now: a step never writes another step's
+ * columns back as it saw them, so steps running at once do not undo each other.
+ */
+function withOwnColumns(
+  latest: CapabilityRun['added'],
+  mine: Readonly<Record<string, Readonly<Record<string, string>>>>,
+  u: Pick<CapabilityUse, 'outputs'>,
+): CapabilityRun['added'] {
+  const own = new Set(Object.values(u.outputs));
+  const out: Record<string, Record<string, string>> = { ...latest };
+  for (const [k, cols] of Object.entries(mine)) {
+    const picked = Object.entries(cols).filter(([col]) => own.has(col));
+    if (picked.length > 0) out[k] = { ...(latest[k] ?? {}), ...Object.fromEntries(picked) };
+  }
+  return out;
 }
 export async function capabilityLedger(c: PlanContext, workflowId: string): Promise<LedgerEvent[]> {
   return (await readFile(ledgerFile(c, workflowId), 'utf8').catch(() => ''))
@@ -393,7 +436,6 @@ export function capabilityRuntime(
     const from = run.progress?.[u.id];
     let ok = from?.ok ?? 0;
     let failed = from?.failed ?? 0;
-    let current = run;
     for (let start = from?.next ?? 0; start < limit; start += READ_BATCH) {
       const end = Math.min(start + READ_BATCH, limit);
       for (let k = start; k < end; k++) {
@@ -416,8 +458,12 @@ export function capabilityRuntime(
         }
         added[String(k)] = cols;
       }
-      current = { ...current, added, progress: { ...current.progress, [u.id]: { next: end, ok, failed } } };
-      if (end < limit) await writeRun(c, workflowId, ctx.runId, current);
+      if (end < limit)
+        await updateRun(c, workflowId, ctx.runId, (l) => ({
+          ...l,
+          added: withOwnColumns(l.added, added, u),
+          progress: { ...l.progress, [u.id]: { next: end, ok, failed } },
+        }));
     }
     // rows past the run's limit are not read, and said: blank, so no condition picks them
     const over = Math.max(0, b.batch.items.length - limit);
@@ -426,12 +472,14 @@ export function capabilityRuntime(
       for (const col of Object.values(u.outputs)) cols[col] = '';
       added[String(k)] = cols;
     }
-    const { [u.id]: _done, ...progress } = current.progress ?? {};
-    await writeRun(c, workflowId, ctx.runId, {
-      ...current,
-      added,
-      progress,
-      reads: { ...run.reads, [u.id]: { read: ok, failed, ...(over > 0 ? { over } : {}) } },
+    await updateRun(c, workflowId, ctx.runId, (l) => {
+      const { [u.id]: _done, ...progress } = l.progress ?? {};
+      return {
+        ...l,
+        added: withOwnColumns(l.added, added, u),
+        progress,
+        reads: { ...l.reads, [u.id]: { read: ok, failed, ...(over > 0 ? { over } : {}) } },
+      };
     });
     return {
       read: ok,
@@ -454,7 +502,6 @@ export function capabilityRuntime(
     const from = run.progress?.[u.id];
     let decided = from?.ok ?? 0;
     let withheld = from?.failed ?? 0;
-    let current = run;
     for (let start = from?.next ?? 0; start < limit; start += DECIDE_BATCH) {
       const end = Math.min(start + DECIDE_BATCH, limit);
       const ledgerRows: { outputs: Readonly<Record<string, string>>; decided: boolean }[] = [];
@@ -483,9 +530,13 @@ export function capabilityRuntime(
         if (r.decided && r.withheld === undefined) decided++;
         else withheld++;
       }
-      current = { ...current, added, progress: { ...current.progress, [u.id]: { next: end, ok: decided, failed: withheld } } };
       await appendExplanations(c, workflowId, ctx.runId, explained);
-      if (end < limit) await writeRun(c, workflowId, ctx.runId, current);
+      if (end < limit)
+        await updateRun(c, workflowId, ctx.runId, (l) => ({
+          ...l,
+          added: withOwnColumns(l.added, added, u),
+          progress: { ...l.progress, [u.id]: { next: end, ok: decided, failed: withheld } },
+        }));
       // X11: each row's decision, for the XO's quality in production (a digest of what it said, never the values); rows keep
       // their place in the run (the batch's first row), so a decision is about the same row whichever batch it came in
       await decisionLedger(c.workspace, c.dataConfig)
@@ -499,12 +550,14 @@ export function capabilityRuntime(
         cols[col] = out === 'Decided by' ? `not decided: past the ${maxRows} rows one run works on` : '';
       added[String(k)] = cols;
     }
-    const { [u.id]: _done, ...progress } = current.progress ?? {};
-    await writeRun(c, workflowId, ctx.runId, {
-      ...current,
-      added,
-      progress,
-      reads: { ...run.reads, [u.id]: { read: decided, failed: withheld, ...(over > 0 ? { over } : {}) } },
+    await updateRun(c, workflowId, ctx.runId, (l) => {
+      const { [u.id]: _done, ...progress } = l.progress ?? {};
+      return {
+        ...l,
+        added: withOwnColumns(l.added, added, u),
+        progress,
+        reads: { ...l.reads, [u.id]: { read: decided, failed: withheld, ...(over > 0 ? { over } : {}) } },
+      };
     });
     return {
       read: decided,
@@ -566,12 +619,12 @@ export function capabilityRuntime(
       added[String(k)] = cols;
       not++;
     }
-    await writeRun(c, workflowId, ctx.runId, {
-      ...run,
-      added,
-      reads: { ...run.reads, [u.id]: { read: judged, failed: not } },
-      ...(drafting ? { drafted: { ...run.drafted, [u.id]: drafts } } : {}),
-    });
+    await updateRun(c, workflowId, ctx.runId, (l) => ({
+      ...l,
+      added: withOwnColumns(l.added, added, u),
+      reads: { ...l.reads, [u.id]: { read: judged, failed: not } },
+      ...(drafting ? { drafted: { ...l.drafted, [u.id]: drafts } } : {}),
+    }));
     await decisionLedger(c.workspace, c.dataConfig)
       .append(xoDecisionRecords(pkg.name, ctx.runId, u.id, ledgerRows, 'model', new Date().toISOString()))
       .catch(() => undefined);
@@ -601,7 +654,7 @@ export function capabilityRuntime(
     const changes = run.changes?.[u.id] ?? {};
     const at = new Date().toISOString();
     if (Object.keys(drafts).length === 0) {
-      await writeRun(c, workflowId, ctx.runId, { ...run, settled: { ...run.settled, [u.id]: { outcome: 'not_confirmed', at } } });
+      await updateRun(c, workflowId, ctx.runId, (l) => ({ ...l, settled: { ...l.settled, [u.id]: { outcome: 'not_confirmed', at } } }));
       return { read: 0, summary: `${u.title}: nothing was drafted, so there was nothing to confirm.` };
     }
     // who decided, from the run's own signed record of the confirmation
@@ -677,11 +730,11 @@ export function capabilityRuntime(
         confirmed: { by: by ?? '', at, changed: wasChanged, ...(ch?.note !== undefined ? { note: ch.note } : {}) },
       });
     }
-    await writeRun(c, workflowId, ctx.runId, {
-      ...run,
-      added,
-      settled: { ...run.settled, [u.id]: { outcome: ok ? 'confirmed' : 'not_confirmed', ...(by !== undefined ? { by } : {}), at } },
-    });
+    await updateRun(c, workflowId, ctx.runId, (l) => ({
+      ...l,
+      added: withOwnColumns(l.added, added, u),
+      settled: { ...l.settled, [u.id]: { outcome: ok ? 'confirmed' : 'not_confirmed', ...(by !== undefined ? { by } : {}), at } },
+    }));
     await appendExplanations(c, workflowId, ctx.runId, explained);
     const n = Object.keys(drafts).length;
     return {
@@ -835,7 +888,7 @@ export function capabilityRuntime(
           });
         }
       }
-      await writeRun(c, workflowId, ctx.runId, { ...run, prepared, left });
+      await updateRun(c, workflowId, ctx.runId, (l) => ({ ...l, prepared, left }));
       return prepareSummary(effects, prepared, left, money);
     }
     return prepareSummary(effects, run.prepared, run.left ?? [], money);
@@ -927,12 +980,11 @@ export function capabilityRuntime(
       notes.length > 0 ? ` ${notes.slice(0, 10).join('; ')}${notes.length > 10 ? ` …and ${notes.length - 10} more` : ''}.` : ''
     }`;
     const result = { done, failed, unknown, summary };
-    const latest = await readRun(c, workflowId, ctx.runId);
-    await writeRun(c, workflowId, ctx.runId, {
+    await updateRun(c, workflowId, ctx.runId, (latest) => ({
       ...latest,
       results: { ...(latest.results ?? {}), [u.id]: result },
       ...(notStarted > 0 ? { cancelled: { notStarted: { ...(latest.cancelled?.notStarted ?? {}), [u.id]: notStarted } } } : {}),
-    });
+    }));
     return result;
   };
 
@@ -1111,8 +1163,10 @@ export function capabilityRuntime(
     const summary = `${u.title} through ${u.means.name}: ${plural(undone, 'undone', 'undone')}${
       undone === 0 ? '' : readBack === undone ? ', each read back and no longer there as made' : `, ${readBack} read back`
     }.`;
-    const latest = await readRun(c, workflowId, ctx.runId);
-    await writeRun(c, workflowId, ctx.runId, { ...latest, undone: { ...(latest.undone ?? {}), [u.id]: { undone, readBack, summary } } });
+    await updateRun(c, workflowId, ctx.runId, (latest) => ({
+      ...latest,
+      undone: { ...(latest.undone ?? {}), [u.id]: { undone, readBack, summary } },
+    }));
     return { undone, readBack, summary };
   };
 
@@ -1235,17 +1289,18 @@ export async function lowerCapabilities(
   uses: readonly CapabilityUse[],
 ): Promise<LoweredCapabilities> {
   const integrations = new Map((await listIntegrations(c)).map((i) => [i.integrationId, i]));
+  const reads = uses.filter((u) => u.kind === 'read');
   return {
-    reads: uses
-      .filter((u) => u.kind === 'read')
-      .map((u) => ({
-        id: `read_${u.id}`,
-        use: u.id,
-        connector: u.means.integrationId ?? XO_CONNECTOR,
-        operation:
-          u.means.via === 'package' ? (u.capability.startsWith('judgments.') ? 'judge' : 'decide') : capabilityOperation(u.capability),
-        ...(confirmed(u) ? { confirm: true } : {}),
-      })),
+    reads: reads.map((u, n) => ({
+      id: `read_${u.id}`,
+      use: u.id,
+      connector: u.means.integrationId ?? XO_CONNECTOR,
+      operation:
+        u.means.via === 'package' ? (u.capability.startsWith('judgments.') ? 'judge' : 'decide') : capabilityOperation(u.capability),
+      ...(confirmed(u) ? { confirm: true } : {}),
+      // G2d: the earlier reads whose columns it reads; with none, it runs at the same time as them
+      after: readsBefore(reads.slice(0, n), u).map((x) => `read_${x.id}`),
+    })),
     effects: uses
       .filter((u) => u.kind === 'effect')
       .map((u) => {
@@ -1263,6 +1318,52 @@ export async function lowerCapabilities(
         };
       }),
   };
+}
+
+/**
+ * G2d: the columns a read takes from each row (its inputs', the condition it runs under and the answers it is checked against),
+ * and whether it takes the whole row.
+ */
+function columnsRead(u: CapabilityUse): { readonly columns: ReadonlySet<string>; readonly wholeRow: boolean } {
+  const columns = new Set<string>();
+  let wholeRow = false;
+  for (const i of Object.values(u.inputs)) {
+    if ('column' in i) columns.add(i.column);
+    else if ('derived' in i) {
+      const d = i.derived;
+      if ('column' in d) columns.add(d.column);
+      else {
+        columns.add(d.a);
+        columns.add(d.b);
+      }
+    } else if ('row' in i) wholeRow = true;
+  }
+  if (u.when !== undefined) columns.add(u.when.column);
+  for (const a of u.agree ?? []) columns.add(a.column);
+  return { columns, wholeRow };
+}
+
+/**
+ * G2d: of the reads before this one (in the order the plan was made, which puts what a read needs before it), those it must
+ * wait for: the ones whose columns it reads, or all of them when it takes the whole row. The rest run at the same time as it.
+ */
+export function readsBefore(earlier: readonly CapabilityUse[], u: CapabilityUse): CapabilityUse[] {
+  const { columns, wholeRow } = columnsRead(u);
+  return earlier.filter((e) => wholeRow || Object.values(e.outputs).some((col) => columns.has(col)));
+}
+
+/**
+ * G2d: the reads of a plan that do not wait for each other, as groups of their use ids (two or more), in plan order: reads at the
+ * same depth (what they wait for is done equally soon), none of which reads another's columns.
+ */
+export function runTogether(uses: readonly CapabilityUse[]): string[][] {
+  const reads = uses.filter((u) => u.kind === 'read');
+  const depth = new Map<string, number>();
+  for (const [n, u] of reads.entries())
+    depth.set(u.id, Math.max(-1, ...readsBefore(reads.slice(0, n), u).map((x) => depth.get(x.id) ?? 0)) + 1);
+  const groups = new Map<number, string[]>();
+  for (const u of reads) groups.set(depth.get(u.id)!, [...(groups.get(depth.get(u.id)!) ?? []), u.id]);
+  return [...groups.values()].filter((g) => g.length > 1);
 }
 
 /** What a disagreement between two answers to one question is said as: who said what, and that a person decides. */
