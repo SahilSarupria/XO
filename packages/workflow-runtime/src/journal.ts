@@ -1,4 +1,5 @@
-import { mkdir, open, readdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
+import { mkdir, open, readdir, readFile, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { canonicalJson, sha256Hex } from '@xo/workflow-ir';
 
@@ -43,7 +44,20 @@ export interface RunStoreLike {
   requestCancel?(runId: string, request: CancelRequest): Promise<{ readonly recorded: boolean; readonly request: CancelRequest }>;
   /** The recorded cancel request, if any. Read fresh every time (another process may have just written it). */
   cancelRequest?(runId: string): Promise<CancelRequest | undefined>;
+  /**
+   * RT6: a note, left by anyone and without the run's lease, that something the run waits on changed (one of its items, or a run
+   * it called, ended). Whoever looks at the run takes the notes that were there when it began (`nudges`, then `clearNudges` once
+   * it has looked) and looks again while any are left, so a change made while another was looking is never missed. A note for a
+   * run that does not exist is not kept. Absent: this store keeps no notes, and a change made while another looks can be missed.
+   */
+  nudge?(runId: string): Promise<void>;
+  /** The notes left for a run and not yet taken, oldest first. */
+  nudges?(runId: string): Promise<readonly string[]>;
+  /** Takes these notes (the run was looked at after they were left). Notes left since stay. */
+  clearNudges?(runId: string, notes: readonly string[]): Promise<void>;
 }
+
+const NUDGE = /^[0-9a-z]{1,14}-[0-9a-f]{12}$/;
 
 export const RUN_ID = /^[A-Za-z0-9_-]{1,96}$/;
 const GENESIS = '0'.repeat(64);
@@ -414,6 +428,41 @@ export class RunStore implements RunStoreLike {
     } catch {
       return undefined;
     }
+  }
+
+  /**
+   * `<dir>/<runId>/nudges/<time>-<random>`: one empty file per note, created exclusively and fsynced, so notes from several
+   * processes never overwrite each other and a look takes exactly the ones it saw.
+   */
+  async nudge(runId: string): Promise<void> {
+    try {
+      await stat(this.path(runId));
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return;
+      throw e;
+    }
+    const dir = join(this.path(runId), 'nudges');
+    await mkdir(dir, { recursive: true });
+    const fh = await open(join(dir, `${Date.now().toString(36)}-${randomBytes(6).toString('hex')}`), 'wx');
+    try {
+      await fh.sync();
+    } finally {
+      await fh.close();
+    }
+  }
+
+  async nudges(runId: string): Promise<string[]> {
+    try {
+      return (await readdir(join(this.path(runId), 'nudges'))).filter((n) => NUDGE.test(n)).sort();
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return [];
+      throw e;
+    }
+  }
+
+  async clearNudges(runId: string, notes: readonly string[]): Promise<void> {
+    const dir = join(this.path(runId), 'nudges');
+    for (const n of notes) if (NUDGE.test(n)) await rm(join(dir, n), { force: true });
   }
 
   async list(): Promise<string[]> {

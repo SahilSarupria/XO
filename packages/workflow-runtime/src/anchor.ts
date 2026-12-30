@@ -65,6 +65,15 @@ export class AnchoredRunStore implements RunStoreLike {
   cancelRequest(runId: string): Promise<CancelRequest | undefined> {
     return this.inner.cancelRequest?.(runId) ?? Promise.resolve(undefined);
   }
+  nudge(runId: string): Promise<void> {
+    return this.inner.nudge?.(runId) ?? Promise.resolve();
+  }
+  nudges(runId: string): Promise<readonly string[]> {
+    return this.inner.nudges?.(runId) ?? Promise.resolve([]);
+  }
+  clearNudges(runId: string, notes: readonly string[]): Promise<void> {
+    return this.inner.clearNudges?.(runId, notes) ?? Promise.resolve();
+  }
 
   async append(runId: string, type: string, data: Readonly<Record<string, unknown>>): Promise<JournalEntry> {
     const e = await this.inner.append(runId, type, data);

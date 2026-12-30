@@ -299,6 +299,11 @@ function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> 
 
 const sleepReal = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
+/** Another runner holds the run's lease, or another operation of this runner is driving it: it is being looked at right now. */
+function busyElsewhere(e: unknown): boolean {
+  return (e instanceof LeaseError && e.code === 'HELD') || (e instanceof Error && /already being driven/.test(e.message));
+}
+
 export function replayRun(entries: readonly JournalEntry[], wf: WorkflowDef, runId: string): RunRec | undefined {
   let rec: RunRec | undefined;
   const step = (id: string): StepRec => {
@@ -509,7 +514,7 @@ export class WorkflowRunner {
     // ADR 0011 (spike defect): a run directory with no durable first entry (a crash between acceptance and `run_started`) is not
     // a run yet. A start with the same id recovers it instead of reporting an unknown run forever.
     if (!created && (await this.o.store.read(runId)).length > 0) return { ...(await this.status(runId)), accepted: false };
-    return this.withLease(runId, async () => {
+    return this.driving(runId, async () => {
       // Inside the lease: if another start won the race and wrote the first entry, this is that run, not a new one.
       if (!created && (await this.o.store.read(runId)).length > 0) return { ...(await this.status(runId)), accepted: false };
       await this.o.store.append(runId, 'run_started', {
@@ -531,7 +536,73 @@ export class WorkflowRunner {
 
   /** Continues a run from its journal: after a crash, after a timer elapses, or after a kill-switch is cleared. */
   async resume(runId: string): Promise<RunResult> {
-    return this.withLease(runId, async () => ({ ...(await this.drive(runId)), accepted: false }));
+    return this.driving(runId, async () => ({ ...(await this.drive(runId)), accepted: false }));
+  }
+
+  /**
+   * RT6: something this run waits on changed (one of its items, or a run it called, ended). Leaves a note, then looks at the run
+   * now. When it is being looked at right then (another runner holds it, or another operation of this one drives it), the look is
+   * left to that one: the note makes it look again once it is done, so the change is never missed. Returns the run's state, or
+   * undefined when the look was left to whoever holds it.
+   */
+  async bringUpToDate(runId: string): Promise<RunResult | undefined> {
+    await this.o.store.nudge?.(runId);
+    try {
+      return await this.resume(runId);
+    } catch (e) {
+      if (busyElsewhere(e)) return undefined;
+      throw e;
+    }
+  }
+
+  /** RT6: whether notes are left that the run has not been looked at since (`bringUpToDate`). */
+  async needsALook(runId: string): Promise<boolean> {
+    return ((await this.o.store.nudges?.(runId)) ?? []).length > 0;
+  }
+
+  /**
+   * RT6: a drive of the run under its lease. It takes the notes that were left before it began (what they announce, it sees),
+   * then looks again while notes are left: those were left while it looked, by someone who found it busy. Only drives take notes;
+   * an operation that does not look at what the run waits on (a reconciliation) leaves them for the next drive.
+   */
+  private async driving<T extends Omit<RunResult, 'accepted'> & { readonly accepted?: boolean }>(
+    runId: string,
+    fn: () => Promise<T>,
+  ): Promise<T> {
+    const { store } = this.o;
+    const r = await this.withLease(runId, async () => {
+      const seen = (await store.nudges?.(runId)) ?? [];
+      const out = await fn();
+      if (seen.length > 0) await store.clearNudges?.(runId, seen);
+      return out;
+    });
+    // looked at again: what it is now, not what the first look left it as
+    return (await this.lookAgain(runId))
+      ? ({ ...(await this.status(runId)), ...(r.accepted !== undefined ? { accepted: r.accepted } : {}) } as T)
+      : r;
+  }
+
+  /** Whether it looked at the run again. */
+  private async lookAgain(runId: string): Promise<boolean> {
+    const { store } = this.o;
+    if (store.nudges === undefined) return false;
+    let looked = false;
+    // each turn takes the notes it saw; notes left after that come from changes made while it looked. It stops as soon as a look
+    // finds none, so it lasts only as long as what the run waits on keeps changing.
+    while ((await store.nudges(runId)).length > 0) {
+      try {
+        await this.withLease(runId, async () => {
+          const seen = (await store.nudges?.(runId)) ?? [];
+          await this.drive(runId);
+          if (seen.length > 0) await store.clearNudges?.(runId, seen);
+        });
+        looked = true;
+      } catch (e) {
+        if (busyElsewhere(e)) return looked; // whoever is looking at it now looks again when done
+        throw e;
+      }
+    }
+    return looked;
   }
 
   /**
@@ -627,7 +698,7 @@ export class WorkflowRunner {
     // This runner is driving it right now: that drive applies the request at its next checkpoint.
     if (this.active.has(runId)) return { ...(await this.status(runId)), recorded };
     try {
-      await this.withLease(runId, () => this.drive(runId));
+      await this.driving(runId, () => this.drive(runId));
     } catch (e) {
       if (!(e instanceof LeaseError && e.code === 'HELD')) throw e;
       // Another runner owns the run: the request is on record and it will act on it before its next step or call.
@@ -1079,13 +1150,8 @@ export class WorkflowRunner {
     if (parentId === undefined) return;
     const runner =
       parentWorkflow === undefined || parentWorkflow === this.wf.id ? this : new WorkflowRunner({ ...this.o, workflowId: parentWorkflow });
-    try {
-      await runner.resume(parentId);
-    } catch (e) {
-      if (e instanceof LeaseError && e.code === 'HELD') return; // another runner owns the parent; it will pick the change up
-      if (e instanceof Error && /already being driven/.test(e.message)) return;
-      throw e;
-    }
+    // RT6: a parent someone else is looking at right now looks again when done, because of the note this leaves
+    await runner.bringUpToDate(parentId);
   }
 
   private async drive(runId: string): Promise<Omit<RunResult, 'accepted'>> {
@@ -1382,7 +1448,7 @@ export class WorkflowRunner {
    */
   async decideApproval(runId: string, d: SignedDecision): Promise<RunResult> {
     if (this.o.approvals === undefined) throw new Error('this runner has no approvals configuration');
-    return this.withLease(runId, () => this.decideLocked(runId, d));
+    return this.driving(runId, () => this.decideLocked(runId, d));
   }
 
   private async decideLocked(runId: string, d: SignedDecision): Promise<RunResult> {

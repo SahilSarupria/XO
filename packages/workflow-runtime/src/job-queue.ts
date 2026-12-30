@@ -13,7 +13,8 @@ import { join } from 'node:path';
  * - `claimed/<id>.json`: taken, by an atomic rename from `ready/` — of several workers trying, exactly one succeeds. While a
  *   worker works on it, it touches the file; one untouched for longer than the lease goes back to `ready/` (its worker is gone).
  * - Done: the file is removed. Failed: back to `ready/` with a later `notBefore` and one more attempt; after `maxAttempts`, into
- *   `dead/` with the reason, for a person.
+ *   `dead/` with the reason, for a person. Deferred (what it waits for is busy, not a failure): back to `ready/` with a later
+ *   `notBefore`, attempts unchanged.
  */
 export interface Job {
   readonly id: string;
@@ -21,6 +22,12 @@ export interface Job {
   readonly runId: string;
   /** The batch run this item belongs to: brought up to date when the item ends. */
   readonly parent?: string;
+  /**
+   * Not a run to drive but a batch to look at again: one of its items ended while someone else was looking at it. Kept until the
+   * batch has been looked at since (taken again a little later while it is busy), so a batch's last item is never left unnoticed,
+   * even when whoever was looking at it stops.
+   */
+  readonly recheck?: true;
   readonly attempts: number;
   /** Not before this time (epoch ms): a job let go after a failure waits a little before it is taken again. */
   readonly notBefore: number;
@@ -33,12 +40,23 @@ export interface JobQueue {
   heartbeat(job: Job): Promise<void>;
   complete(job: Job): Promise<void>;
   release(job: Job, reason: string): Promise<'retry' | 'dead'>;
+  /** Back to the queue as it is, to be taken again after `ms`: what it waits for is busy right now, which is not a failure. */
+  defer(job: Job, ms: number): Promise<void>;
   /** Jobs whose worker stopped heartbeating go back to the queue. Returns how many. */
   reclaim(): Promise<number>;
   counts(): Promise<{ readonly ready: number; readonly claimed: number; readonly dead: number }>;
 }
 
 const JOB_ID = /^[A-Za-z0-9_-]{1,120}$/;
+/** A deferred job waits at least this long: never taken again in the moment its claim is being dropped. */
+const MIN_DEFER_MS = 50;
+/** How long a recheck waits while the batch is busy (someone is looking at it), before it tries again. */
+const RECHECK_MS = 250;
+
+/** The recheck of a batch: one per batch at a time (queuing it again while it waits or is taken does nothing). */
+export function recheckJobId(batchRunId: string): string {
+  return `recheck_${batchRunId}`;
+}
 
 export class FsJobQueue implements JobQueue {
   constructor(
@@ -129,12 +147,23 @@ export class FsJobQueue implements JobQueue {
       return 'dead';
     }
     // backs off: 1 s, 2 s, 4 s … at most a minute
-    const next: Job = { ...job, attempts, notBefore: this.now() + Math.min(60_000, 1000 * 2 ** (attempts - 1)) };
+    await this.putBack(job, { ...job, attempts, notBefore: this.now() + Math.min(60_000, 1000 * 2 ** (attempts - 1)) });
+    return 'retry';
+  }
+
+  async defer(job: Job, ms: number): Promise<void> {
+    await this.putBack(job, { ...job, notBefore: this.now() + Math.max(MIN_DEFER_MS, ms) });
+  }
+
+  /**
+   * Written whole under a temporary name, moved into `ready/`, then the claim is dropped. Its `notBefore` is always ahead, so no
+   * worker takes it in the moment between the two (which would have its claim dropped with this one).
+   */
+  private async putBack(job: Job, next: Job): Promise<void> {
     const tmp = join(this.dir, 'tmp', `${job.id}.${randomBytes(4).toString('hex')}`);
     await writeFile(tmp, JSON.stringify(next));
     await rename(tmp, this.path('ready', job.id));
     await rm(this.path('claimed', job.id), { force: true });
-    return 'retry';
   }
 
   async reclaim(): Promise<number> {
@@ -166,6 +195,13 @@ export class FsJobQueue implements JobQueue {
 /** What a worker needs to drive one job's run. */
 export interface JobRunner {
   resume(runId: string): Promise<{ readonly state: string }>;
+  /**
+   * Leaves a note that something the run waits on changed and looks at it now; undefined when someone else is looking at it right
+   * then (they look again when done, because of the note). Absent: the worker resumes the run itself.
+   */
+  bringUpToDate?(runId: string): Promise<{ readonly state: string } | undefined>;
+  /** Whether notes are left that the run has not been looked at since. Absent: a recheck looks once. */
+  needsALook?(runId: string): Promise<boolean>;
 }
 
 export interface WorkerOptions {
@@ -189,29 +225,48 @@ const isHeld = (e: unknown) =>
 
 /**
  * A worker: takes jobs and drives their runs until there is nothing left (or it is told to stop). An item run that ends brings its
- * batch up to date; if another worker is bringing it up to date right then, a job to do it again is queued, so the batch's last
- * item is never left unnoticed. Returns how many jobs it finished.
+ * batch up to date. If someone else is looking at the batch right then, the note the item leaves makes them look again when done,
+ * and a recheck is queued in case they stop before they do: the batch's last item is never left unnoticed. Returns how many run
+ * jobs it finished (rechecks are not counted).
  */
 export async function runQueueWorker(o: WorkerOptions): Promise<number> {
   const concurrency = Math.max(1, o.concurrency ?? 4);
   let done = 0;
   let idleSince: number | undefined;
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  /** Looks at a run that something it waits on changed for; false: someone else is looking at it right now. */
+  const lookAt = async (runner: JobRunner, runId: string, note: boolean): Promise<boolean> => {
+    try {
+      if (note && runner.bringUpToDate !== undefined) return (await runner.bringUpToDate(runId)) !== undefined;
+      await runner.resume(runId);
+      return true;
+    } catch (e) {
+      if (isHeld(e)) return false;
+      throw e;
+    }
+  };
+  const recheck = async (job: Job): Promise<void> => {
+    const runner = o.runnerFor(job.workflowId);
+    if (runner.needsALook === undefined || (await runner.needsALook(job.runId))) {
+      if (!(await lookAt(runner, job.runId, false))) {
+        // someone is looking at the batch now: they look again when done; this stays queued in case they stop first
+        await o.queue.defer(job, RECHECK_MS);
+        return;
+      }
+    }
+    await o.queue.complete(job);
+    // an item that ended after the look above, and found this recheck still taken, queued nothing: queue it again for that one
+    if (runner.needsALook !== undefined && (await runner.needsALook(job.runId)))
+      await o.queue.enqueue([{ id: job.id, workflowId: job.workflowId, runId: job.runId, recheck: true }]);
+  };
   const one = async (job: Job): Promise<void> => {
     const beat = setInterval(() => void o.queue.heartbeat(job), 5_000);
     try {
-      const r = await o.runnerFor(job.workflowId).resume(job.runId);
-      if (job.parent !== undefined && TERMINAL.has(r.state)) {
-        try {
-          await o.runnerFor(job.workflowId).resume(job.parent);
-        } catch (e) {
-          if (!isHeld(e)) throw e;
-          // the batch is being brought up to date by someone else; make sure it is looked at again after this item
-          await o.queue.enqueue([
-            { id: `parent_${job.parent}_${randomBytes(3).toString('hex')}`, workflowId: job.workflowId, runId: job.parent },
-          ]);
-        }
-      }
+      if (job.recheck === true) return await recheck(job);
+      const runner = o.runnerFor(job.workflowId);
+      const r = await runner.resume(job.runId);
+      if (job.parent !== undefined && TERMINAL.has(r.state) && !(await lookAt(runner, job.parent, true)))
+        await o.queue.enqueue([{ id: recheckJobId(job.parent), workflowId: job.workflowId, runId: job.parent, recheck: true }]);
       await o.queue.complete(job);
       done++;
     } catch (e) {

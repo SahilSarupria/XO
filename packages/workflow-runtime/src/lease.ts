@@ -217,4 +217,14 @@ export class LeasedRunStore implements RunStoreLike {
   cancelRequest(runId: string): Promise<CancelRequest | undefined> {
     return this.store.cancelRequest(runId);
   }
+  /** Not fenced either: a note is how someone without the lease tells the holder to look at the run again (RT6). */
+  nudge(runId: string): Promise<void> {
+    return this.store.nudge(runId);
+  }
+  nudges(runId: string): Promise<readonly string[]> {
+    return this.store.nudges(runId);
+  }
+  clearNudges(runId: string, notes: readonly string[]): Promise<void> {
+    return this.store.clearNudges(runId, notes);
+  }
 }
