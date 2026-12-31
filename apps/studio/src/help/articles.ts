@@ -428,6 +428,15 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
           'The pilot report compares each measure with the baseline and says which way the pilot’s rules point: convert, extend or stop. Record it weekly.',
         ],
       },
+      {
+        heading: 'A case study and the return',
+        steps: [
+          'Under the pilot report, open Case study and return. Enter XO’s price a month, and if you like the cost of a mistake and a one-off cost of starting.',
+          'XO works out the return from what the pilot measured: the hours the team logged against its baseline, fewer mistakes, the running cost. Anything you entered is shown as assumed; a number the pilot has not measured is listed as missing, never guessed.',
+          'To publish it, an admin records the customer’s agreement: to be named, or described in words they chose, who agreed and when. Withdrawing it stops publishing at once.',
+          'Download the case study to send it, or download it as data for the public site.',
+        ],
+      },
     ],
   },
 ];

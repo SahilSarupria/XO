@@ -12,6 +12,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITE, type Claim, type Example } from './content.js';
+import { caseStudiesIndexBody, caseStudyBody, nameOf, readCaseStudies, type PublishedCaseStudy } from './case-studies.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..');
@@ -77,7 +78,7 @@ function marked(excerpt: string): string {
   return esc(excerpt).replace(/\[\[(.+?)\]\]/g, (_m, phrase: string) => `<mark>${phrase}<sup>${++n}</sup></mark>`);
 }
 
-function page(o: { title: string; description: string; path: string; body: string; css: string }): string {
+function page(o: { title: string; description: string; path: string; body: string; css: string; studies?: boolean }): string {
   const depth = o.path.split('/').length - 1;
   const up = depth === 0 ? '' : '../'.repeat(depth);
   return `<!doctype html>
@@ -96,7 +97,7 @@ function page(o: { title: string; description: string; path: string; body: strin
 <div class="wrap">
 <header class="site">
 <a class="wordmark" href="${up}index.html">XO</a>
-<nav class="site" aria-label="Site"><a href="${up}index.html#examples">Examples</a><a href="${up}compare.html">Compare</a><a href="${up}pricing.html">Pricing</a><a href="${up}index.html#start">Try it</a></nav>
+<nav class="site" aria-label="Site"><a href="${up}index.html#examples">Examples</a><a href="${up}compare.html">Compare</a>${o.studies === true ? `<a href="${up}case-studies/index.html">Case studies</a>` : ''}<a href="${up}pricing.html">Pricing</a><a href="${up}index.html#start">Try it</a></nav>
 </header>
 <main id="main">
 ${o.body}
@@ -372,7 +373,14 @@ export interface BuiltSite {
 }
 
 export function buildSite(
-  o: { appUrl: string; plans?: PlansFile; capabilities?: readonly Capability[]; bench?: BenchNumbers } = {
+  o: {
+    appUrl: string;
+    plans?: PlansFile;
+    capabilities?: readonly Capability[];
+    bench?: BenchNumbers;
+    /** M8: the published case studies; by default every file in website/case-studies/, checked. */
+    caseStudies?: readonly PublishedCaseStudy[];
+  } = {
     appUrl: 'https://app.example.com',
   },
 ): BuiltSite {
@@ -385,7 +393,10 @@ export function buildSite(
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\s*\n\s*/g, '')
     .replace(/\s*([{}:;,])\s*/g, '$1');
+  const studies = o.caseStudies ?? readCaseStudies(join(HERE, 'case-studies'));
   const pages = new Map<string, string>();
+  const set = (path: string, p: Omit<Parameters<typeof page>[0], 'css' | 'path' | 'studies'>) =>
+    pages.set(path, page({ ...p, path, css, studies: studies.length > 0 }));
   pages.set(
     'index.html',
     page({
@@ -394,6 +405,7 @@ export function buildSite(
       path: 'index.html',
       body: homeBody(o.appUrl),
       css,
+      studies: studies.length > 0,
     }),
   );
   pages.set(
@@ -404,6 +416,7 @@ export function buildSite(
       path: 'pricing.html',
       body: pricingBody(plans, o.appUrl),
       css,
+      studies: studies.length > 0,
     }),
   );
   pages.set(
@@ -414,6 +427,7 @@ export function buildSite(
       path: 'compare.html',
       body: compareBody(o.bench ?? readBenchNumbers()),
       css,
+      studies: studies.length > 0,
     }),
   );
   for (const l of SITE.legal)
@@ -425,8 +439,22 @@ export function buildSite(
         path: `legal/${l.slug}.html`,
         body: legalBody(l.title),
         css,
+        studies: studies.length > 0,
       }),
     );
+  if (studies.length > 0) {
+    set('case-studies/index.html', {
+      title: 'Case studies | XO',
+      description: 'Pilots of XO measured against the team’s own numbers from before it, published with the customer’s agreement.',
+      body: caseStudiesIndexBody(studies),
+    });
+    for (const cs of studies)
+      set(`case-studies/${cs.slug}.html`, {
+        title: `${nameOf(cs).slice(0, 50)} | XO case study`,
+        description: `A pilot of XO from ${cs.period.from} to ${cs.period.to}, measured against the team’s own numbers from before it.`,
+        body: caseStudyBody(cs),
+      });
+  }
   return { pages };
 }
 

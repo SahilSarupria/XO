@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-733 operations in 116 areas.
+736 operations in 116 areas.
 
 ## agent
 
@@ -652,6 +652,9 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/measures` | A ledger’s measures over a period (Phase 1.5; read role) | `listWorkspacesLedgersMeasures` / `list_workspaces_ledgers_measures` |
 | `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot` | A ledger’s pilot: the team’s baseline from before XO and what people recorded during the pilot (E4; read role) | `listWorkspacesLedgersPilot` / `list_workspaces_ledgers_pilot` |
 | `PUT /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/baseline` | Set the team’s baseline from before XO: a new version, the latest applies (E4; manage role) | `putWorkspacesLedgersPilotBaseline` / `put_workspaces_ledgers_pilot_baseline` |
+| `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/case-study` | The case study of a pilot, with the return on what XO costs, from the pilot’s measured numbers (M8; read role) | `listWorkspacesLedgersPilotCaseStudy` / `list_workspaces_ledgers_pilot_case_study` |
+| `PUT /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/case-study/consent` | Record the customer’s consent to publish a case study of the pilot, named or described (M8; manage role) | `putWorkspacesLedgersPilotCaseStudyConsent` / `put_workspaces_ledgers_pilot_case_study_consent` |
+| `DELETE /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/case-study/consent` | Withdraw the customer’s consent: the case study is no longer publishable (M8; manage role) | `deleteWorkspacesLedgersPilotCaseStudyConsent` / `delete_workspaces_ledgers_pilot_case_study_consent` |
 | `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/entries` | Record a pilot measure only people can give (E4; author role) | `postWorkspacesLedgersPilotEntries` / `post_workspaces_ledgers_pilot_entries` |
 | `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/report` | The pilot report: the outcome against the team’s baseline, every success criterion, and the exit it points to (E4; read role) | `listWorkspacesLedgersPilotReport` / `list_workspaces_ledgers_pilot_report` |
 | `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/report` | Record the pilot report for a period, so a must-pass gate failing in two reports is counted (E4; author role) | `postWorkspacesLedgersPilotReport` / `post_workspaces_ledgers_pilot_report` |

@@ -11,6 +11,7 @@
  *   core_check     the release check that the engine carries nothing made for this customer (commit, passed or not)
  *   satisfaction   one answer per person, 1 to 5; the latest from each person counts
  *   report         a recorded pilot report (which gates were met), so "a must-pass gate fails twice" can be counted
+ *   consent        M8: the customer's consent to publish a case study, named or described; versioned, and withdrawable
  *
  * Generic: nothing here names a business. Every entry carries who recorded it and when, and the record is written atomically.
  */
@@ -78,14 +79,32 @@ export interface SatisfactionAnswer extends Recorded {
   readonly comment?: string;
 }
 
+/** M8: the customer's consent to publish a case study about the pilot. The latest applies; a withdrawn one stops publishing. */
+export interface CaseStudyConsent extends Recorded {
+  /** Named: the case study uses `displayName`; otherwise it uses `description` ("a twelve-person finance team"). */
+  readonly named: boolean;
+  readonly displayName?: string;
+  readonly description?: string;
+  /** Who at the customer agreed, and on what day (`YYYY-MM-DD`). */
+  readonly givenBy: string;
+  readonly givenOn: string;
+  /** A sentence the customer agreed to be quoted saying. */
+  readonly quote?: string;
+  readonly withdrawnAt?: string;
+  readonly withdrawnBy?: string;
+}
+
 export interface PilotRecord {
   readonly baselines: readonly (PilotBaseline & Recorded)[];
   readonly entries: readonly PilotEntry[];
   /** Keyed by the identity that answered: one answer per person. */
   readonly satisfaction: Readonly<Record<string, SatisfactionAnswer>>;
+  /** M8: every consent recorded, oldest first. */
+  readonly consents?: readonly CaseStudyConsent[];
 }
 
 export const EMPTY_PILOT: PilotRecord = { baselines: [], entries: [], satisfaction: {} };
+const MAX_CONSENTS = 100;
 const MAX_ENTRIES = 5000;
 const MAX_TEXT = 500;
 
@@ -203,6 +222,32 @@ export function parseEntry(body: unknown, rec: Recorded, today: string): PilotEn
   }
 }
 
+/** M8: a consent from a request body, or a 400 that says what is wrong. */
+export function parseConsent(body: unknown, rec: Recorded, today: string): CaseStudyConsent {
+  if (!isObj(body)) return bad('the body is { named, displayName? | description?, givenBy, givenOn, quote? }');
+  const named = body['named'];
+  if (typeof named !== 'boolean') bad('"named" is true (use the customer\'s name) or false (use a description)');
+  const displayName = text(body['displayName'], 'displayName', named === true);
+  const description = text(body['description'], 'description', named === false);
+  if (displayName !== undefined && displayName.length > 120) bad('"displayName" is at most 120 characters');
+  const givenOn = date(body['givenOn'], 'givenOn');
+  if (givenOn > today) bad('"givenOn" is today or earlier');
+  return {
+    named: named as boolean,
+    ...(named === true ? opt('displayName', displayName) : opt('description', description)),
+    givenBy: text(body['givenBy'], 'givenBy', true)!,
+    givenOn,
+    ...opt('quote', text(body['quote'], 'quote')),
+    ...rec,
+  };
+}
+
+/** The consent in force: the latest, unless it was withdrawn. */
+export const currentConsent = (r: PilotRecord): CaseStudyConsent | undefined => {
+  const c = r.consents?.at(-1);
+  return c === undefined || c.withdrawnAt !== undefined ? undefined : c;
+};
+
 export function parseSatisfaction(body: unknown, rec: Recorded): SatisfactionAnswer {
   if (!isObj(body)) return bad('the body is { score, comment? }');
   const score = body['score'];
@@ -222,6 +267,7 @@ export class PilotStore {
         baselines: Array.isArray(raw.baselines) ? raw.baselines : [],
         entries: Array.isArray(raw.entries) ? raw.entries : [],
         satisfaction: isObj(raw.satisfaction) ? (raw.satisfaction as PilotRecord['satisfaction']) : {},
+        ...(Array.isArray(raw.consents) ? { consents: raw.consents } : {}),
       };
     } catch {
       return EMPTY_PILOT;
@@ -234,6 +280,7 @@ export class PilotStore {
     const run = (PilotStore.queues.get(key) ?? Promise.resolve()).then(async () => {
       const next = change(await this.get());
       if (next.entries.length > MAX_ENTRIES) bad(`a pilot keeps at most ${MAX_ENTRIES} entries`);
+      if ((next.consents?.length ?? 0) > MAX_CONSENTS) bad(`a pilot keeps at most ${MAX_CONSENTS} consents`);
       await writeJsonAtomic(this.ledgerDir, 'pilot.json', next);
       return next;
     });

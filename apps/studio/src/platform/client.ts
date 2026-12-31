@@ -11,7 +11,15 @@ import {
   type Verdict,
   type RunDecisionsView,
 } from './wire-corrections';
-import { parsePilot, parsePilotReport, type PilotReportView, type PilotView } from './wire-pilot';
+import {
+  parseCaseStudy,
+  parsePilot,
+  parsePilotReport,
+  type CaseStudyView,
+  type PilotReportView,
+  type PilotView,
+  type ReturnAssumptionsInput,
+} from './wire-pilot';
 import { parseStarterAdded, parseStarters, type StarterList } from './wire-starters';
 import { parseDailyBrief, type DailyBriefView } from './wire-brief';
 import {
@@ -3151,6 +3159,37 @@ export class XoClient {
       ...(record ? [this.json({})] : []),
     );
   }
+  /** M8: the case study of a pilot for a period, with the return worked out on the assumptions given. */
+  pilotCaseStudy(
+    ws: string,
+    ledgerId: string,
+    q: { from: string; asOf: string; dsoLedgerId?: string; heldLedgerId?: string },
+    a: ReturnAssumptionsInput,
+  ): Promise<Result<CaseStudyView>> {
+    return this.call(
+      'GET',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/pilot/case-study?${caseStudyQuery(q, a).toString()}`,
+      parseCaseStudy,
+    );
+  }
+  /** M8: the same case study as a Markdown file, to send or publish. */
+  pilotCaseStudyMarkdown(
+    ws: string,
+    ledgerId: string,
+    q: { from: string; asOf: string; dsoLedgerId?: string; heldLedgerId?: string },
+    a: ReturnAssumptionsInput,
+  ): Promise<Result<{ blob: Blob; filename?: string }>> {
+    const p = caseStudyQuery(q, a);
+    p.set('format', 'markdown');
+    return this.callFile(`/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/pilot/case-study?${p.toString()}`);
+  }
+  /** M8: record the customer's consent to publish (a manager, signed in recently). */
+  recordCaseStudyConsent(ws: string, ledgerId: string, consent: Record<string, unknown>): Promise<Result<PilotView>> {
+    return this.call('PUT', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/pilot/case-study/consent`, parsePilot, this.json(consent));
+  }
+  withdrawCaseStudyConsent(ws: string, ledgerId: string): Promise<Result<PilotView>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/pilot/case-study/consent`, parsePilot);
+  }
   dashboardVersions(ws: string, ledgerId: string): Promise<Result<DashboardVersionView[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/dashboard/versions`, parseDashboardVersions);
   }
@@ -4188,4 +4227,19 @@ export interface ClientErrorReport {
   readonly route?: string;
   readonly build?: string;
   readonly count: number;
+}
+
+/** M8: the report's period and the return's assumptions, as the case study's query. */
+function caseStudyQuery(
+  q: { from: string; asOf: string; dsoLedgerId?: string; heldLedgerId?: string },
+  a: ReturnAssumptionsInput,
+): URLSearchParams {
+  const p = new URLSearchParams({ from: q.from, asOf: q.asOf });
+  if (q.dsoLedgerId !== undefined) p.set('dsoLedgerId', q.dsoLedgerId);
+  if (q.heldLedgerId !== undefined) p.set('heldLedgerId', q.heldLedgerId);
+  for (const k of ['hourlyCost', 'costPerError', 'priceMonthly', 'setupCost'] as const) {
+    const v = a[k];
+    if (v !== undefined) p.set(k, String(v));
+  }
+  return p;
 }

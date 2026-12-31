@@ -2601,6 +2601,21 @@ export class XoClient {
     return this.request<T>('PUT', `/workspaces/${encodeURIComponent(workspaceId)}/ledgers/${encodeURIComponent(ledgerId)}/pilot/baseline`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/case-study — The case study of a pilot, with the return on what XO costs, from the pilot’s measured numbers (M8; read role) */
+  listWorkspacesLedgersPilotCaseStudy<T = unknown>(workspaceId: string, ledgerId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/ledgers/${encodeURIComponent(ledgerId)}/pilot/case-study`, query);
+  }
+
+  /** PUT /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/case-study/consent — Record the customer’s consent to publish a case study of the pilot, named or described (M8; manage role) */
+  putWorkspacesLedgersPilotCaseStudyConsent<T = unknown>(workspaceId: string, ledgerId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/workspaces/${encodeURIComponent(workspaceId)}/ledgers/${encodeURIComponent(ledgerId)}/pilot/case-study/consent`, query, body);
+  }
+
+  /** DELETE /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/case-study/consent — Withdraw the customer’s consent: the case study is no longer publishable (M8; manage role) */
+  deleteWorkspacesLedgersPilotCaseStudyConsent<T = unknown>(workspaceId: string, ledgerId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/ledgers/${encodeURIComponent(ledgerId)}/pilot/case-study/consent`, query);
+  }
+
   /** POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/entries — Record a pilot measure only people can give (E4; author role) */
   postWorkspacesLedgersPilotEntries<T = unknown>(workspaceId: string, ledgerId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/ledgers/${encodeURIComponent(ledgerId)}/pilot/entries`, query, body);

@@ -18,6 +18,10 @@ Static pages, no scripts, no web fonts, no third-party requests.
   which has only the arms that need no model and which `apps/api/test/agent-baseline.test.ts` keeps current. Each column
   comes from the same report. An arm that has not run shows "Not measured". The build stops if the sentence about the
   changed layout disagrees with the numbers beside it.
+- **Case studies (M8):** one page per file in `case-studies/`. Each file is a case study exactly as Studio downloads it
+  ("Download as data" under the Pilot tab's Case study and return). Name the file `<slug>.json` (lower case, digits, dashes). The
+  build refuses a file without the customer's recorded consent, without two measures against the baseline including logged hours, or
+  whose return does not add up from its inputs. Once one exists, the navigation links to `case-studies/index.html`.
 - **Legal pages:** placeholders. Counsel writes them (wave T).
 - **Budgets:** `lighthouserc.json` (the `Website` workflow). At the last local run, every page scored 0.97 or more on
   performance and 1.0 on accessibility, best practices and SEO, at under 15 kB a page.

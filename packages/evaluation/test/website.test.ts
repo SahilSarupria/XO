@@ -21,6 +21,10 @@ import {
   type BenchNumbers,
 } from '../../../website/build.js';
 import { SITE } from '../../../website/content.js';
+import { CaseStudyError, checkCaseStudy, readCaseStudies } from '../../../website/case-studies.js';
+import { caseStudy } from '../../../apps/api/src/ledgers/case-study.js';
+import { pilotReport, recordFacts } from '../../../apps/api/src/ledgers/pilot-report.js';
+import { EMPTY_PILOT, parseBaseline, parseConsent, parseEntry, type PilotRecord } from '../../../apps/api/src/ledgers/pilot.js';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const capabilities = (
@@ -66,7 +70,10 @@ test('P-6: every paragraph and headline on every page is either a backed claim o
         );
     }
     for (const m of main.matchAll(/data-kind="([^"]+)"/g))
-      assert.ok(['label', 'sample', 'price', 'legal'].includes(m[1]!), `${path}: kind ${m[1]}`);
+      assert.ok(
+        ['label', 'sample', 'price', 'legal'].includes(m[1]!) || (m[1] === 'case-study' && path.startsWith('case-studies/')),
+        `${path}: kind ${m[1]}`,
+      );
   }
 });
 
@@ -215,4 +222,95 @@ test('M9: the comparison page is the committed benchmark report, every arm from 
     () => checkCompareSentence({ ...withLive, arms: { ...withLive.arms, xo: arm({ byMonth: [{ month: 'June', exact: 0, runs: 1 }] }) } }),
     /not what the benchmark report says/,
   );
+});
+
+test('M8: a case study downloaded from Studio is what the site publishes; one that could not be published stops the build', () => {
+  // the committed ones (none until a pilot customer agrees) are all valid, or the build above would have stopped
+  assert.doesNotThrow(() => readCaseStudies(`${REPO}website/case-studies`));
+  const rec = { by: 'u1', at: '2026-12-02T00:00:00.000Z' };
+  const record: PilotRecord = {
+    ...EMPTY_PILOT,
+    baselines: [
+      {
+        ...parseBaseline({
+          from: '2026-09-01',
+          to: '2026-10-31',
+          source: 'timesheets for September and October',
+          monthEndHours: 40,
+          daysToClose: 12,
+          errorsCaught: 2,
+          errorsMade: 3,
+          hourlyCost: 500,
+        }),
+        ...rec,
+      },
+    ],
+    entries: [
+      parseEntry({ kind: 'time', period: '2026-11', hours: 12 }, rec, '2026-12-31'),
+      parseEntry({ kind: 'month_closed', period: '2026-11', closedOn: '2026-12-03' }, rec, '2026-12-31'),
+      parseEntry({ kind: 'running_cost', period: '2026-11', amount: 1200 }, rec, '2026-12-31'),
+    ],
+    satisfaction: { u1: { score: 5, ...rec } },
+  };
+  const facts = recordFacts(record, '2026-11-01', '2026-11-30', 'INR');
+  const report = pilotReport({
+    from: '2026-11-01',
+    to: '2026-11-30',
+    record,
+    criteria: [],
+    events: [],
+    cases: [],
+    policy: { currency: 'INR' },
+    unexplainedBalance: 0,
+    facts,
+  });
+  const consent = parseConsent(
+    {
+      named: false,
+      description: 'a twelve-person finance team',
+      givenBy: 'A. Rao, finance lead',
+      givenOn: '2026-12-20',
+      quote: 'Month-end is a morning now.',
+    },
+    rec,
+    '2026-12-31',
+  );
+  const downloaded = JSON.parse(
+    JSON.stringify(
+      caseStudy({
+        report,
+        facts,
+        currency: 'INR',
+        assumptions: { priceMonthly: 3000, costPerError: 2000 },
+        consent,
+        now: '2026-12-31T00:00:00.000Z',
+      }),
+    ),
+  ) as Record<string, unknown>;
+  const cs = checkCaseStudy('finance-team', downloaded);
+  const built = buildSite({ appUrl: 'https://app.example.com', caseStudies: [cs] });
+  const html = built.pages.get('case-studies/finance-team.html')!;
+  assert.ok(html !== undefined);
+  assert.match(html, /<h1 id="cs-title">A twelve-person finance team: a pilot of XO<\/h1>/);
+  assert.match(html, /<tr><th scope="row">Hours a month-end takes \(hours a month\)<\/th><td>40<\/td><td>12<\/td><td>-70%<\/td><\/tr>/);
+  assert.match(html, /<td>3,000 INR a month<\/td><td>Assumed<\/td>/);
+  assert.match(html, /<td>12 hours a month<\/td><td>Measured<\/td>/);
+  assert.match(html, /\+15,800 INR a month\./, '28 h × 500 + 3 × 2,000 − 1,200 − 3,000');
+  assert.match(html, /Agreed for publishing by A\. Rao, finance lead on 2026-12-20/);
+  assert.match(built.pages.get('case-studies/index.html')!, /<a href="finance-team\.html">a twelve-person finance team<\/a>/);
+  for (const [path, page] of built.pages) assert.match(page, /case-studies\/index\.html">Case studies<\/a>/, `${path}: in the navigation`);
+  assert.doesNotMatch(site.pages.get('index.html')!, /Case studies/, 'no case studies committed: no link to an empty page');
+
+  // what Studio would not let you publish, the build refuses
+  const without = (k: string) => Object.fromEntries(Object.entries(downloaded).filter(([key]) => key !== k));
+  assert.throws(() => checkCaseStudy('x', { ...downloaded, publishable: false }), /not publishable/);
+  assert.throws(() => checkCaseStudy('x', { ...without('consent'), consent: null }), /no recorded consent/);
+  assert.throws(() => checkCaseStudy('x', { ...downloaded, results: (downloaded['results'] as unknown[]).slice(0, 1) }), /fewer than two/);
+  const ret = downloaded['return'] as { monthly: Record<string, number> };
+  assert.throws(
+    () => checkCaseStudy('x', { ...downloaded, return: { ...ret, monthly: { ...ret.monthly, net: ret.monthly['net']! + 1000 } } }),
+    (e: unknown) => e instanceof CaseStudyError && /does not add up/.test((e as Error).message),
+  );
+  assert.throws(() => checkCaseStudy('Finance Team', downloaded), /file name/);
+  assert.throws(() => checkCaseStudy('x', { format: 'something-else' }), /not an xo-case-study\/1 file/);
 });

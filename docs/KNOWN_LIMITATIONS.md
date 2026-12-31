@@ -694,6 +694,17 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [M10] **Commission is per agreement, at the time of the order.** A changed commission needs a new agreement (end the old one); an
   order keeps the commission of the agreement in force when it was made.
 
+## Case studies and the return (M8)
+
+- [M8] **No case study is published yet.** The first needs a real pilot with logged hours and a customer who agrees to it. Until a
+  file is committed to `website/case-studies/`, the site has no case study pages.
+- [M8] **The return counts time and mistakes only.** It does not value days to close, days sales outstanding or the unexplained
+  balance in money. Those appear as results, not in the return.
+- [M8] **Assumptions are not stored.** XO's price, a mistake's cost and a one-off cost are given each time the return is worked out.
+  The downloaded case study records the values used.
+- [M8] **One currency.** A running cost recorded in another currency than the ledger's leaves the return unworked rather than
+  converted.
+
 ## The public comparison page (M9)
 
 - [M9] **Two of four columns until someone runs the model.** `compare.html` shows XO and the automation tool from the committed

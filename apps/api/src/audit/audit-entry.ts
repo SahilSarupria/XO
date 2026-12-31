@@ -80,6 +80,8 @@ export const AUDIT_EVENTS = [
   'ledger.pilot_recorded',
   'ledger.pilot_answered',
   'ledger.pilot_report_recorded',
+  'ledger.case_study_consent_recorded',
+  'ledger.case_study_consent_withdrawn',
   // K2: mail and calendar read for recurring work, parties, deadlines and commitments (counts only); a proposal accepted or dismissed.
   // X1: an XO written in Studio: created, saved, deleted, signed by its author or a reviewer (publishing is xo.published)
   'xo_draft.created',

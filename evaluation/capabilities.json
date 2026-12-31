@@ -527,6 +527,20 @@
       "next": "T"
     },
     {
+      "id": "operate.case-study-and-return",
+      "area": "operate",
+      "capability": "A pilot's case study and its return on what XO costs, from measured numbers, published only with the customer's recorded consent",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/m8-case-study.test.ts",
+        "apps/studio/test/ui/case-study.test.tsx",
+        "packages/evaluation/test/website.test.ts",
+        "docs/adr/0109-case-study-and-return-m8.md"
+      ],
+      "limits": "No case study published yet: the first needs a real pilot and a customer who agrees. The return values time and mistakes only.",
+      "next": "T"
+    },
+    {
       "id": "trust.authorization",
       "area": "trust",
       "capability": "One authorization point for every route; expiring, rotating API keys",

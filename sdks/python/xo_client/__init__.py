@@ -2089,6 +2089,18 @@ class XoClient:
         """PUT /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/baseline — Set the team’s baseline from before XO: a new version, the latest applies (E4; manage role)"""
         return self.request("PUT", "/workspaces/%s/ledgers/%s/pilot/baseline" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(ledger_id, safe="")), query, body)
 
+    def list_workspaces_ledgers_pilot_case_study(self, workspace_id: str, ledger_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/case-study — The case study of a pilot, with the return on what XO costs, from the pilot’s measured numbers (M8; read role)"""
+        return self.request("GET", "/workspaces/%s/ledgers/%s/pilot/case-study" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(ledger_id, safe="")), query)
+
+    def put_workspaces_ledgers_pilot_case_study_consent(self, workspace_id: str, ledger_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/case-study/consent — Record the customer’s consent to publish a case study of the pilot, named or described (M8; manage role)"""
+        return self.request("PUT", "/workspaces/%s/ledgers/%s/pilot/case-study/consent" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(ledger_id, safe="")), query, body)
+
+    def delete_workspaces_ledgers_pilot_case_study_consent(self, workspace_id: str, ledger_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/case-study/consent — Withdraw the customer’s consent: the case study is no longer publishable (M8; manage role)"""
+        return self.request("DELETE", "/workspaces/%s/ledgers/%s/pilot/case-study/consent" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(ledger_id, safe="")), query)
+
     def post_workspaces_ledgers_pilot_entries(self, workspace_id: str, ledger_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/entries — Record a pilot measure only people can give (E4; author role)"""
         return self.request("POST", "/workspaces/%s/ledgers/%s/pilot/entries" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(ledger_id, safe="")), query, body)

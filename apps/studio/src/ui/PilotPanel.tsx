@@ -3,6 +3,7 @@
  * errors caught and made), what only people can record during the pilot (hours spent, the day a month closed, the running cost, a
  * labelled month's result, the release check), the team's survey, and the report: each measure next to its baseline, every success
  * criterion, and the exit the pilot's rules point to. A measure without its baseline is shown as not compared, never guessed.
+ * M8: the case study of the pilot and the return on what XO costs, for the same period.
  */
 import { useState } from 'react';
 import { can, whyNot } from '../domain/access';
@@ -25,6 +26,7 @@ import {
 } from './kit';
 import { Button, ProblemNotice, Skeleton, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
+import { CaseStudySection } from './CaseStudySection';
 
 const day = (d: Date) => d.toISOString().slice(0, 10);
 const month = (d: Date) => d.toISOString().slice(0, 7);
@@ -276,6 +278,25 @@ export function PilotPanel(props: { workspaceId: string; ledgerId: string; ledge
             {p !== undefined && p.reports > 0 ? ` ${p.reports} ${p.reports === 1 ? 'report is' : 'reports are'} recorded.` : ''}
           </p>
         </section>
+      ) : null}
+
+      {p !== undefined && r !== undefined ? (
+        <CaseStudySection
+          workspaceId={ws}
+          ledgerId={lid}
+          ledgerName={props.ledgerName}
+          period={{
+            from: q.from,
+            asOf: q.asOf,
+            ...(q.dso !== '' ? { dsoLedgerId: q.dso } : {}),
+            ...(q.held !== '' ? { heldLedgerId: q.held } : {}),
+          }}
+          baselineHourlyCost={p.baseline?.hourlyCost}
+          consent={p.consent}
+          canManage={canManage}
+          manageHint={canManage ? undefined : whyNot(props.role, 'manage', 'recording the customer’s consent to publish')}
+          onConsentChanged={done}
+        />
       ) : null}
 
       {p !== undefined ? (

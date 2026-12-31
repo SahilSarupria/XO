@@ -26,8 +26,21 @@ export interface PilotEntryView {
   readonly words: string;
 }
 
+/** M8: the customer's consent to publish a case study, as recorded. */
+export interface ConsentView {
+  readonly named: boolean;
+  readonly displayName?: string;
+  readonly description?: string;
+  readonly givenBy: string;
+  readonly givenOn: string;
+  readonly quote?: string;
+  readonly by: string;
+  readonly at: string;
+}
+
 export interface PilotView {
   readonly baseline: PilotBaselineView | null;
+  readonly consent: ConsentView | null;
   readonly versions: number;
   readonly entries: readonly PilotEntryView[];
   readonly reports: number;
@@ -110,6 +123,7 @@ export function parsePilot(v: unknown): PilotView {
   const mine = s['mine'] === null || s['mine'] === undefined ? null : obj(s['mine'], 'satisfaction.mine');
   return {
     baseline: b['baseline'] === null || b['baseline'] === undefined ? null : parseBaselineView(b['baseline']),
+    consent: b['consent'] === null || b['consent'] === undefined ? null : parseConsentView(b['consent']),
     versions: arr(b['baselines'] ?? [], 'baselines').length,
     entries: arr(b['entries'] ?? [], 'entries').map((x, i) => {
       const e = obj(x, `entries[${i}]`);
@@ -172,5 +186,141 @@ export function parsePilotReport(v: unknown): PilotReportView {
       rule: str(exit['rule'], 'exit.rule'),
     },
     toRecord: arr(b['toRecord'] ?? [], 'toRecord').map((x, i) => str(x, `toRecord[${i}]`)),
+  };
+}
+
+function parseConsentView(v: unknown): ConsentView {
+  const c = obj(v, 'consent');
+  const opt = (k: string) => (typeof c[k] === 'string' ? { [k]: c[k] as string } : {});
+  return {
+    named: c['named'] === true,
+    ...opt('displayName'),
+    ...opt('description'),
+    givenBy: str(c['givenBy'], 'consent.givenBy'),
+    givenOn: str(c['givenOn'], 'consent.givenOn'),
+    ...opt('quote'),
+    by: str(c['by'], 'consent.by'),
+    at: str(c['at'], 'consent.at'),
+  };
+}
+
+// ---- M8: the case study and its return
+
+export type InputSourceView = 'measured' | 'baseline' | 'assumed';
+
+export interface ReturnInputView {
+  readonly key: string;
+  readonly label: string;
+  readonly value: number;
+  readonly unit: string;
+  readonly source: InputSourceView;
+  readonly basis: string;
+}
+
+export interface ReturnView {
+  readonly currency: string;
+  readonly inputs: readonly ReturnInputView[];
+  readonly missing: readonly string[];
+  readonly monthly: {
+    readonly hoursSaved: number;
+    readonly timeValue: number;
+    readonly errorsAvoided: number;
+    readonly errorValue: number | null;
+    readonly runningCost: number;
+    readonly price: number;
+    readonly net: number;
+  } | null;
+  readonly paybackMonths: number | null;
+  readonly annualReturnPercent: number | null;
+}
+
+export interface CaseStudyView {
+  readonly from: string;
+  readonly to: string;
+  readonly customer:
+    { readonly named: true; readonly displayName: string } | { readonly named: false; readonly description: string } | null;
+  readonly results: readonly ComparisonView[];
+  readonly notMeasured: readonly string[];
+  readonly return: ReturnView;
+  readonly publishable: boolean;
+  readonly blockers: readonly string[];
+  readonly reportDigest: string;
+}
+
+/** The assumptions of the return; each is sent only when given. */
+export interface ReturnAssumptionsInput {
+  readonly hourlyCost?: number;
+  readonly costPerError?: number;
+  readonly priceMonthly?: number;
+  readonly setupCost?: number;
+}
+
+const SOURCES: readonly InputSourceView[] = ['measured', 'baseline', 'assumed'];
+
+function parseComparison(x: unknown, at: string): ComparisonView {
+  const c = obj(x, at);
+  const better = c['better'];
+  return {
+    measure: str(c['measure'], `${at}.measure`),
+    unit: str(c['unit'], `${at}.unit`),
+    ...n('baseline', optNum(c['baseline'], `${at}.baseline`)),
+    ...n('measured', optNum(c['measured'], `${at}.measured`)),
+    ...n('change', optNum(c['change'], `${at}.change`)),
+    better: better === true ? true : better === false ? false : null,
+    basis: str(c['basis'], `${at}.basis`),
+  };
+}
+
+export function parseCaseStudy(v: unknown): CaseStudyView {
+  const b = obj(v, 'body');
+  if (b['format'] !== 'xo-case-study/1') throw new Error('not a case study');
+  const period = obj(b['period'], 'period');
+  const r = obj(b['return'], 'return');
+  const m = r['monthly'] === null || r['monthly'] === undefined ? null : obj(r['monthly'], 'return.monthly');
+  const cu = b['customer'] === null || b['customer'] === undefined ? null : obj(b['customer'], 'customer');
+  return {
+    from: str(period['from'], 'period.from'),
+    to: str(period['to'], 'period.to'),
+    customer:
+      cu === null
+        ? null
+        : cu['named'] === true
+          ? { named: true, displayName: str(cu['displayName'], 'customer.displayName') }
+          : { named: false, description: str(cu['description'], 'customer.description') },
+    results: arr(b['results'] ?? [], 'results').map((x, i) => parseComparison(x, `results[${i}]`)),
+    notMeasured: arr(b['notMeasured'] ?? [], 'notMeasured').map((x, i) => str(x, `notMeasured[${i}]`)),
+    return: {
+      currency: str(r['currency'], 'return.currency'),
+      inputs: arr(r['inputs'] ?? [], 'return.inputs').map((x, i) => {
+        const e = obj(x, `return.inputs[${i}]`);
+        const source = str(e['source'], `return.inputs[${i}].source`) as InputSourceView;
+        return {
+          key: str(e['key'], `return.inputs[${i}].key`),
+          label: str(e['label'], `return.inputs[${i}].label`),
+          value: num(e['value'], `return.inputs[${i}].value`),
+          unit: str(e['unit'], `return.inputs[${i}].unit`),
+          source: SOURCES.includes(source) ? source : 'assumed',
+          basis: str(e['basis'], `return.inputs[${i}].basis`),
+        };
+      }),
+      missing: arr(r['missing'] ?? [], 'return.missing').map((x, i) => str(x, `return.missing[${i}]`)),
+      monthly:
+        m === null
+          ? null
+          : {
+              hoursSaved: num(m['hoursSaved'], 'monthly.hoursSaved'),
+              timeValue: num(m['timeValue'], 'monthly.timeValue'),
+              errorsAvoided: num(m['errorsAvoided'], 'monthly.errorsAvoided'),
+              errorValue: optNum(m['errorValue'], 'monthly.errorValue') ?? null,
+              runningCost: num(m['runningCost'], 'monthly.runningCost'),
+              price: num(m['price'], 'monthly.price'),
+              net: num(m['net'], 'monthly.net'),
+            },
+      paybackMonths: optNum(r['paybackMonths'], 'return.paybackMonths') ?? null,
+      annualReturnPercent: optNum(r['annualReturnPercent'], 'return.annualReturnPercent') ?? null,
+    },
+    publishable: b['publishable'] === true,
+    blockers: arr(b['blockers'] ?? [], 'blockers').map((x, i) => str(x, `blockers[${i}]`)),
+    reportDigest: str(b['reportDigest'], 'reportDigest'),
   };
 }

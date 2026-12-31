@@ -4747,7 +4747,7 @@ export const openApiDocument = {
         summary: 'A ledger’s pilot: the team’s baseline from before XO and what people recorded during the pilot (E4; read role)',
         'x-xo-permission': 'read',
         description:
-          'Answers `{ baseline (the latest) | null, baselines (every version, with by and at), entries, reports, satisfaction: { answers, mean, mine, each? } }`. Each satisfaction answer is shown only to a manager; everyone sees the count, the mean and their own.',
+          'Answers `{ baseline (the latest) | null, baselines (every version, with by and at), entries, reports, satisfaction: { answers, mean, mine, each? }, consent (the customer’s consent to publish a case study, M8) | null }`. Each satisfaction answer is shown only to a manager; everyone sees the count, the mean and their own.',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
@@ -4824,6 +4824,60 @@ export const openApiDocument = {
           { name: 'heldLedgerId', in: 'query', required: false, schema: { type: 'string' } },
         ],
         responses: { '201': { description: 'The recorded report' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/case-study': {
+      get: {
+        summary: 'The case study of a pilot, with the return on what XO costs, from the pilot’s measured numbers (M8; read role)',
+        'x-xo-permission': 'read',
+        description:
+          'The report’s query (`from`, `asOf`, `dsoLedgerId?`, `heldLedgerId?`) and the assumptions of the return: `hourlyCost?` (overrides the baseline’s), `costPerError?` (not counted when absent), `priceMonthly` (XO’s price a month; the return is not worked out without it), `setupCost?` (a one-off cost, for the payback). Answers `{ format: xo-case-study/1, period, currency, customer: { named, displayName | description } | null, consent | null, quote?, baseline, results (the measures with both a baseline and a measured number; hours count only when the team logged them), notMeasured, satisfaction, gates, exit, return: { inputs: [{ key, label, value, unit, source: measured | baseline | assumed, basis }], missing, monthly: { hoursSaved, timeValue, errorsAvoided, errorValue, runningCost, price, net } | null, paybackMonths, annualReturnPercent }, publishable, blockers, reportDigest }`. `format=markdown` answers the case study as a Markdown download.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'from', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'asOf', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'dsoLedgerId', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'heldLedgerId', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'hourlyCost', in: 'query', required: false, schema: { type: 'number', minimum: 0 } },
+          { name: 'costPerError', in: 'query', required: false, schema: { type: 'number', minimum: 0 } },
+          { name: 'priceMonthly', in: 'query', required: false, schema: { type: 'number', minimum: 0 } },
+          { name: 'setupCost', in: 'query', required: false, schema: { type: 'number', minimum: 0 } },
+          { name: 'format', in: 'query', required: false, schema: { type: 'string', enum: ['json', 'markdown'] } },
+        ],
+        responses: {
+          '200': { description: 'The case study (JSON), or the Markdown download' },
+          '400': { description: 'An assumption or the format is not valid' },
+          '404': { description: 'No such ledger' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/case-study/consent': {
+      put: {
+        summary: 'Record the customer’s consent to publish a case study of the pilot, named or described (M8; manage role)',
+        'x-xo-permission': 'manage',
+        description:
+          'Body `{ named: true, displayName, givenBy, givenOn, quote? }` or `{ named: false, description, givenBy, givenOn, quote? }`: whether the case study uses the customer’s name or a description they agreed to, who at the customer agreed and on what day, and a sentence they agreed to be quoted saying. A new version each time; the latest applies. Needs a recent sign-in. Answers the pilot record. Audited as ledger.case_study_consent_recorded.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: 'The record' },
+          '400': { description: 'A value missing or not valid' },
+          '403': { description: 'Not a manager, or the sign-in is not recent' },
+          '404': { description: 'No such ledger' },
+        },
+      },
+      delete: {
+        summary: 'Withdraw the customer’s consent: the case study is no longer publishable (M8; manage role)',
+        'x-xo-permission': 'manage',
+        description: 'Answers the pilot record. Audited as ledger.case_study_consent_withdrawn.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: 'The record' }, '404': { description: 'No such ledger, or no consent in force' } },
       },
     },
     '/workspaces/{workspaceId}/document-schemas': {

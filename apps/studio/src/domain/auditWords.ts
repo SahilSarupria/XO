@@ -93,6 +93,8 @@ const EVENT_WORDS: Readonly<Record<string, string>> = {
   'ledger.pilot_baseline_set': 'Set a pilot’s baseline',
   'ledger.pilot_recorded': 'Recorded a pilot measure',
   'ledger.pilot_report_recorded': 'Recorded a pilot report',
+  'ledger.case_study_consent_recorded': 'Recorded consent to publish a case study',
+  'ledger.case_study_consent_withdrawn': 'Withdrew consent to publish a case study',
   'ledger.recorded': 'Recorded a document',
   'xo_draft.created': 'Started writing an XO',
   'xo_draft.saved': 'Saved an XO being written',
