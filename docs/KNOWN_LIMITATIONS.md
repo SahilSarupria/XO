@@ -694,6 +694,14 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [M10] **Commission is per agreement, at the time of the order.** A changed commission needs a new agreement (end the old one); an
   order keeps the commission of the agreement in force when it was made.
 
+## The public comparison page (M9)
+
+- [M9] **Two of four columns until someone runs the model.** `compare.html` shows XO and the automation tool from the committed
+  deterministic report. The model and the general agent say "Not measured" until a live run of `npm run bench:vs-model` (with a
+  provider key) is committed as `evaluation/reports/reconcile-vs-model.json`; the page then takes every column from that run.
+- [M9] **The page inherits the benchmark's limits.** One kind of work, generated data, baselines built for the benchmark (see
+  [E5]). The page says so under the table; it does not compare XO with any named product.
+
 ## Generality: a second and a third vertical (E6)
 
 - [E6] **Synthetic sets only.** V2 (invoice reconciliation) and V3 (an order release desk) are measured on sets written for the

@@ -171,3 +171,28 @@ export function renderBaselines(input: {
   lines.push('');
   return lines.join('\n');
 }
+
+/**
+ * M9: the arms that need no model, as data for the public comparison page: their summaries without what varies run to run
+ * (latency), with the seed and months. Committed as `evaluation/reports/reconcile-baselines.json` and checked like the Markdown.
+ */
+export function deterministicSummary(input: {
+  readonly rows: readonly BenchRow[];
+  readonly seeds: readonly number[];
+  readonly months: readonly string[];
+}) {
+  const strip = (s: ArmSummary | undefined) => {
+    if (s === undefined) return null;
+    const { medianLatencyMs: _l, ...rest } = s;
+    return rest;
+  };
+  return {
+    format: 'xo-bench-baselines/1',
+    benchmark: 'reconcile-bench (ADR 0086, 0106)',
+    data: 'generated: 6 invented insurers, 3 covered by the register, 3 months; in the last month one insurer changes its statement layout',
+    seeds: input.seeds,
+    months: input.months,
+    arms: { xo: strip(summariseArm(input.rows, 'xo')), automation: strip(summariseArm(input.rows, 'automation')) },
+    notRun: { model: 'needs a provider key', agent: 'needs a provider key' },
+  };
+}

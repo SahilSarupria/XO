@@ -17,11 +17,12 @@ import type { ModelProvider, ProviderRequest, ProviderResponse } from '@xo/ai-co
 import { DRIFT_INSURER, generateBench, score, truthAsAnswer } from '../../../packages/evaluation/sets/reconcile-bench/bench.js';
 import { AGENT_TOOLS, agentTools, calculate, runAgentArm } from './bench/agent-arm.js';
 import { buildFlow, runFlow } from './bench/automation-arm.js';
-import { renderBaselines } from './bench/baseline-report.js';
+import { deterministicSummary, renderBaselines } from './bench/baseline-report.js';
 import { automationRows, xoRows } from './bench/run-arms.js';
 import { TestServer, withTempDir } from './test-helpers.js';
 
 const REPORT = fileURLToPath(new URL('../../../evaluation/reports/reconcile-baselines.md', import.meta.url));
+const REPORT_JSON = REPORT.replace(/\.md$/, '.json');
 
 test('E5: the benchmark has a third month in which one insurer changes its layout; the scorer still scores the truth as exact', () => {
   const months = generateBench({ seed: 31337, drift: true });
@@ -81,6 +82,13 @@ test('E5: XO is exact on all three months with no model call, and asks only abou
         committed,
         expected,
         'evaluation/reports/reconcile-baselines.md is stale: XO_BENCH_TRIALS=1 XO_BENCH_OUT=../../evaluation/reports/reconcile-baselines.md npm run bench:vs-model -w @xo/api',
+      );
+      // the same arms as data, for the public comparison page (M9)
+      const data = `${JSON.stringify(deterministicSummary({ rows, seeds: [31337], months: months.map((m) => m.label) }), null, 2)}\n`;
+      assert.equal(
+        await readFile(REPORT_JSON, 'utf8').catch(() => ''),
+        data,
+        'evaluation/reports/reconcile-baselines.json is stale (the same command writes it)',
       );
     } finally {
       await server.stop();

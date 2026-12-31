@@ -514,6 +514,19 @@
       "next": "T"
     },
     {
+      "id": "execute.benchmark-baselines",
+      "area": "execute",
+      "capability": "The same reconciliation given to XO, an automation tool, a model and a general agent, scored one way",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/agent-baseline.test.ts",
+        "apps/api/test/benchmark-vs-model.test.ts",
+        "docs/adr/0106-agent-and-automation-baselines-e5.md"
+      ],
+      "limits": "Generated data in one domain; the model and agent arms need a provider key and have no recorded run.",
+      "next": "T"
+    },
+    {
       "id": "trust.authorization",
       "area": "trust",
       "capability": "One authorization point for every route; expiring, rotating API keys",

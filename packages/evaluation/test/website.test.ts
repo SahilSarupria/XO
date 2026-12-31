@@ -7,7 +7,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { ClaimError, CLAIM_LEVELS, allClaims, buildSite, checkClaims, formatLimit, formatPrice } from '../../../website/build.js';
+import {
+  ClaimError,
+  CLAIM_LEVELS,
+  allClaims,
+  buildSite,
+  checkClaims,
+  checkCompareSentence,
+  formatLimit,
+  formatPrice,
+  readBenchNumbers,
+  type ArmNumbers,
+  type BenchNumbers,
+} from '../../../website/build.js';
 import { SITE } from '../../../website/content.js';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
@@ -125,4 +137,82 @@ test('P-6: static budgets on every page: no scripts, no third-party requests, sm
       last = n;
     }
   }
+});
+
+test('M9: the comparison page is the committed benchmark report, every arm from the same run, and an unrun arm says so', () => {
+  const html = site.pages.get('compare.html')!;
+  const report = JSON.parse(readFileSync(`${REPO}evaluation/reports/reconcile-baselines.json`, 'utf8')) as {
+    seeds: number[];
+    months: string[];
+    arms: { xo: ArmNumbers; automation: ArmNumbers };
+  };
+  const n = readBenchNumbers();
+  const live = n.live !== undefined;
+  const rowOf = (label: string) => new RegExp(`<tr><th scope="row">${label}</th>((?:<td>[^<]*</td>){4})</tr>`).exec(html)?.[1] ?? '';
+  const cells = (label: string) => [...rowOf(label).matchAll(/<td>([^<]*)<\/td>/g)].map((m) => m[1]);
+  if (!live) {
+    // without a recorded live run the XO and automation columns are E1's and E5's deterministic arms, word for word
+    const { xo, automation } = report.arms;
+    assert.deepEqual(cells('Months exactly right').slice(0, 2), [
+      `${xo.exactRuns} of ${xo.runs}`,
+      `${automation.exactRuns} of ${automation.runs}`,
+    ]);
+    assert.deepEqual(cells('Records right').slice(0, 2), [
+      `${(xo.recordAccuracy * 100).toFixed(1)}%`,
+      `${(automation.recordAccuracy * 100).toFixed(1)}%`,
+    ]);
+    assert.deepEqual(cells('Steps a person took').slice(0, 2), [String(xo.personSteps), String(automation.personSteps)]);
+    assert.deepEqual(cells('Wrong claims').slice(0, 2), [String(xo.wrongClaims), String(automation.wrongClaims)]);
+    assert.deepEqual(cells('Steps that stopped').slice(0, 2), [String(xo.failures), String(automation.failures)]);
+    assert.deepEqual(cells('Model calls').slice(2), ['Not measured', 'Not measured']);
+    assert.match(html, /Not measured yet: the model given the files and the general agent\./);
+    assert.ok(html.includes(`seed ${report.seeds.join(', ')}`));
+  }
+  // the page links from every page and says what the data is, and who the other arms are not
+  for (const [path, page] of site.pages) assert.match(page, /href="(\.\.\/)?compare\.html">Compare<\/a>/, path);
+  assert.match(html, /Everything in this benchmark is generated/);
+  assert.match(html, /they are not any named product/);
+
+  // a live run fills every column from that run, with the model and the date
+  const arm = (o: Partial<ArmNumbers>): ArmNumbers => ({
+    runs: 3,
+    exactRuns: 3,
+    recordAccuracy: 1,
+    wrongClaims: 0,
+    fabricated: 0,
+    modelCalls: 0,
+    personSteps: 6,
+    failures: 0,
+    byMonth: ['April', 'May', 'June'].map((month) => ({ month, exact: 1, runs: 1 })),
+    ...o,
+  });
+  const stopped = arm({
+    exactRuns: 2,
+    failures: 1,
+    byMonth: ['April', 'May', 'June'].map((month) => ({ month, exact: month === 'June' ? 0 : 1, runs: 1 })),
+  });
+  const withLive: BenchNumbers = {
+    seeds: [1, 2, 3],
+    months: ['April', 'May', 'June'],
+    live: { at: '2027-01-04T10:00:00.000Z', model: 'anthropic:some-model' },
+    arms: {
+      xo: arm({}),
+      automation: stopped,
+      model: arm({ exactRuns: 1, recordAccuracy: 0.8125, wrongClaims: 4, modelCalls: 3 }),
+      agent: arm({ exactRuns: 0, modelCalls: 41 }),
+    },
+  };
+  const other = buildSite({ appUrl: 'https://app.example.com', bench: withLive }).pages.get('compare.html')!;
+  assert.match(other, /<tr><th scope="row">Records right<\/th><td>100\.0%<\/td><td>100\.0%<\/td><td>81\.3%<\/td><td>100\.0%<\/td><\/tr>/);
+  assert.match(other, /<tr><th scope="row">Model calls<\/th><td>0<\/td><td>0<\/td><td>3<\/td><td>41<\/td><\/tr>/);
+  assert.match(other, /Generated reconciliation, April, May, June, seeds 1, 2, 3; model anthropic:some-model, run 2027-01-04/);
+  assert.doesNotMatch(other, /Not measured/);
+
+  // the sentence about the changed layout is checked against the numbers beside it
+  assert.doesNotThrow(() => checkCompareSentence(withLive));
+  assert.throws(() => checkCompareSentence({ ...withLive, arms: { ...withLive.arms, automation: arm({}) } }), ClaimError);
+  assert.throws(
+    () => checkCompareSentence({ ...withLive, arms: { ...withLive.arms, xo: arm({ byMonth: [{ month: 'June', exact: 0, runs: 1 }] }) } }),
+    /not what the benchmark report says/,
+  );
 });

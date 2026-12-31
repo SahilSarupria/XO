@@ -17,7 +17,7 @@ import { dirname, join, resolve } from 'node:path';
 import { AnthropicProvider, GeminiProvider, OllamaProvider, OpenAiProvider, type ModelProvider } from '@xo/ai-core';
 import { generateBench, score } from '../../../packages/evaluation/sets/reconcile-bench/bench.js';
 import { runAgentArm } from '../test/bench/agent-arm.js';
-import { renderBaselines, summariseArm, type BenchRow } from '../test/bench/baseline-report.js';
+import { deterministicSummary, renderBaselines, summariseArm, type BenchRow } from '../test/bench/baseline-report.js';
 import { runModelArm } from '../test/bench/model-arm.js';
 import { automationRows, xoRows } from '../test/bench/run-arms.js';
 import { TestServer, withTempDir } from '../test/test-helpers.js';
@@ -140,8 +140,15 @@ const markdown = renderBaselines({
   deterministic,
 });
 await mkdir(dirname(out), { recursive: true });
-if (out.endsWith('.md')) await writeFile(out, markdown);
-else {
+if (out.endsWith('.md')) {
+  await writeFile(out, markdown);
+  // the deterministic arms as data, for the comparison page (M9): only what is the same on every run of the seed
+  if (deterministic)
+    await writeFile(
+      out.replace(/\.md$/, '.json'),
+      `${JSON.stringify(deterministicSummary({ rows, seeds, months: monthLabels }), null, 2)}\n`,
+    );
+} else {
   await writeFile(out, JSON.stringify(report, null, 2));
   await writeFile(out.replace(/\.json$/, '.md'), markdown);
 }

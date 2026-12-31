@@ -2,7 +2,12 @@
   "ci": {
     "collect": {
       "staticDistDir": "./website/dist",
-      "url": ["http://localhost/index.html", "http://localhost/pricing.html", "http://localhost/legal/terms.html"],
+      "url": [
+        "http://localhost/index.html",
+        "http://localhost/compare.html",
+        "http://localhost/pricing.html",
+        "http://localhost/legal/terms.html"
+      ],
       "numberOfRuns": 3,
       "settings": { "chromeFlags": "--headless=new --no-sandbox" }
     },

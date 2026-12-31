@@ -191,6 +191,25 @@ export const SITE = {
     text: 'When a limit is reached, XO says which one and how to raise it.',
     backedBy: ['operate.signup-and-billing'],
   } satisfies Claim,
+  /** M9: the comparison page, built from the benchmark's committed reports (evaluation/reports). */
+  compare: {
+    title: 'XO next to the other ways of doing the same work',
+    lede: {
+      text: 'The same reconciliation was given to XO, to an automation tool built once, to a model given the files and to a general agent with tools, and every answer was scored the same way.',
+      backedBy: ['execute.benchmark-baselines'],
+    } satisfies Claim,
+    drift: {
+      text: 'In the last month one sender changed the layout of its statement. XO asked about the new layout and had the month exactly right; the automation tool stopped on that statement and left it unanswered.',
+      backedBy: ['execute.benchmark-baselines', 'execute.reconciliation'],
+    } satisfies Claim,
+    method: [
+      'XO composes the work from the goal and asks a person what a document is and which column holds what, once per layout. It keeps what it learns, so it is scored on everything reconciled so far.',
+      'The automation tool is a flow a person builds once from the first month: the columns of each statement and of the register, and two rules. It never guesses; a column it was built on that is missing stops it.',
+      'The model is given each month’s files whole, with the same rules, in one call. The general agent gets the same rules and general tools (list the files, read rows, arithmetic) and starts each month afresh.',
+    ],
+    limits:
+      'Everything in this benchmark is generated: invented insurers, policies and amounts, one kind of work. It shows how each way of working behaves, not how any of them does on your documents. The automation tool and the agent are built for the benchmark; they are not any named product.',
+  },
   legal: [
     { slug: 'terms', title: 'Terms of service' },
     { slug: 'privacy', title: 'Privacy policy' },

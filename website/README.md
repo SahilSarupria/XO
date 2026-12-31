@@ -12,6 +12,12 @@ Static pages, no scripts, no web fonts, no third-party requests.
 - **Samples:** "Open the … sample" goes to `<app>/signup?plan=free&sample=<id>`. After sign-up, the app creates the sample
   workspace with `POST /organizations/{orgId}/sample-workspaces { "sample": "<id>" }`. The sample documents are in
   `apps/api/config/samples/`, and every one says it is made up.
+- **Comparison (M9):** `compare.html` is built from the committed benchmark report. It uses
+  `evaluation/reports/reconcile-vs-model.json` when the model and agent arms have been run and the file committed
+  (`npm run bench:vs-model -w @xo/api` with a provider key). Otherwise it uses `evaluation/reports/reconcile-baselines.json`,
+  which has only the arms that need no model and which `apps/api/test/agent-baseline.test.ts` keeps current. Each column
+  comes from the same report. An arm that has not run shows "Not measured". The build stops if the sentence about the
+  changed layout disagrees with the numbers beside it.
 - **Legal pages:** placeholders. Counsel writes them (wave T).
 - **Budgets:** `lighthouserc.json` (the `Website` workflow). At the last local run, every page scored 0.97 or more on
   performance and 1.0 on accessibility, best practices and SEO, at under 15 kB a page.

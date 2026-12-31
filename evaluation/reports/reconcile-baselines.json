@@ -1,0 +1,87 @@
+{
+  "format": "xo-bench-baselines/1",
+  "benchmark": "reconcile-bench (ADR 0086, 0106)",
+  "data": "generated: 6 invented insurers, 3 covered by the register, 3 months; in the last month one insurer changes its statement layout",
+  "seeds": [
+    31337
+  ],
+  "months": [
+    "April",
+    "May",
+    "June"
+  ],
+  "arms": {
+    "xo": {
+      "runs": 3,
+      "exactRuns": 3,
+      "recordAccuracy": 1,
+      "wrongClaims": 0,
+      "fabricated": 0,
+      "totalsRight": "18 of 18",
+      "modelCalls": 0,
+      "personSteps": 6,
+      "tokens": 0,
+      "bytesSentToModel": 0,
+      "unparsed": 0,
+      "failures": 0,
+      "byMonth": [
+        {
+          "month": "April",
+          "exact": 1,
+          "runs": 1,
+          "accuracy": 1
+        },
+        {
+          "month": "May",
+          "exact": 1,
+          "runs": 1,
+          "accuracy": 1
+        },
+        {
+          "month": "June",
+          "exact": 1,
+          "runs": 1,
+          "accuracy": 1
+        }
+      ]
+    },
+    "automation": {
+      "runs": 3,
+      "exactRuns": 2,
+      "recordAccuracy": 0.8969072164948454,
+      "wrongClaims": 0,
+      "fabricated": 0,
+      "totalsRight": "17 of 18",
+      "modelCalls": 0,
+      "personSteps": 24,
+      "tokens": 0,
+      "bytesSentToModel": 0,
+      "unparsed": 0,
+      "failures": 1,
+      "byMonth": [
+        {
+          "month": "April",
+          "exact": 1,
+          "runs": 1,
+          "accuracy": 1
+        },
+        {
+          "month": "May",
+          "exact": 1,
+          "runs": 1,
+          "accuracy": 1
+        },
+        {
+          "month": "June",
+          "exact": 0,
+          "runs": 1,
+          "accuracy": 0.6875
+        }
+      ]
+    }
+  },
+  "notRun": {
+    "model": "needs a provider key",
+    "agent": "needs a provider key"
+  }
+}

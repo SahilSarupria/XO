@@ -237,6 +237,9 @@ section.band {
 .steps li {
   padding: 0.3rem 0;
 }
+.sample + p {
+  margin-top: 0.75rem;
+}
 .sample {
   margin-top: 1.5rem;
   border: 1px dashed var(--graphite);

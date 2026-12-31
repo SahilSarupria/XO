@@ -133,6 +133,9 @@ XO_BENCH_PROVIDER=gemini XO_BENCH_MODEL=... GEMINI_API_KEY=... npm run bench:vs-
 
 `evaluation/reports/reconcile-baselines.md` holds the arms that need no model, for seed 31337; `apps/api/test/agent-baseline.test.ts`
 checks it against the code (regenerate it with `XO_BENCH_TRIALS=1 XO_BENCH_OUT=../../evaluation/reports/reconcile-baselines.md`).
+The same command writes `reconcile-baselines.json`, which the public comparison page (`website/compare.html`, M9, ADR 0108) is
+built from. To fill the page's model and agent columns, run all four arms with a key and commit the
+`evaluation/reports/reconcile-vs-model.json` it writes; the page then takes every column from that run.
 
 ## Not yet
 

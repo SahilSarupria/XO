@@ -49,6 +49,8 @@ export function allClaims(): { where: string; claim: Claim }[] {
     ]),
     { where: 'start', claim: SITE.start.claim },
     { where: 'pricing', claim: SITE.pricingClaim },
+    { where: 'compare: lede', claim: SITE.compare.lede },
+    { where: 'compare: drift', claim: SITE.compare.drift },
   ];
 }
 
@@ -94,7 +96,7 @@ function page(o: { title: string; description: string; path: string; body: strin
 <div class="wrap">
 <header class="site">
 <a class="wordmark" href="${up}index.html">XO</a>
-<nav class="site" aria-label="Site"><a href="${up}index.html#examples">Examples</a><a href="${up}pricing.html">Pricing</a><a href="${up}index.html#start">Try it</a></nav>
+<nav class="site" aria-label="Site"><a href="${up}index.html#examples">Examples</a><a href="${up}compare.html">Compare</a><a href="${up}pricing.html">Pricing</a><a href="${up}index.html#start">Try it</a></nav>
 </header>
 <main id="main">
 ${o.body}
@@ -214,6 +216,150 @@ ${claimP(SITE.pricingClaim, 'note')}
 </section>`;
 }
 
+/** M9: one arm's measured summary, as the benchmark's reports write it (apps/api/test/bench/baseline-report.ts). */
+export interface ArmNumbers {
+  readonly runs: number;
+  readonly exactRuns: number;
+  readonly recordAccuracy: number;
+  readonly wrongClaims: number;
+  readonly fabricated: number;
+  readonly modelCalls: number;
+  readonly personSteps: number;
+  readonly failures: number;
+  readonly byMonth: readonly { readonly month: string; readonly exact: number; readonly runs: number }[];
+}
+/** The numbers on the comparison page: one run of the benchmark, every arm from the same seeds. */
+export interface BenchNumbers {
+  readonly seeds: readonly number[];
+  readonly months: readonly string[];
+  /** Set when the model and agent arms ran: which model, and when. */
+  readonly live?: { readonly at: string; readonly model: string };
+  readonly arms: {
+    readonly xo: ArmNumbers | null;
+    readonly automation: ArmNumbers | null;
+    readonly model: ArmNumbers | null;
+    readonly agent: ArmNumbers | null;
+  };
+}
+
+/**
+ * The committed reports: `evaluation/reports/reconcile-vs-model.json` when someone has run the model and agent arms (E1, E5)
+ * and committed the result, otherwise `evaluation/reports/reconcile-baselines.json` (the arms that need no model, checked
+ * current by apps/api/test/agent-baseline.test.ts). The page never mixes runs: every column comes from the same report.
+ */
+export function readBenchNumbers(): BenchNumbers {
+  try {
+    const l = JSON.parse(readFileSync(join(REPO, 'evaluation/reports/reconcile-vs-model.json'), 'utf8')) as {
+      at?: string;
+      model?: string;
+      seeds?: number[];
+      xo?: ArmNumbers;
+      automation?: ArmNumbers;
+      modelArm?: ArmNumbers;
+      agent?: ArmNumbers;
+    };
+    if (
+      typeof l.at === 'string' &&
+      typeof l.model === 'string' &&
+      !l.model.startsWith('none') &&
+      ((l.modelArm ?? null) !== null || (l.agent ?? null) !== null) &&
+      l.xo !== undefined
+    )
+      return {
+        seeds: l.seeds ?? [],
+        months: l.xo.byMonth.map((m) => m.month),
+        live: { at: l.at, model: l.model },
+        arms: { xo: l.xo, automation: l.automation ?? null, model: l.modelArm ?? null, agent: l.agent ?? null },
+      };
+  } catch {
+    // no live report committed: the baselines below
+  }
+  const b = JSON.parse(readFileSync(join(REPO, 'evaluation/reports/reconcile-baselines.json'), 'utf8')) as {
+    format: string;
+    seeds: number[];
+    months: string[];
+    arms: { xo: ArmNumbers | null; automation: ArmNumbers | null };
+  };
+  if (b.format !== 'xo-bench-baselines/1') throw new Error('evaluation/reports/reconcile-baselines.json is not a baselines report');
+  return { seeds: b.seeds, months: b.months, arms: { ...b.arms, model: null, agent: null } };
+}
+
+/**
+ * The page's one sentence about the changed layout is checked against the numbers it sits beside: XO had the last month
+ * exactly right and the automation tool did not and stopped. A report that says otherwise stops the build.
+ */
+export function checkCompareSentence(n: BenchNumbers): void {
+  const last = n.months.at(-1);
+  const month = (a: ArmNumbers | null) => a?.byMonth.find((m) => m.month === last);
+  const xo = month(n.arms.xo);
+  const auto = month(n.arms.automation);
+  if (
+    xo === undefined ||
+    auto === undefined ||
+    xo.exact !== xo.runs ||
+    auto.exact === auto.runs ||
+    (n.arms.automation?.failures ?? 0) === 0
+  )
+    throw new ClaimError(
+      `compare: the sentence about ${last ?? 'the last month'} is not what the benchmark report says; change the sentence or the product`,
+    );
+}
+
+const percent = (x: number) => `${(x * 100).toFixed(1)}%`;
+
+function compareBody(n: BenchNumbers): string {
+  checkCompareSentence(n);
+  const c = SITE.compare;
+  const arms: { name: string; a: ArmNumbers | null }[] = [
+    { name: 'XO', a: n.arms.xo },
+    { name: 'Automation tool', a: n.arms.automation },
+    { name: 'Model given the files', a: n.arms.model },
+    { name: 'General agent', a: n.arms.agent },
+  ];
+  const rows: [string, (x: ArmNumbers) => string][] = [
+    ['Months exactly right', (x) => `${x.exactRuns} of ${x.runs}`],
+    ['Records right', (x) => percent(x.recordAccuracy)],
+    ['Wrong claims', (x) => String(x.wrongClaims)],
+    ['Reconciliations invented', (x) => String(x.fabricated)],
+    ['Model calls', (x) => String(x.modelCalls)],
+    ['Steps a person took', (x) => String(x.personSteps)],
+    ['Steps that stopped', (x) => String(x.failures)],
+  ];
+  const source = `Generated reconciliation, ${n.months.join(', ')}, seed${n.seeds.length === 1 ? '' : 's'} ${n.seeds.join(', ')}${
+    n.live !== undefined ? `; model ${n.live.model}, run ${n.live.at.slice(0, 10)}` : ''
+  }`;
+  const unmeasured = arms.filter((x) => x.a === null).map((x) => x.name.toLowerCase());
+  return `<section class="hero" aria-labelledby="compare-title">
+<h1 id="compare-title">${esc(c.title)}</h1>
+${claimP(c.lede, 'lede')}
+<div class="sample">
+<table>
+<caption data-kind="label">The same generated work, scored one way</caption>
+<thead><tr><td></td>${arms.map((x) => `<th scope="col">${esc(x.name)}</th>`).join('')}</tr></thead>
+<tbody>
+${rows.map(([label, f]) => `<tr><th scope="row">${esc(label)}</th>${arms.map((x) => `<td>${x.a === null ? 'Not measured' : esc(f(x.a))}</td>`).join('')}</tr>`).join('\n')}
+</tbody>
+</table>
+</div>
+${copyP('label', source, 'note')}
+${claimP(c.drift)}
+${
+  unmeasured.length > 0
+    ? copyP(
+        'label',
+        `Not measured yet: the ${unmeasured.join(' and the ')}. Those runs need a model and its key, and the page shows only a run that has been recorded.`,
+        'note',
+      )
+    : ''
+}
+</section>
+<section class="band" aria-labelledby="method-title">
+<h2 id="method-title">How each one was run</h2>
+${c.method.map((m) => copyP('label', m)).join('\n')}
+${copyP('label', c.limits, 'note')}
+</section>`;
+}
+
 function legalBody(title: string): string {
   return `<section class="hero" aria-labelledby="legal-title">
 <h1 id="legal-title">${esc(title)}</h1>
@@ -226,7 +372,9 @@ export interface BuiltSite {
 }
 
 export function buildSite(
-  o: { appUrl: string; plans?: PlansFile; capabilities?: readonly Capability[] } = { appUrl: 'https://app.example.com' },
+  o: { appUrl: string; plans?: PlansFile; capabilities?: readonly Capability[]; bench?: BenchNumbers } = {
+    appUrl: 'https://app.example.com',
+  },
 ): BuiltSite {
   const capabilities =
     o.capabilities ??
@@ -255,6 +403,16 @@ export function buildSite(
       description: 'XO plans and the limits each one enforces.',
       path: 'pricing.html',
       body: pricingBody(plans, o.appUrl),
+      css,
+    }),
+  );
+  pages.set(
+    'compare.html',
+    page({
+      title: 'Compare | XO',
+      description: 'XO next to an automation tool, a model and a general agent, on the same generated reconciliation.',
+      path: 'compare.html',
+      body: compareBody(o.bench ?? readBenchNumbers()),
       css,
     }),
   );
