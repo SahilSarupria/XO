@@ -465,6 +465,27 @@ test('V12: a request for changes to a standing approval is withdrawn by its auth
       201,
     );
     const other = TestServer.authHeader((await e.server.issueAdditionalIdentity('reviewer-2')).apiKey);
+    // the view says who asked, and whether the caller did; the asker's Inbox keeps it, marked sent back
+    const seen = (await e.server.request('GET', url, undefined, e.reviewer)).json<{ changesRequested: { by: string; byYou: boolean } }>();
+    assert.equal(seen.changesRequested.byYou, true);
+    assert.equal(
+      (await e.server.request('GET', url, undefined, other)).json<{ changesRequested: { byYou: boolean } }>().changesRequested.byYou,
+      false,
+    );
+    const inbox = (await e.server.request('GET', `/workspaces/${e.ws}/control/inbox`, undefined, e.reviewer)).json<{
+      standing: { proposals: { standingApprovalId: string; status: string }[] };
+    }>();
+    assert.deepEqual(
+      inbox.standing.proposals.filter((p) => p.standingApprovalId === s.id).map((p) => p.status),
+      ['changes_requested'],
+    );
+    const othersInbox = (await e.server.request('GET', `/workspaces/${e.ws}/control/inbox`, undefined, other)).json<{
+      standing: { proposals: { standingApprovalId: string }[] };
+    }>();
+    assert.ok(
+      !othersInbox.standing.proposals.some((p) => p.standingApprovalId === s.id),
+      'not in the Inbox of someone who neither asked nor proposed',
+    );
     assert.equal((await e.server.request('POST', `${url}/withdraw-changes`, {}, other)).status, 409, 'another reviewer did not ask');
     const w = await e.server.request('POST', `${url}/withdraw-changes`, {}, e.reviewer);
     assert.equal(w.status, 200, w.bodyText);

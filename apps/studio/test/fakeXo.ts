@@ -188,6 +188,8 @@ export class FakeXo {
     proposedBy: string;
     approvedBy?: string;
     comment?: string;
+    /** V12: who sent it back (the signed-in person in these tests is "sally"). */
+    commentBy?: string;
     revokedReason?: string;
   }> = [];
   /** UW-16c: what the form sent, the batch approvals revoked, and whether the platform refuses a proposal that lets everything vary. */
@@ -1100,13 +1102,18 @@ export class FakeXo {
       return reply(200, {
         standing: {
           proposals: this.standingApprovals
-            .filter((x) => x.status === 'proposed')
+            .filter(
+              (x) =>
+                x.status === 'proposed' ||
+                (x.status === 'changes_requested' && ((x.commentBy ?? 'sally') === 'sally' || x.proposedBy === 'sally')),
+            )
             .map((x) => ({
               standingApprovalId: x.id,
               definitionId: x.body['definitionId'],
               items: 3,
               preparedByYou: x.proposedBy === 'sally',
               proposedAt: '2026-11-20T10:00:00.000Z',
+              status: x.status,
             })),
           expiring: [],
           fallbacks: [],
@@ -1186,7 +1193,16 @@ export class FakeXo {
       proposedAt: '2026-11-20T10:00:00.000Z',
       ...(x.body['note'] !== undefined ? { note: x.body['note'] } : {}),
       ...(x.approvedBy !== undefined ? { approvedBy: x.approvedBy, approvedAt: '2026-11-20T11:00:00.000Z' } : {}),
-      ...(x.comment !== undefined ? { changesRequested: { comment: x.comment, at: '2026-11-20T11:00:00.000Z' } } : {}),
+      ...(x.comment !== undefined
+        ? {
+            changesRequested: {
+              comment: x.comment,
+              at: '2026-11-20T11:00:00.000Z',
+              by: x.commentBy ?? 'sally',
+              byYou: (x.commentBy ?? 'sally') === 'sally',
+            },
+          }
+        : {}),
       ...(x.revokedReason !== undefined ? { revoked: { at: '2026-11-20T12:00:00.000Z', reason: x.revokedReason } } : {}),
       usage: { period: x.body['limits'].period, runs: 1, items: 2 },
       uses: [],
@@ -1225,6 +1241,16 @@ export class FakeXo {
     if (method === 'GET' && (m = path.match(/^\/workspaces\/[^/]+\/standing-approvals\/([^/]+)$/))) {
       const x = this.standingApprovals.find((y) => y.id === m![1]);
       return x === undefined ? err(404, 'XO_NOT_FOUND', 'no standing approval') : reply(200, standingView(x));
+    }
+    if (method === 'POST' && (m = path.match(/^\/workspaces\/[^/]+\/standing-approvals\/([^/]+)\/withdraw-changes$/))) {
+      const x = this.standingApprovals.find((y) => y.id === m![1]);
+      if (x === undefined) return err(404, 'XO_NOT_FOUND', 'no standing approval');
+      if (x.status !== 'changes_requested')
+        return standingRefuse('no_changes_requested', 'no request for changes is open on this standing approval');
+      x.status = 'proposed';
+      delete x.comment;
+      delete x.commentBy;
+      return reply(200, { standingApprovalId: x.id, withdrawn: { by: 'sally', at: '2026-11-20T12:00:00.000Z' }, status: 'proposed' });
     }
     if (method === 'POST' && (m = path.match(/^\/workspaces\/[^/]+\/standing-approvals\/([^/]+)\/(approve|request-changes|revoke)$/))) {
       const x = this.standingApprovals.find((y) => y.id === m![1]);

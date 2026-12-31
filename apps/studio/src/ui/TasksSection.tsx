@@ -118,10 +118,13 @@ export function TasksSection(props: {
     ...(runtime?.standing.proposals ?? []).map((sp): InboxItem => ({
       key: `standing:${sp.standingApprovalId}`,
       title: 'Let a workflow run without asking each time',
-      sub: sp.preparedByYou
-        ? 'Asked by you \u00b7 waiting for someone else'
-        : `${sp.items} ${sp.items === 1 ? 'item' : 'items'} in the sample \u00b7 waiting for your approval`,
-      badge: 'Approve a standing approval',
+      sub:
+        sp.status === 'changes_requested'
+          ? 'Sent back for changes \u00b7 the person who asked can withdraw the request'
+          : sp.preparedByYou
+            ? 'Asked by you \u00b7 waiting for someone else'
+            : `${sp.items} ${sp.items === 1 ? 'item' : 'items'} in the sample \u00b7 waiting for your approval`,
+      badge: sp.status === 'changes_requested' ? 'Sent back for changes' : 'Approve a standing approval',
       standing: sp,
     })),
     ...(runtime?.batches ?? []).map((b): InboxItem => ({

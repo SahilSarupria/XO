@@ -462,7 +462,7 @@ export interface StandingView {
   readonly approvedBy?: string;
   readonly approvedAt?: string;
   readonly selfApproved?: boolean;
-  readonly changesRequested?: { readonly comment: string; readonly at: string };
+  readonly changesRequested?: { readonly comment: string; readonly at: string; readonly by?: string; readonly byYou?: boolean };
   readonly revoked?: { readonly at: string; readonly reason: string };
   /** In the current period (list and detail only). */
   readonly usage?: { readonly period: StandingPeriod; readonly runs: number; readonly items: number };
@@ -482,6 +482,8 @@ export interface StandingInbox {
     readonly items: number;
     readonly preparedByYou: boolean;
     readonly proposedAt: string;
+    /** V12: `changes_requested` when it was sent back (shown to the person who asked and to its proposer). */
+    readonly status: 'proposed' | 'changes_requested';
   }[];
   readonly expiring: readonly { readonly standingApprovalId: string; readonly expiresAt: string }[];
   readonly fallbacks: readonly {
@@ -505,6 +507,7 @@ function parseStandingInbox(v: unknown, path: string): StandingInbox {
         items: num(y['items'], `${p}.items`),
         preparedByYou: bool(y['preparedByYou'], `${p}.preparedByYou`),
         proposedAt: str(y['proposedAt'], `${p}.proposedAt`),
+        status: y['status'] === 'changes_requested' ? ('changes_requested' as const) : ('proposed' as const),
       };
     }),
     expiring: arr(o['expiring'], `${path}.expiring`).map((x, i) => {
@@ -612,6 +615,8 @@ export function parseStanding(v: unknown, path = 'standingApproval'): StandingVi
           changesRequested: {
             comment: str(ch['comment'], `${path}.changesRequested.comment`),
             at: str(ch['at'], `${path}.changesRequested.at`),
+            ...(typeof ch['by'] === 'string' ? { by: ch['by'] } : {}),
+            ...(ch['byYou'] === true ? { byYou: true } : {}),
           },
         }
       : {}),

@@ -112,7 +112,7 @@ export function registerStandingApprovalRoutes(
     const now = new Date();
     const out = [];
     for (const r of await s.list()) {
-      const v = standingView(r, s, now);
+      const v = standingView(r, s, now, requirePrincipal(req).id);
       const key = periodKey(r.proposal.policy.limits.period, now);
       out.push({
         ...v,
@@ -131,7 +131,7 @@ export function registerStandingApprovalRoutes(
     const now = new Date();
     const key = periodKey(r.proposal.policy.limits.period, now);
     return json(200, {
-      ...standingView(r, s, now),
+      ...standingView(r, s, now, requirePrincipal(req).id),
       usage: { period: r.proposal.policy.limits.period, ...(await s.usesIn(id, key)) },
       uses: (await s.uses(id)).slice(0, 50).map((u) => ({ runId: u.runId, items: u.items, at: u.at })),
       fallbacks: (await s.fallbacks(id)).slice(0, 50),

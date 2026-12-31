@@ -90,7 +90,9 @@ export function StandingCard(props: {
     () => client.getStandingApproval(props.workspaceId, props.standingApprovalId),
     [client, props.workspaceId, props.standingApprovalId],
   );
-  const s = loadedValue(load.state);
+  // the view the last action answered with, until the card loads again
+  const [answered, setAnswered] = useState<StandingView | undefined>();
+  const s = answered ?? loadedValue(load.state);
   const [confirming, setConfirming] = useState(false);
   const [asking, setAsking] = useState(false);
   const [comment, setComment] = useState('');
@@ -110,14 +112,25 @@ export function StandingCard(props: {
       setDone(message);
       props.onChanged(message);
     });
+  const withdraw = (shown: StandingView) =>
+    void run(async () => {
+      setProblem(undefined);
+      const r = await client.withdrawStandingChanges(props.workspaceId, shown.standingApprovalId);
+      if (!r.ok) return setProblem(r.problem);
+      setAnswered(undefined);
+      load.reload();
+      props.onChanged('Your request for changes is withdrawn. The standing approval is open to decide again.');
+    });
   const askForChanges = (shown: StandingView) =>
     void run(async () => {
       setProblem(undefined);
       const r = await client.requestStandingChanges(props.workspaceId, shown.standingApprovalId, comment.trim());
       if (!r.ok) return setProblem(r.problem);
-      const message = 'Sent back with your comment. Nothing runs under it.';
-      setDone(message);
-      props.onChanged(message);
+      // the card stays (it is now sent back, and its asker may withdraw that); the message is said once, by the page
+      setAsking(false);
+      setComment('');
+      setAnswered(r.value);
+      props.onChanged('Sent back with your comment. Nothing runs under it.');
     });
 
   if (load.state.phase === 'error' && s === undefined) return <ProblemNotice problem={load.state.problem} onRetry={load.reload} />;
@@ -140,6 +153,22 @@ export function StandingCard(props: {
         <p className="notice notice-success" role="status">
           {done}
         </p>
+      ) : null}
+      {done === undefined && s.status === 'changes_requested' && s.changesRequested !== undefined ? (
+        <div className="cc-actions" role="group" aria-label="Request for changes">
+          <p className="small">
+            Sent back {formatWhen(s.changesRequested.at)}
+            {s.changesRequested.byYou === true ? ' by you' : s.changesRequested.by !== undefined ? ` by ${s.changesRequested.by}` : ''}: “
+            {s.changesRequested.comment}”
+          </p>
+          {s.changesRequested.byYou === true || props.role === 'admin' ? (
+            <Button variant="secondary" onClick={() => withdraw(s)} pending={busy}>
+              Withdraw the request for changes
+            </Button>
+          ) : (
+            <p className="muted small">Only the person who asked for changes, or an admin, can withdraw the request.</p>
+          )}
+        </div>
       ) : null}
       {done === undefined && s.status === 'proposed' ? (
         <div className="cc-actions">

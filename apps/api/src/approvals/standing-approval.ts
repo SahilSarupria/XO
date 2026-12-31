@@ -121,7 +121,8 @@ export interface ProposeStanding {
 }
 
 /** The record a person sees and decides on. It carries counts of pinned values, never the values. */
-export function standingView(r: StandingRecord, store: StandingStore, now: Date): Record<string, unknown> {
+/** `viewer`: the caller, so a request for changes says whether they asked for it (V12: only they, or an admin, may withdraw it). */
+export function standingView(r: StandingRecord, store: StandingStore, now: Date, viewer?: string): Record<string, unknown> {
   const p = r.proposal.policy;
   return {
     standingApprovalId: p.standingApprovalId,
@@ -150,7 +151,16 @@ export function standingView(r: StandingRecord, store: StandingStore, now: Date)
     ...(r.approval !== undefined
       ? { approvedBy: r.approval.payload.reviewerId, approvedAt: r.approval.payload.at, selfApproved: r.approval.payload.selfApproved }
       : {}),
-    ...(r.changes !== undefined ? { changesRequested: { comment: r.changes.comment, at: r.changes.at } } : {}),
+    ...(r.changes !== undefined
+      ? {
+          changesRequested: {
+            comment: r.changes.comment,
+            at: r.changes.at,
+            by: r.changes.by.id,
+            ...(viewer !== undefined ? { byYou: r.changes.by.id === viewer } : {}),
+          },
+        }
+      : {}),
     ...(r.revocation !== undefined ? { revoked: { at: r.revocation.at, reason: r.revocation.reason } } : {}),
   };
 }
@@ -443,7 +453,7 @@ export async function requestStandingChanges(deps: RunnerDeps, r: RequestStandin
     outcome: 'completed',
     metadata: { standingApprovalId: r.id },
   } as never);
-  return standingView(await store.get(r.id), store, new Date());
+  return standingView(await store.get(r.id), store, new Date(), r.actor.id);
 }
 
 /** V12: the person who asked for changes to a standing approval (or an admin) withdraws the request; it waits for a decision again. */

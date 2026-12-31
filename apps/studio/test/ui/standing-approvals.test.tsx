@@ -155,6 +155,44 @@ describe('standing approvals', () => {
     expect(api.standingApprovals[0]).toMatchObject({ status: 'changes_requested', comment: 'fewer recipients per run' });
   });
 
+  it('V12: the person who sent a standing approval back sees it in the Inbox and can withdraw the request', async () => {
+    const api = new FakeXo();
+    seed(api);
+    const user = await signedIn(api);
+    await openInbox(user);
+    const card = await screen.findByLabelText('Standing approval to decide');
+    await user.click(within(card).getByRole('button', { name: 'Ask for changes' }));
+    await user.type(within(card).getByLabelText('What should change?'), 'fewer recipients per run');
+    await user.click(within(card).getByRole('button', { name: 'Send back' }));
+    expect(await screen.findByText(/Sent back with your comment/)).toBeInTheDocument();
+    // it stays in the Inbox, marked as sent back, with the request and a way to take it back
+    expect(await screen.findByText(/Sent back for changes · the person who asked can withdraw the request/)).toBeInTheDocument();
+    await user.click(screen.getByText(/Sent back for changes · the person who asked can withdraw the request/));
+    const again = await screen.findByLabelText('Standing approval to decide');
+    const group = await within(again).findByRole('group', { name: 'Request for changes' });
+    expect(group).toHaveTextContent('by you: “fewer recipients per run”');
+    await user.click(within(group).getByRole('button', { name: 'Withdraw the request for changes' }));
+    expect(await screen.findByText(/Your request for changes is withdrawn/)).toBeInTheDocument();
+    expect(api.standingApprovals[0]).toMatchObject({ status: 'proposed' });
+    expect(api.standingApprovals[0]!.comment).toBeUndefined();
+  });
+
+  it('V12: a proposer sees their standing approval sent back by someone else, with who asked; an admin may withdraw it', async () => {
+    const api = new FakeXo();
+    seed(api);
+    api.standingApprovals[0]!.status = 'changes_requested';
+    api.standingApprovals[0]!.comment = 'smaller weekly limit';
+    api.standingApprovals[0]!.commentBy = 'amir';
+    const user = await signedIn(api);
+    await openInbox(user);
+    await user.click(await screen.findByText(/Sent back for changes · the person who asked/));
+    const card = await screen.findByLabelText('Standing approval to decide');
+    const group = await within(card).findByRole('group', { name: 'Request for changes' });
+    expect(group).toHaveTextContent('by amir: “smaller weekly limit”');
+    expect(within(group).getByRole('button', { name: 'Withdraw the request for changes' })).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: 'Approve' })).toBeNull();
+  });
+
   it('UW-16c: revoking needs a reason and a confirmation, and the list shows it revoked', async () => {
     const api = new FakeXo();
     const id = seed(api, { status: 'active' });

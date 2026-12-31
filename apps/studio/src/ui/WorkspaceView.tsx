@@ -295,7 +295,7 @@ export function WorkspaceView(props: {
       : control.batches.length +
         control.steps.length +
         control.attention.length +
-        control.standing.proposals.filter((p) => !p.preparedByYou).length;
+        control.standing.proposals.filter((p) => !p.preparedByYou && p.status === 'proposed').length;
   const planWaitingList = loadedValue(planWaiting.state) ?? [];
   const planRunList = loadedValue(planRuns.state) ?? [];
   const taskCount =

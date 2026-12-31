@@ -1744,6 +1744,15 @@ export class XoClient {
       this.json({ comment }),
     );
   }
+  /** V12: the person who asked for changes (or an admin) takes the request back; the approval is open to decide again. */
+  withdrawStandingChanges(ws: string, id: string): Promise<Result<{ status: string }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/standing-approvals/${enc(id)}/withdraw-changes`,
+      (b) => ({ status: typeof (b as { status?: unknown })?.status === 'string' ? String((b as { status: string }).status) : 'proposed' }),
+      this.json({}),
+    );
+  }
   revokeStandingApproval(ws: string, id: string, reason: string): Promise<Result<StandingView>> {
     return this.call('POST', `/workspaces/${enc(ws)}/standing-approvals/${enc(id)}/revoke`, (b) => parseStanding(b), this.json({ reason }));
   }

@@ -1810,7 +1810,9 @@ export async function controlInbox(
   for (const r of await standingStore.list()) {
     const pol = r.proposal.policy;
     const st = standingStore.status(r, new Date(now));
-    if (st === 'proposed')
+    // V12: one sent back stays in the Inbox of the person who asked for changes (to withdraw the request) and of its proposer
+    const sentBack = st === 'changes_requested' && (r.changes?.by.id === actorId || r.proposal.proposedBy.id === actorId);
+    if (st === 'proposed' || sentBack)
       standing.proposals.push({
         standingApprovalId: pol.standingApprovalId,
         definitionId: pol.definitionId,
@@ -1818,6 +1820,7 @@ export async function controlInbox(
         items: pol.sample.items,
         preparedByYou: r.proposal.proposedBy.id === actorId,
         proposedAt: r.proposal.proposedAt,
+        status: st,
       });
     if (st === 'active' && Date.parse(pol.expiresAt) - now <= 7 * 86_400_000)
       standing.expiring.push({ standingApprovalId: pol.standingApprovalId, expiresAt: pol.expiresAt });
