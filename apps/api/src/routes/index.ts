@@ -342,7 +342,10 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   );
   // X4: this instance's hosted registry (each organisation's catalogue), and a workspace's connections to hosted registries
   registerRegistryHostingRoutes(router, deps.workspaceDataConfig, deps.env ?? process.env, deps.registrySales);
-  registerHostedRegistryRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
+  registerHostedRegistryRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, {
+    ...(deps.chatProviderFactory !== undefined ? { providerFactory: deps.chatProviderFactory } : {}),
+    ...(deps.residency !== undefined ? { residency: deps.residency } : {}),
+  });
   // K9: the workspace's people directory, so an approval reaches the person its rule means
   registerDirectoryRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.audit);
   // S8: SCIM 2.0 provisioning (an owner's tokens; the directory's /scim/v2 Users)

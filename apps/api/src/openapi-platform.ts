@@ -193,6 +193,138 @@ export const platformPaths = {
       responses: { '200': r('{ order, checkoutUrl?, license? }'), '401': r('That key does not open this order') },
     },
   },
+  '/registry/v1/catalogues/{orgId}/packages/{packageId}/scores': {
+    get: {
+      summary: "X6: an XO's scores: what stands on each model, every report ever recorded (signed, checkable), and its challenges",
+      description:
+        'A claim is self-reported (the publisher published it). A score is certified only when a verified runner measured it in a challenge. Overturned claims and the re-runs that decided each challenge are kept.',
+      security: [],
+      parameters: [
+        { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'packageId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': r('{ tolerancePoints, current, history, challenges }'),
+        '401': r('No token, or not one in force'),
+        '404': r('No such package'),
+      },
+    },
+    post: {
+      summary: 'X6: publish a score for an XO in the catalogue (a publish token). Body: a signed score report `{ envelope, publicKeyPem }`',
+      description:
+        "The report must be signed by the key it carries, be about this package, and be measured on the XO's own suite as the package holds it. A newer score on the same model supersedes the one standing, unless that one is being challenged or was revised by an independent re-run.",
+      security: [],
+      parameters: [
+        { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'packageId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '201': r('{ score }'),
+        '400': r('Not about this package, or not on its own suite'),
+        '401': r('Not a publish token in force'),
+        '409': r('Already published'),
+        '412': r('The score on this model is challenged, or was revised'),
+        '422': r('The report does not check out'),
+      },
+    },
+  },
+  '/registry/v1/catalogues/{orgId}/challenges': {
+    get: {
+      summary: 'X6: the challenges to scores in the catalogue, newest first (`?state=open` for a runner looking for work)',
+      security: [],
+      parameters: [
+        { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+        {
+          name: 'state',
+          in: 'query',
+          required: false,
+          schema: { type: 'string', enum: ['open', 'running', 'upheld', 'rejected', 'invalid'] },
+        },
+      ],
+      responses: { '200': r('{ challenges }'), '401': r('No token, or not one in force') },
+    },
+    post: {
+      summary:
+        'X6: challenge a standing score with a task set of your own. Body `{ packageId, entryId, taskSet, methodology, challenger }`',
+      description:
+        'The task set is a test suite (`{ items: [{ id, category, input, expected }] }`) with at least 5 tasks that have an expected answer; it is shown only to verified runners. A challenger has at most 5 challenges open.',
+      security: [],
+      parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+      responses: {
+        '201': r('{ challenge }'),
+        '400': r('Too few tasks, or a bad methodology or name'),
+        '401': r('No token, or not one in force'),
+        '404': r('No such package or score'),
+        '412': r('That score is not standing'),
+        '429': r('Too many challenges open'),
+      },
+    },
+  },
+  '/registry/v1/catalogues/{orgId}/challenges/{challengeId}': {
+    get: {
+      summary: 'X6: one challenge: who brought it, the claim, the runner re-running it, and its outcome',
+      security: [],
+      parameters: [
+        { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'challengeId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: { '200': r('{ challenge }'), '404': r('No such challenge') },
+    },
+  },
+  '/registry/v1/catalogues/{orgId}/challenges/{challengeId}/task-set': {
+    get: {
+      summary: "X6: the challenger's task set (a runner token only)",
+      security: [],
+      parameters: [
+        { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'challengeId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: { '200': r('{ taskSet }'), '401': r('Not a runner token in force') },
+    },
+  },
+  '/registry/v1/catalogues/{orgId}/challenges/{challengeId}/claim': {
+    post: {
+      summary: 'X6: take a challenge to re-run (a runner token); never the runner whose key signed the disputed score',
+      description: 'A claim with no results for a day lapses, and another runner may take the challenge.',
+      security: [],
+      parameters: [
+        { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'challengeId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': r('{ challenge }'),
+        '401': r('Not a runner token in force'),
+        '412': r('Signed the disputed score, or already taken or decided'),
+      },
+    },
+  },
+  '/registry/v1/catalogues/{orgId}/challenges/{challengeId}/results': {
+    post: {
+      summary: "X6: the runner's two signed reports, which decide the challenge. Body `{ original, challenger }`",
+      description:
+        "`original`: the XO's own suite on exactly the claim's tasks; `challenger`: the challenge's task set; both on the claim's host model, signed with the key the runner token was made with. Upheld when the claim and the first differ by more than the catalogue's tolerance, or the XO scores more than that below its claim on the second: the claim is overturned and a certified revision (the lower re-measured score) stands. Otherwise rejected, and the claim is marked reproduced.",
+      security: [],
+      parameters: [
+        { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'challengeId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': r('{ challenge }'),
+        '400': r('Not the claimed package, model, tasks or set'),
+        '401': r('Not a runner token in force'),
+        '412': r('Not claimed by this runner'),
+        '422': r('A report does not check out, or is signed with another key'),
+      },
+    },
+  },
+  '/registry/v1/catalogues/{orgId}/challengers': {
+    get: {
+      summary: "X6: each challenger's public record: challenges brought, upheld, rejected, invalid, open",
+      security: [],
+      parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+      responses: { '200': r('{ challengers }'), '401': r('No token, or not one in force') },
+    },
+  },
   '/registry/v1/payments/webhook': {
     post: {
       summary: 'X5: the payment provider reports a license payment or refund (Razorpay, signed with its webhook secret)',

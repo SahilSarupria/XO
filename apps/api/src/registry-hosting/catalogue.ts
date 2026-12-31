@@ -23,6 +23,7 @@ import { AuthError, ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { orgDir } from '../organizations/organization.js';
 import { loadArchive, retainArchive } from '../library/package-meta.js';
 import { CatalogueSales } from './licensing.js';
+import { CatalogueVerification, suiteDigestOf } from './verification.js';
 
 export const REGISTRY_PUBLIC_PREFIX = '/registry/v1';
 export const REGISTRY_PROTOCOL = 'xo-registry/1';
@@ -30,7 +31,8 @@ export const REGISTRY_PROTOCOL = 'xo-registry/1';
 export const MAX_ARCHIVE_BYTES = 32 * 1024 * 1024;
 export const MAX_TOKENS = 50;
 
-export type TokenScope = 'read' | 'publish';
+/** `read` reads; `publish` also publishes; X6: `runner` reads and re-runs challenged scores, as an independent runner whose key is given. */
+export type TokenScope = 'read' | 'publish' | 'runner';
 export type Visibility = 'private' | 'public';
 
 export function hostingEnabled(env: Readonly<Record<string, string | undefined>>): boolean {
@@ -46,6 +48,8 @@ export interface RegistryToken {
   readonly lastUsedAt?: string;
   readonly revokedAt?: string;
   readonly revokedBy?: string;
+  /** X6: a runner token's signing key: score reports it signs are certified by this catalogue. */
+  readonly runnerKey?: { readonly keyId: string; readonly publicKeyPem: string };
 }
 interface StoredToken extends RegistryToken {
   readonly hash: string;
@@ -55,6 +59,8 @@ interface CatalogueState {
   readonly updatedAt?: string;
   readonly updatedBy?: string;
   readonly tokens: readonly StoredToken[];
+  /** X6: how far, in percentage points, a re-measured score may differ from the claim before the claim is revised. */
+  readonly tolerancePoints?: number;
 }
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -96,6 +102,18 @@ export class Catalogue {
     return new CatalogueSales(join(this.dir, 'sales'), { id: this.orgId, name });
   }
 
+  /** X6: the catalogue's published scores and their challenges. */
+  verification(): CatalogueVerification {
+    return new CatalogueVerification(join(this.dir, 'verification'));
+  }
+
+  /** X6: the digest of the suite this package holds. */
+  async suiteDigest(packageId: string): Promise<string> {
+    const bundle = await this.bundleOf(packageId);
+    if (bundle === undefined) throw new NotFoundError(`package "${packageId}"`);
+    return suiteDigestOf(bundle.components.find((c) => c.kind === 'benchmark_suite')?.data);
+  }
+
   /** The package with this id, when the catalogue has it. */
   async record(packageId: string): Promise<PackageRecord | undefined> {
     const r = await this.packages.get(packageId);
@@ -135,7 +153,14 @@ export class Catalogue {
   }
 
   /** A new token: its secret is returned once and kept only as its hash. */
-  async createToken(scope: TokenScope, label: string, by: string): Promise<{ token: RegistryToken; secret: string }> {
+  async createToken(
+    scope: TokenScope,
+    label: string,
+    by: string,
+    runnerKey?: { readonly keyId: string; readonly publicKeyPem: string },
+  ): Promise<{ token: RegistryToken; secret: string }> {
+    if ((scope === 'runner') !== (runnerKey !== undefined))
+      throw new XoError(ErrorCode.INVALID_ARGUMENT, 'a runner token is made with the runner’s signing key, and only a runner token is');
     const secret = `xoreg_${randomBytes(32).toString('base64url')}`;
     const token: StoredToken = {
       tokenId: `rt_${randomBytes(8).toString('hex')}`,
@@ -144,10 +169,13 @@ export class Catalogue {
       createdBy: by,
       createdAt: new Date().toISOString(),
       hash: sha(secret),
+      ...(runnerKey !== undefined ? { runnerKey } : {}),
     };
     await this.change((s) => {
       if (s.tokens.filter((t) => t.revokedAt === undefined).length >= MAX_TOKENS)
         throw new XoError(ErrorCode.PRECONDITION_FAILED, `a catalogue holds at most ${MAX_TOKENS} tokens in force; revoke one first`);
+      if (runnerKey !== undefined && s.tokens.some((t) => t.revokedAt === undefined && t.runnerKey?.keyId === runnerKey.keyId))
+        throw new XoError(ErrorCode.ALREADY_EXISTS, 'a runner with this signing key already has a token in force');
       return { state: { ...s, tokens: [...s.tokens, token] }, result: undefined };
     });
     const { hash: _h, ...view } = token;
@@ -168,7 +196,10 @@ export class Catalogue {
    * Who may do this: a token in force with the scope (a publish token also reads), or anyone reading a public catalogue. Throws
    * 401 with no hint of which part failed.
    */
-  async authorize(bearer: string | undefined, need: TokenScope): Promise<{ readonly tokenId?: string }> {
+  async authorize(
+    bearer: string | undefined,
+    need: TokenScope,
+  ): Promise<{ readonly tokenId?: string; readonly scope?: TokenScope; readonly runnerKey?: RegistryToken['runnerKey'] }> {
     const s = await this.state();
     if (bearer === undefined || bearer === '') {
       if (need === 'read' && s.visibility === 'public') return {};
@@ -179,7 +210,7 @@ export class Catalogue {
       const th = Buffer.from(t.hash, 'hex');
       return th.length === h.length && timingSafeEqual(th, h);
     });
-    if (found === undefined || found.revokedAt !== undefined || (need === 'publish' && found.scope !== 'publish'))
+    if (found === undefined || found.revokedAt !== undefined || (need !== 'read' && found.scope !== need))
       throw new AuthError(ErrorCode.AUTH_TOKEN_INVALID, 'this registry token is not valid for this');
     // when it was last used, at most once a minute
     if (found.lastUsedAt === undefined || Date.now() - Date.parse(found.lastUsedAt) > 60_000)
@@ -187,7 +218,19 @@ export class Catalogue {
         state: { ...st, tokens: st.tokens.map((t) => (t.tokenId === found.tokenId ? { ...t, lastUsedAt: new Date().toISOString() } : t)) },
         result: undefined,
       })).catch(() => undefined);
-    return { tokenId: found.tokenId };
+    return { tokenId: found.tokenId, scope: found.scope, ...(found.runnerKey !== undefined ? { runnerKey: found.runnerKey } : {}) };
+  }
+
+  /** X6: the tolerance, in percentage points (3 unless the owners set another). */
+  async tolerancePoints(): Promise<number> {
+    return (await this.state()).tolerancePoints ?? 3;
+  }
+
+  async setTolerance(points: number, by: string): Promise<void> {
+    await this.change((s) => ({
+      state: { ...s, tolerancePoints: points, updatedAt: new Date().toISOString(), updatedBy: by },
+      result: undefined,
+    }));
   }
 
   /** Publishes an archive: checked in full, kept with its bytes. The same bytes again are already there. */

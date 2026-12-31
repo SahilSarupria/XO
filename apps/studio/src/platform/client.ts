@@ -49,7 +49,14 @@ import {
 import { parseOrganisation, type OrganisationAnswer, type OrganisationView } from './wire-organisation';
 import {
   parseCatalogueSales,
+  parseChallenge,
+  parseChallenges,
   parseFetched,
+  parseOrgVerification,
+  parseRemoteScores,
+  parseScoreSummary,
+  parseVerification,
+  parseVerifications,
   parseHostedRegistries,
   parseHostedRegistry,
   parseMadeToken,
@@ -60,7 +67,12 @@ import {
   parseWorkspaceLicenses,
   parseXoLicense,
   type CatalogueSales,
+  type ChallengeView,
   type Fetched,
+  type OrgVerification,
+  type RemoteScores,
+  type ScoreSummary,
+  type VerificationJob,
   type HostedRegistry,
   type LicenseTerms,
   type LicenseType,
@@ -3213,8 +3225,18 @@ export class XoClient {
   setOrgCatalogueVisibility(orgId: string, visibility: 'private' | 'public'): Promise<Result<OrgCatalogue>> {
     return this.call('PUT', `/organizations/${enc(orgId)}/registry`, parseOrgCatalogue, this.json({ visibility }));
   }
-  makeRegistryToken(orgId: string, scope: 'read' | 'publish', label: string): Promise<Result<{ token: RegistryToken; secret: string }>> {
-    return this.call('POST', `/organizations/${enc(orgId)}/registry/tokens`, parseMadeToken, this.json({ scope, label }));
+  makeRegistryToken(
+    orgId: string,
+    scope: 'read' | 'publish' | 'runner',
+    label: string,
+    publicKeyPem?: string,
+  ): Promise<Result<{ token: RegistryToken; secret: string }>> {
+    return this.call(
+      'POST',
+      `/organizations/${enc(orgId)}/registry/tokens`,
+      parseMadeToken,
+      this.json({ scope, label, ...(publicKeyPem !== undefined ? { publicKeyPem } : {}) }),
+    );
   }
   revokeRegistryToken(orgId: string, tokenId: string): Promise<Result<unknown>> {
     return this.call('DELETE', `/organizations/${enc(orgId)}/registry/tokens/${enc(tokenId)}`, (b) => b);
@@ -3256,6 +3278,80 @@ export class XoClient {
   }
   registryUpdates(ws: string, registryId: string): Promise<Result<RegistryUpdate[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/hosted-registries/${enc(registryId)}/updates`, parseRegistryUpdates);
+  }
+
+  // ---- X6: scores, challenges and independent re-runs
+  /** The catalogue's score checks: tolerance, verified runners, challenges, challengers (owners and admins). */
+  orgVerification(orgId: string): Promise<Result<OrgVerification>> {
+    return this.call('GET', `/organizations/${enc(orgId)}/registry/verification`, parseOrgVerification);
+  }
+  setScoreTolerance(orgId: string, tolerancePoints: number): Promise<Result<unknown>> {
+    return this.call('PUT', `/organizations/${enc(orgId)}/registry/verification`, (b) => b, this.json({ tolerancePoints }));
+  }
+  invalidateChallenge(orgId: string, challengeId: string, reason: string): Promise<Result<ChallengeView>> {
+    return this.call(
+      'POST',
+      `/organizations/${enc(orgId)}/registry/challenges/${enc(challengeId)}/invalid`,
+      (b) => parseChallenge((b as { challenge?: unknown })?.challenge),
+      this.json({ reason }),
+    );
+  }
+  /** This server's signing key: a catalogue's owners register it to make this server a verified runner. */
+  signingKey(ws: string): Promise<Result<{ keyId: string; publicKeyPem: string }>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/hosted-registries/signing-key`, (b) => {
+      const o = b as { keyId?: unknown; publicKeyPem?: unknown };
+      return { keyId: String(o?.keyId ?? ''), publicKeyPem: String(o?.publicKeyPem ?? '') };
+    });
+  }
+  publishScore(ws: string, registryId: string, packageId: string): Promise<Result<ScoreSummary>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/hosted-registries/${enc(registryId)}/scores`,
+      (b) => parseScoreSummary((b as { score?: unknown })?.score, 'score'),
+      this.json({ packageId }),
+    );
+  }
+  remoteScores(ws: string, registryId: string, packageId: string): Promise<Result<RemoteScores>> {
+    return this.call(
+      'GET',
+      `/workspaces/${enc(ws)}/hosted-registries/${enc(registryId)}/packages/${enc(packageId)}/scores`,
+      parseRemoteScores,
+    );
+  }
+  challengeScore(
+    ws: string,
+    registryId: string,
+    challenge: {
+      readonly packageId: string;
+      readonly entryId: string;
+      readonly taskSet: unknown;
+      readonly methodology: string;
+      readonly challenger?: string;
+    },
+  ): Promise<Result<ChallengeView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/hosted-registries/${enc(registryId)}/challenges`,
+      (b) => parseChallenge((b as { challenge?: unknown })?.challenge),
+      this.json(challenge),
+    );
+  }
+  registryChallenges(ws: string, registryId: string, state?: 'open'): Promise<Result<ChallengeView[]>> {
+    return this.call(
+      'GET',
+      `/workspaces/${enc(ws)}/hosted-registries/${enc(registryId)}/challenges${state !== undefined ? `?state=${state}` : ''}`,
+      parseChallenges,
+    );
+  }
+  verifyChallenge(ws: string, registryId: string, challengeId: string): Promise<Result<VerificationJob>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/hosted-registries/${enc(registryId)}/challenges/${enc(challengeId)}/verify`,
+      parseVerification,
+    );
+  }
+  verifications(ws: string): Promise<Result<VerificationJob[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/hosted-registries/verifications`, parseVerifications);
   }
 
   // ---- X5: licenses and royalties

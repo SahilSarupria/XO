@@ -3,12 +3,26 @@
  * send something outside the workspace, so they need the manage role and a recent sign-in; bringing an XO in needs the author role
  * (it is then installed as any XO in the workspace's registry is); reading needs read.
  *
+ * X6: publishing a score sends it outside the workspace (manage, recent sign-in); challenging one and re-running a challenge as a
+ * verified runner spend model calls, as running a suite does (author); reading needs read.
+ *
  * X5: ordering a license spends money, so it needs the manage role and a recent sign-in; checking where an order stands needs
  * author (it only asks); the licenses are listed with read.
  */
+import { resolveResidency, type ResidencyPolicy } from '@xo/ai-core';
 import { PackageInstaller } from '@xo/package-sdk';
 import { ErrorCode, XoError } from '@xo/errors';
-import { recordAudit } from '../audit/record.js';
+import { actorFor, recordAudit } from '../audit/record.js';
+import { envProviderFactory, guardedFactory, type ProviderFactory } from '../chat/model-provider.js';
+import {
+  challengeScore,
+  listVerifications,
+  publishScore,
+  remoteChallenges,
+  remoteScores,
+  signingKey,
+  verifyChallenge,
+} from '../library/score-verification.js';
 import { requireRecentAuthentication } from '../auth/step-up.js';
 import { errorToResponse } from '../http/error-mapping.js';
 import type { Router } from '../http/router.js';
@@ -54,8 +68,13 @@ export function registerHostedRegistryRoutes(
   workspaceStore: WorkspaceStore,
   dataConfig: WorkspaceDataConfig,
   env: Readonly<Record<string, string | undefined>>,
+  options: { readonly providerFactory?: ProviderFactory; readonly residency?: ResidencyPolicy } = {},
 ): void {
   const ctx = (workspace: WorkspaceRecord): Ctx => ({ workspace, dataConfig, env });
+  const residency = options.residency ?? resolveResidency(process.env);
+  const providerFor = guardedFactory(options.providerFactory ?? envProviderFactory(process.env, residency), residency);
+  const PACKAGE_ID = /^sha256:[0-9a-f]{64}$/;
+  const CHALLENGE_ID = /^chl_[0-9a-f]{16}$/;
   const registryId = (req: ApiRequest): string => {
     const id = req.params['registryId'] ?? '';
     if (!REGISTRY_ID.test(id)) throw new XoError(ErrorCode.NOT_FOUND, `registry "${id}" not found`);
@@ -228,6 +247,132 @@ export function registerHostedRegistryRoutes(
           detail: { licenseId: r.license.licenseId ?? null, test: r.license.test === true },
         });
       return json(200, r);
+    }),
+  );
+
+  // ---- X6: scores, challenges and independent re-runs ---------------------------------------------------------------------
+
+  router.get(
+    '/workspaces/:workspaceId/hosted-registries/signing-key',
+    guarded(async (req) => {
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'read', dataConfig);
+      return json(200, await signingKey(ctx(w)));
+    }),
+  );
+
+  router.get(
+    '/workspaces/:workspaceId/hosted-registries/verifications',
+    guarded(async (req) => {
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'read', dataConfig);
+      return json(200, { verifications: await listVerifications(ctx(w)) });
+    }),
+  );
+
+  router.post(
+    '/workspaces/:workspaceId/hosted-registries/:registryId/scores',
+    guarded(async (req) => {
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'manage', dataConfig, { action: 'publish an XO’s score to another registry' });
+      await requireRecentAuthentication(req, w, dataConfig, 'publish an XO’s score to another registry');
+      const id = registryId(req);
+      const b = await body(req);
+      const packageId = b['packageId'];
+      const runId = b['runId'];
+      if (typeof packageId !== 'string' || !PACKAGE_ID.test(packageId))
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, '"packageId" is the id of an XO in this workspace’s registry');
+      if (runId !== undefined && (typeof runId !== 'string' || !/^sr_[0-9a-f]{24}$/.test(runId)))
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, '"runId" names one of this XO’s suite runs');
+      const score = await publishScore(ctx(w), id, packageId, runId as string | undefined);
+      await recordAudit(req, w, dataConfig, {
+        event: 'xo.score_published_to_registry',
+        result: 'succeeded',
+        target: { kind: 'xo', id: packageId, label: String(score['name'] ?? packageId) },
+        detail: {
+          registryId: id,
+          withXo: (score['withXo'] as number | undefined) ?? null,
+          model: (score['model'] as string | undefined) ?? null,
+        },
+      });
+      return json(201, { score });
+    }),
+  );
+
+  router.get(
+    '/workspaces/:workspaceId/hosted-registries/:registryId/packages/:packageId/scores',
+    guarded(async (req) => {
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'read', dataConfig);
+      const packageId = req.params['packageId'] ?? '';
+      if (!PACKAGE_ID.test(packageId)) throw new XoError(ErrorCode.NOT_FOUND, `package "${packageId}" not found`);
+      return json(200, await remoteScores(ctx(w), registryId(req), packageId));
+    }),
+  );
+
+  router.get(
+    '/workspaces/:workspaceId/hosted-registries/:registryId/challenges',
+    guarded(async (req) => {
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'read', dataConfig);
+      const state = req.query.get('state') ?? undefined;
+      if (state !== undefined && !['open', 'running', 'upheld', 'rejected', 'invalid'].includes(state))
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, '"state" is open, running, upheld, rejected or invalid');
+      return json(200, { challenges: await remoteChallenges(ctx(w), registryId(req), state) });
+    }),
+  );
+
+  router.post(
+    '/workspaces/:workspaceId/hosted-registries/:registryId/challenges',
+    guarded(async (req) => {
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'author', dataConfig, { action: 'challenge an XO’s published score' });
+      const id = registryId(req);
+      const b = await body(req);
+      const packageId = b['packageId'];
+      const entryId = b['entryId'];
+      if (
+        typeof packageId !== 'string' ||
+        !PACKAGE_ID.test(packageId) ||
+        typeof entryId !== 'string' ||
+        !/^sce_[0-9a-f]{16}$/.test(entryId)
+      )
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, '"packageId" and "entryId" name the score being challenged');
+      const challenger =
+        typeof b['challenger'] === 'string' && b['challenger'].trim() !== '' ? b['challenger'].trim() : (w.name ?? w.workspaceId);
+      const made = await challengeScore(ctx(w), id, {
+        packageId,
+        entryId,
+        taskSet: b['taskSet'],
+        methodology: typeof b['methodology'] === 'string' ? b['methodology'] : '',
+        challenger,
+      });
+      await recordAudit(req, w, dataConfig, {
+        event: 'xo.score_challenged',
+        result: 'succeeded',
+        target: { kind: 'xo', id: packageId, label: String(made['name'] ?? packageId) },
+        detail: { registryId: id, challengeId: (made['challengeId'] as string | undefined) ?? null, entryId },
+      });
+      return json(201, { challenge: made });
+    }),
+  );
+
+  router.post(
+    '/workspaces/:workspaceId/hosted-registries/:registryId/challenges/:challengeId/verify',
+    guarded(async (req) => {
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'author', dataConfig, { action: 're-run a challenged score as a verified runner' });
+      const id = registryId(req);
+      const challengeId = req.params['challengeId'] ?? '';
+      if (!CHALLENGE_ID.test(challengeId)) throw new XoError(ErrorCode.NOT_FOUND, `challenge "${challengeId}" not found`);
+      const job = await verifyChallenge(ctx(w), { workspace: w, dataConfig, env, providerFor }, id, challengeId, actorFor(req, w));
+      await recordAudit(req, w, dataConfig, {
+        event: 'xo.challenge_rerun_started',
+        result: 'succeeded',
+        target: { kind: 'xo', id: job.packageId, label: `${job.name}@${job.version}` },
+        detail: { registryId: id, challengeId, model: job.model },
+      });
+      return json(202, { verification: job });
     }),
   );
 

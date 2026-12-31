@@ -7,6 +7,10 @@
  * X5: a paid XO shows its price, what its license allows and who is paid. An admin orders a license (seats, and who it is for);
  * it is paid at once on a server taking test payments, or at the payment page its catalogue gives, and checked here when issued.
  * A licensed XO is brought in as any other.
+ *
+ * X6: each XO shows the score standing for it and how far it can be trusted; its history and challenges, and a challenge of your
+ * own, are a click away. Publishers publish the score their own suite run measured. A connection made with a runner token lists the
+ * challenges waiting and re-runs them, step by step.
  */
 import { useState } from 'react';
 import { can, whyNot } from '../domain/access';
@@ -14,6 +18,7 @@ import type { ApiProblem } from '../platform/client';
 import type { Workspace } from '../platform/wire';
 import { formatMinor, priceWords, type HostedRegistry, type RemoteXo, type WorkspaceLicense } from '../platform/wire-registries';
 import { allowsWords, splitWords } from './CatalogueSales';
+import { BeARunner, LazyDisclosure, RunnerPanel, ScoreDetails, ScoreLine } from './ScoreChecks';
 import type { LibraryItem } from '../platform/wire-studio';
 import { Badge, Button, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
@@ -108,6 +113,7 @@ export function OtherRegistries(props: { workspace: Workspace; local: readonly L
       ) : list.length === 0 ? (
         <p className="muted small">{whyNot(props.workspace.role, 'manage', 'connecting another registry')}</p>
       ) : null}
+      {manages ? <BeARunner workspace={props.workspace} /> : null}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
     </section>
   );
@@ -193,6 +199,18 @@ function RegistryCard(props: {
         : `${item?.name ?? 'It'} ${item?.version ?? ''} is published to ${r.name}.`,
     );
     setPublishing('');
+  };
+  const publishScore = async () => {
+    setBusy('score');
+    setProblem(undefined);
+    setDone(undefined);
+    const item = props.local.find((i) => i.id === publishing);
+    const p = await client.publishScore(ws, r.registryId, publishing);
+    setBusy(undefined);
+    if (!p.ok) return setProblem(p.problem);
+    setDone(
+      `${item?.name ?? 'Its'} score is published to ${r.name}: ${p.value.withXo}% with it${p.value.alone !== null ? `, ${p.value.alone}% alone` : ''} on ${p.value.model} (self-reported until an independent runner re-runs it).`,
+    );
   };
   const remove = async () => {
     setBusy('remove');
@@ -300,6 +318,10 @@ function RegistryCard(props: {
                     </Button>
                   ) : null}
                 </div>
+                <ScoreLine scores={x.scores} />
+                <LazyDisclosure summary={`Scores and challenges for ${x.name}`}>
+                  {() => <ScoreDetails workspace={props.workspace} registry={r} xo={x} />}
+                </LazyDisclosure>
                 {!usable && lic === undefined && !manages ? (
                   <p className="small muted">{whyNot(props.workspace.role, 'manage', 'buying a license')}</p>
                 ) : null}
@@ -346,8 +368,12 @@ function RegistryCard(props: {
           <Button type="submit" disabled={publishing === ''} pending={busy === 'publish'}>
             Publish to {r.name}
           </Button>
+          <Button variant="quiet" disabled={publishing === ''} pending={busy === 'score'} onClick={() => void publishScore()}>
+            Publish its score
+          </Button>
         </form>
       ) : null}
+      {r.access === 'runner' ? <RunnerPanel workspace={props.workspace} registry={r} /> : null}
       {props.licenses.length > 0 ? (
         <ul className="bare-list small" aria-label={`Licenses from ${r.name}`}>
           {props.licenses.map((l) => (

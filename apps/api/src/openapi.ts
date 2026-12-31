@@ -1321,7 +1321,7 @@ export const openApiDocument = {
     '/organizations/{orgId}/registry/tokens': {
       post: {
         summary:
-          'X4: make a registry token (owner, admin, recent sign-in). Body `{ scope: read | publish, label }`; the secret is shown once',
+          'X4: make a registry token (owner, admin, recent sign-in). Body `{ scope: read | publish | runner, label, publicKeyPem? }`; the secret is shown once. X6: a runner token is made with the runner server’s signing key (`publicKeyPem`), and its re-runs are certified',
         parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
           '201': { description: '{ token, secret }' },
@@ -1394,6 +1394,42 @@ export const openApiDocument = {
           '400': { description: 'Bad amount, currency or reference' },
           '403': { description: 'Not an owner' },
           '412': { description: 'More than they are owed' },
+        },
+      },
+    },
+    '/organizations/{orgId}/registry/verification': {
+      get: {
+        summary:
+          "X6: the catalogue's score checks: its tolerance, its verified runners, every challenge and each challenger's record (owner, admin)",
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ tolerancePoints, runners, challenges, challengers }' },
+          '403': { description: 'Not an owner or admin' },
+          '412': { description: 'This instance does not host registries' },
+        },
+      },
+      put: {
+        summary:
+          'X6: how far, in percentage points, a re-measured score may differ before the claim is revised (owner, admin, recent sign-in)',
+        description: 'Body `{ tolerancePoints }`: 0.5 to 20, in tenths (3 unless set).',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: '{ tolerancePoints }' }, '400': { description: 'Out of range' } },
+      },
+    },
+    '/organizations/{orgId}/registry/challenges/{challengeId}/invalid': {
+      post: {
+        summary:
+          'X6: end a challenge whose task set is invalid (mislabelled answers, out of domain); the score stands as it was (owner, admin, recent sign-in)',
+        description: 'Body `{ reason }`. The challenge and its reason stay in the record.',
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'challengeId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ challenge }' },
+          '400': { description: 'No reason' },
+          '404': { description: 'No such challenge' },
+          '412': { description: 'Already decided' },
         },
       },
     },

@@ -7,7 +7,7 @@ import { arr, bool, num, obj, optStr, str } from './wire';
 
 export interface RegistryToken {
   readonly tokenId: string;
-  readonly scope: 'read' | 'publish';
+  readonly scope: 'read' | 'publish' | 'runner';
   readonly label: string;
   readonly createdBy: string;
   readonly createdAt: string;
@@ -32,7 +32,7 @@ function parseToken(v: unknown, p: string): RegistryToken {
   const revokedAt = optStr(o['revokedAt'], `${p}.revokedAt`);
   return {
     tokenId: str(o['tokenId'], `${p}.tokenId`),
-    scope: scope === 'publish' ? 'publish' : 'read',
+    scope: scope === 'publish' || scope === 'runner' ? scope : 'read',
     label: str(o['label'], `${p}.label`),
     createdBy: str(o['createdBy'], `${p}.createdBy`),
     createdAt: str(o['createdAt'], `${p}.createdAt`),
@@ -65,11 +65,15 @@ export interface HostedRegistry {
   readonly name: string;
   readonly visibility: 'private' | 'public';
   readonly withToken: boolean;
+  /** X6: what the connection's token may do there; unknown for connections made before X6. */
+  readonly access: 'public' | 'read' | 'publish' | 'runner' | 'unknown';
   readonly addedAt: string;
 }
 function parseRegistry(v: unknown, p: string): HostedRegistry {
   const o = obj(v, p);
+  const access = o['access'];
   return {
+    access: access === 'public' || access === 'read' || access === 'publish' || access === 'runner' ? access : 'unknown',
     registryId: str(o['registryId'], `${p}.registryId`),
     url: str(o['url'], `${p}.url`),
     name: str(o['name'], `${p}.name`),
@@ -96,6 +100,8 @@ export interface RemoteXo {
   readonly needs: readonly string[];
   /** X5: how its catalogue licenses it. */
   readonly license: XoLicense;
+  /** X6: the scores standing for it in the catalogue, one per model. */
+  readonly scores: readonly ScoreSummary[];
 }
 export function parseRemoteXos(v: unknown): RemoteXo[] {
   return arr(obj(v, 'body')['packages'] ?? [], 'packages').map((x, i) => {
@@ -112,6 +118,7 @@ export function parseRemoteXos(v: unknown): RemoteXo[] {
         return `${str(dd['name'], 'name')} ${str(dd['versionRange'], 'versionRange')}`;
       }),
       license: parseXoLicense(o['license'], `packages[${i}].license`),
+      scores: arr(o['scores'] ?? [], `packages[${i}].scores`).map((x, j) => parseScoreSummary(x, `packages[${i}].scores[${j}]`)),
     };
   });
 }
@@ -410,4 +417,238 @@ export function priceWords(l: XoLicense): string {
   if (l.licenseType === 'free' || l.price === null) return 'Free';
   const p = formatMinor(l.price.amount, l.price.currency);
   return l.licenseType === 'commercial_per_seat' ? `${p} a seat` : `${p} for your organization`;
+}
+
+// ---- X6: scores, challenges and independent re-runs ---------------------------------------------------------------------
+
+export type ScoreStatus = 'standing' | 'challenged' | 'overturned' | 'superseded' | 'evidence';
+export interface ScoreSummary {
+  readonly entryId: string;
+  readonly model: string;
+  readonly withXo: number;
+  readonly alone: number | null;
+  readonly scored: number;
+  readonly kind: 'claim' | 'rerun' | 'revision';
+  readonly status: ScoreStatus;
+  /** Measured by one of the catalogue's verified runners in a challenge. */
+  readonly certified: boolean;
+  readonly signedBy: string | null;
+  /** Re-measured within tolerance by independent runners this many times. */
+  readonly reproduced: number;
+}
+export interface ScoreEntryView extends ScoreSummary {
+  readonly suiteOrigin: 'xo' | 'challenger';
+  readonly tasks: number;
+  readonly challengeId?: string;
+  readonly submittedAt: string;
+  readonly history: readonly { readonly at: string; readonly status: ScoreStatus; readonly why: string }[];
+}
+export type ChallengeState = 'open' | 'running' | 'upheld' | 'rejected' | 'invalid';
+export interface ChallengeView {
+  readonly challengeId: string;
+  readonly packageId: string;
+  readonly name: string;
+  readonly version: string;
+  readonly disputedEntryId: string;
+  readonly claimed: number;
+  readonly model: string;
+  readonly challenger: string;
+  readonly methodology: string;
+  readonly tasks: number;
+  readonly state: ChallengeState;
+  readonly openedAt: string;
+  readonly runner?: string;
+  readonly outcome?: {
+    readonly original: number;
+    readonly challenger: number;
+    readonly revised: number | null;
+    readonly tolerancePoints: number;
+    readonly why: string;
+    readonly decidedAt: string;
+  };
+  readonly invalid?: { readonly reason: string; readonly at: string };
+}
+export interface RemoteScores {
+  readonly tolerancePoints: number;
+  readonly current: readonly ScoreSummary[];
+  readonly history: readonly ScoreEntryView[];
+  readonly challenges: readonly ChallengeView[];
+}
+
+const SCORE_STATUSES: readonly ScoreStatus[] = ['standing', 'challenged', 'overturned', 'superseded', 'evidence'];
+const CHALLENGE_STATES: readonly ChallengeState[] = ['open', 'running', 'upheld', 'rejected', 'invalid'];
+const scoreStatusOf = (v: unknown): ScoreStatus => ((SCORE_STATUSES as readonly unknown[]).includes(v) ? (v as ScoreStatus) : 'standing');
+
+export function parseScoreSummary(v: unknown, p: string): ScoreSummary {
+  const o = obj(v, p);
+  const kind = o['kind'];
+  return {
+    entryId: str(o['entryId'], `${p}.entryId`),
+    model: str(o['model'], `${p}.model`),
+    withXo: num(o['withXo'], `${p}.withXo`),
+    alone: typeof o['alone'] === 'number' ? o['alone'] : null,
+    scored: num(o['scored'] ?? 0, `${p}.scored`),
+    kind: kind === 'rerun' || kind === 'revision' ? kind : 'claim',
+    status: scoreStatusOf(o['status']),
+    certified: o['certified'] === true,
+    signedBy: typeof o['signedBy'] === 'string' ? o['signedBy'] : null,
+    reproduced: typeof o['reproduced'] === 'number' ? o['reproduced'] : 0,
+  };
+}
+
+export function parseChallenge(v: unknown, p = 'challenge'): ChallengeView {
+  const o = obj(v, p);
+  const host = obj(o['hostModel'] ?? {}, `${p}.hostModel`);
+  const set = obj(o['set'] ?? {}, `${p}.set`);
+  const state = o['state'];
+  const runner = o['runner'] !== undefined && o['runner'] !== null ? obj(o['runner'], `${p}.runner`) : undefined;
+  const out = o['outcome'] !== undefined && o['outcome'] !== null ? obj(o['outcome'], `${p}.outcome`) : undefined;
+  const invalid = o['invalid'] !== undefined && o['invalid'] !== null ? obj(o['invalid'], `${p}.invalid`) : undefined;
+  return {
+    challengeId: str(o['challengeId'], `${p}.challengeId`),
+    packageId: str(o['packageId'], `${p}.packageId`),
+    name: str(o['name'], `${p}.name`),
+    version: str(o['version'], `${p}.version`),
+    disputedEntryId: str(o['disputedEntryId'], `${p}.disputedEntryId`),
+    claimed: num(o['claimed'], `${p}.claimed`),
+    model: `${str(host['provider'] ?? '', 'provider')}/${str(host['model'] ?? '', 'model')}`,
+    challenger: str(obj(o['challenger'] ?? {}, `${p}.challenger`)['name'] ?? '', `${p}.challenger.name`),
+    methodology: str(o['methodology'] ?? '', `${p}.methodology`),
+    tasks: num(set['tasks'] ?? 0, `${p}.set.tasks`),
+    state: (CHALLENGE_STATES as readonly unknown[]).includes(state) ? (state as ChallengeState) : 'open',
+    openedAt: str(o['openedAt'], `${p}.openedAt`),
+    ...(runner !== undefined ? { runner: str(runner['label'] ?? '', `${p}.runner.label`) } : {}),
+    ...(out !== undefined
+      ? {
+          outcome: {
+            original: num(obj(out['original'], 'original')['withXo'], 'original.withXo'),
+            challenger: num(obj(out['challenger'], 'challenger')['withXo'], 'challenger.withXo'),
+            revised: typeof out['revised'] === 'number' ? out['revised'] : null,
+            tolerancePoints: num(out['tolerancePoints'] ?? 3, 'tolerancePoints'),
+            why: str(out['why'] ?? '', 'why'),
+            decidedAt: str(out['decidedAt'] ?? '', 'decidedAt'),
+          },
+        }
+      : {}),
+    ...(invalid !== undefined ? { invalid: { reason: str(invalid['reason'] ?? '', 'reason'), at: str(invalid['at'] ?? '', 'at') } } : {}),
+  };
+}
+
+export function parseRemoteScores(v: unknown): RemoteScores {
+  const o = obj(v, 'body');
+  return {
+    tolerancePoints: num(o['tolerancePoints'] ?? 3, 'tolerancePoints'),
+    current: arr(o['current'] ?? [], 'current').map((x, i) => parseScoreSummary(x, `current[${i}]`)),
+    history: arr(o['history'] ?? [], 'history').map((x, i) => {
+      const e = obj(x, `history[${i}]`);
+      const suite = obj(e['suite'] ?? {}, `history[${i}].suite`);
+      const challengeId = optStr(e['challengeId'], `history[${i}].challengeId`);
+      return {
+        ...parseScoreSummary(x, `history[${i}]`),
+        suiteOrigin: suite['origin'] === 'challenger' ? 'challenger' : 'xo',
+        tasks: num(suite['tasks'] ?? 0, 'tasks'),
+        ...(challengeId !== undefined ? { challengeId } : {}),
+        submittedAt: str(e['submittedAt'] ?? '', 'submittedAt'),
+        history: arr(e['history'] ?? [], `history[${i}].history`).map((h, j) => {
+          const hh = obj(h, `history[${i}].history[${j}]`);
+          return { at: str(hh['at'] ?? '', 'at'), status: scoreStatusOf(hh['status']), why: str(hh['why'] ?? '', 'why') };
+        }),
+      };
+    }),
+    challenges: arr(o['challenges'] ?? [], 'challenges').map((c, i) => parseChallenge(c, `challenges[${i}]`)),
+  };
+}
+
+export function parseChallenges(v: unknown): ChallengeView[] {
+  return arr(obj(v, 'body')['challenges'] ?? [], 'challenges').map((c, i) => parseChallenge(c, `challenges[${i}]`));
+}
+
+export type VerificationState = 'fetching' | 'running_original' | 'running_challenger' | 'reporting' | 'decided' | 'failed';
+export interface VerificationJob {
+  readonly challengeId: string;
+  readonly registryId: string;
+  readonly registryName: string;
+  readonly name: string;
+  readonly version: string;
+  readonly model: string;
+  readonly state: VerificationState;
+  readonly outcome?: {
+    readonly state: string;
+    readonly claimed: number;
+    readonly original: number | null;
+    readonly challenger: number | null;
+    readonly revised: number | null;
+    readonly why: string;
+  };
+  readonly error?: string;
+  readonly startedAt: string;
+}
+const JOB_STATES: readonly VerificationState[] = ['fetching', 'running_original', 'running_challenger', 'reporting', 'decided', 'failed'];
+function parseJob(v: unknown, p: string): VerificationJob {
+  const o = obj(v, p);
+  const out = o['outcome'] !== undefined && o['outcome'] !== null ? obj(o['outcome'], `${p}.outcome`) : undefined;
+  const error = optStr(o['error'], `${p}.error`);
+  const n = (x: unknown) => (typeof x === 'number' ? x : null);
+  return {
+    challengeId: str(o['challengeId'], `${p}.challengeId`),
+    registryId: str(o['registryId'], `${p}.registryId`),
+    registryName: str(o['registryName'] ?? '', `${p}.registryName`),
+    name: str(o['name'], `${p}.name`),
+    version: str(o['version'], `${p}.version`),
+    model: str(o['model'] ?? '', `${p}.model`),
+    state: (JOB_STATES as readonly unknown[]).includes(o['state']) ? (o['state'] as VerificationState) : 'failed',
+    ...(out !== undefined
+      ? {
+          outcome: {
+            state: str(out['state'] ?? '', 'state'),
+            claimed: num(out['claimed'] ?? 0, 'claimed'),
+            original: n(out['original']),
+            challenger: n(out['challenger']),
+            revised: n(out['revised']),
+            why: str(out['why'] ?? '', 'why'),
+          },
+        }
+      : {}),
+    ...(error !== undefined ? { error } : {}),
+    startedAt: str(o['startedAt'] ?? '', `${p}.startedAt`),
+  };
+}
+export function parseVerifications(v: unknown): VerificationJob[] {
+  return arr(obj(v, 'body')['verifications'] ?? [], 'verifications').map((j, i) => parseJob(j, `verifications[${i}]`));
+}
+export function parseVerification(v: unknown): VerificationJob {
+  return parseJob(obj(v, 'body')['verification'], 'verification');
+}
+
+export interface OrgVerification {
+  readonly tolerancePoints: number;
+  readonly runners: readonly RegistryToken[];
+  readonly challenges: readonly ChallengeView[];
+  readonly challengers: readonly {
+    readonly challenger: string;
+    readonly challenges: number;
+    readonly upheld: number;
+    readonly rejected: number;
+    readonly invalid: number;
+    readonly open: number;
+  }[];
+}
+export function parseOrgVerification(v: unknown): OrgVerification {
+  const o = obj(v, 'body');
+  return {
+    tolerancePoints: num(o['tolerancePoints'] ?? 3, 'tolerancePoints'),
+    runners: arr(o['runners'] ?? [], 'runners').map((t, i) => parseToken(t, `runners[${i}]`)),
+    challenges: arr(o['challenges'] ?? [], 'challenges').map((c, i) => parseChallenge(c, `challenges[${i}]`)),
+    challengers: arr(o['challengers'] ?? [], 'challengers').map((c, i) => {
+      const r = obj(c, `challengers[${i}]`);
+      return {
+        challenger: str(r['challenger'], 'challenger'),
+        challenges: num(r['challenges'] ?? 0, 'challenges'),
+        upheld: num(r['upheld'] ?? 0, 'upheld'),
+        rejected: num(r['rejected'] ?? 0, 'rejected'),
+        invalid: num(r['invalid'] ?? 0, 'invalid'),
+        open: num(r['open'] ?? 0, 'open'),
+      };
+    }),
+  };
 }

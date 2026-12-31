@@ -100,6 +100,12 @@ export type SuiteRunStatus = 'running' | 'finished' | 'stopped' | 'failed';
 export interface SuiteRun {
   readonly runId: string;
   readonly packageId: string;
+  /**
+   * X6: a run made to check someone else's claimed score (an independent re-run for a catalogue's challenge). Kept apart from the
+   * Library's own runs, so it never becomes what the Library shows next to the XO.
+   */
+  readonly purpose?: 'verification';
+  readonly verification?: { readonly challengeId: string; readonly set: 'original' | 'challenger' };
   readonly package: { readonly name: string; readonly version: string };
   readonly suite: {
     readonly name: string | null;
@@ -179,14 +185,18 @@ export function maxSuiteTasks(env: Readonly<Record<string, string | undefined>>)
 
 const RUN_ID = /^sr_[0-9a-f]{24}$/;
 const keyOf = (packageId: string) => createHash('sha256').update(packageId).digest('hex').slice(0, 32);
-const runKey = (packageId: string, runId: string) => `suite-runs/${keyOf(packageId)}/${runId}.json`;
+export type RunPurpose = 'verification' | undefined;
+const areaOf = (purpose: RunPurpose) => (purpose === 'verification' ? 'verification-runs' : 'suite-runs');
+const runKey = (packageId: string, runId: string, purpose?: RunPurpose) => `${areaOf(purpose)}/${keyOf(packageId)}/${runId}.json`;
 const writes = new Map<string, Promise<unknown>>();
 
 /** Each write replaces the whole run at once (a reader polling it never sees half a file), one after another. */
 function saveRun(state: AtomicBlobStore, workspaceId: string, run: SuiteRun): Promise<void> {
   const k = `${workspaceId}/${run.runId}`;
   const next = (writes.get(k) ?? Promise.resolve()).then(async () => {
-    const put = await state.replace(runKey(run.packageId, run.runId), JSON.stringify(run), { contentType: 'application/json' });
+    const put = await state.replace(runKey(run.packageId, run.runId, run.purpose), JSON.stringify(run), {
+      contentType: 'application/json',
+    });
     if (!put.ok) throw put.error;
   });
   const settled = next.catch(() => undefined);
@@ -207,9 +217,9 @@ async function readRun(state: BlobStore, key: string): Promise<SuiteRun | undefi
   }
 }
 
-/** This package's runs in this workspace, newest first. */
-export async function listSuiteRuns(state: BlobStore, packageId: string): Promise<SuiteRun[]> {
-  const keys = await state.list(`suite-runs/${keyOf(packageId)}`);
+/** This package's runs in this workspace, newest first (X6: `verification` lists the independent re-runs instead). */
+export async function listSuiteRuns(state: BlobStore, packageId: string, purpose?: RunPurpose): Promise<SuiteRun[]> {
+  const keys = await state.list(`${areaOf(purpose)}/${keyOf(packageId)}`);
   if (!keys.ok) return [];
   const runs: SuiteRun[] = [];
   for (const key of keys.value) {
@@ -220,9 +230,9 @@ export async function listSuiteRuns(state: BlobStore, packageId: string): Promis
   return runs.sort((a, b) => (a.startedAt < b.startedAt ? 1 : a.startedAt > b.startedAt ? -1 : a.runId < b.runId ? 1 : -1));
 }
 
-export async function getSuiteRun(state: BlobStore, packageId: string, runId: string): Promise<SuiteRun | undefined> {
+export async function getSuiteRun(state: BlobStore, packageId: string, runId: string, purpose?: RunPurpose): Promise<SuiteRun | undefined> {
   if (!RUN_ID.test(runId)) return undefined;
-  const run = await readRun(state, runKey(packageId, runId));
+  const run = await readRun(state, runKey(packageId, runId, purpose));
   return run === undefined || run.packageId !== packageId ? undefined : present(run);
 }
 
@@ -278,6 +288,12 @@ export interface StartSuiteRun {
   /** One of the workspace's selected models; its first reachable one when not given. */
   readonly model?: { readonly provider: string; readonly model: string };
   readonly maxTasks: number;
+  /** X6: the suite to ask instead of the XO's own (a challenger's task set). */
+  readonly suite?: Uint8Array;
+  /** X6: ask exactly these tasks (a claimed score's), in suite order; a task the suite no longer has is refused. */
+  readonly taskIds?: readonly string[];
+  /** X6: an independent re-run for a catalogue's challenge. */
+  readonly verification?: { readonly challengeId: string; readonly set: 'original' | 'challenger' };
 }
 
 /**
@@ -302,7 +318,7 @@ export async function startSuiteRun(deps: GovernedDeps, input: StartSuiteRun): P
   const { fit, layer } = fitOf(input.bundle, chosen.choice);
   if (layer === undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, fit.refused ?? 'this XO cannot be used with this model');
   const family = fit.family;
-  const suite = readSuite(input.bundle.components.find((c) => c.kind === 'benchmark_suite')?.data);
+  const suite = readSuite(input.suite ?? input.bundle.components.find((c) => c.kind === 'benchmark_suite')?.data);
   if (suite.tasks.length === 0) {
     const first = suite.unusable[0];
     throw new XoError(
@@ -312,7 +328,7 @@ export async function startSuiteRun(deps: GovernedDeps, input: StartSuiteRun): P
       }`,
     );
   }
-  const startKey = `${deps.workspace.workspaceId}:${input.packageId}`;
+  const startKey = `${deps.workspace.workspaceId}:${input.packageId}:${input.verification !== undefined ? 'verification' : 'library'}`;
   const busy = (runId?: string) =>
     new XoError(ErrorCode.ALREADY_EXISTS, 'a run of this XO’s test suite is already going; wait for it to finish', {
       ...(runId !== undefined ? { context: { runId } } : {}),
@@ -320,7 +336,9 @@ export async function startSuiteRun(deps: GovernedDeps, input: StartSuiteRun): P
   if (STARTING.has(startKey)) throw busy();
   STARTING.add(startKey);
   try {
-    const going = (await listSuiteRuns(state, input.packageId)).find((r) => r.status === 'running');
+    const going = (await listSuiteRuns(state, input.packageId, input.verification !== undefined ? 'verification' : undefined)).find(
+      (r) => r.status === 'running',
+    );
     if (going !== undefined) throw busy(going.runId);
     return await begin(deps, state, input, { layer, suite, chosen, family, fit });
   } finally {
@@ -341,12 +359,23 @@ async function begin(
   },
 ): Promise<SuiteRun> {
   const { layer, suite, chosen, family, fit } = opened;
-  const tasks = pickTasks(suite.tasks, input.maxTasks);
+  let tasks: readonly SuiteTask[];
+  if (input.taskIds !== undefined) {
+    const wanted = new Set(input.taskIds);
+    tasks = suite.tasks.filter((t) => wanted.has(t.id));
+    const missing = input.taskIds.find((id) => !tasks.some((t) => t.id === id));
+    if (missing !== undefined || tasks.length === 0)
+      throw new XoError(
+        ErrorCode.PRECONDITION_FAILED,
+        `the suite does not have task ${missing ?? 'any of those'} that the claimed score was measured on, so the score cannot be re-run as it was`,
+      );
+  } else tasks = pickTasks(suite.tasks, input.maxTasks);
   const now = new Date().toISOString();
   const manifest = input.bundle.manifest;
   const run: SuiteRun = {
     runId: `sr_${randomBytes(12).toString('hex')}`,
     packageId: input.packageId,
+    ...(input.verification !== undefined ? { purpose: 'verification' as const, verification: input.verification } : {}),
     package: { name: manifest.name, version: manifest.version },
     suite: {
       name: suite.name,
@@ -467,7 +496,7 @@ async function execute(ctx: RunCtx, start: SuiteRun): Promise<void> {
     const reproduced = await reproduction(state, base);
     clearInterval(heartbeat);
     await save({ ...base, ...(reproduced !== undefined ? { reproduced } : {}) });
-    await prune(state, run.packageId);
+    await prune(state, run.packageId, run.purpose);
   } catch (e) {
     clearInterval(heartbeat);
     await save({
@@ -601,7 +630,7 @@ export function scoreRun(tasks: readonly SuiteTask[], results: readonly (TaskRes
 
 /** The finished run compared with the last finished run on the same model and the same tasks, answer by answer. */
 async function reproduction(state: BlobStore, run: SuiteRun): Promise<Reproduction | undefined> {
-  const earlier = (await listSuiteRuns(state, run.packageId)).find(
+  const earlier = (await listSuiteRuns(state, run.packageId, run.purpose)).find(
     (r) =>
       r.runId !== run.runId &&
       r.status === 'finished' &&
@@ -636,10 +665,26 @@ async function reproduction(state: BlobStore, run: SuiteRun): Promise<Reproducti
   return { against: earlier.runId, at: earlier.startedAt, sameQuestions, sameAnswers, of, differing, sameScores: s(earlier) === s(run) };
 }
 
-async function prune(state: BlobStore, packageId: string): Promise<void> {
-  const runs = await listSuiteRuns(state, packageId);
+async function prune(state: BlobStore, packageId: string, purpose?: RunPurpose): Promise<void> {
+  const runs = await listSuiteRuns(state, packageId, purpose);
   for (const old of runs.filter((r) => r.status !== 'running').slice(SUITE_RUN_LIMITS.keep)) {
-    await state.delete(runKey(packageId, old.runId)).catch(() => undefined);
+    await state.delete(runKey(packageId, old.runId, purpose)).catch(() => undefined);
+  }
+}
+
+/** X6: waits for a run to end (finished, stopped or failed), looking every `everyMs`; undefined when it is gone. */
+export async function waitForRun(
+  state: BlobStore,
+  packageId: string,
+  runId: string,
+  purpose: RunPurpose,
+  opts: { readonly everyMs?: number; readonly timeoutMs?: number } = {},
+): Promise<SuiteRun | undefined> {
+  const until = Date.now() + (opts.timeoutMs ?? 6 * 60 * 60_000);
+  for (;;) {
+    const run = await getSuiteRun(state, packageId, runId, purpose);
+    if (run === undefined || run.status !== 'running' || Date.now() > until) return run;
+    await new Promise((r) => setTimeout(r, opts.everyMs ?? 1000));
   }
 }
 

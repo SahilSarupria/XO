@@ -457,6 +457,10 @@ class XoClient:
         """PUT /organizations/{orgId}/registry — X4: who can read the catalogue (owner, admin, recent sign-in). Body `{ visibility: private | public }`; publishing always needs a token"""
         return self.request("PUT", "/organizations/%s/registry" % (urllib.parse.quote(org_id, safe=""),), query, body)
 
+    def post_organizations_registry_challenges_invalid(self, org_id: str, challenge_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /organizations/{orgId}/registry/challenges/{challengeId}/invalid — X6: end a challenge whose task set is invalid (mislabelled answers, out of domain); the score stands as it was (owner, admin, recent sign-in)"""
+        return self.request("POST", "/organizations/%s/registry/challenges/%s/invalid" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(challenge_id, safe="")), query, body)
+
     def put_organizations_registry_licenses(self, org_id: str, name: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """PUT /organizations/{orgId}/registry/licenses/{name} — X5: set an XO's license and royalty split (owner, admin, recent sign-in)"""
         return self.request("PUT", "/organizations/%s/registry/licenses/%s" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(name, safe="")), query, body)
@@ -474,12 +478,20 @@ class XoClient:
         return self.request("GET", "/organizations/%s/registry/sales" % (urllib.parse.quote(org_id, safe=""),), query)
 
     def post_organizations_registry_tokens(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
-        """POST /organizations/{orgId}/registry/tokens — X4: make a registry token (owner, admin, recent sign-in). Body `{ scope: read | publish, label }`; the secret is shown once"""
+        """POST /organizations/{orgId}/registry/tokens — X4: make a registry token (owner, admin, recent sign-in). Body `{ scope: read | publish | runner, label, publicKeyPem? }`; the secret is shown once. X6: a runner token is made with the runner server’s signing key (`publicKeyPem`), and its re-runs are certified"""
         return self.request("POST", "/organizations/%s/registry/tokens" % (urllib.parse.quote(org_id, safe=""),), query, body)
 
     def delete_organizations_registry_tokens(self, org_id: str, token_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """DELETE /organizations/{orgId}/registry/tokens/{tokenId} — X4: revoke a registry token at once (owner, admin)"""
         return self.request("DELETE", "/organizations/%s/registry/tokens/%s" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(token_id, safe="")), query)
+
+    def list_organizations_registry_verification(self, org_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /organizations/{orgId}/registry/verification — X6: the catalogue's score checks: its tolerance, its verified runners, every challenge and each challenger's record (owner, admin)"""
+        return self.request("GET", "/organizations/%s/registry/verification" % (urllib.parse.quote(org_id, safe=""),), query)
+
+    def put_organizations_registry_verification(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /organizations/{orgId}/registry/verification — X6: how far, in percentage points, a re-measured score may differ before the claim is revised (owner, admin, recent sign-in)"""
+        return self.request("PUT", "/organizations/%s/registry/verification" % (urllib.parse.quote(org_id, safe=""),), query, body)
 
     def post_organizations_sample_workspaces(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /organizations/{orgId}/sample-workspaces — Open a sample as a new workspace of the organization, with its made-up documents as sources (any member) (P-6)"""
@@ -605,6 +617,34 @@ class XoClient:
         """GET /registry/v1/catalogues/{orgId}/archives/{packageId} — X4: an XO's archive, by its id (its Merkle root); the reader checks it itself"""
         return self.request("GET", "/registry/v1/catalogues/%s/archives/%s" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(package_id, safe="")), query)
 
+    def list_registry_catalogues_challengers(self, org_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /registry/v1/catalogues/{orgId}/challengers — X6: each challenger's public record: challenges brought, upheld, rejected, invalid, open"""
+        return self.request("GET", "/registry/v1/catalogues/%s/challengers" % (urllib.parse.quote(org_id, safe=""),), query)
+
+    def list_registry_catalogues_challenges(self, org_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /registry/v1/catalogues/{orgId}/challenges — X6: the challenges to scores in the catalogue, newest first (`?state=open` for a runner looking for work)"""
+        return self.request("GET", "/registry/v1/catalogues/%s/challenges" % (urllib.parse.quote(org_id, safe=""),), query)
+
+    def post_registry_catalogues_challenges(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /registry/v1/catalogues/{orgId}/challenges — X6: challenge a standing score with a task set of your own. Body `{ packageId, entryId, taskSet, methodology, challenger }`"""
+        return self.request("POST", "/registry/v1/catalogues/%s/challenges" % (urllib.parse.quote(org_id, safe=""),), query, body)
+
+    def get_registry_catalogues_challenges(self, org_id: str, challenge_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /registry/v1/catalogues/{orgId}/challenges/{challengeId} — X6: one challenge: who brought it, the claim, the runner re-running it, and its outcome"""
+        return self.request("GET", "/registry/v1/catalogues/%s/challenges/%s" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(challenge_id, safe="")), query)
+
+    def post_registry_catalogues_challenges_claim(self, org_id: str, challenge_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /registry/v1/catalogues/{orgId}/challenges/{challengeId}/claim — X6: take a challenge to re-run (a runner token); never the runner whose key signed the disputed score"""
+        return self.request("POST", "/registry/v1/catalogues/%s/challenges/%s/claim" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(challenge_id, safe="")), query, body)
+
+    def post_registry_catalogues_challenges_results(self, org_id: str, challenge_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /registry/v1/catalogues/{orgId}/challenges/{challengeId}/results — X6: the runner's two signed reports, which decide the challenge. Body `{ original, challenger }`"""
+        return self.request("POST", "/registry/v1/catalogues/%s/challenges/%s/results" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(challenge_id, safe="")), query, body)
+
+    def list_registry_catalogues_challenges_task_set(self, org_id: str, challenge_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /registry/v1/catalogues/{orgId}/challenges/{challengeId}/task-set — X6: the challenger's task set (a runner token only)"""
+        return self.request("GET", "/registry/v1/catalogues/%s/challenges/%s/task-set" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(challenge_id, safe="")), query)
+
     def post_registry_catalogues_orders(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /registry/v1/catalogues/{orgId}/orders — X5: order a license for a commercial XO (a read token, or none for a public catalogue)"""
         return self.request("POST", "/registry/v1/catalogues/%s/orders" % (urllib.parse.quote(org_id, safe=""),), query, body)
@@ -624,6 +664,14 @@ class XoClient:
     def get_registry_catalogues_packages(self, org_id: str, name: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /registry/v1/catalogues/{orgId}/packages/{name} — X4: every version of one XO in the catalogue"""
         return self.request("GET", "/registry/v1/catalogues/%s/packages/%s" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(name, safe="")), query)
+
+    def list_registry_catalogues_packages_scores(self, org_id: str, package_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /registry/v1/catalogues/{orgId}/packages/{packageId}/scores — X6: an XO's scores: what stands on each model, every report ever recorded (signed, checkable), and its challenges"""
+        return self.request("GET", "/registry/v1/catalogues/%s/packages/%s/scores" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(package_id, safe="")), query)
+
+    def post_registry_catalogues_packages_scores(self, org_id: str, package_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /registry/v1/catalogues/{orgId}/packages/{packageId}/scores — X6: publish a score for an XO in the catalogue (a publish token). Body: a signed score report `{ envelope, publicKeyPem }`"""
+        return self.request("POST", "/registry/v1/catalogues/%s/packages/%s/scores" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(package_id, safe="")), query, body)
 
     def list_registry_info(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /registry/v1/info — X4: this instance hosts XO registries (the protocol it speaks)"""
@@ -1605,9 +1653,29 @@ class XoClient:
         """POST /workspaces/{workspaceId}/hosted-registries/licenses/{orderId}/check — X5: ask the catalogue where a license order stands; a license issued since is checked and kept (author)"""
         return self.request("POST", "/workspaces/%s/hosted-registries/licenses/%s/check" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(order_id, safe="")), query, body)
 
+    def list_workspaces_hosted_registries_signing_key(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/hosted-registries/signing-key — X6: this server's signing key, which a catalogue's owners register this server as a verified runner with"""
+        return self.request("GET", "/workspaces/%s/hosted-registries/signing-key" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def list_workspaces_hosted_registries_verifications(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/hosted-registries/verifications — X6: the challenges this workspace re-ran as a verified runner, newest first, each step by step with its outcome"""
+        return self.request("GET", "/workspaces/%s/hosted-registries/verifications" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
     def delete_workspaces_hosted_registries(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """DELETE /workspaces/{workspaceId}/hosted-registries/{registryId} — X4: disconnect a hosted registry (manage); what was brought in from it stays"""
         return self.request("DELETE", "/workspaces/%s/hosted-registries/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe="")), query)
+
+    def list_workspaces_hosted_registries_challenges(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/hosted-registries/{registryId}/challenges — X6: the catalogue's challenges (`?state=open`: those waiting for a runner)"""
+        return self.request("GET", "/workspaces/%s/hosted-registries/%s/challenges" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe="")), query)
+
+    def post_workspaces_hosted_registries_challenges(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/hosted-registries/{registryId}/challenges — X6: challenge a standing score with your own task set (author)"""
+        return self.request("POST", "/workspaces/%s/hosted-registries/%s/challenges" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe="")), query, body)
+
+    def post_workspaces_hosted_registries_challenges_verify(self, workspace_id: str, registry_id: str, challenge_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/hosted-registries/{registryId}/challenges/{challengeId}/verify — X6: re-run a challenge as a verified runner (author; a runner token): goes on in the background"""
+        return self.request("POST", "/workspaces/%s/hosted-registries/%s/challenges/%s/verify" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe=""), urllib.parse.quote(challenge_id, safe="")), query, body)
 
     def post_workspaces_hosted_registries_fetch(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/hosted-registries/{registryId}/fetch — X4: bring an XO (and every XO it needs) from the catalogue into this workspace's registry (author)"""
@@ -1621,9 +1689,17 @@ class XoClient:
         """GET /workspaces/{workspaceId}/hosted-registries/{registryId}/packages — X4: what a connected catalogue holds, or with `q` ranked by what each can do; each marked `here` when this workspace's registry has it"""
         return self.request("GET", "/workspaces/%s/hosted-registries/%s/packages" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe="")), query)
 
+    def list_workspaces_hosted_registries_packages_scores(self, workspace_id: str, registry_id: str, package_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/hosted-registries/{registryId}/packages/{packageId}/scores — X6: an XO's scores in the catalogue: what stands, every report, its challenges"""
+        return self.request("GET", "/workspaces/%s/hosted-registries/%s/packages/%s/scores" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe=""), urllib.parse.quote(package_id, safe="")), query)
+
     def post_workspaces_hosted_registries_publish(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/hosted-registries/{registryId}/publish — X4: publish one of this workspace's XOs (its kept archive) to the catalogue (manage, recent sign-in; a publish token)"""
         return self.request("POST", "/workspaces/%s/hosted-registries/%s/publish" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe="")), query, body)
+
+    def post_workspaces_hosted_registries_scores(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/hosted-registries/{registryId}/scores — X6: publish the score an XO's own suite measured here (its newest complete run, or `runId`) to the catalogue (manage, recent sign-in; a publish token)"""
+        return self.request("POST", "/workspaces/%s/hosted-registries/%s/scores" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe="")), query, body)
 
     def list_workspaces_hosted_registries_updates(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/hosted-registries/{registryId}/updates — X4: for each XO installed here that the catalogue holds a newer version of, the newest"""

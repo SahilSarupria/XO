@@ -11,6 +11,10 @@
  * license key; the provider's signed webhook (`POST /registry/v1/payments/webhook`) settles the order. Owners see orders, the
  * settlement ledger and what each contributor is owed, record payouts, and revoke or refund a license.
  *
+ * X6: independent verification (`registry-hosting/verification.ts`) — a publisher publishes a signed score report for an XO; anyone
+ * who reads the catalogue challenges a standing score with a task set of their own; a verified runner (a runner token made with that
+ * runner's signing key) re-runs both and sends its signed reports; the catalogue decides by its tolerance and keeps everything.
+ *
  * Everything answers 404 on an instance that does not host registries (`XO_REGISTRY_HOSTING`), and for an organisation that does
  * not exist, without saying which.
  */
@@ -23,6 +27,8 @@ import { isValidOrgId, organizationStoreFor, orgRoleOf, type OrgRole } from '../
 import { workspacePackageValidator, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import { orgAudit, organizationAuditLog } from './organization-routes.js';
 import { approvalKeyring } from '../pre-execution/approval-keys.js';
+import { keyIdOfPem } from '../library/score-reports.js';
+import type { Challenge, ScoreEntry } from '../registry-hosting/verification.js';
 import {
   offerView,
   orderView,
@@ -99,7 +105,7 @@ export function registerRegistryHostingRoutes(
     `${REGISTRY_PUBLIC_PREFIX}/catalogues/:orgId`,
     guarded(async (req) => {
       const c = await catalogueOf(req.params['orgId']);
-      await c.authorize(bearer(req), 'read');
+      const who = await c.authorize(bearer(req), 'read');
       const org = await orgs.get(c.orgId);
       const state = await c.state();
       const keys = await keyring();
@@ -108,6 +114,8 @@ export function registerRegistryHostingRoutes(
         catalogue: c.orgId,
         name: org?.name ?? c.orgId,
         visibility: state.visibility,
+        // X6: what the caller's token may do here (a runner re-runs challenged scores)
+        access: who.scope ?? 'public',
         // X5: how licenses are paid for, and the keys licenses are signed with (every key ever active, so old ones verify)
         licensing: {
           payments: provider?.name ?? 'none',
@@ -125,10 +133,12 @@ export function registerRegistryHostingRoutes(
       const q = req.query.get('q') ?? undefined;
       const found = await c.list(q);
       const offers = await (await salesOf(c)).offers();
+      const standing = await c.verification().standing();
       return json(200, {
         packages: found.map(({ record, search }) => ({
           ...packageView(record),
           license: offerView(offers[record.manifest.name]),
+          scores: (standing.get(record.id) ?? []).map(scoreSummary),
           ...(search !== undefined
             ? { search: { score: search.score, relevance: search.relevance, matched: search.matched, byName: search.byName } }
             : {}),
@@ -320,6 +330,178 @@ export function registerRegistryHostingRoutes(
     }),
   );
 
+  // ---- X6: scores, challenges and independent re-runs ---------------------------------------------------------------------
+
+  /** The verified runner a runner token names: its token, its name, its key. */
+  async function runnerIdentity(c: Catalogue, req: ApiRequest) {
+    const who = await c.authorize(bearer(req), 'runner');
+    const token = (await c.tokens()).find((t) => t.tokenId === who.tokenId);
+    if (who.tokenId === undefined || who.runnerKey === undefined || token === undefined)
+      throw new AuthError(ErrorCode.AUTH_TOKEN_INVALID, 'this registry token is not valid for this');
+    return { tokenId: who.tokenId, label: token.label, keyId: who.runnerKey.keyId };
+  }
+  const challengeId = (req: ApiRequest): string => {
+    const id = req.params['challengeId'] ?? '';
+    if (!/^chl_[0-9a-f]{16}$/.test(id)) throw new NotFoundError(`challenge "${id}"`);
+    return id;
+  };
+
+  router.get(
+    `${REGISTRY_PUBLIC_PREFIX}/catalogues/:orgId/packages/:packageId/scores`,
+    guarded(async (req) => {
+      const c = await catalogueOf(req.params['orgId']);
+      await c.authorize(bearer(req), 'read');
+      const id = req.params['packageId'] ?? '';
+      if ((await c.record(id)) === undefined) throw new NotFoundError(`package "${id}"`);
+      const s = await c.verification().scoresOf(id);
+      return json(200, {
+        tolerancePoints: await c.tolerancePoints(),
+        current: s.current.map(scoreSummary),
+        history: s.history.map(entryView),
+        challenges: s.challenges.map(challengeView),
+      });
+    }),
+  );
+
+  router.post(
+    `${REGISTRY_PUBLIC_PREFIX}/catalogues/:orgId/packages/:packageId/scores`,
+    guarded(async (req) => {
+      const c = await catalogueOf(req.params['orgId']);
+      const who = await c.authorize(bearer(req), 'publish');
+      const id = req.params['packageId'] ?? '';
+      const record = await c.record(id);
+      if (record === undefined) throw new NotFoundError(`package "${id}"`);
+      const entry = await c
+        .verification()
+        .claim(
+          await body(req),
+          { packageId: id, name: record.manifest.name, version: record.manifest.version, suiteDigest: await c.suiteDigest(id) },
+          who.tokenId ?? 'registry-token',
+        );
+      await orgAudit(dataConfig, c.orgId, who.tokenId ?? 'registry-token', 'service', undefined, {
+        event: 'registry.score_published',
+        result: 'succeeded',
+        target: { kind: 'xo', id, label: `${record.manifest.name}@${record.manifest.version}` },
+        detail: {
+          entryId: entry.entryId,
+          withXo: entry.withXo,
+          model: `${entry.hostModel.provider}/${entry.hostModel.model}`,
+          certified: entry.certified,
+        },
+      });
+      return json(201, { score: entryView(entry) });
+    }),
+  );
+
+  router.post(
+    `${REGISTRY_PUBLIC_PREFIX}/catalogues/:orgId/challenges`,
+    guarded(async (req) => {
+      const c = await catalogueOf(req.params['orgId']);
+      const who = await c.authorize(bearer(req), 'read');
+      const b = await body(req);
+      const packageId = typeof b['packageId'] === 'string' ? b['packageId'] : '';
+      const entryId = typeof b['entryId'] === 'string' ? b['entryId'] : '';
+      const challenger = typeof b['challenger'] === 'string' ? b['challenger'].trim() : '';
+      const methodology = typeof b['methodology'] === 'string' ? b['methodology'].trim() : '';
+      if (!LABEL.test(challenger))
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, '"challenger" names who is challenging, in at most 80 letters, digits and spaces');
+      if (methodology.length < 10 || methodology.length > 2000)
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, '"methodology" says how the task set was made and checked, in 10 to 2000 characters');
+      if (typeof b['taskSet'] !== 'object' || b['taskSet'] === null || Array.isArray(b['taskSet']))
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, '"taskSet" is a test suite: { items: [{ id, category, input, expected }] }');
+      if ((await c.record(packageId)) === undefined) throw new NotFoundError(`package "${packageId}"`);
+      const made = await c
+        .verification()
+        .open({ packageId, entryId, taskSet: b['taskSet'], methodology, challenger, tokenId: who.tokenId ?? null });
+      await orgAudit(dataConfig, c.orgId, who.tokenId ?? 'public-reader', 'service', undefined, {
+        event: 'registry.challenge_opened',
+        result: 'succeeded',
+        target: { kind: 'registry_challenge', id: made.challengeId, label: made.name },
+        detail: { entryId, challenger, tasks: made.set.tasks, claimed: made.claimed },
+      });
+      return json(201, { challenge: challengeView(made) });
+    }),
+  );
+
+  router.get(
+    `${REGISTRY_PUBLIC_PREFIX}/catalogues/:orgId/challenges`,
+    guarded(async (req) => {
+      const c = await catalogueOf(req.params['orgId']);
+      await c.authorize(bearer(req), 'read');
+      const state = req.query.get('state');
+      if (state !== null && !['open', 'running', 'upheld', 'rejected', 'invalid'].includes(state))
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, '"state" is open, running, upheld, rejected or invalid');
+      const list = await c.verification().challenges(state !== null ? { state: state as Challenge['state'] } : undefined);
+      return json(200, { challenges: list.map(challengeView) });
+    }),
+  );
+
+  router.get(
+    `${REGISTRY_PUBLIC_PREFIX}/catalogues/:orgId/challenges/:challengeId`,
+    guarded(async (req) => {
+      const c = await catalogueOf(req.params['orgId']);
+      await c.authorize(bearer(req), 'read');
+      return json(200, { challenge: challengeView(await c.verification().challenge(challengeId(req))) });
+    }),
+  );
+
+  router.get(
+    `${REGISTRY_PUBLIC_PREFIX}/catalogues/:orgId/challenges/:challengeId/task-set`,
+    guarded(async (req) => {
+      const c = await catalogueOf(req.params['orgId']);
+      await runnerIdentity(c, req);
+      return json(200, { taskSet: await c.verification().taskSet(challengeId(req)) });
+    }),
+  );
+
+  router.post(
+    `${REGISTRY_PUBLIC_PREFIX}/catalogues/:orgId/challenges/:challengeId/claim`,
+    guarded(async (req) => {
+      const c = await catalogueOf(req.params['orgId']);
+      const runner = await runnerIdentity(c, req);
+      const claimed = await c.verification().claimChallenge(challengeId(req), runner);
+      await orgAudit(dataConfig, c.orgId, runner.tokenId, 'service', undefined, {
+        event: 'registry.challenge_claimed',
+        result: 'succeeded',
+        target: { kind: 'registry_challenge', id: claimed.challengeId, label: claimed.name },
+        detail: { runner: runner.label },
+      });
+      return json(200, { challenge: challengeView(claimed) });
+    }),
+  );
+
+  router.post(
+    `${REGISTRY_PUBLIC_PREFIX}/catalogues/:orgId/challenges/:challengeId/results`,
+    guarded(async (req) => {
+      const c = await catalogueOf(req.params['orgId']);
+      const runner = await runnerIdentity(c, req);
+      const b = await body(req);
+      const decided = await c.verification().decide(challengeId(req), runner, b['original'], b['challenger'], await c.tolerancePoints());
+      await orgAudit(dataConfig, c.orgId, runner.tokenId, 'service', undefined, {
+        event: 'registry.challenge_decided',
+        result: 'succeeded',
+        target: { kind: 'registry_challenge', id: decided.challengeId, label: decided.name },
+        detail: {
+          state: decided.state,
+          claimed: decided.claimed,
+          original: decided.outcome?.original.withXo ?? null,
+          challenger: decided.outcome?.challenger.withXo ?? null,
+          revised: decided.outcome?.revised ?? null,
+        },
+      });
+      return json(200, { challenge: challengeView(decided) });
+    }),
+  );
+
+  router.get(
+    `${REGISTRY_PUBLIC_PREFIX}/catalogues/:orgId/challengers`,
+    guarded(async (req) => {
+      const c = await catalogueOf(req.params['orgId']);
+      await c.authorize(bearer(req), 'read');
+      return json(200, { challengers: await c.verification().challengers() });
+    }),
+  );
+
   // ---- the organisation's own settings ---------------------------------------------------------------------------------
 
   async function admin(
@@ -419,11 +601,21 @@ export function registerRegistryHostingRoutes(
       const { c, me, kind, role } = await admin(req, 'make a registry token', true);
       const b = await body(req);
       const scope = b['scope'];
-      if (scope !== 'read' && scope !== 'publish') throw new XoError(ErrorCode.INVALID_ARGUMENT, '"scope" is "read" or "publish"');
+      if (scope !== 'read' && scope !== 'publish' && scope !== 'runner')
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, '"scope" is "read", "publish" or "runner"');
       const label = typeof b['label'] === 'string' ? b['label'].trim() : '';
       if (!LABEL.test(label))
         throw new XoError(ErrorCode.INVALID_ARGUMENT, '"label" names who it is for, in at most 80 letters, digits and spaces');
-      const made = await c.createToken(scope as TokenScope, label, me);
+      // X6: a runner token is made with the runner's signing key (its server shows it), so its reports are certified here
+      let runnerKey: { keyId: string; publicKeyPem: string } | undefined;
+      if (scope === 'runner') {
+        const pem = typeof b['publicKeyPem'] === 'string' ? b['publicKeyPem'].trim() : '';
+        const keyId = pem.length <= 2000 ? keyIdOfPem(pem) : undefined;
+        if (keyId === undefined)
+          throw new XoError(ErrorCode.INVALID_ARGUMENT, '"publicKeyPem" is the runner server’s signing key (a PEM public key)');
+        runnerKey = { keyId, publicKeyPem: pem };
+      }
+      const made = await c.createToken(scope as TokenScope, label, me, runnerKey);
       await orgAudit(dataConfig, c.orgId, me, kind, role, {
         event: 'registry.token_created',
         result: 'succeeded',
@@ -578,6 +770,104 @@ export function registerRegistryHostingRoutes(
       return json(201, { entry });
     }),
   );
+
+  // ---- X6: independent verification ---------------------------------------------------------------------------------------
+
+  router.get(
+    '/organizations/:orgId/registry/verification',
+    guarded(async (req) => {
+      const { c } = await admin(req, 'see its score checks', false);
+      const v = c.verification();
+      return json(200, {
+        tolerancePoints: await c.tolerancePoints(),
+        runners: (await c.tokens()).filter((t) => t.scope === 'runner' && t.revokedAt === undefined),
+        challenges: (await v.challenges()).map(challengeView),
+        challengers: await v.challengers(),
+      });
+    }),
+  );
+
+  router.put(
+    '/organizations/:orgId/registry/verification',
+    guarded(async (req) => {
+      const { c, me, kind, role } = await admin(req, 'change how far a score may differ', true);
+      const t = (await body(req))['tolerancePoints'];
+      if (typeof t !== 'number' || !Number.isFinite(t) || t < 0.5 || t > 20 || Math.round(t * 10) !== t * 10)
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, '"tolerancePoints" is 0.5 to 20 percentage points, in tenths');
+      await c.setTolerance(t, me);
+      await orgAudit(dataConfig, c.orgId, me, kind, role, {
+        event: 'registry.verification_set',
+        result: 'succeeded',
+        target: { kind: 'organization', id: c.orgId },
+        detail: { tolerancePoints: t },
+      });
+      return json(200, { tolerancePoints: t });
+    }),
+  );
+
+  router.post(
+    '/organizations/:orgId/registry/challenges/:challengeId/invalid',
+    guarded(async (req) => {
+      const { c, me, kind, role } = await admin(req, 'end a challenge', true);
+      const reason = (await body(req))['reason'];
+      if (typeof reason !== 'string' || reason.trim().length < 5 || reason.length > 500)
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, '"reason" says what is wrong with the task set, in 5 to 500 characters');
+      const ended = await c.verification().invalidate(challengeId(req), me, reason.trim());
+      await orgAudit(dataConfig, c.orgId, me, kind, role, {
+        event: 'registry.challenge_invalidated',
+        result: 'succeeded',
+        target: { kind: 'registry_challenge', id: ended.challengeId, label: ended.name },
+        detail: { reason: reason.trim() },
+      });
+      return json(200, { challenge: challengeView(ended) });
+    }),
+  );
+}
+
+/** What a reader sees of a score that stands. */
+function scoreSummary(e: ScoreEntry) {
+  return {
+    entryId: e.entryId,
+    model: `${e.hostModel.provider}/${e.hostModel.model}`,
+    withXo: e.withXo,
+    alone: e.alone,
+    scored: e.scored,
+    kind: e.kind,
+    status: e.status,
+    certified: e.certified,
+    signedBy: e.signer.runner,
+    reproduced: (e.reproducedBy ?? []).length,
+  };
+}
+
+/** A recorded score in full: the signed report itself, so anyone can check it. */
+function entryView(e: ScoreEntry) {
+  return {
+    ...scoreSummary(e),
+    packageId: e.packageId,
+    name: e.name,
+    version: e.version,
+    suite: { digest: e.suite.digest, origin: e.suite.origin, tasks: e.suite.tasks },
+    signer: e.signer,
+    ...(e.report !== undefined ? { report: e.report } : {}),
+    ...(e.challengeId !== undefined ? { challengeId: e.challengeId } : {}),
+    ...(e.revises !== undefined ? { revises: e.revises, evidence: e.evidence ?? [] } : {}),
+    reproducedBy: e.reproducedBy ?? [],
+    submittedAt: e.submittedAt,
+    history: e.history,
+  };
+}
+
+/** A challenge as anyone reading the catalogue sees it: never its task set, nor the challenger's token. */
+function challengeView(ch: Challenge) {
+  const { challenger, runner, disputedSuite, ...rest } = ch;
+  return {
+    ...rest,
+    challenger: { name: challenger.name, anonymous: challenger.tokenId === null },
+    // the claim's task ids (the tasks themselves are in the package's own suite): a re-run asks exactly these
+    disputedSuite: { digest: disputedSuite.digest, taskIds: disputedSuite.taskIds },
+    ...(runner !== undefined ? { runner: { label: runner.label, claimedAt: runner.claimedAt } } : {}),
+  };
 }
 
 /** For the hosted-registry client and the tests: a package name as catalogues accept it. */

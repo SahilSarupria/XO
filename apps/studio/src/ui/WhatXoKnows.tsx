@@ -1,3 +1,4 @@
+import { textOf } from '../domain/fileText';
 import { useState } from 'react';
 import { can, whyNot } from '../domain/access';
 import type { ApiProblem } from '../platform/client';
@@ -493,15 +494,4 @@ function AddPack(props: { workspaceId: string; onAdded: () => void }) {
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
     </div>
   );
-}
-
-/** A file's text: `File.text()` where the browser has it, a FileReader otherwise. */
-function textOf(file: File): Promise<string> {
-  if (typeof file.text === 'function') return file.text();
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result ?? ''));
-    r.onerror = () => reject(r.error);
-    r.readAsText(file);
-  });
 }

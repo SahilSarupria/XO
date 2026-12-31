@@ -561,6 +561,11 @@ export class XoClient {
     return this.request<T>('PUT', `/organizations/${encodeURIComponent(orgId)}/registry`, query, body);
   }
 
+  /** POST /organizations/{orgId}/registry/challenges/{challengeId}/invalid — X6: end a challenge whose task set is invalid (mislabelled answers, out of domain); the score stands as it was (owner, admin, recent sign-in) */
+  postOrganizationsRegistryChallengesInvalid<T = unknown>(orgId: string, challengeId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/registry/challenges/${encodeURIComponent(challengeId)}/invalid`, query, body);
+  }
+
   /** PUT /organizations/{orgId}/registry/licenses/{name} — X5: set an XO's license and royalty split (owner, admin, recent sign-in) */
   putOrganizationsRegistryLicenses<T = unknown>(orgId: string, name: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('PUT', `/organizations/${encodeURIComponent(orgId)}/registry/licenses/${encodeURIComponent(name)}`, query, body);
@@ -581,7 +586,7 @@ export class XoClient {
     return this.request<T>('GET', `/organizations/${encodeURIComponent(orgId)}/registry/sales`, query);
   }
 
-  /** POST /organizations/{orgId}/registry/tokens — X4: make a registry token (owner, admin, recent sign-in). Body `{ scope: read | publish, label }`; the secret is shown once */
+  /** POST /organizations/{orgId}/registry/tokens — X4: make a registry token (owner, admin, recent sign-in). Body `{ scope: read | publish | runner, label, publicKeyPem? }`; the secret is shown once. X6: a runner token is made with the runner server’s signing key (`publicKeyPem`), and its re-runs are certified */
   postOrganizationsRegistryTokens<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/registry/tokens`, query, body);
   }
@@ -589,6 +594,16 @@ export class XoClient {
   /** DELETE /organizations/{orgId}/registry/tokens/{tokenId} — X4: revoke a registry token at once (owner, admin) */
   deleteOrganizationsRegistryTokens<T = unknown>(orgId: string, tokenId: string, query?: Query): Promise<T> {
     return this.request<T>('DELETE', `/organizations/${encodeURIComponent(orgId)}/registry/tokens/${encodeURIComponent(tokenId)}`, query);
+  }
+
+  /** GET /organizations/{orgId}/registry/verification — X6: the catalogue's score checks: its tolerance, its verified runners, every challenge and each challenger's record (owner, admin) */
+  listOrganizationsRegistryVerification<T = unknown>(orgId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/organizations/${encodeURIComponent(orgId)}/registry/verification`, query);
+  }
+
+  /** PUT /organizations/{orgId}/registry/verification — X6: how far, in percentage points, a re-measured score may differ before the claim is revised (owner, admin, recent sign-in) */
+  putOrganizationsRegistryVerification<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/organizations/${encodeURIComponent(orgId)}/registry/verification`, query, body);
   }
 
   /** POST /organizations/{orgId}/sample-workspaces — Open a sample as a new workspace of the organization, with its made-up documents as sources (any member) (P-6) */
@@ -746,6 +761,41 @@ export class XoClient {
     return this.request<T>('GET', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/archives/${encodeURIComponent(packageId)}`, query);
   }
 
+  /** GET /registry/v1/catalogues/{orgId}/challengers — X6: each challenger's public record: challenges brought, upheld, rejected, invalid, open */
+  listRegistryCataloguesChallengers<T = unknown>(orgId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/challengers`, query);
+  }
+
+  /** GET /registry/v1/catalogues/{orgId}/challenges — X6: the challenges to scores in the catalogue, newest first (`?state=open` for a runner looking for work) */
+  listRegistryCataloguesChallenges<T = unknown>(orgId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/challenges`, query);
+  }
+
+  /** POST /registry/v1/catalogues/{orgId}/challenges — X6: challenge a standing score with a task set of your own. Body `{ packageId, entryId, taskSet, methodology, challenger }` */
+  postRegistryCataloguesChallenges<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/challenges`, query, body);
+  }
+
+  /** GET /registry/v1/catalogues/{orgId}/challenges/{challengeId} — X6: one challenge: who brought it, the claim, the runner re-running it, and its outcome */
+  getRegistryCataloguesChallenges<T = unknown>(orgId: string, challengeId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/challenges/${encodeURIComponent(challengeId)}`, query);
+  }
+
+  /** POST /registry/v1/catalogues/{orgId}/challenges/{challengeId}/claim — X6: take a challenge to re-run (a runner token); never the runner whose key signed the disputed score */
+  postRegistryCataloguesChallengesClaim<T = unknown>(orgId: string, challengeId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/challenges/${encodeURIComponent(challengeId)}/claim`, query, body);
+  }
+
+  /** POST /registry/v1/catalogues/{orgId}/challenges/{challengeId}/results — X6: the runner's two signed reports, which decide the challenge. Body `{ original, challenger }` */
+  postRegistryCataloguesChallengesResults<T = unknown>(orgId: string, challengeId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/challenges/${encodeURIComponent(challengeId)}/results`, query, body);
+  }
+
+  /** GET /registry/v1/catalogues/{orgId}/challenges/{challengeId}/task-set — X6: the challenger's task set (a runner token only) */
+  listRegistryCataloguesChallengesTaskSet<T = unknown>(orgId: string, challengeId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/challenges/${encodeURIComponent(challengeId)}/task-set`, query);
+  }
+
   /** POST /registry/v1/catalogues/{orgId}/orders — X5: order a license for a commercial XO (a read token, or none for a public catalogue) */
   postRegistryCataloguesOrders<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/orders`, query, body);
@@ -769,6 +819,16 @@ export class XoClient {
   /** GET /registry/v1/catalogues/{orgId}/packages/{name} — X4: every version of one XO in the catalogue */
   getRegistryCataloguesPackages<T = unknown>(orgId: string, name: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/packages/${encodeURIComponent(name)}`, query);
+  }
+
+  /** GET /registry/v1/catalogues/{orgId}/packages/{packageId}/scores — X6: an XO's scores: what stands on each model, every report ever recorded (signed, checkable), and its challenges */
+  listRegistryCataloguesPackagesScores<T = unknown>(orgId: string, packageId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/packages/${encodeURIComponent(packageId)}/scores`, query);
+  }
+
+  /** POST /registry/v1/catalogues/{orgId}/packages/{packageId}/scores — X6: publish a score for an XO in the catalogue (a publish token). Body: a signed score report `{ envelope, publicKeyPem }` */
+  postRegistryCataloguesPackagesScores<T = unknown>(orgId: string, packageId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/packages/${encodeURIComponent(packageId)}/scores`, query, body);
   }
 
   /** GET /registry/v1/info — X4: this instance hosts XO registries (the protocol it speaks) */
@@ -1996,9 +2056,34 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/licenses/${encodeURIComponent(orderId)}/check`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/hosted-registries/signing-key — X6: this server's signing key, which a catalogue's owners register this server as a verified runner with */
+  listWorkspacesHostedRegistriesSigningKey<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/signing-key`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/hosted-registries/verifications — X6: the challenges this workspace re-ran as a verified runner, newest first, each step by step with its outcome */
+  listWorkspacesHostedRegistriesVerifications<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/verifications`, query);
+  }
+
   /** DELETE /workspaces/{workspaceId}/hosted-registries/{registryId} — X4: disconnect a hosted registry (manage); what was brought in from it stays */
   deleteWorkspacesHostedRegistries<T = unknown>(workspaceId: string, registryId: string, query?: Query): Promise<T> {
     return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/hosted-registries/{registryId}/challenges — X6: the catalogue's challenges (`?state=open`: those waiting for a runner) */
+  listWorkspacesHostedRegistriesChallenges<T = unknown>(workspaceId: string, registryId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}/challenges`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/hosted-registries/{registryId}/challenges — X6: challenge a standing score with your own task set (author) */
+  postWorkspacesHostedRegistriesChallenges<T = unknown>(workspaceId: string, registryId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}/challenges`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/hosted-registries/{registryId}/challenges/{challengeId}/verify — X6: re-run a challenge as a verified runner (author; a runner token): goes on in the background */
+  postWorkspacesHostedRegistriesChallengesVerify<T = unknown>(workspaceId: string, registryId: string, challengeId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}/challenges/${encodeURIComponent(challengeId)}/verify`, query, body);
   }
 
   /** POST /workspaces/{workspaceId}/hosted-registries/{registryId}/fetch — X4: bring an XO (and every XO it needs) from the catalogue into this workspace's registry (author) */
@@ -2016,9 +2101,19 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}/packages`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/hosted-registries/{registryId}/packages/{packageId}/scores — X6: an XO's scores in the catalogue: what stands, every report, its challenges */
+  listWorkspacesHostedRegistriesPackagesScores<T = unknown>(workspaceId: string, registryId: string, packageId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}/packages/${encodeURIComponent(packageId)}/scores`, query);
+  }
+
   /** POST /workspaces/{workspaceId}/hosted-registries/{registryId}/publish — X4: publish one of this workspace's XOs (its kept archive) to the catalogue (manage, recent sign-in; a publish token) */
   postWorkspacesHostedRegistriesPublish<T = unknown>(workspaceId: string, registryId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}/publish`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/hosted-registries/{registryId}/scores — X6: publish the score an XO's own suite measured here (its newest complete run, or `runId`) to the catalogue (manage, recent sign-in; a publish token) */
+  postWorkspacesHostedRegistriesScores<T = unknown>(workspaceId: string, registryId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}/scores`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/hosted-registries/{registryId}/updates — X4: for each XO installed here that the catalogue holds a newer version of, the newest */

@@ -697,6 +697,23 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [X5] **Buyer identity is the reading token.** An order records the registry token it was made with and the licensee name the
   buyer gives; the licence names that licensee as stated. A public catalogue's orders carry no token.
 
+## Independent verification of scores (X6)
+
+- [X6] **Certification comes only from a challenge.** A score the publisher publishes is self-reported, whoever's key signed it; a
+  score is certified only when one of the catalogue's verified runners measured it in a challenge. There is no way to commission a
+  certified score without one.
+- [X6] **The tolerance rule is fixed.** A challenge is upheld when the claim and the re-run on its own tasks differ by more than the
+  catalogue's tolerance in either direction, or when the XO scores more than that below its claim on the challenger's set; the
+  revision is the lower of the two re-measured scores. There is no arbitration track (XO_PROTOCOL §19.7) beyond the owners ending a
+  challenge whose set is invalid, and no appeal flow: a new challenge is the appeal.
+- [X6] **No bonds or payouts.** SPECIFICATION §3.4's stakes and slashing are not built (ADR 0096, no blockchain). The consequence
+  of a false claim or a bad-faith challenge is the public record, not money.
+- [X6] **Independence is the catalogue's judgement.** A runner is verified because the owners registered its key; XO checks only
+  that it is not the key that signed the disputed score. Two runners run by the same organisation are not detected.
+- [X6] **One catalogue, one model at a time.** Scores, challenges and records are per catalogue; a challenge is re-run on the
+  claim's host model, which must be one of the runner workspace's selected models. The challenger's set is asked up to
+  `XO_SUITE_MAX_TASKS` tasks (chosen evenly across its categories), like any suite run.
+
 ## Searching XOs by what they can do (X19)
 
 - [X19] **Words, not embeddings.** Search ranks by BM25F over what each XO is built from (capabilities, domain, scope, tags,

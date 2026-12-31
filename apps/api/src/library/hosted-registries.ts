@@ -61,6 +61,8 @@ export interface HostedRegistry {
   readonly name: string;
   readonly visibility: 'private' | 'public';
   readonly withToken: boolean;
+  /** X6: what this connection's token may do there (`runner`: re-run challenged scores); absent for connections made before. */
+  readonly access?: 'public' | 'read' | 'publish' | 'runner';
   readonly addedBy: string;
   readonly addedAt: string;
 }
@@ -266,6 +268,39 @@ async function find(c: Ctx, registryId: string): Promise<Stored> {
   return s;
 }
 
+/** X6: a connection's catalogue address and its token (read for a purpose, which is logged), for the score-verification client. */
+export async function connectionOf(
+  c: Ctx,
+  registryId: string,
+  purpose: string,
+): Promise<{ readonly registry: HostedRegistry; readonly url: string; readonly token: string | undefined }> {
+  const s = await find(c, registryId);
+  return { registry: view(s), url: s.url, token: await tokenOf(c, s, purpose) };
+}
+
+/** X6: one JSON call to a catalogue (POST with a JSON body, or GET), its status and parsed answer. */
+export async function registryJson(
+  c: Ctx,
+  url: string,
+  token: string | undefined,
+  body?: unknown,
+): Promise<{ readonly status: number; readonly body: Record<string, unknown> }> {
+  const r = await call(c, url, {
+    ...(token !== undefined ? { token } : {}),
+    ...(body !== undefined
+      ? { method: 'POST' as const, contentType: 'application/json', body: new TextEncoder().encode(JSON.stringify(body)) }
+      : {}),
+  });
+  let parsed: Record<string, unknown> = {};
+  try {
+    const v = JSON.parse(new TextDecoder().decode(r.bytes)) as unknown;
+    if (typeof v === 'object' && v !== null && !Array.isArray(v)) parsed = v as Record<string, unknown>;
+  } catch {
+    // not JSON: the status says what happened
+  }
+  return { status: r.status, body: parsed };
+}
+
 export async function listRegistries(c: Ctx): Promise<HostedRegistry[]> {
   return (await all(c)).map(view);
 }
@@ -276,7 +311,11 @@ export async function addRegistry(c: Ctx, input: { readonly url: unknown; readon
   const token = input.token === undefined || input.token === null || input.token === '' ? undefined : input.token;
   if (token !== undefined && (typeof token !== 'string' || !/^xoreg_[A-Za-z0-9_-]{20,100}$/.test(token)))
     bad('"token" is a registry token (xoreg_…) its organisation made');
-  const info = await callJson<{ protocol?: string; name?: string; visibility?: string }>(c, url, token as string | undefined);
+  const info = await callJson<{ protocol?: string; name?: string; visibility?: string; access?: string }>(
+    c,
+    url,
+    token as string | undefined,
+  );
   if (info.protocol !== 'xo-registry/1') upstream('that address is not an XO registry catalogue');
   const registryId = `hr_${randomBytes(8).toString('hex')}`;
   const made: Stored = {
@@ -285,6 +324,9 @@ export async function addRegistry(c: Ctx, input: { readonly url: unknown; readon
     name: typeof info.name === 'string' && info.name.trim() !== '' ? info.name.slice(0, 120) : url,
     visibility: info.visibility === 'public' ? 'public' : 'private',
     withToken: token !== undefined,
+    ...(info.access === 'public' || info.access === 'read' || info.access === 'publish' || info.access === 'runner'
+      ? { access: info.access }
+      : {}),
     addedBy: by,
     addedAt: new Date().toISOString(),
     ...(token !== undefined ? { sealed: await seal(c, registryId, token as string) } : {}),
@@ -611,6 +653,8 @@ export async function fetchInto(
   c: Ctx,
   registryId: string,
   want: { readonly name: string; readonly version: string },
+  /** X6: brought in by a verified runner to re-run a challenged score (its token reads without a license). */
+  opts: { readonly asRunner?: boolean } = {},
 ): Promise<{ readonly root: FetchedPackage; readonly dependencies: readonly FetchedPackage[] }> {
   const s = await find(c, registryId);
   const token = await tokenOf(c, s, 'fetch');
@@ -644,7 +688,7 @@ export async function fetchInto(
   const unlicensed: string[] = [];
   for (const { name, version } of ordered) {
     const listed = (await versions(name)).find((p) => p.version === version)!;
-    if (listed.license.licenseType === 'free') continue;
+    if (listed.license.licenseType === 'free' || opts.asRunner === true) continue;
     if ((await packages.get(listed.id)).ok && (await loadArchive(archives, listed.id)) !== undefined) continue;
     const l = licenses.filter((x) => x.registryId === registryId && x.name === name && x.status === 'paid').pop();
     if (l === undefined) unlicensed.push(name);

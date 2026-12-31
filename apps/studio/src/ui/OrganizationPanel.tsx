@@ -17,6 +17,7 @@ import { Badge, Button, formatBytes, formatWhen, loadedValue, ProblemNotice, Ske
 import { useSession } from './session';
 import { formatDate, formatMoney } from '../domain/locale';
 import { CatalogueSales } from './CatalogueSales';
+import { OrgScoreChecks } from './ScoreChecks';
 
 const STATE_LABEL = {
   waiting_for_dns: 'Waiting for the DNS record',
@@ -186,6 +187,11 @@ function OrgCard(props: { org: OrganizationSummary; onChanged: () => void }) {
       {manages && hosted?.hosting === true ? (
         <Disclosure summary="XO catalogue">
           <Catalogue orgId={o.orgId} catalogue={hosted} onChanged={catalogue.reload} />
+        </Disclosure>
+      ) : null}
+      {manages && hosted?.hosting === true ? (
+        <Disclosure summary="Score checks">
+          <OrgScoreChecks orgId={o.orgId} />
         </Disclosure>
       ) : null}
       {manages && hosted?.hosting === true ? (
@@ -802,7 +808,8 @@ function Catalogue(props: { orgId: string; catalogue: Extract<OrgCatalogue, { ho
   const { client } = useSession();
   const { busy, problem, run } = useAct(props.onChanged);
   const [label, setLabel] = useState('');
-  const [scope, setScope] = useState<'read' | 'publish'>('read');
+  const [scope, setScope] = useState<'read' | 'publish' | 'runner'>('read');
+  const [runnerKey, setRunnerKey] = useState('');
   const [made, setMade] = useState<{ label: string; secret: string } | undefined>(undefined);
   const c = props.catalogue;
   const inForce = c.tokens.filter((t) => t.revokedAt === undefined);
@@ -834,7 +841,9 @@ function Catalogue(props: { orgId: string; catalogue: Extract<OrgCatalogue, { ho
           {inForce.map((t) => (
             <li key={t.tokenId} className="row">
               <strong>{t.label}</strong>
-              <Badge tone="neutral">{t.scope === 'publish' ? 'Reads and publishes' : 'Reads'}</Badge>
+              <Badge tone="neutral">
+                {t.scope === 'publish' ? 'Reads and publishes' : t.scope === 'runner' ? 'Verified runner' : 'Reads'}
+              </Badge>
               <span className="small muted">{t.lastUsedAt !== undefined ? `last used ${formatWhen(t.lastUsedAt)}` : 'not used yet'}</span>
               <Button
                 variant="quiet"
@@ -855,11 +864,14 @@ function Catalogue(props: { orgId: string; catalogue: Extract<OrgCatalogue, { ho
         onSubmit={(e) => {
           e.preventDefault();
           const forLabel = label.trim();
-          void run('make', () => client.makeRegistryToken(props.orgId, scope, forLabel)).then((v) => {
+          void run('make', () =>
+            client.makeRegistryToken(props.orgId, scope, forLabel, scope === 'runner' ? runnerKey.trim() : undefined),
+          ).then((v) => {
             const r = v as { secret?: string } | undefined;
             if (r?.secret !== undefined) {
               setMade({ label: forLabel, secret: r.secret });
               setLabel('');
+              setRunnerKey('');
             }
           });
         }}
@@ -877,14 +889,31 @@ function Catalogue(props: { orgId: string; catalogue: Extract<OrgCatalogue, { ho
           It may{' '}
           <select
             value={scope}
-            onChange={(e) => setScope(e.target.value === 'publish' ? 'publish' : 'read')}
+            onChange={(e) => setScope(e.target.value === 'publish' || e.target.value === 'runner' ? e.target.value : 'read')}
             aria-label="What the token may do"
           >
             <option value="read">read</option>
             <option value="publish">read and publish</option>
+            <option value="runner">re-run challenged scores (a verified runner)</option>
           </select>
         </label>
-        <Button type="submit" disabled={label.trim() === ''} pending={busy === 'make'}>
+        {scope === 'runner' ? (
+          <label className="small">
+            Its server’s signing key{' '}
+            <textarea
+              value={runnerKey}
+              onChange={(e) => setRunnerKey(e.target.value)}
+              rows={3}
+              aria-label="The runner server’s signing key"
+              placeholder="-----BEGIN PUBLIC KEY-----"
+            />
+          </label>
+        ) : null}
+        <Button
+          type="submit"
+          disabled={label.trim() === '' || (scope === 'runner' && !runnerKey.includes('PUBLIC KEY'))}
+          pending={busy === 'make'}
+        >
           Make a token
         </Button>
       </form>

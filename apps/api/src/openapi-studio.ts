@@ -961,6 +961,98 @@ export const studioPaths = {
       },
     },
   },
+  '/workspaces/{workspaceId}/hosted-registries/signing-key': {
+    get: {
+      summary: "X6: this server's signing key, which a catalogue's owners register this server as a verified runner with",
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ keyId, publicKeyPem }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/hosted-registries/verifications': {
+    get: {
+      summary: 'X6: the challenges this workspace re-ran as a verified runner, newest first, each step by step with its outcome',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok('{ verifications: [{ challengeId, registryName, name, version, model, state, runs, outcome?, error? }] }'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/hosted-registries/{registryId}/scores': {
+    post: {
+      summary:
+        "X6: publish the score an XO's own suite measured here (its newest complete run, or `runId`) to the catalogue (manage, recent sign-in; a publish token)",
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('registryId')],
+      requestBody: body(obj({ packageId: str, runId: str }, ['packageId'])),
+      responses: {
+        '201': ok('{ score }'),
+        '400': R_400,
+        '403': R_403,
+        '412': ok('No complete run, no publish token, or the score is challenged or revised (404: the catalogue does not hold this XO)'),
+        '502': ok('Not reachable'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/hosted-registries/{registryId}/packages/{packageId}/scores': {
+    get: {
+      summary: "X6: an XO's scores in the catalogue: what stands, every report, its challenges",
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('registryId'), pathParam('packageId')],
+      responses: { '200': ok('{ tolerancePoints, current, history, challenges }'), '502': ok('Not reachable'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/hosted-registries/{registryId}/challenges': {
+    get: {
+      summary: "X6: the catalogue's challenges (`?state=open`: those waiting for a runner)",
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('registryId')],
+      responses: { '200': ok('{ challenges }'), '502': ok('Not reachable'), ...standard() },
+    },
+    post: {
+      summary: 'X6: challenge a standing score with your own task set (author)',
+      description:
+        'Body `{ packageId, entryId, taskSet, methodology, challenger? }` (challenger: who is challenging; default the workspace name).',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('registryId')],
+      requestBody: body(
+        obj({ packageId: str, entryId: str, taskSet: { type: 'object' }, methodology: str, challenger: str }, [
+          'packageId',
+          'entryId',
+          'taskSet',
+          'methodology',
+        ]),
+      ),
+      responses: {
+        '201': ok('{ challenge }'),
+        '400': R_400,
+        '403': R_403,
+        '412': ok('Not a standing score'),
+        '502': ok('Not reachable'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/hosted-registries/{registryId}/challenges/{challengeId}/verify': {
+    post: {
+      summary: 'X6: re-run a challenge as a verified runner (author; a runner token): goes on in the background',
+      description:
+        "Takes the challenge, brings the XO in, asks its own suite's claimed tasks and then the challenger's set on the claim's host model (one of this workspace's selected models), signs both reports with this server's key and sends them. Follow it in `…/hosted-registries/verifications`.",
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('registryId'), pathParam('challengeId')],
+      responses: {
+        '202': ok('{ verification }'),
+        '403': R_403,
+        '409': ok('A re-run of it is already going here'),
+        '412': ok('Not a runner token, signed the disputed score, or already taken'),
+        '502': ok('Not reachable'),
+        ...standard(),
+      },
+    },
+  },
   '/workspaces/{workspaceId}/hosted-registries/{registryId}/updates': {
     get: {
       summary: 'X4: for each XO installed here that the catalogue holds a newer version of, the newest',

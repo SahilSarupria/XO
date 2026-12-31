@@ -321,6 +321,13 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         ],
       },
       {
+        heading: 'Checking an XO’s score',
+        paragraphs: [
+          'An XO in another organization’s catalogue may show a score: how often its own test suite was answered right with it and without it, on a model. A score its publisher published is self-reported. Anyone who reads the catalogue can challenge it with cases of their own, each with the answer it should get. One of the catalogue’s verified runners — another organization’s server, never the publisher’s — then re-runs the publisher’s own tasks and your cases on the same model, and signs what it measured.',
+          'If the claim does not reproduce, or the XO scores well below it on your cases (by more than the catalogue’s tolerance, 3 points unless its owners set another), the challenge is upheld: the claim is overturned and the re-measured score stands, marked as certified. Otherwise the claim stands, marked as reproduced. Nothing is removed: every score, re-run and outcome stays in the XO’s history, and each challenger’s record is public. A server becomes a verified runner when a catalogue’s owners make it a runner token with its signing key, shown under Re-run other organizations’ scores in the Library.',
+        ],
+      },
+      {
         heading: 'When an XO needs others',
         paragraphs: [
           'Some XOs build on others: a claims desk may need a set of policy rules and a fraud check. When you install one, XO shows which others it brings with it and at which versions, chosen so that they all fit together and nothing already installed stops working. Installing it again later gives exactly the same versions, because XO records them; choose “Use the newest versions instead” to take newer ones on purpose.',
