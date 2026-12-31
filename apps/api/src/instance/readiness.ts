@@ -23,9 +23,17 @@ export function instanceReadiness(opts: {
   readonly scheduler: 'on' | 'off';
   /** O3: the knowledge database, when the knowledge base is kept in one (`XO_KNOWLEDGE_STORE=postgres`). */
   readonly knowledge?: () => Promise<ReadinessCheck>;
+  /** O2: whether this instance is still the active one of its failover group. */
+  readonly failover?: () => { readonly role: string; readonly group: string };
 }): ReadinessProbe {
   return async () => {
     const checks: ReadinessCheck[] = [];
+    if (opts.failover !== undefined) {
+      const f = opts.failover();
+      checks.push(
+        f.role === 'active' ? { name: 'failover', ok: true } : { name: 'failover', ok: false, detail: `${f.role} in group ${f.group}` },
+      );
+    }
     const probe = join(opts.workspaceDataDir, `.ready-${randomBytes(6).toString('hex')}`);
     try {
       await writeFile(probe, 'ok', { flag: 'wx' });

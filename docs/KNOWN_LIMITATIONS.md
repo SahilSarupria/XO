@@ -694,6 +694,19 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [M10] **Commission is per agreement, at the time of the order.** A changed commission needs a new agreement (end the old one); an
   order keeps the commission of the agreement in force when it was made.
 
+## High availability (O2)
+
+- [O2] **Active and standby, not several active instances.** Only the active serves; a standby waits. Throughput does not grow
+  with instances. Several active instances need the data folder's single-writer files (journals, audit chains) in a database first.
+- [O2] **The standby needs the shared storage and the coordination database.** Losing either is a restore (docs/operations/SLO.md)
+  or the database's own replication, not a failover.
+- [O2] **A long pause can overlap a take-over.** An active frozen for longer than a third of its lease can write briefly after a
+  standby took over. Run journals refuse those writes; other files do not. Keep the lease well above any expected pause.
+- [O2] **Generated runs driven by a client** through the API are resumed by that client once their run lease lapses (60 seconds).
+  Constructed workflows are picked up by the new active at once.
+- [O2] **Measured on one machine.** The failover test runs two real processes and a real PostgreSQL on one host. A drill on separate
+  machines with shared storage (NFS, EFS) has not been recorded yet.
+
 ## Case studies and the return (M8)
 
 - [M8] **No case study is published yet.** The first needs a real pilot with logged hours and a customer who agrees to it. Until a

@@ -26,6 +26,8 @@ import {
   type OperatorEntry,
 } from '../instance/operators.js';
 import { instanceOperators } from '../organizations/organization.js';
+import type { FailoverStatus } from '../instance/coordination.js';
+import { hostname } from 'node:os';
 
 export function registerInstanceOperatorRoutes(
   router: Router,
@@ -33,6 +35,8 @@ export function registerInstanceOperatorRoutes(
     readonly dataRootDir: string;
     readonly env: Readonly<Record<string, string | undefined>>;
     readonly audit: AuditService;
+    /** O2: this instance's place in its failover group, when it is in one. */
+    readonly failover?: () => FailoverStatus;
   },
 ): void {
   const { dataRootDir, env, audit } = deps;
@@ -69,6 +73,25 @@ export function registerInstanceOperatorRoutes(
     if (outcome === 'attempted') await audit.requireDurable(draft);
     else await audit.finalize(draft, { correlationId });
   };
+
+  // O2: whether this instance is alone or the active one of a failover group, and how quickly a standby takes over
+  router.get(
+    '/instance/availability',
+    guarded(async (req) => {
+      await operator(req);
+      const f = deps.failover?.();
+      const body =
+        f === undefined
+          ? { mode: 'single' as const, instance: hostname(), scheduler: env['XO_SCHEDULER'] === 'off' ? 'off' : 'on' }
+          : {
+              mode: 'failover' as const,
+              ...f,
+              takeoverWithinSeconds: Math.ceil(f.takeoverWithinMs / 1000),
+              leaseSeconds: Math.round(f.leaseMs / 1000),
+            };
+      return json(200, body, { 'cache-control': 'no-store' });
+    }),
+  );
 
   router.get(
     '/instance/operators',

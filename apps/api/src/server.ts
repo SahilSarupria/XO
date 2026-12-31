@@ -96,6 +96,7 @@ import { createSystemMail, MailSuppressions, systemMailConfig } from './lifecycl
 import { registerSystemMailRoutes, SYSTEM_MAIL_PUBLIC_PATHS } from './routes/system-mail-routes.js';
 import { registerSupportRoutes, SUPPORT_PUBLIC_PATHS } from './routes/support-routes.js';
 import { registerInstanceOperatorRoutes } from './routes/instance-operator-routes.js';
+import type { FailoverStatus } from './instance/coordination.js';
 import { SCIM_PUBLIC_PREFIX } from './routes/scim-routes.js';
 import { registerResidencyRoutes } from './routes/residency-routes.js';
 import { registerGoalReleaseRoutes } from './routes/goal-release-routes.js';
@@ -192,6 +193,8 @@ export interface ServerDeps {
   readonly metricsToken?: string;
   /** UW-17 — readiness checks reported by `/readyz` (names only) and `/ready` (with reasons). */
   readonly readiness?: ReadinessProbe;
+  /** O2 — this instance's place in a failover group (`GET /instance/availability`); absent on a single instance. */
+  readonly failover?: () => FailoverStatus;
   /** UW-1 — minutes within which a person must have signed in to approve or change membership (0 = off). Default `XO_API_STEP_UP_MAX_AGE_MINUTES` or 15. */
   readonly stepUpMaxAgeMinutes?: number;
   /**
@@ -680,7 +683,12 @@ export function buildRouter(deps: ServerDeps = {}): Router {
   registerResidencyRoutes(router, deps.env ?? process.env);
   registerGoalReleaseRoutes(router, deps.env ?? process.env);
   // S8: the instance's operators, changed without a restart (XO_INSTANCE_OPERATORS names the ones it starts with)
-  registerInstanceOperatorRoutes(router, { dataRootDir, env: deps.env ?? process.env, audit });
+  registerInstanceOperatorRoutes(router, {
+    dataRootDir,
+    env: deps.env ?? process.env,
+    audit,
+    ...(deps.failover !== undefined ? { failover: deps.failover } : {}),
+  });
   // O7: the mail provider's events (bounces, complaints) and the operator's view
   registerSystemMailRoutes(router, { config: systemMailCfg, dataRootDir, env: deps.env ?? process.env, log: (l) => deps.logger?.info(l) });
   // P-3: plans, usage, and the billing provider's webhook

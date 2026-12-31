@@ -241,6 +241,10 @@ class XoClient:
         """POST /hooks/{hookId} — A system’s delivery to an inbound webhook (C5): proved by its signature only"""
         return self.request("POST", "/hooks/%s" % (urllib.parse.quote(hook_id, safe=""),), query, body)
 
+    def list_instance_availability(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /instance/availability — Whether this instance is alone or the active one of a failover group, and how quickly a standby takes over (instance operators only; 404 for anyone else) (O2)"""
+        return self.request("GET", "/instance/availability", query)
+
     def list_instance_deletion_certificates(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /instance/deletion-certificates — Every certificate of deletion (instance operators only; 404 for anyone else) (S9)"""
         return self.request("GET", "/instance/deletion-certificates", query)

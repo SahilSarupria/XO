@@ -94,6 +94,11 @@ export async function recoverRuns(t: {
   readonly now?: () => number;
   /** At most this many runs are resumed in one sweep (the rest are found by the next). */
   readonly limit?: number;
+  /**
+   * O2: owners known to have stopped. An active instance that took over from another (it holds the failover lease, so the old
+   * active is gone) releases the old one's run leases at once instead of waiting for them to lapse.
+   */
+  readonly stoppedOwner?: (owner: string) => boolean;
 }): Promise<RecoveredRun[]> {
   const now = t.now ?? Date.now;
   const wf = t.component.workflows[0]!;
@@ -123,7 +128,11 @@ export async function recoverRuns(t: {
     }
     const rec = replayRun(entries, wf, runId);
     if (rec === undefined || TERMINAL.has(rec.state)) continue;
-    const lease = await t.authority.current(runId).catch(() => undefined);
+    let lease = await t.authority.current(runId).catch(() => undefined);
+    if (lease !== undefined && lease.expiresAt >= now() && t.stoppedOwner?.(lease.owner) === true) {
+      await t.authority.release(runId, lease.owner, lease.token).catch(() => undefined);
+      lease = await t.authority.current(runId).catch(() => undefined);
+    }
     if (lease !== undefined && lease.expiresAt >= now()) continue;
     const steps = stepsInFlight(entries);
     const interrupted = steps.length > 0;

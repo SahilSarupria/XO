@@ -93,6 +93,26 @@ test('one runner per instance: a second holder is refused with who holds it; a l
   });
 });
 
+test('O2: a new active replaces the old active’s lock from another machine, never a backup, restore or erasure in progress', async () => {
+  await withDir(async (dir) => {
+    const old = await acquireInstanceLock(dir, { purpose: 'instance', hostname: 'host-a', pid: 4242 });
+    void old;
+    const plain = await acquireInstanceLock(dir, { purpose: 'instance', hostname: 'host-b' }).catch((e: unknown) => e);
+    assert.ok(plain instanceof LockHeldError, 'without the failover lease, a lock on another machine is never taken');
+    const active = await acquireInstanceLock(dir, { purpose: 'instance', hostname: 'host-b', supersede: (h) => h.purpose === 'instance' });
+    assert.equal(active.holder.hostname, 'host-b');
+    await active.release();
+    const backup = await acquireInstanceLock(dir, { purpose: 'backup', hostname: 'host-a', pid: 4243 });
+    void backup;
+    const refused = await acquireInstanceLock(dir, {
+      purpose: 'instance',
+      hostname: 'host-b',
+      supersede: (h) => h.purpose === 'instance',
+    }).catch((e: unknown) => e);
+    assert.ok(refused instanceof LockHeldError, 'a backup in progress is never replaced');
+  });
+});
+
 test('secrets: encrypted at rest with a key kept elsewhere; only secret settings; tampering and wrong keys are detected', async () => {
   await withDir(async (dir) => {
     const keyFile = join(dir, 'keys', 'instance.key');

@@ -61,6 +61,9 @@ histogram_quantile(0.95, sum by (le) (rate(xo_http_request_duration_seconds_buck
 `XoInstanceDown` pages when the scrape itself fails for 5 minutes. Check the host, the container (`docker compose ps`,
 `docker compose logs xo`) and the disk.
 
+With a standby (`XO_FAILOVER=on`, docs/operations/HIGH_AVAILABILITY.md), a lost active is replaced without anyone acting: scrape the
+active and the standby both, and page only when neither answers `/readyz` with 200.
+
 ### Backups
 
 **An off-site backup at most 26 hours old, always.** It is measured by `time() - xo_backup_last_success_timestamp_seconds`.
@@ -111,3 +114,10 @@ about 700 MB and add swap (the recipes say how).
 - **RPO** (data you can lose): up to one backup interval, 24 hours by default.
 - **RTO** (time to come back): the time to start a new host from a recipe (`deploy/recipes/`) plus
   `xo instance restore --from-store latest`. Wave T measures it on a real host. Until then it is not claimed.
+- **With a standby (O2)**, for the loss of the active instance (its process, its machine, or its network): no acknowledged work is
+  lost (it is on the shared storage; RPO 0, as durable as that storage), and the standby is the active within the failover lease plus
+  a third of it (20 seconds with the default 15-second lease), then serves once it has started. In the failover test (two real
+  processes, a real PostgreSQL, a 5-second lease) the standby was active and ready about 5 seconds after the active was killed. Runs
+  the old active was driving are picked up at once; a write whose destination honours its idempotency key is sent again with the
+  same key, and anything that cannot be checked goes to a person (ADR 0097). Loss of the shared storage or of the coordination
+  database is not covered by the standby: that is the restore above, and the database's own replication.

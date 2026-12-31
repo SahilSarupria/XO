@@ -166,7 +166,7 @@ export async function serially<T>(key: string, f: () => Promise<T>): Promise<T> 
 }
 
 /** This process, as the owner of the leases its runners take (ADR 0097). */
-const INSTANCE = `api-${hostname()
+export const ENGINE_OWNER = `api-${hostname()
   .replace(/[^A-Za-z0-9_.-]/g, '_')
   .slice(0, 40)}-${process.pid}-${randomBytes(3).toString('hex')}`;
 /** How long a lease lasts without a heartbeat (the runner renews it every third of this while it drives the run). */
@@ -210,7 +210,7 @@ export async function engineRunner(
   const authority = leaseAuthority(dir, store);
   const leased = new LeasedRunStore(authority, store);
   // one lease owner per runner: two requests in one process exclude each other exactly as two processes do
-  const owner = `${INSTANCE}-${randomBytes(4).toString('hex')}`;
+  const owner = `${ENGINE_OWNER}-${randomBytes(4).toString('hex')}`;
   // the signing key is read only when a person is deciding in this request: a run with no approval never needs it
   const keys = i.reviewer !== undefined ? await approvalKeyring(ctx.dataConfig.dataRootDir, ctx.env) : undefined;
   const stops = await EmergencyStops.load(ctx.dataConfig.dataRootDir, ctx.workspace.workspaceId);

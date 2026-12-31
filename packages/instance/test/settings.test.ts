@@ -72,6 +72,28 @@ test('cross-setting rules: half-set audit, anchors or the secrets key inside the
   ]);
 });
 
+test('O2: failover needs a group, the shared data folder, a coordination database and the scheduler', () => {
+  const r = resolve({ XO_FAILOVER: 'on', XO_SCHEDULER: 'off', XO_FAILOVER_GROUP: 'has spaces' });
+  assert.deepEqual(r.errors.map((e) => e.name).sort(), [
+    'XO_COORDINATION_DATABASE_URL',
+    'XO_DATA_DIR',
+    'XO_FAILOVER_GROUP',
+    'XO_SCHEDULER',
+  ]);
+  const ok = resolve({
+    XO_FAILOVER: 'on',
+    XO_FAILOVER_GROUP: 'prod-eu',
+    XO_DATA_DIR: '/srv/xo',
+    XO_KNOWLEDGE_STORE: 'postgres',
+    XO_KNOWLEDGE_DATABASE_URL: 'postgres://db/xo',
+  });
+  assert.deepEqual(ok.errors, [], 'the knowledge database serves as the coordination database');
+  assert.deepEqual(
+    resolve({ XO_FAILOVER_LEASE_SECONDS: '2' }).errors.map((e) => e.name),
+    ['XO_FAILOVER_LEASE_SECONDS'],
+  );
+});
+
 test('the environment wins over the config file, which wins over secrets; secrets in plain text are flagged; values are never echoed for secrets', () => {
   const r = resolve(
     { PORT: '5000' },

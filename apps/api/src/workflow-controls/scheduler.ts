@@ -76,6 +76,11 @@ export interface SchedulerDeps {
   readonly egress?: Partial<EgressPolicy>;
   /** UW-15: who may fire schedules. Absent: a lease in `<data directory>/scheduler-lease.sqlite`. */
   readonly lease?: { readonly store: LeaseStore; readonly holder: string; readonly ttlMs?: number };
+  /**
+   * O2: run-lease owners known to have stopped. The active instance of a failover group passes the other API processes' owners:
+   * holding the failover lease proves they are gone, so their runs are picked up at once instead of when their leases lapse.
+   */
+  readonly stoppedOwner?: (owner: string) => boolean;
 }
 
 /** S12: one workspace's retention sweep, unless it ran in the last day. Exported for the route that runs it on request. */
@@ -704,6 +709,7 @@ export async function recoverConstructedRuns(
           store: engine.store,
           authority: engine.authority,
           held: async () => (await stops.checkNow({ definitionId: wf.workflowId })) !== undefined,
+          ...(deps.stoppedOwner !== undefined ? { stoppedOwner: deps.stoppedOwner } : {}),
         });
         for (const r of recovered) {
           out.push({ workspaceId: id, workflowId: wf.workflowId, runId: r.runId, interrupted: r.interrupted, state: r.state });
@@ -956,11 +962,11 @@ function defaultLease(deps: SchedulerDeps): NonNullable<SchedulerDeps['lease']> 
 }
 
 /** Checks on an interval until stopped. A failed tick is logged and the timer carries on. */
-export function startScheduler(deps: SchedulerDeps, intervalMs = 30_000): () => void {
+export function startScheduler(deps: SchedulerDeps, intervalMs = 30_000, opts: { readonly firstTickNow?: boolean } = {}): () => void {
   const lease = deps.lease ?? defaultLease(deps);
   const withLease: SchedulerDeps = { ...deps, lease };
   let running = false;
-  const timer = setInterval(() => {
+  const tick = () => {
     if (running) return; // never overlap two ticks
     running = true;
     tickWithLease(withLease, new Date(), intervalMs)
@@ -968,8 +974,11 @@ export function startScheduler(deps: SchedulerDeps, intervalMs = 30_000): () => 
       .finally(() => {
         running = false;
       });
-  }, intervalMs);
+  };
+  const timer = setInterval(tick, intervalMs);
   timer.unref();
+  // O2: an instance that has just taken over picks up what the old one left straight away, not one interval later
+  if (opts.firstTickNow === true) setImmediate(tick);
   return () => {
     clearInterval(timer);
     void releaseEngine(withLease)

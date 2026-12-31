@@ -2063,6 +2063,18 @@ export const openApiDocument = {
         responses: { '200': { description: 'The release record of kinds of goal' }, '401': { description: 'Not signed in' } },
       },
     },
+    '/instance/availability': {
+      get: {
+        summary:
+          'Whether this instance is alone or the active one of a failover group, and how quickly a standby takes over (instance operators only; 404 for anyone else) (O2)',
+        description:
+          'Answers `{ mode: single, instance, scheduler }` or `{ mode: failover, role: active, group, instance, holder, since, fence, leaseMs, leaseSeconds, takeoverWithinMs, takeoverWithinSeconds, renewedAt }`. A standby answers no authenticated route: its `/readyz` is 503 with the check `failover`.',
+        responses: {
+          '200': { description: 'This instance’s availability' },
+          '404': { description: 'Not an operator' },
+        },
+      },
+    },
     '/instance/operators': {
       get: {
         summary: 'The instance operators, with where each is named (instance operators only; 404 for anyone else) (S8)',

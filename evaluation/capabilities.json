@@ -541,6 +541,20 @@
       "next": "T"
     },
     {
+      "id": "operate.failover",
+      "area": "operate",
+      "capability": "An active instance and standbys on one shared data folder: a lost active is replaced within the stated time, with nothing acknowledged lost and runs picked up once",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/o2-failover.test.ts",
+        "packages/instance/test/lifecycle.test.ts",
+        "docs/adr/0110-high-availability-o2.md",
+        "docs/operations/HIGH_AVAILABILITY.md"
+      ],
+      "limits": "Measured with two processes on one machine and a real PostgreSQL; no drill on separate machines with shared storage yet. One active serves; the standby does not add throughput.",
+      "next": "T"
+    },
+    {
       "id": "trust.authorization",
       "area": "trust",
       "capability": "One authorization point for every route; expiring, rotating API keys",

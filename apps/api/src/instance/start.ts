@@ -1,5 +1,6 @@
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
+import { join } from 'node:path';
 import type { Server } from 'node:http';
 import { ConsoleLogger, type Logger, type LogLevel } from '@xo/logger';
 import { shutdownPdfium, shutdownTesseract } from '@xo/compiler';
@@ -16,7 +17,10 @@ export function platformAuditKey(env: Readonly<Record<string, string | undefined
   return k;
 }
 import { EI_AUDIT_EXTENSION_SCHEMAS } from '@xo/connect';
-import { applySettingsToEnv, openInstance, type OpenedInstance } from '@xo/instance';
+import { applySettingsToEnv, loadSettings, openInstance, SettingsInvalidError, type OpenedInstance } from '@xo/instance';
+import { MemoryLeaseStore } from '@xo/automation';
+import { FailoverLease, PostgresLeaseStore, failoverSettings, standbyServer, type FailoverSettings } from './coordination.js';
+import { ENGINE_OWNER } from '../constructed/engine.js';
 import { loadConfig } from '../config.js';
 import { createHttpServer, knowledgeStoreConfig } from '../server.js';
 import { checkInstanceLocation, type LocationCheck } from '../residency/instance-location.js';
@@ -47,6 +51,12 @@ export interface StartInstanceOptions {
   readonly listen?: { readonly port: number; readonly host: string };
   /** S5, tests: where the machine is, instead of asking the cloud metadata services. */
   readonly locate?: () => Promise<LocationCheck>;
+  /**
+   * O2: what happens when this instance, the active one of a failover group, can no longer prove it is (its lease was taken or could
+   * not be renewed in time). Default: the process exits at once (code 75) so it never writes after a standby may have taken over;
+   * the service manager starts it again, as a standby.
+   */
+  readonly onFenced?: (why: string) => void;
 }
 
 export interface RunningInstance {
@@ -67,15 +77,49 @@ const LEVELS = new Set(['debug', 'info', 'warn', 'error']);
 export async function startInstance(opts: StartInstanceOptions = {}): Promise<RunningInstance> {
   const env = opts.env ?? process.env;
   const xoVersion = opts.xoVersion ?? XO_VERSION;
-  const opened = await openInstance(env, { xoVersion, purpose: 'instance', ...(opts.cwd !== undefined ? { cwd: opts.cwd } : {}) });
-  const cleanups: (() => void | Promise<void>)[] = [async () => opened.lock?.release()];
+  // O2: an instance of a failover group stands by (answering /health, not ready) until it holds the active lease
+  const pre = await loadSettings(env, opts.cwd !== undefined ? { cwd: opts.cwd } : {});
+  if (pre.errors.length > 0) throw new SettingsInvalidError(pre.errors);
+  const resolved = { ...pre.env, ...env };
+  const preLevel = resolved['XO_LOG_LEVEL'] ?? 'info';
+  const earlyLogger = opts.logger ?? new ConsoleLogger({ name: 'xo', level: (LEVELS.has(preLevel) ? preLevel : 'info') as LogLevel });
+  const fo = failoverSettings(resolved);
+  const failover = fo !== undefined ? await standBy(fo, resolved, opts, earlyLogger) : undefined;
+  let opened: OpenedInstance;
+  try {
+    opened = await openInstance(env, {
+      xoVersion,
+      purpose: 'instance',
+      ...(opts.cwd !== undefined ? { cwd: opts.cwd } : {}),
+      // the old active's lock is replaced: holding the failover lease proves it stopped (a backup, restore or erasure never is)
+      ...(failover !== undefined ? { lock: { supersede: (h: { purpose: string }) => h.purpose === 'instance' } } : {}),
+    });
+  } catch (cause) {
+    await failover?.lease.stop();
+    await failover?.store.close();
+    throw cause;
+  }
+  const cleanups: (() => void | Promise<void>)[] = [
+    // the failover lease is given up last, once this instance has stopped writing, so a standby takes over at once
+    async () => {
+      await failover?.lease.stop();
+      await failover?.store.close();
+    },
+    async () => opened.lock?.release(),
+  ];
   const stop = async () => {
     for (const c of cleanups.splice(0).reverse()) await Promise.resolve(c()).catch(() => undefined);
   };
   try {
     applySettingsToEnv(opened.settings, env);
-    const level = env['XO_LOG_LEVEL'] ?? 'info';
-    const logger = opts.logger ?? new ConsoleLogger({ name: 'xo', level: (LEVELS.has(level) ? level : 'info') as LogLevel });
+    const logger = earlyLogger;
+    if (failover !== undefined && opened.dataDir !== undefined) {
+      await checkFailoverGroup(opened.dataDir, failover.settings.group);
+      failover.lease.keepActive((why) => {
+        logger.error(`failover: stopping this instance at once: ${why}`);
+        (opts.onFenced ?? (() => process.exit(75)))(why);
+      });
+    }
     for (const w of opened.settings.warnings) logger.warn(`setting ${w.name} ${w.message}`);
     if (opened.created) logger.info('instance created', { instanceId: opened.meta?.instanceId, dataDir: opened.dataDir });
     if (opened.migration !== undefined && opened.migration.applied.length > 0)
@@ -189,7 +233,9 @@ export async function startInstance(opts: StartInstanceOptions = {}): Promise<Ru
         ...(opened.dataDir !== undefined ? { dataDir: opened.dataDir } : {}),
         scheduler: schedulerOn ? 'on' : 'off',
         ...(knowledge.kind === 'postgres' ? { knowledge: () => knowledgeStoreCheck(knowledge) } : {}),
+        ...(failover !== undefined ? { failover: () => failover.lease.status() } : {}),
       }),
+      ...(failover !== undefined ? { failover: () => failover.lease.status() } : {}),
     });
     // UW-14b: every prompt template has been defined by now (they are module-level constants). From here on, nothing arriving while
     // the instance serves can become a template, so it can never be sent as one.
@@ -225,22 +271,34 @@ export async function startInstance(opts: StartInstanceOptions = {}): Promise<Ru
     // Schedule triggers fire from this process. XO_SCHEDULER=off turns them off (for example on a second instance).
     if (schedulerOn) {
       const missedSlots = env['XO_SCHEDULE_MISSED_SLOTS'] === 'skip' ? ('skip' as const) : ('run_latest' as const);
-      const stopScheduler = startScheduler({
-        ...schedulerDepsFrom(
-          config.workspacesDir,
-          config.workspaceDataDir,
-          {
-            permissionManager: authorization.permissionManager,
-            audit: new AuditService(sink, (info) => logger.error(`audit write failed (${info.phase}): ${info.code}`)),
-            packageTrustPolicy: trust.value,
-            ...(auditAnchor !== undefined ? { auditAnchor } : {}),
-            ...(apiDataConfig !== undefined ? { dataConfig: apiDataConfig } : {}),
-          },
-          (line) => logger.warn(line),
-        ),
-        ...(allowPrivate ? { egress: { allowPrivateNetwork: true } } : {}),
-        missedSlots,
-      });
+      const stopScheduler = startScheduler(
+        {
+          ...schedulerDepsFrom(
+            config.workspacesDir,
+            config.workspaceDataDir,
+            {
+              permissionManager: authorization.permissionManager,
+              audit: new AuditService(sink, (info) => logger.error(`audit write failed (${info.phase}): ${info.code}`)),
+              packageTrustPolicy: trust.value,
+              ...(auditAnchor !== undefined ? { auditAnchor } : {}),
+              ...(apiDataConfig !== undefined ? { dataConfig: apiDataConfig } : {}),
+            },
+            (line) => logger.warn(line),
+          ),
+          ...(allowPrivate ? { egress: { allowPrivateNetwork: true } } : {}),
+          missedSlots,
+          // O2: only the active instance runs at all, so its scheduler needs no lease of its own; the runs another API process was
+          // driving are picked up at once (that process has stopped: this one holds the failover lease)
+          ...(failover !== undefined
+            ? {
+                lease: { store: new MemoryLeaseStore(), holder: failover.lease.holder },
+                stoppedOwner: (owner: string) => owner.startsWith('api-') && !owner.startsWith(`${ENGINE_OWNER}-`),
+              }
+            : {}),
+        },
+        undefined,
+        failover !== undefined ? { firstTickNow: true } : {},
+      );
       cleanups.push(stopScheduler);
     }
     if (offsite !== undefined && opened.dataDir !== undefined && refreshRecovery !== undefined) {
@@ -262,10 +320,69 @@ export async function startInstance(opts: StartInstanceOptions = {}): Promise<Ru
       studio: studio !== undefined,
       scheduler: schedulerOn ? 'on' : 'off',
       residency: residency.mode,
+      ...(failover !== undefined ? { failover: 'active', group: failover.settings.group } : {}),
     });
     return { url: bound, publicUrl, server, opened, servesStudio: studio !== undefined, stop };
   } catch (cause) {
     await stop();
     throw cause;
   }
+}
+
+/**
+ * O2: serves as a standby on the instance's own port until this instance holds the failover group's lease, then frees the port for
+ * the real server. A standby answers `/health` (alive), and `/readyz` with 503 so a load balancer sends it nothing.
+ */
+async function standBy(
+  settings: FailoverSettings,
+  env: Readonly<Record<string, string | undefined>>,
+  opts: StartInstanceOptions,
+  logger: Logger,
+): Promise<{ lease: FailoverLease; store: PostgresLeaseStore; settings: FailoverSettings }> {
+  const store = PostgresLeaseStore.connect(settings.connectionString);
+  const lease = new FailoverLease(store, {
+    group: settings.group,
+    instanceName: settings.instanceName,
+    leaseMs: settings.leaseMs,
+    log: (line, fields) => logger.info(line, fields),
+  });
+  const cfg = loadConfig(env);
+  const port = opts.listen?.port ?? cfg.port;
+  const host = opts.listen?.host ?? cfg.host;
+  const standby = standbyServer(() => lease.status());
+  try {
+    await new Promise<void>((resolve, reject) => {
+      standby.once('error', reject);
+      standby.listen(port, host, () => {
+        standby.off('error', reject);
+        resolve();
+      });
+    });
+    logger.info(`standing by on ${host}:${port}`, { group: settings.group, instance: settings.instanceName });
+    await lease.becomeActive();
+  } catch (cause) {
+    await lease.stop();
+    await store.close();
+    throw cause;
+  } finally {
+    await new Promise<void>((resolve) => {
+      standby.close(() => resolve());
+      standby.closeAllConnections();
+    });
+  }
+  return { lease, store, settings };
+}
+
+/** O2: the data folder belongs to one failover group; an instance of another group pointed at it by mistake is refused. */
+async function checkFailoverGroup(dataDir: string, group: string): Promise<void> {
+  const file = join(dataDir, 'failover.json');
+  let known: string | undefined;
+  try {
+    known = (JSON.parse(await readFile(file, 'utf8')) as { group?: string }).group;
+  } catch (cause) {
+    if ((cause as NodeJS.ErrnoException).code !== 'ENOENT') throw cause;
+  }
+  if (known === undefined) await writeFile(file, `${JSON.stringify({ group, since: new Date().toISOString() })}\n`, { mode: 0o600 });
+  else if (known !== group)
+    throw new Error(`this data folder belongs to failover group "${known}", not "${group}": check XO_FAILOVER_GROUP and XO_DATA_DIR`);
 }

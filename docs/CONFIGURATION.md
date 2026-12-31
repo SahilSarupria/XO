@@ -245,6 +245,11 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_RESTORE_DRILL_INTERVAL_HOURS` | integer 0–2160 | 168 |  | Hours between restore drills (the newest off-site backup restored into a scratch folder and checked); 0 turns them off. |
 | `XO_METRICS_TOKEN` (secret) | string |  |  | Bearer token a metrics scraper sends to GET /metrics. Unset: /metrics is off. |
 | `XO_CLIENT_ERRORS` | on \| off | on |  | Accept error reports from Studio at POST /client-errors (a template of the message, the route shape and the build; no content; instance log only). off removes the route. |
+| `XO_FAILOVER` | on \| off | off |  | O2: high availability. on: this instance is one of an active and its standbys, on one shared data folder (XO_DATA_DIR on shared storage) and one coordination database. Only the active serves; a standby answers /health, says /readyz 503, and takes over when the active stops. |
+| `XO_FAILOVER_GROUP` | string |  |  | O2: the name the active and its standbys share (letters, digits, dot, dash, underscore). Required with XO_FAILOVER=on. |
+| `XO_FAILOVER_LEASE_SECONDS` | integer 5–120 | 15 |  | O2: how long the active’s lease lasts without a renewal. A standby takes over within this plus a third of it, then starts; an active that cannot renew in time stops itself. |
+| `XO_COORDINATION_DATABASE_URL` (secret) | string |  |  | O2: PostgreSQL connection string for the failover lease. Defaults to XO_KNOWLEDGE_DATABASE_URL when XO_KNOWLEDGE_STORE=postgres. |
+| `XO_INSTANCE_NAME` | string |  |  | O2: how this instance is named in logs and the failover status. Defaults to the host name. |
 | `XO_CONFIG_FILE` | path |  |  | A KEY=VALUE settings file read at start-up (environment variables win). Default: xo.env in the data directory. |
 | `XO_BILLING_PROVIDER` | razorpay |  |  | O5: the payment provider for paid plans. Unset: paid plans cannot be chosen. |
 | `RAZORPAY_KEY_ID` | string |  |  | O5: the Razorpay key id (rzp_test_… or rzp_live_…). |

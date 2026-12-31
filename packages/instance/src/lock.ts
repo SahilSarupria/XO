@@ -39,6 +39,12 @@ export interface LockOptions {
   readonly pid?: number;
   /** Whether a process on THIS host is still running. Default: signal 0. */
   readonly isAlive?: (pid: number) => boolean;
+  /**
+   * O2: a holder this caller may replace even when it is on another machine. A standby that has just become the active one (it
+   * holds the failover lease in the coordination database, which proves the old active stopped) replaces the old active's lock;
+   * a backup, restore or erasure in progress is never replaced.
+   */
+  readonly supersede?: (holder: LockHolder) => boolean;
 }
 
 function processAlive(pid: number): boolean {
@@ -97,7 +103,7 @@ export async function acquireInstanceLock(dataDir: string, opts: LockOptions): P
       if ((cause as NodeJS.ErrnoException).code !== 'EEXIST') throw cause;
       const existing = await readLockHolder(dataDir);
       if (existing === undefined) continue; // released between our attempt and the read
-      if (attempt === 0 && (await lockIsStale(existing, opts))) {
+      if (attempt === 0 && (opts.supersede?.(existing) === true || (await lockIsStale(existing, opts)))) {
         await rm(path, { force: true });
         continue;
       }

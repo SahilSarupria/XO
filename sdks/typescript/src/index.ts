@@ -291,6 +291,11 @@ export class XoClient {
     return this.request<T>('POST', `/hooks/${encodeURIComponent(hookId)}`, query, body);
   }
 
+  /** GET /instance/availability — Whether this instance is alone or the active one of a failover group, and how quickly a standby takes over (instance operators only; 404 for anyone else) (O2) */
+  listInstanceAvailability<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/instance/availability`, query);
+  }
+
   /** GET /instance/deletion-certificates — Every certificate of deletion (instance operators only; 404 for anyone else) (S9) */
   listInstanceDeletionCertificates<T = unknown>(query?: Query): Promise<T> {
     return this.request<T>('GET', `/instance/deletion-certificates`, query);

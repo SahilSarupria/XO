@@ -206,6 +206,42 @@ export const SETTINGS: readonly SettingSpec[] = [
     description: 'Fire schedule triggers from this instance. One instance per data directory runs them.',
   },
   {
+    name: 'XO_FAILOVER',
+    group: 'operations',
+    kind: ON_OFF,
+    defaultText: 'off',
+    description:
+      'O2: high availability. on: this instance is one of an active and its standbys, on one shared data folder (XO_DATA_DIR on shared storage) and one coordination database. Only the active serves; a standby answers /health, says /readyz 503, and takes over when the active stops.',
+  },
+  {
+    name: 'XO_FAILOVER_GROUP',
+    group: 'operations',
+    kind: STR,
+    description: 'O2: the name the active and its standbys share (letters, digits, dot, dash, underscore). Required with XO_FAILOVER=on.',
+  },
+  {
+    name: 'XO_FAILOVER_LEASE_SECONDS',
+    group: 'operations',
+    kind: int(5, 120),
+    defaultText: '15',
+    description:
+      'O2: how long the active’s lease lasts without a renewal. A standby takes over within this plus a third of it, then starts; an active that cannot renew in time stops itself.',
+  },
+  {
+    name: 'XO_COORDINATION_DATABASE_URL',
+    group: 'operations',
+    kind: STR,
+    secret: true,
+    description:
+      'O2: PostgreSQL connection string for the failover lease. Defaults to XO_KNOWLEDGE_DATABASE_URL when XO_KNOWLEDGE_STORE=postgres.',
+  },
+  {
+    name: 'XO_INSTANCE_NAME',
+    group: 'operations',
+    kind: STR,
+    description: 'O2: how this instance is named in logs and the failover status. Defaults to the host name.',
+  },
+  {
     name: 'XO_SCHEDULE_MISSED_SLOTS',
     group: 'workflows',
     kind: { type: 'enum', values: ['run_latest', 'skip'] },
@@ -1530,6 +1566,26 @@ export function resolveSettings(processEnv: Env, options: ResolveSettingsOptions
     !(env['XO_OAUTH_REDIRECT_URI'] ?? '').startsWith('https://')
   )
     errors.push({ name: 'XO_OAUTH_REDIRECT_URI', message: 'must be https in production' });
+  if (env['XO_FAILOVER'] === 'on') {
+    const group = (env['XO_FAILOVER_GROUP'] ?? '').trim();
+    if (!/^[A-Za-z0-9._-]{1,60}$/.test(group))
+      errors.push({
+        name: 'XO_FAILOVER_GROUP',
+        message: 'is required with XO_FAILOVER=on (letters, digits, dot, dash, underscore; at most 60)',
+      });
+    if (dataDir === undefined)
+      errors.push({ name: 'XO_DATA_DIR', message: 'is required with XO_FAILOVER=on: the active and its standbys share one data folder' });
+    const coordination =
+      (env['XO_COORDINATION_DATABASE_URL'] ?? '').trim() !== '' ||
+      (env['XO_KNOWLEDGE_STORE'] === 'postgres' && (env['XO_KNOWLEDGE_DATABASE_URL'] ?? '').trim() !== '');
+    if (!coordination)
+      errors.push({
+        name: 'XO_COORDINATION_DATABASE_URL',
+        message: 'is required with XO_FAILOVER=on (or XO_KNOWLEDGE_STORE=postgres with XO_KNOWLEDGE_DATABASE_URL)',
+      });
+    if (env['XO_SCHEDULER'] === 'off')
+      errors.push({ name: 'XO_SCHEDULER', message: 'must be on with XO_FAILOVER=on: the active picks up the runs the old one left' });
+  }
   if (env['XO_KNOWLEDGE_STORE'] === 'postgres' && (env['XO_KNOWLEDGE_DATABASE_URL'] ?? '').trim() === '')
     errors.push({ name: 'XO_KNOWLEDGE_DATABASE_URL', message: 'is required with XO_KNOWLEDGE_STORE=postgres' });
   if ((env['XO_ENV'] === 'production' || env['NODE_ENV'] === 'production') && env['XO_KNOWLEDGE_STORE'] === 'file')
