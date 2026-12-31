@@ -4,6 +4,7 @@ import { registerDataRequestRoutes } from './data-request-routes.js';
 import { registerInboundHookRoutes } from './inbound-hook-routes.js';
 import { registerNotifyRoutes } from './notify-routes.js';
 import { registerRegistryHostingRoutes } from './registry-hosting-routes.js';
+import type { SalesProvider } from '../registry-hosting/licensing.js';
 import { registerHostedRegistryRoutes } from './hosted-registry-routes.js';
 import { registerEventSubscriptionRoutes } from './event-subscription-routes.js';
 import { registerEncryptionRoutes } from './encryption-routes.js';
@@ -98,6 +99,8 @@ import { registerScimRoutes } from './scim-routes.js';
 import { registerDirectoryRoutes } from './directory-routes.js';
 
 export interface RegisterRoutesDeps {
+  /** X5: how a hosted catalogue's licenses are paid for (absent: XO_REGISTRY_PAYMENTS; null: none). */
+  readonly registrySales?: SalesProvider | null;
   readonly workspaceStore: WorkspaceStore;
   /** Where workspace-scoped package/registry storage lives — see `workspace/workspace-context.ts`. Not used by `registerWorkspaceRoutes` itself (workspace *metadata* uses its own, separate store — see `config.ts`'s `workspacesDir` vs `workspaceDataDir`). */
   readonly workspaceDataConfig: WorkspaceDataConfig;
@@ -338,7 +341,7 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     ...(deps.domainTxtResolver !== undefined ? [deps.domainTxtResolver] : []),
   );
   // X4: this instance's hosted registry (each organisation's catalogue), and a workspace's connections to hosted registries
-  registerRegistryHostingRoutes(router, deps.workspaceDataConfig, deps.env ?? process.env);
+  registerRegistryHostingRoutes(router, deps.workspaceDataConfig, deps.env ?? process.env, deps.registrySales);
   registerHostedRegistryRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   // K9: the workspace's people directory, so an approval reaches the person its rule means
   registerDirectoryRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.audit);

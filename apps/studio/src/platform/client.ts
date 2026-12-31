@@ -48,19 +48,30 @@ import {
 } from './wire-constructed';
 import { parseOrganisation, type OrganisationAnswer, type OrganisationView } from './wire-organisation';
 import {
+  parseCatalogueSales,
   parseFetched,
   parseHostedRegistries,
   parseHostedRegistry,
   parseMadeToken,
+  parseOrderedLicense,
   parseOrgCatalogue,
   parseRegistryUpdates,
   parseRemoteXos,
+  parseWorkspaceLicenses,
+  parseXoLicense,
+  type CatalogueSales,
   type Fetched,
   type HostedRegistry,
+  type LicenseTerms,
+  type LicenseType,
+  type Money,
   type OrgCatalogue,
   type RegistryToken,
   type RegistryUpdate,
   type RemoteXo,
+  type RoyaltyShare,
+  type WorkspaceLicense,
+  type XoLicense,
 } from './wire-registries';
 import { parseSuiteRunDetail, parseSuiteRunList, parseSuiteRunStarted, type SuiteRunDetail, type SuiteRunSummary } from './wire-suite';
 import {
@@ -3245,6 +3256,72 @@ export class XoClient {
   }
   registryUpdates(ws: string, registryId: string): Promise<Result<RegistryUpdate[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/hosted-registries/${enc(registryId)}/updates`, parseRegistryUpdates);
+  }
+
+  // ---- X5: licenses and royalties
+  /** What the organisation's catalogue sells, its orders, and what each contributor is owed (owners and admins). */
+  catalogueSales(orgId: string, ledger?: 'test' | 'live'): Promise<Result<CatalogueSales>> {
+    return this.call(
+      'GET',
+      `/organizations/${enc(orgId)}/registry/sales${ledger !== undefined ? `?ledger=${ledger}` : ''}`,
+      parseCatalogueSales,
+    );
+  }
+  setXoLicense(
+    orgId: string,
+    name: string,
+    license: {
+      readonly licenseType: LicenseType;
+      readonly price?: Money;
+      readonly maxSeats?: number;
+      readonly terms: LicenseTerms;
+      readonly royaltySplit: readonly RoyaltyShare[];
+      readonly expectedRevision: number;
+    },
+  ): Promise<Result<XoLicense>> {
+    return this.call(
+      'PUT',
+      `/organizations/${enc(orgId)}/registry/licenses/${enc(name)}`,
+      (b) => parseXoLicense((b as { license?: unknown })?.license),
+      this.json(license),
+    );
+  }
+  endLicenseOrder(orgId: string, orderId: string, how: 'revoked' | 'refunded', reason: string): Promise<Result<{ note?: string }>> {
+    return this.call(
+      'POST',
+      `/organizations/${enc(orgId)}/registry/orders/${enc(orderId)}/end`,
+      (b) => {
+        const note = (b as { note?: unknown })?.note;
+        return typeof note === 'string' ? { note } : {};
+      },
+      this.json({ how, reason }),
+    );
+  }
+  recordPayout(
+    orgId: string,
+    payout: {
+      readonly recipient: string;
+      readonly amount: number;
+      readonly currency: string;
+      readonly reference: string;
+      readonly ledger: 'test' | 'live';
+    },
+  ): Promise<Result<unknown>> {
+    return this.call('POST', `/organizations/${enc(orgId)}/registry/payouts`, (b) => b, this.json(payout));
+  }
+  /** The licenses this workspace ordered from other registries. */
+  workspaceLicenses(ws: string): Promise<Result<WorkspaceLicense[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/hosted-registries/licenses`, parseWorkspaceLicenses);
+  }
+  orderLicense(
+    ws: string,
+    registryId: string,
+    order: { readonly name: string; readonly seats?: number; readonly licensee: string },
+  ): Promise<Result<WorkspaceLicense>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/hosted-registries/${enc(registryId)}/licenses`, parseOrderedLicense, this.json(order));
+  }
+  checkLicense(ws: string, orderId: string): Promise<Result<WorkspaceLicense>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/hosted-registries/licenses/${enc(orderId)}/check`, parseOrderedLicense);
   }
 
   // ---- organisation admin (P-1, P-2, P-3, P-6, S4, S9)

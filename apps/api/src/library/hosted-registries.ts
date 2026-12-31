@@ -8,11 +8,16 @@
  * this workspace's signature requirement — and only then added to the workspace's registry, where installing it is the ordinary
  * install (X23: resolved, locked, held to the workspace's trust settings).
  *
+ * X5: a commercial XO is licensed before it is brought in. A license is ordered from the catalogue (the price is the catalogue's),
+ * paid where the catalogue's payment provider says, and checked here when issued: its signature against the keys the catalogue
+ * publishes, and that it names this order and this XO. Its key is kept sealed like a token; each workspace using a per-seat
+ * license takes one seat (an opaque hash of the workspace, never its id).
+ *
  * A registry is reached at its HTTPS address only (plain HTTP and private addresses where the instance allows private systems, for
  * development), through a connection whose DNS answer is vetted and used in one step; redirects are refused; answers are capped in
  * size and time. A token, when the catalogue is private, is kept sealed with the workspace's key (`XO_CREDENTIALS_KEY`).
  */
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pinnedFetch, tenantKey } from '@xo/connectors';
@@ -33,6 +38,8 @@ import {
 import type { WorkspaceRecord } from '../workspace/workspace.js';
 import { FsSettingsStore } from '../settings/fs-settings-store.js';
 import { loadArchive, retainArchive } from './package-meta.js';
+import type { DsseEnvelope } from '../compilations/attestation.js';
+import { verifyLicense, type LicenseStatement, type LicenseTerms } from '../registry-hosting/licensing.js';
 
 export const MAX_REGISTRIES = 10;
 const JSON_CAP = 4 * 1024 * 1024;
@@ -71,10 +78,48 @@ export interface RemotePackage {
   readonly signed: boolean;
   readonly dependencies: readonly DependencyDeclaration[];
   readonly search?: { readonly score: number; readonly relevance: number; readonly matched: readonly unknown[] };
+  /** X5: how the catalogue licenses it (free when it says nothing). */
+  readonly license: RemoteLicense;
+}
+
+export interface RemoteLicense {
+  readonly licenseType: 'free' | 'commercial_per_seat' | 'commercial_org';
+  readonly price: { readonly amount: number; readonly currency: string } | null;
+  readonly maxSeats: number | null;
+  readonly terms: LicenseTerms | null;
+  readonly royaltySplit: readonly { readonly role: string; readonly recipient: string; readonly bps: number }[];
+}
+
+/** X5: a license this workspace ordered. */
+export interface WorkspaceLicense {
+  readonly orderId: string;
+  readonly registryId: string;
+  readonly registryName: string;
+  readonly name: string;
+  readonly licenseType: 'commercial_per_seat' | 'commercial_org';
+  readonly seats: number | null;
+  readonly amount: number;
+  readonly currency: string;
+  readonly licensee: string;
+  readonly status: 'pending' | 'paid' | 'cancelled' | 'refunded' | 'revoked';
+  readonly orderedBy: string;
+  readonly orderedAt: string;
+  readonly checkoutUrl?: string;
+  readonly licenseId?: string;
+  readonly terms?: LicenseTerms;
+  /** Issued for a test payment (no money moved). */
+  readonly test?: boolean;
+  readonly issuedAt?: string;
+  readonly checkedAt?: string;
+}
+interface StoredLicense extends WorkspaceLicense {
+  readonly sealedKey: { readonly iv: string; readonly tag: string; readonly data: string };
+  readonly envelope?: DsseEnvelope;
 }
 
 const file = (c: Ctx) => join(c.dataConfig.dataRootDir, c.workspace.workspaceId, 'hosted-registries', 'registries.json');
 const provenanceFile = (c: Ctx) => join(c.dataConfig.dataRootDir, c.workspace.workspaceId, 'hosted-registries', 'fetched.json');
+const licensesFile = (c: Ctx) => join(c.dataConfig.dataRootDir, c.workspace.workspaceId, 'hosted-registries', 'licenses.json');
 const bad = (m: string): never => {
   throw new XoError(ErrorCode.INVALID_ARGUMENT, m);
 };
@@ -135,7 +180,14 @@ const view = ({ sealed: _s, ...r }: Stored): HostedRegistry => r;
 async function call(
   c: Ctx,
   url: string,
-  init: { readonly method?: 'GET' | 'POST'; readonly token?: string; readonly body?: Uint8Array; readonly cap?: number } = {},
+  init: {
+    readonly method?: 'GET' | 'POST';
+    readonly token?: string;
+    readonly body?: Uint8Array;
+    readonly contentType?: string;
+    readonly headers?: Readonly<Record<string, string>>;
+    readonly cap?: number;
+  } = {},
 ): Promise<{ readonly status: number; readonly bytes: Uint8Array; readonly headers: Headers }> {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), TIMEOUT_MS);
@@ -148,7 +200,8 @@ async function call(
           accept: 'application/json, application/vnd.xo.package',
           'user-agent': 'XO-Registry-Client/1',
           ...(init.token !== undefined ? { authorization: `Bearer ${init.token}` } : {}),
-          ...(init.body !== undefined ? { 'content-type': 'application/vnd.xo.package' } : {}),
+          ...(init.body !== undefined ? { 'content-type': init.contentType ?? 'application/vnd.xo.package' } : {}),
+          ...(init.headers ?? {}),
         },
         ...(init.body !== undefined ? { body: init.body } : {}),
         signal: ac.signal,
@@ -284,6 +337,45 @@ function parseRemote(v: unknown): RemotePackage | undefined {
     signed: o['signed'] === true,
     dependencies: deps,
     ...(typeof o['search'] === 'object' && o['search'] !== null ? { search: o['search'] as RemotePackage['search'] & object } : {}),
+    license: parseLicense(o['license']),
+  };
+}
+
+const FREE: RemoteLicense = { licenseType: 'free', price: null, maxSeats: null, terms: null, royaltySplit: [] };
+
+function parseLicense(v: unknown): RemoteLicense {
+  if (typeof v !== 'object' || v === null) return FREE;
+  const o = v as Record<string, unknown>;
+  const type = o['licenseType'];
+  if (type !== 'commercial_per_seat' && type !== 'commercial_org') return FREE;
+  const p = o['price'] as { amount?: unknown; currency?: unknown } | null;
+  const t = o['terms'] as Record<string, unknown> | null;
+  return {
+    licenseType: type,
+    price:
+      p !== null && typeof p === 'object' && Number.isInteger(p.amount) && typeof p.currency === 'string'
+        ? { amount: p.amount as number, currency: p.currency }
+        : null,
+    maxSeats: Number.isInteger(o['maxSeats']) ? (o['maxSeats'] as number) : null,
+    terms:
+      t !== null && typeof t === 'object'
+        ? {
+            redistribution: t['redistribution'] === true,
+            derivativeWorks: t['derivativeWorks'] === true,
+            trainingOnOutputs: t['trainingOnOutputs'] === true,
+            jurisdictionRestrictions: Array.isArray(t['jurisdictionRestrictions'])
+              ? (t['jurisdictionRestrictions'] as unknown[]).filter((c): c is string => typeof c === 'string')
+              : [],
+          }
+        : null,
+    royaltySplit: Array.isArray(o['royaltySplit'])
+      ? (o['royaltySplit'] as unknown[]).flatMap((r) => {
+          const x = r as { role?: unknown; recipient?: unknown; bps?: unknown };
+          return typeof x?.role === 'string' && typeof x.recipient === 'string' && Number.isInteger(x.bps)
+            ? [{ role: x.role, recipient: x.recipient, bps: x.bps as number }]
+            : [];
+        })
+      : [],
   };
 }
 
@@ -307,12 +399,200 @@ export async function remotePackages(
 
 async function versionsOf(c: Ctx, s: Stored, token: string | undefined, name: string): Promise<RemotePackage[]> {
   try {
-    const body = await callJson<{ versions?: unknown[] }>(c, `${s.url}/packages/${encodeURIComponent(name)}`, token);
-    return (body.versions ?? []).map(parseRemote).filter((p): p is RemotePackage => p !== undefined && p.name === name);
+    const body = await callJson<{ versions?: unknown[]; license?: unknown }>(c, `${s.url}/packages/${encodeURIComponent(name)}`, token);
+    // X5: the license is the XO's (every version), given once beside its versions
+    return (body.versions ?? [])
+      .map((v) => parseRemote(typeof v === 'object' && v !== null ? { ...v, license: body.license } : v))
+      .filter((p): p is RemotePackage => p !== undefined && p.name === name);
   } catch (e) {
     if (e instanceof NotFoundError) return [];
     throw e;
   }
+}
+
+// ---- X5: licenses ------------------------------------------------------------------------------------------------------
+
+async function storedLicenses(c: Ctx): Promise<StoredLicense[]> {
+  const v = await readJson<StoredLicense[]>(licensesFile(c), []);
+  return Array.isArray(v) ? v : [];
+}
+const licenseView = ({ sealedKey: _k, envelope: _e, ...l }: StoredLicense): WorkspaceLicense => l;
+
+export async function listLicenses(c: Ctx): Promise<WorkspaceLicense[]> {
+  return (await storedLicenses(c)).map(licenseView).reverse();
+}
+
+async function sealLicenseKey(c: Ctx, orderId: string, licenseKey: string) {
+  return seal(c, `license:${orderId}`, licenseKey);
+}
+async function licenseKeyOf(c: Ctx, l: StoredLicense, purpose: string): Promise<string> {
+  await logSecretRead(c.dataConfig.dataRootDir, c.workspace.workspaceId, { kind: 'credential', id: l.orderId, purpose });
+  const de = createDecipheriv('aes-256-gcm', await key(c), Buffer.from(l.sealedKey.iv, 'base64'));
+  de.setAAD(Buffer.from(`license:${l.orderId}`));
+  de.setAuthTag(Buffer.from(l.sealedKey.tag, 'base64'));
+  return Buffer.concat([de.update(Buffer.from(l.sealedKey.data, 'base64')), de.final()]).toString('utf8');
+}
+
+/** The seat this workspace takes of a per-seat license: a hash the catalogue cannot turn back into the workspace. */
+const seatOf = (c: Ctx, orderId: string): string =>
+  createHash('sha256').update(`xo-seat\u0000${c.workspace.workspaceId}\u0000${orderId}`).digest('hex');
+
+/** The catalogue's license keys (it publishes every key it has signed licenses with). */
+async function licenseKeys(c: Ctx, s: Stored, token: string | undefined): Promise<Map<string, string>> {
+  const info = await callJson<{ licensing?: { keys?: { keyId?: unknown; publicKeyPem?: unknown }[] } }>(c, s.url, token);
+  const out = new Map<string, string>();
+  for (const k of info.licensing?.keys ?? [])
+    if (typeof k.keyId === 'string' && typeof k.publicKeyPem === 'string' && k.publicKeyPem.includes('PUBLIC KEY'))
+      out.set(k.keyId, k.publicKeyPem);
+  return out;
+}
+
+/** A license as the catalogue issued it: signed by one of its keys, naming this order, this XO and this catalogue. */
+async function checkIssued(
+  c: Ctx,
+  s: Stored,
+  token: string | undefined,
+  envelope: unknown,
+  orderId: string,
+  name: string,
+): Promise<LicenseStatement> {
+  const checked = verifyLicense(envelope, await licenseKeys(c, s, token));
+  if (!checked.ok)
+    throw new XoError(ErrorCode.REGISTRY_PACKAGE_UNVERIFIED, `${s.name} gave a license that does not check out: ${checked.why}`);
+  const l = checked.license;
+  const catalogue = /\/catalogues\/([^/]+)$/.exec(s.url)?.[1];
+  if (l.orderId !== orderId || l.xo.name !== name || l.catalogue.id !== catalogue)
+    throw new XoError(ErrorCode.REGISTRY_PACKAGE_UNVERIFIED, `${s.name} gave a license for something other than this order`);
+  return l;
+}
+
+interface OrderAnswer {
+  order?: {
+    orderId?: string;
+    status?: WorkspaceLicense['status'];
+    seats?: number | null;
+    amount?: number;
+    currency?: string;
+    licenseType?: string;
+    licenseId?: string;
+    licensee?: { name?: string };
+    terms?: LicenseTerms;
+  };
+  licenseKey?: string;
+  checkoutUrl?: string;
+  license?: unknown;
+  error?: { message?: string };
+}
+const answerOf = (bytes: Uint8Array): OrderAnswer => {
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes)) as OrderAnswer;
+  } catch {
+    return {};
+  }
+};
+
+/** Orders a license for `name` from the catalogue. Paid at once when the catalogue takes test payments; otherwise pay at `checkoutUrl`. */
+export async function orderLicense(
+  c: Ctx,
+  registryId: string,
+  input: { readonly name: string; readonly seats?: number; readonly licensee: string },
+  by: string,
+): Promise<WorkspaceLicense> {
+  const s = await find(c, registryId);
+  // the license key is kept sealed: make sure it can be before the catalogue makes the order
+  await key(c);
+  const token = await tokenOf(c, s, 'order a license');
+  const r = await call(c, `${s.url}/orders`, {
+    method: 'POST',
+    ...(token !== undefined ? { token } : {}),
+    contentType: 'application/json',
+    body: new TextEncoder().encode(
+      JSON.stringify({ name: input.name, licensee: input.licensee, ...(input.seats !== undefined ? { seats: input.seats } : {}) }),
+    ),
+  });
+  const a = answerOf(r.bytes);
+  if (r.status === 401 || r.status === 403) throw new XoError(ErrorCode.PRECONDITION_FAILED, `${s.name} refused this connection’s token`);
+  if (r.status === 404) throw new NotFoundError(`${input.name} in ${s.name}`);
+  if (r.status === 400 || r.status === 412 || r.status === 429)
+    throw new XoError(
+      r.status === 400 ? ErrorCode.INVALID_ARGUMENT : r.status === 429 ? ErrorCode.QUOTA_EXCEEDED : ErrorCode.PRECONDITION_FAILED,
+      a.error?.message ?? `${s.name} would not take the order`,
+    );
+  if (
+    r.status !== 201 ||
+    typeof a.order?.orderId !== 'string' ||
+    !/^ord_[0-9a-f]{16}$/.test(a.order.orderId) ||
+    typeof a.licenseKey !== 'string' ||
+    !/^xolic_[A-Za-z0-9_-]{43}$/.test(a.licenseKey)
+  )
+    return upstream(`${s.name} did not take the order (${a.error?.message ?? `it answered ${r.status}`})`);
+  const orderId = a.order.orderId;
+  const issued = a.license !== undefined ? await checkIssued(c, s, token, a.license, orderId, input.name) : undefined;
+  const type = a.order.licenseType === 'commercial_org' ? 'commercial_org' : 'commercial_per_seat';
+  const made: StoredLicense = {
+    orderId,
+    registryId,
+    registryName: s.name,
+    name: input.name,
+    licenseType: type,
+    seats: typeof a.order.seats === 'number' ? a.order.seats : null,
+    amount: Number(a.order.amount ?? 0),
+    currency: String(a.order.currency ?? ''),
+    licensee: input.licensee,
+    status: issued !== undefined ? 'paid' : 'pending',
+    orderedBy: by,
+    orderedAt: new Date().toISOString(),
+    ...(typeof a.checkoutUrl === 'string' && a.checkoutUrl.startsWith('https://') ? { checkoutUrl: a.checkoutUrl } : {}),
+    ...(a.order.terms !== undefined ? { terms: a.order.terms } : {}),
+    ...(issued !== undefined
+      ? {
+          licenseId: issued.licenseId,
+          test: issued.test,
+          issuedAt: issued.issuedAt,
+          terms: issued.terms,
+          envelope: a.license as DsseEnvelope,
+        }
+      : {}),
+    sealedKey: await sealLicenseKey(c, orderId, a.licenseKey),
+  };
+  await serial(licensesFile(c), async () => writeJson(licensesFile(c), [...(await storedLicenses(c)), made]));
+  return licenseView(made);
+}
+
+/** Asks the catalogue where an order stands; a license issued since is checked and kept. */
+export async function checkLicense(c: Ctx, orderId: string): Promise<{ readonly license: WorkspaceLicense; readonly changed: boolean }> {
+  const l = (await storedLicenses(c)).find((x) => x.orderId === orderId);
+  if (l === undefined) throw new NotFoundError(`license order "${orderId}"`);
+  const s = await find(c, l.registryId);
+  const token = await tokenOf(c, s, 'check a license');
+  const r = await call(c, `${s.url}/orders/${orderId}`, { headers: { 'x-xo-license-key': await licenseKeyOf(c, l, 'check a license') } });
+  const a = answerOf(r.bytes);
+  if (r.status === 401) throw new XoError(ErrorCode.PRECONDITION_FAILED, `${s.name} no longer recognises this order’s key`);
+  if (r.status !== 200 || a.order === undefined) return upstream(`${s.name} did not say where the order stands (${r.status})`);
+  const status = a.order.status ?? l.status;
+  const issued =
+    l.envelope === undefined && a.license !== undefined ? await checkIssued(c, s, token, a.license, orderId, l.name) : undefined;
+  const next: StoredLicense = {
+    ...l,
+    status,
+    checkedAt: new Date().toISOString(),
+    ...(issued !== undefined
+      ? {
+          licenseId: issued.licenseId,
+          test: issued.test,
+          issuedAt: issued.issuedAt,
+          terms: issued.terms,
+          envelope: a.license as DsseEnvelope,
+        }
+      : {}),
+  };
+  await serial(licensesFile(c), async () =>
+    writeJson(
+      licensesFile(c),
+      (await storedLicenses(c)).map((x) => (x.orderId === orderId ? next : x)),
+    ),
+  );
+  return { license: licenseView(next), changed: next.status !== l.status || issued !== undefined };
 }
 
 export interface FetchedPackage {
@@ -358,7 +638,25 @@ export async function fetchInto(
   });
   const packages = new FsPackageRepository(workspaceRegistryStore(c.workspace, c.dataConfig));
   const archives = workspaceArchivesStore(c.workspace, c.dataConfig);
-  const out: FetchedPackage[] = [];
+  // X5: every commercial XO to bring in has a paid license here, checked before anything is fetched
+  const licenses = await storedLicenses(c);
+  const licenseFor = new Map<string, StoredLicense>();
+  const unlicensed: string[] = [];
+  for (const { name, version } of ordered) {
+    const listed = (await versions(name)).find((p) => p.version === version)!;
+    if (listed.license.licenseType === 'free') continue;
+    if ((await packages.get(listed.id)).ok && (await loadArchive(archives, listed.id)) !== undefined) continue;
+    const l = licenses.filter((x) => x.registryId === registryId && x.name === name && x.status === 'paid').pop();
+    if (l === undefined) unlicensed.push(name);
+    else licenseFor.set(name, l);
+  }
+  if (unlicensed.length > 0)
+    throw new XoError(
+      ErrorCode.REGISTRY_LICENSE_REQUIRED,
+      `${unlicensed.join(', ')} from ${s.name} ${unlicensed.length === 1 ? 'needs' : 'need'} a license: order one first`,
+      { context: { names: unlicensed, registryId } },
+    );
+  const out: (FetchedPackage & { readonly licenseId?: string })[] = [];
   for (const { name, version } of ordered) {
     const listed = (await versions(name)).find((p) => p.version === version)!;
     const here = await packages.get(listed.id);
@@ -366,10 +664,24 @@ export async function fetchInto(
       out.push({ name, version, packageId: listed.id, state: 'already_here' });
       continue;
     }
+    const lic = licenseFor.get(name);
     const r = await call(c, `${s.url}/archives/${encodeURIComponent(listed.id)}`, {
       ...(token !== undefined ? { token } : {}),
+      ...(lic !== undefined
+        ? { headers: { 'x-xo-license-key': await licenseKeyOf(c, lic, 'fetch a licensed XO'), 'x-xo-seat': seatOf(c, lic.orderId) } }
+        : {}),
       cap: ARCHIVE_CAP,
     });
+    if (r.status === 402) {
+      const why = answerOf(r.bytes).error?.message;
+      throw new XoError(
+        ErrorCode.REGISTRY_LICENSE_REQUIRED,
+        `${s.name} refused the license for ${name}${why !== undefined ? `: ${why}` : ''}`,
+        {
+          context: { names: [name], registryId },
+        },
+      );
+    }
     if (r.status !== 200) upstream(`the registry did not give ${name} ${version} (${r.status})`);
     const unpacked = await unpackArchive(r.bytes);
     if (!unpacked.ok)
@@ -393,12 +705,25 @@ export async function fetchInto(
       if (!published.ok && published.error.code !== ErrorCode.REGISTRY_PACKAGE_ALREADY_PUBLISHED) throw published.error;
     }
     await retainArchive(archives, listed.id, r.bytes);
-    out.push({ name, version, packageId: listed.id, state: 'fetched' });
+    out.push({
+      name,
+      version,
+      packageId: listed.id,
+      state: 'fetched',
+      ...(lic?.licenseId !== undefined ? { licenseId: lic.licenseId } : {}),
+    });
   }
   await serial(provenanceFile(c), async () => {
     const was = await readJson<Record<string, unknown>>(provenanceFile(c), {});
     for (const p of out.filter((x) => x.state === 'fetched'))
-      was[p.packageId] = { registryId, url: s.url, name: p.name, version: p.version, fetchedAt: new Date().toISOString() };
+      was[p.packageId] = {
+        registryId,
+        url: s.url,
+        name: p.name,
+        version: p.version,
+        fetchedAt: new Date().toISOString(),
+        ...(p.licenseId !== undefined ? { licenseId: p.licenseId } : {}),
+      };
     await writeJson(provenanceFile(c), was);
   });
   return { root: out[out.length - 1]!, dependencies: out.slice(0, -1) };

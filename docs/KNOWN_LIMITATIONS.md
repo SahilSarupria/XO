@@ -667,7 +667,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 
 - [X4] **One catalogue per organisation.** An instance with `XO_REGISTRY_HOSTING=on` serves each organisation's catalogue at
   `/registry/v1/catalogues/<organisation>`; there is no index across organisations or instances, no mirroring or federation
-  (X20), no licences or payments (X5) and no independent re-running of scores (X6).
+  (X20) and no independent re-running of scores (X6). Licences and payments are X5, below.
 - [X4] **Tokens are bearer secrets.** A read or publish token is shown once and kept only as its hash; anyone holding it can use
   it until it is revoked. A token is not tied to the instance using it.
 - [X4] **What is checked, and where.** The catalogue checks what is published as a local publish is. The workspace bringing an XO
@@ -678,6 +678,24 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   brought in from the same catalogue only.
 - [X4] **Search there is plainer.** A catalogue ranks by relevance alone (X19) with signature presence as its only trust signal;
   fit with a model is judged by the workspace that installs it.
+
+## Licences, royalties and payouts (X5)
+
+- [X5] **No blockchain; the instance is the party you trust.** Payment goes through a payment provider (Razorpay, or test payments
+  for trials), settlement is a hash-chained double-entry ledger kept with the catalogue, and a licence is a DSSE envelope signed
+  with the instance's governed key. The chain shows an edited, removed or reordered entry; it does not stop the instance's operator
+  from rewriting the whole ledger, and nothing outside the instance anchors it.
+- [X5] **Payouts are recorded, not sent.** XO works out what each contributor is owed, to the paisa, and records a payout made by
+  bank transfer with its reference; it does not move money to contributors (no Razorpay Route or payout API is called). A refund
+  reverses the sale in the ledger; the money is refunded in the provider's dashboard (or arrives as Razorpay's refund webhook).
+- [X5] **Licences gate fetching, not running.** A commercial XO's archive is served only with a paid licence's key, from no more
+  workspaces than its seats. Revoking or refunding stops new fetches and updates; an XO already installed on the buyer's instance
+  keeps working there, and what the licence allows (redistribution, derivative works, training on outputs, jurisdictions) is stated
+  in the signed licence, not enforced by the buyer's instance.
+- [X5] **One currency per price; no tax.** Each XO has one price in one currency; no conversion, no GST or VAT, and no invoice for
+  the buyer (plan invoices are O5's). The platform fee (`XO_REGISTRY_PLATFORM_BPS`) is the same for every sale on the instance.
+- [X5] **Buyer identity is the reading token.** An order records the registry token it was made with and the licensee name the
+  buyer gives; the licence names that licensee as stated. A public catalogue's orders carry no token.
 
 ## Searching XOs by what they can do (X19)
 

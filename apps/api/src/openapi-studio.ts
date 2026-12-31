@@ -889,6 +889,7 @@ export const studioPaths = {
         '400': R_400,
         '403': R_403,
         '409': ok('Its dependencies cannot be resolved from the catalogue'),
+        '402': ok('X5: a commercial XO it brings in has no paid license here (order one), or the catalogue refused it'),
         '412': ok('Unsigned where this workspace requires signatures; or the token was refused'),
         '422': ok('Not a valid package, or not the package the catalogue listed'),
         '502': ok('Not reachable'),
@@ -909,6 +910,52 @@ export const studioPaths = {
         '403': R_403,
         '409': ok('That version is in the catalogue with other content'),
         '412': ok('No publish token, or it was refused; or the archive was not kept'),
+        '502': ok('Not reachable'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/hosted-registries/licenses': {
+    get: {
+      summary: 'X5: the licenses this workspace ordered from other registries, newest first (their keys are never shown)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ licenses: [{ orderId, registryId, registryName, name, licenseType, seats, amount, currency, licensee, status, checkoutUrl?, licenseId?, terms?, test?, issuedAt? }] }',
+        ),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/hosted-registries/{registryId}/licenses': {
+    post: {
+      summary: 'X5: order a license for a commercial XO in the catalogue (manage, recent sign-in)',
+      description:
+        "Body `{ name, seats?, licensee? }` (licensee: who the license is for; default the workspace's name). The license key is kept sealed. Paid at once when the catalogue takes test payments; otherwise pay at `checkoutUrl` and check the order. An issued license is checked against the keys the catalogue publishes before it is kept.",
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('registryId')],
+      requestBody: body(obj({ name: str, seats: { type: 'integer' }, licensee: str }, ['name'])),
+      responses: {
+        '201': ok('{ license }'),
+        '400': R_400,
+        '403': R_403,
+        '412': ok('The XO is free, the catalogue takes no payments, or no XO_CREDENTIALS_KEY here'),
+        '422': ok('The license the catalogue gave does not check out'),
+        '502': ok('Not reachable'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/hosted-registries/licenses/{orderId}/check': {
+    post: {
+      summary: 'X5: ask the catalogue where a license order stands; a license issued since is checked and kept (author)',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('orderId')],
+      responses: {
+        '200': ok('{ license, changed }'),
+        '403': R_403,
+        '422': ok('The license does not check out'),
         '502': ok('Not reachable'),
         ...standard(),
       },

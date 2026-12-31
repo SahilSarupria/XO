@@ -85,6 +85,7 @@ import { registerSampleRoutes } from './samples/sample-routes.js';
 import { registerSandboxRoutes } from './sandbox/sandbox-routes.js';
 import type { BillingProvider } from './plans/billing.js';
 import { billingFromEnv } from './plans/razorpay.js';
+import type { SalesProvider } from './registry-hosting/licensing.js';
 import { planRateLimits } from './plans/plans.js';
 import { clientRateLimit, parseClientRateLimit, parseHsts, withSecurityHeaders } from './http/hardening.js';
 import { purgeDueOrganizations } from './lifecycle/organization-lifecycle.js';
@@ -253,6 +254,8 @@ export interface ServerDeps {
   readonly oncallEgress?: { readonly allowPrivateNetwork?: boolean; readonly allowedPorts?: readonly number[] };
   /** P-3: the billing provider's adapter. Absent: paid plans cannot be chosen (the provider is a wave T choice). */
   readonly billing?: BillingProvider;
+  /** X5: how a hosted catalogue's licenses are paid for. Absent: what XO_REGISTRY_PAYMENTS names; null: none. */
+  readonly registrySales?: SalesProvider | null;
   /** Environment OIDC configuration is read from. Defaults to `process.env`. */
   readonly env?: Readonly<Record<string, string | undefined>>;
   /** UW-9 — connection credentials (tests inject a key, clients and a fake provider transport). `null`: unavailable. */
@@ -651,6 +654,7 @@ export function buildRouter(deps: ServerDeps = {}): Router {
     ...(deps.metricsToken !== undefined ? { metricsToken: deps.metricsToken } : {}),
     ...(deps.emailEndpoints !== undefined ? { emailEndpoints: deps.emailEndpoints } : {}),
     ...(deps.domainTxtResolver !== undefined ? { domainTxtResolver: deps.domainTxtResolver } : {}),
+    ...(deps.registrySales !== undefined ? { registrySales: deps.registrySales } : {}),
   });
   // S1-3: the API's version and which optional parts this instance offers (Studio checks both at start), and Studio's error reports.
   registerPlatformRoutes(router, {

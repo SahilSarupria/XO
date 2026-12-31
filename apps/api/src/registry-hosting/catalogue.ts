@@ -22,6 +22,7 @@ import type { XoMetadata } from '@xo/types';
 import { AuthError, ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { orgDir } from '../organizations/organization.js';
 import { loadArchive, retainArchive } from '../library/package-meta.js';
+import { CatalogueSales } from './licensing.js';
 
 export const REGISTRY_PUBLIC_PREFIX = '/registry/v1';
 export const REGISTRY_PROTOCOL = 'xo-registry/1';
@@ -88,6 +89,17 @@ export class Catalogue {
     this.registry = new RegistryClient(store, { validator });
     this.packages = new FsPackageRepository(store);
     this.archives = new LocalFsBlobStore(join(this.dir, 'archives'));
+  }
+
+  /** X5: the catalogue's licences, orders and settlement. */
+  sales(name: string): CatalogueSales {
+    return new CatalogueSales(join(this.dir, 'sales'), { id: this.orgId, name });
+  }
+
+  /** The package with this id, when the catalogue has it. */
+  async record(packageId: string): Promise<PackageRecord | undefined> {
+    const r = await this.packages.get(packageId);
+    return r.ok ? r.value : undefined;
   }
 
   private get stateFile(): string {

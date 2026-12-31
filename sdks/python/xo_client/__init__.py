@@ -457,6 +457,22 @@ class XoClient:
         """PUT /organizations/{orgId}/registry — X4: who can read the catalogue (owner, admin, recent sign-in). Body `{ visibility: private | public }`; publishing always needs a token"""
         return self.request("PUT", "/organizations/%s/registry" % (urllib.parse.quote(org_id, safe=""),), query, body)
 
+    def put_organizations_registry_licenses(self, org_id: str, name: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /organizations/{orgId}/registry/licenses/{name} — X5: set an XO's license and royalty split (owner, admin, recent sign-in)"""
+        return self.request("PUT", "/organizations/%s/registry/licenses/%s" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(name, safe="")), query, body)
+
+    def post_organizations_registry_orders_end(self, org_id: str, order_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /organizations/{orgId}/registry/orders/{orderId}/end — X5: revoke or refund a license (owner, admin, recent sign-in). Body `{ how: revoked | refunded, reason }`"""
+        return self.request("POST", "/organizations/%s/registry/orders/%s/end" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(order_id, safe="")), query, body)
+
+    def post_organizations_registry_payouts(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /organizations/{orgId}/registry/payouts — X5: record royalties paid to a contributor (owner, recent sign-in). Body `{ recipient, amount, currency, reference, ledger? }`"""
+        return self.request("POST", "/organizations/%s/registry/payouts" % (urllib.parse.quote(org_id, safe=""),), query, body)
+
+    def list_organizations_registry_sales(self, org_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /organizations/{orgId}/registry/sales — X5: what the catalogue sells and what it owes: each XO's license, the orders, and the settlement ledger (owner, admin)"""
+        return self.request("GET", "/organizations/%s/registry/sales" % (urllib.parse.quote(org_id, safe=""),), query)
+
     def post_organizations_registry_tokens(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /organizations/{orgId}/registry/tokens — X4: make a registry token (owner, admin, recent sign-in). Body `{ scope: read | publish, label }`; the secret is shown once"""
         return self.request("POST", "/organizations/%s/registry/tokens" % (urllib.parse.quote(org_id, safe=""),), query, body)
@@ -589,6 +605,14 @@ class XoClient:
         """GET /registry/v1/catalogues/{orgId}/archives/{packageId} — X4: an XO's archive, by its id (its Merkle root); the reader checks it itself"""
         return self.request("GET", "/registry/v1/catalogues/%s/archives/%s" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(package_id, safe="")), query)
 
+    def post_registry_catalogues_orders(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /registry/v1/catalogues/{orgId}/orders — X5: order a license for a commercial XO (a read token, or none for a public catalogue)"""
+        return self.request("POST", "/registry/v1/catalogues/%s/orders" % (urllib.parse.quote(org_id, safe=""),), query, body)
+
+    def get_registry_catalogues_orders(self, org_id: str, order_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /registry/v1/catalogues/{orgId}/orders/{orderId} — X5: where an order stands, opened by its license key (`X-XO-License-Key`); once paid, with its signed license"""
+        return self.request("GET", "/registry/v1/catalogues/%s/orders/%s" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(order_id, safe="")), query)
+
     def list_registry_catalogues_packages(self, org_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /registry/v1/catalogues/{orgId}/packages — X4: the XOs in a catalogue (each version), or with `q` ranked by what they can do (X19)"""
         return self.request("GET", "/registry/v1/catalogues/%s/packages" % (urllib.parse.quote(org_id, safe=""),), query)
@@ -604,6 +628,10 @@ class XoClient:
     def list_registry_info(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /registry/v1/info — X4: this instance hosts XO registries (the protocol it speaks)"""
         return self.request("GET", "/registry/v1/info", query)
+
+    def post_registry_payments_webhook(self, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /registry/v1/payments/webhook — X5: the payment provider reports a license payment or refund (Razorpay, signed with its webhook secret)"""
+        return self.request("POST", "/registry/v1/payments/webhook", query, body)
 
     def list_runtime_context(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /runtime/context — Moved: use GET /workspaces/{workspaceId}/runtime/context"""
@@ -1569,6 +1597,14 @@ class XoClient:
         """POST /workspaces/{workspaceId}/hosted-registries — X4: connect another instance's XO catalogue (manage, recent sign-in)"""
         return self.request("POST", "/workspaces/%s/hosted-registries" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
 
+    def list_workspaces_hosted_registries_licenses(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/hosted-registries/licenses — X5: the licenses this workspace ordered from other registries, newest first (their keys are never shown)"""
+        return self.request("GET", "/workspaces/%s/hosted-registries/licenses" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_hosted_registries_licenses_check(self, workspace_id: str, order_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/hosted-registries/licenses/{orderId}/check — X5: ask the catalogue where a license order stands; a license issued since is checked and kept (author)"""
+        return self.request("POST", "/workspaces/%s/hosted-registries/licenses/%s/check" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(order_id, safe="")), query, body)
+
     def delete_workspaces_hosted_registries(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """DELETE /workspaces/{workspaceId}/hosted-registries/{registryId} — X4: disconnect a hosted registry (manage); what was brought in from it stays"""
         return self.request("DELETE", "/workspaces/%s/hosted-registries/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe="")), query)
@@ -1576,6 +1612,10 @@ class XoClient:
     def post_workspaces_hosted_registries_fetch(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/hosted-registries/{registryId}/fetch — X4: bring an XO (and every XO it needs) from the catalogue into this workspace's registry (author)"""
         return self.request("POST", "/workspaces/%s/hosted-registries/%s/fetch" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe="")), query, body)
+
+    def post_workspaces_hosted_registries_licenses(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/hosted-registries/{registryId}/licenses — X5: order a license for a commercial XO in the catalogue (manage, recent sign-in)"""
+        return self.request("POST", "/workspaces/%s/hosted-registries/%s/licenses" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe="")), query, body)
 
     def list_workspaces_hosted_registries_packages(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/hosted-registries/{registryId}/packages — X4: what a connected catalogue holds, or with `q` ranked by what each can do; each marked `here` when this workspace's registry has it"""

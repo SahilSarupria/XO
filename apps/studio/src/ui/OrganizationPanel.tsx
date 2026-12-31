@@ -16,6 +16,7 @@ import { Banner, Button as KitButton, ConfirmButton, DataTable, Disclosure, Fiel
 import { Badge, Button, formatBytes, formatWhen, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
 import { formatDate, formatMoney } from '../domain/locale';
+import { CatalogueSales } from './CatalogueSales';
 
 const STATE_LABEL = {
   waiting_for_dns: 'Waiting for the DNS record',
@@ -185,6 +186,11 @@ function OrgCard(props: { org: OrganizationSummary; onChanged: () => void }) {
       {manages && hosted?.hosting === true ? (
         <Disclosure summary="XO catalogue">
           <Catalogue orgId={o.orgId} catalogue={hosted} onChanged={catalogue.reload} />
+        </Disclosure>
+      ) : null}
+      {manages && hosted?.hosting === true ? (
+        <Disclosure summary="Licenses and royalties">
+          <CatalogueSales orgId={o.orgId} owner={owner} />
         </Disclosure>
       ) : null}
       {manages ? (

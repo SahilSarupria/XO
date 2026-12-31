@@ -205,6 +205,9 @@ export const ErrorCode = {
   REGISTRY_LICENSE_ALREADY_EXISTS: 'XO_REGISTRY_LICENSE_ALREADY_EXISTS',
   REGISTRY_LEDGER_TAMPERED: 'XO_REGISTRY_LEDGER_TAMPERED',
   REGISTRY_LEDGER_ENTRY_NOT_FOUND: 'XO_REGISTRY_LEDGER_ENTRY_NOT_FOUND',
+  // X5: a catalogue's commercial XO is fetched without a licence in force for it (none presented, revoked, refunded, or every
+  // seat already taken by other workspaces). 402: the buyer can order one.
+  REGISTRY_LICENSE_REQUIRED: 'XO_REGISTRY_LICENSE_REQUIRED',
 
   // Auth (apps/api's API-key authentication seam, src/http/auth.ts) — who
   // is calling, not what they're allowed to do (see @xo/permissions for

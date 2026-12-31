@@ -95,7 +95,9 @@ export const platformPaths = {
       security: [],
       parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
       responses: {
-        '200': r('{ protocol, catalogue, name, visibility }'),
+        '200': r(
+          '{ protocol, catalogue, name, visibility, licensing: { payments: none | test | razorpay, keys: [{ keyId, publicKeyPem }] } }',
+        ),
         '401': r('No token, or not one in force'),
         '404': r('No such catalogue'),
       },
@@ -110,7 +112,9 @@ export const platformPaths = {
         { name: 'q', in: 'query', required: false, schema: { type: 'string' } },
       ],
       responses: {
-        '200': r('{ packages: [{ id, name, version, creatorDid, publishedAt, summary, capabilities, dependencies, signed, search? }] }'),
+        '200': r(
+          '{ packages: [{ id, name, version, creatorDid, publishedAt, summary, capabilities, dependencies, signed, license: { licenseType, price, maxSeats, terms, royaltySplit, revision }, search? }] }',
+        ),
         '401': r('No token, or not one in force'),
         '404': r('No such catalogue'),
       },
@@ -138,12 +142,14 @@ export const platformPaths = {
         { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
         { name: 'name', in: 'path', required: true, schema: { type: 'string' } },
       ],
-      responses: { '200': r('{ name, versions }'), '401': r('No token, or not one in force'), '404': r('No such XO here') },
+      responses: { '200': r('{ name, versions, license }'), '401': r('No token, or not one in force'), '404': r('No such XO here') },
     },
   },
   '/registry/v1/catalogues/{orgId}/archives/{packageId}': {
     get: {
       summary: "X4: an XO's archive, by its id (its Merkle root); the reader checks it itself",
+      description:
+        'X5: a commercial XO needs `X-XO-License-Key` (the key its paid order gave) and, for a per-seat license, `X-XO-Seat` (a 64-hex hash of the workspace using it): a seat beyond the number bought, or a license refunded or revoked, is refused with 402.',
       security: [],
       parameters: [
         { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
@@ -152,7 +158,51 @@ export const platformPaths = {
       responses: {
         '200': r('The .xo archive (application/vnd.xo.package)'),
         '401': r('No token, or not one in force'),
+        '402': r('A commercial XO without a license in force for it, or every seat taken'),
         '404': r('No such package'),
+      },
+    },
+  },
+  '/registry/v1/catalogues/{orgId}/orders': {
+    post: {
+      summary: 'X5: order a license for a commercial XO (a read token, or none for a public catalogue)',
+      description:
+        "Body `{ name, seats?, licensee }`. The price is the catalogue's (per seat, or for the organisation), never the buyer's. Answers the license key once (`xolic_…`; the catalogue keeps its hash), and either the signed license (test payments are paid at once) or `checkoutUrl`, where the buyer pays (Razorpay). Unpaid orders lapse after a day; a buyer has at most 20 waiting.",
+      security: [],
+      parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+      responses: {
+        '201': r('{ order, licenseKey, checkoutUrl? , license? }'),
+        '400': r('Bad seats or licensee'),
+        '401': r('No token, or not one in force'),
+        '404': r('No such XO here'),
+        '412': r('The XO is free, or the instance takes no payments'),
+        '429': r('Too many orders waiting for payment'),
+      },
+    },
+  },
+  '/registry/v1/catalogues/{orgId}/orders/{orderId}': {
+    get: {
+      summary: 'X5: where an order stands, opened by its license key (`X-XO-License-Key`); once paid, with its signed license',
+      description:
+        'The license is a DSSE envelope (payload type `application/vnd.xo.license+json`) signed with a key the catalogue lists under `licensing.keys`. A pending Razorpay order whose webhook was missed is settled here when Razorpay says its link is paid.',
+      security: [],
+      parameters: [
+        { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'orderId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: { '200': r('{ order, checkoutUrl?, license? }'), '401': r('That key does not open this order') },
+    },
+  },
+  '/registry/v1/payments/webhook': {
+    post: {
+      summary: 'X5: the payment provider reports a license payment or refund (Razorpay, signed with its webhook secret)',
+      description:
+        "Proved by `X-Razorpay-Signature` only. A payment pays its order, issues its license and records its sale in the catalogue's settlement ledger, once however often it is delivered; a refund reverses the sale and ends the license. A payment that does not match its order is refused (recorded) and answered 200 so it is not delivered again.",
+      security: [],
+      responses: {
+        '200': r('{ order, status } or { ignored: true }'),
+        '401': r('Not a genuine payment event'),
+        '404': r('The instance takes no payments'),
       },
     },
   },

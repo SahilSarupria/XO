@@ -238,6 +238,7 @@ const STATUS_BY_CODE: Readonly<Record<string, number>> = {
   // something the caller did — 500, not 409/400.
   [ErrorCode.REGISTRY_LEDGER_TAMPERED]: 500,
   [ErrorCode.REGISTRY_LEDGER_ENTRY_NOT_FOUND]: 404,
+  [ErrorCode.REGISTRY_LICENSE_REQUIRED]: 402,
 
   // Auth (src/http/auth.ts) — every outcome here is "who are you", never
   // "what are you allowed to do" (that's the 403s under Runtime/

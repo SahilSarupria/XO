@@ -1034,6 +1034,22 @@ export const SETTINGS: readonly SettingSpec[] = [
       "X4: serve each organisation's catalogue of XOs to other XO instances at /registry/v1/catalogues/<organisation> (private by default: read and publish tokens its owners and admins make; public catalogues are read by anyone). Off: those addresses do not exist.",
   },
   {
+    name: 'XO_REGISTRY_PAYMENTS',
+    group: 'models',
+    kind: { type: 'enum', values: ['none', 'test', 'razorpay'] },
+    defaultText: 'none',
+    description:
+      'X5: how licenses for commercial XOs in hosted catalogues are paid for. none: nothing is sold. test: an order is paid at once, into a test ledger kept apart from the real one, and its license says so (refused in production). razorpay: a Razorpay payment link (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET); add <public address>/registry/v1/payments/webhook as a Razorpay webhook.',
+  },
+  {
+    name: 'XO_REGISTRY_PLATFORM_BPS',
+    group: 'models',
+    kind: int(0, 5000),
+    defaultText: '0',
+    description:
+      "X5: this instance's fee on each license sold from a hosted catalogue, in basis points (100 = 1%), taken before the royalty split shares out the rest.",
+  },
+  {
     name: 'XO_ALLOW_PRIVATE_SYSTEMS',
     group: 'models',
     kind: { type: 'enum', values: ['true', 'false'] },
@@ -1460,6 +1476,19 @@ export function resolveSettings(processEnv: Env, options: ResolveSettingsOptions
     errors.push({
       name: 'XO_ALLOW_PRIVATE_SYSTEMS',
       message: 'is for development only and is refused in production (every system XO calls is a public HTTPS host)',
+    });
+  if (env['XO_REGISTRY_PAYMENTS'] === 'test' && (env['XO_ENV'] === 'production' || env['NODE_ENV'] === 'production'))
+    errors.push({
+      name: 'XO_REGISTRY_PAYMENTS',
+      message: 'test is for trials only and is refused in production (no money moves; use razorpay)',
+    });
+  if (
+    env['XO_REGISTRY_PAYMENTS'] === 'razorpay' &&
+    ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET'].some((n) => (env[n] ?? '').trim() === '')
+  )
+    errors.push({
+      name: 'XO_REGISTRY_PAYMENTS',
+      message: 'razorpay needs RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET',
     });
   if (env['XO_DATA_RESIDENCY'] === 'enforce' && (env['XO_INSTANCE_REGION'] ?? '').trim() === '')
     errors.push({ name: 'XO_DATA_RESIDENCY', message: 'enforce needs XO_INSTANCE_REGION: the region whose country data must stay in' });

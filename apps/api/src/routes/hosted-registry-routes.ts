@@ -2,6 +2,9 @@
  * X4 — a workspace's connections to hosted XO registries (`library/hosted-registries.ts`). Connecting one and publishing to one
  * send something outside the workspace, so they need the manage role and a recent sign-in; bringing an XO in needs the author role
  * (it is then installed as any XO in the workspace's registry is); reading needs read.
+ *
+ * X5: ordering a license spends money, so it needs the manage role and a recent sign-in; checking where an order stands needs
+ * author (it only asks); the licenses are listed with read.
  */
 import { PackageInstaller } from '@xo/package-sdk';
 import { ErrorCode, XoError } from '@xo/errors';
@@ -12,7 +15,10 @@ import type { Router } from '../http/router.js';
 import { json, type ApiRequest, type ApiResponse } from '../http/types.js';
 import {
   addRegistry,
+  checkLicense,
   fetchInto,
+  listLicenses,
+  orderLicense,
   listRegistries,
   publishTo,
   remotePackages,
@@ -157,6 +163,71 @@ export function registerHostedRegistryRoutes(
         detail: { registryId: id, alreadyPublished: done.alreadyPublished },
       });
       return json(done.alreadyPublished ? 200 : 201, done);
+    }),
+  );
+
+  router.get(
+    '/workspaces/:workspaceId/hosted-registries/licenses',
+    guarded(async (req) => {
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'read', dataConfig);
+      return json(200, { licenses: await listLicenses(ctx(w)) });
+    }),
+  );
+
+  router.post(
+    '/workspaces/:workspaceId/hosted-registries/:registryId/licenses',
+    guarded(async (req) => {
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'manage', dataConfig, { action: 'order a license for an XO' });
+      await requireRecentAuthentication(req, w, dataConfig, 'order a license for an XO');
+      const id = registryId(req);
+      const b = await body(req);
+      const name = typeof b['name'] === 'string' ? b['name'] : '';
+      if (!isPackageName(name)) throw new XoError(ErrorCode.INVALID_ARGUMENT, '"name" names an XO in the catalogue');
+      const seats = b['seats'];
+      if (seats !== undefined && (!Number.isInteger(seats) || (seats as number) < 1))
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, '"seats" is how many workspaces will use it, at least 1');
+      const licensee = typeof b['licensee'] === 'string' && b['licensee'].trim() !== '' ? b['licensee'].trim() : (w.name ?? w.workspaceId);
+      const made = await orderLicense(
+        ctx(w),
+        id,
+        { name, licensee, ...(seats !== undefined ? { seats: seats as number } : {}) },
+        callerIdentityId(req),
+      );
+      await recordAudit(req, w, dataConfig, {
+        event: 'hosted_registry.license_ordered',
+        result: 'succeeded',
+        target: { kind: 'license_order', id: made.orderId, label: name },
+        detail: { registryId: id, seats: made.seats, amount: made.amount, currency: made.currency, status: made.status },
+      });
+      if (made.status === 'paid')
+        await recordAudit(req, w, dataConfig, {
+          event: 'hosted_registry.license_received',
+          result: 'succeeded',
+          target: { kind: 'license_order', id: made.orderId, label: name },
+          detail: { licenseId: made.licenseId ?? null, test: made.test === true },
+        });
+      return json(201, { license: made });
+    }),
+  );
+
+  router.post(
+    '/workspaces/:workspaceId/hosted-registries/licenses/:orderId/check',
+    guarded(async (req) => {
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'author', dataConfig, { action: 'check a license order' });
+      const orderId = req.params['orderId'] ?? '';
+      if (!/^ord_[0-9a-f]{16}$/.test(orderId)) throw new XoError(ErrorCode.NOT_FOUND, `license order "${orderId}" not found`);
+      const r = await checkLicense(ctx(w), orderId);
+      if (r.changed && r.license.status === 'paid')
+        await recordAudit(req, w, dataConfig, {
+          event: 'hosted_registry.license_received',
+          result: 'succeeded',
+          target: { kind: 'license_order', id: orderId, label: r.license.name },
+          detail: { licenseId: r.license.licenseId ?? null, test: r.license.test === true },
+        });
+      return json(200, r);
     }),
   );
 

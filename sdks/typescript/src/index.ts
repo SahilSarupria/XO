@@ -561,6 +561,26 @@ export class XoClient {
     return this.request<T>('PUT', `/organizations/${encodeURIComponent(orgId)}/registry`, query, body);
   }
 
+  /** PUT /organizations/{orgId}/registry/licenses/{name} — X5: set an XO's license and royalty split (owner, admin, recent sign-in) */
+  putOrganizationsRegistryLicenses<T = unknown>(orgId: string, name: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/organizations/${encodeURIComponent(orgId)}/registry/licenses/${encodeURIComponent(name)}`, query, body);
+  }
+
+  /** POST /organizations/{orgId}/registry/orders/{orderId}/end — X5: revoke or refund a license (owner, admin, recent sign-in). Body `{ how: revoked | refunded, reason }` */
+  postOrganizationsRegistryOrdersEnd<T = unknown>(orgId: string, orderId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/registry/orders/${encodeURIComponent(orderId)}/end`, query, body);
+  }
+
+  /** POST /organizations/{orgId}/registry/payouts — X5: record royalties paid to a contributor (owner, recent sign-in). Body `{ recipient, amount, currency, reference, ledger? }` */
+  postOrganizationsRegistryPayouts<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/registry/payouts`, query, body);
+  }
+
+  /** GET /organizations/{orgId}/registry/sales — X5: what the catalogue sells and what it owes: each XO's license, the orders, and the settlement ledger (owner, admin) */
+  listOrganizationsRegistrySales<T = unknown>(orgId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/organizations/${encodeURIComponent(orgId)}/registry/sales`, query);
+  }
+
   /** POST /organizations/{orgId}/registry/tokens — X4: make a registry token (owner, admin, recent sign-in). Body `{ scope: read | publish, label }`; the secret is shown once */
   postOrganizationsRegistryTokens<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/registry/tokens`, query, body);
@@ -726,6 +746,16 @@ export class XoClient {
     return this.request<T>('GET', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/archives/${encodeURIComponent(packageId)}`, query);
   }
 
+  /** POST /registry/v1/catalogues/{orgId}/orders — X5: order a license for a commercial XO (a read token, or none for a public catalogue) */
+  postRegistryCataloguesOrders<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/orders`, query, body);
+  }
+
+  /** GET /registry/v1/catalogues/{orgId}/orders/{orderId} — X5: where an order stands, opened by its license key (`X-XO-License-Key`); once paid, with its signed license */
+  getRegistryCataloguesOrders<T = unknown>(orgId: string, orderId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/orders/${encodeURIComponent(orderId)}`, query);
+  }
+
   /** GET /registry/v1/catalogues/{orgId}/packages — X4: the XOs in a catalogue (each version), or with `q` ranked by what they can do (X19) */
   listRegistryCataloguesPackages<T = unknown>(orgId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/packages`, query);
@@ -744,6 +774,11 @@ export class XoClient {
   /** GET /registry/v1/info — X4: this instance hosts XO registries (the protocol it speaks) */
   listRegistryInfo<T = unknown>(query?: Query): Promise<T> {
     return this.request<T>('GET', `/registry/v1/info`, query);
+  }
+
+  /** POST /registry/v1/payments/webhook — X5: the payment provider reports a license payment or refund (Razorpay, signed with its webhook secret) */
+  postRegistryPaymentsWebhook<T = unknown>(query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/registry/v1/payments/webhook`, query, body);
   }
 
   /** GET /runtime/context — Moved: use GET /workspaces/{workspaceId}/runtime/context */
@@ -1951,6 +1986,16 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/hosted-registries/licenses — X5: the licenses this workspace ordered from other registries, newest first (their keys are never shown) */
+  listWorkspacesHostedRegistriesLicenses<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/licenses`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/hosted-registries/licenses/{orderId}/check — X5: ask the catalogue where a license order stands; a license issued since is checked and kept (author) */
+  postWorkspacesHostedRegistriesLicensesCheck<T = unknown>(workspaceId: string, orderId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/licenses/${encodeURIComponent(orderId)}/check`, query, body);
+  }
+
   /** DELETE /workspaces/{workspaceId}/hosted-registries/{registryId} — X4: disconnect a hosted registry (manage); what was brought in from it stays */
   deleteWorkspacesHostedRegistries<T = unknown>(workspaceId: string, registryId: string, query?: Query): Promise<T> {
     return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}`, query);
@@ -1959,6 +2004,11 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/hosted-registries/{registryId}/fetch — X4: bring an XO (and every XO it needs) from the catalogue into this workspace's registry (author) */
   postWorkspacesHostedRegistriesFetch<T = unknown>(workspaceId: string, registryId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}/fetch`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/hosted-registries/{registryId}/licenses — X5: order a license for a commercial XO in the catalogue (manage, recent sign-in) */
+  postWorkspacesHostedRegistriesLicenses<T = unknown>(workspaceId: string, registryId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}/licenses`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/hosted-registries/{registryId}/packages — X4: what a connected catalogue holds, or with `q` ranked by what each can do; each marked `here` when this workspace's registry has it */

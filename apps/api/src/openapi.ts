@@ -1330,6 +1330,73 @@ export const openApiDocument = {
         },
       },
     },
+    '/organizations/{orgId}/registry/sales': {
+      get: {
+        summary: "X5: what the catalogue sells and what it owes: each XO's license, the orders, and the settlement ledger (owner, admin)",
+        description:
+          'The ledger is checked as it is read (`verified`; `problem` names the first entry that does not check out). `balances`: per recipient and currency, what was earned (net of refunds), paid out, and is owed. `?ledger=test|live` (default: test when the instance takes test payments).',
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledger', in: 'query', required: false, schema: { type: 'string', enum: ['test', 'live'] } },
+        ],
+        responses: {
+          '200': {
+            description:
+              '{ payments, platformBps, xos: [{ name, license }], orders, settlement: { ledger, verified, problem?, balances, entries, entryCount } }',
+          },
+          '403': { description: 'Not an owner or admin' },
+          '412': { description: 'This instance does not host registries' },
+        },
+      },
+    },
+    '/organizations/{orgId}/registry/licenses/{name}': {
+      put: {
+        summary: "X5: set an XO's license and royalty split (owner, admin, recent sign-in)",
+        description:
+          'Body `{ licenseType: free | commercial_per_seat | commercial_org, price?: { amount (smallest unit), currency }, maxSeats?, terms: { redistribution, derivativeWorks, trainingOnOutputs, jurisdictionRestrictions }, royaltySplit: [{ role, recipient, bps }], expectedRevision? }`. The split sums to 10000 basis points. Orders keep the revision they were bought under.',
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'name', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ name, license }' },
+          '400': { description: 'Bad license' },
+          '404': { description: 'No such XO in the catalogue' },
+          '412': { description: 'Changed since it was read' },
+          '422': { description: 'The royalty split does not sum to 10000, or names a recipient twice' },
+        },
+      },
+    },
+    '/organizations/{orgId}/registry/orders/{orderId}/end': {
+      post: {
+        summary: 'X5: revoke or refund a license (owner, admin, recent sign-in). Body `{ how: revoked | refunded, reason }`',
+        description:
+          'Revoked: the license fetches nothing more. Refunded: also reverses its sale in the ledger (a contributor already paid then owes their share back). The money itself is refunded in the payment provider. An unpaid order is cancelled.',
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'orderId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ order, changed, note? }' },
+          '400': { description: 'Bad how or reason' },
+          '404': { description: 'No such order' },
+        },
+      },
+    },
+    '/organizations/{orgId}/registry/payouts': {
+      post: {
+        summary:
+          'X5: record royalties paid to a contributor (owner, recent sign-in). Body `{ recipient, amount, currency, reference, ledger? }`',
+        description: 'The money is sent outside XO (a bank transfer); this records it, never more than the recipient is owed.',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': { description: '{ entry }' },
+          '400': { description: 'Bad amount, currency or reference' },
+          '403': { description: 'Not an owner' },
+          '412': { description: 'More than they are owed' },
+        },
+      },
+    },
     '/organizations/{orgId}/registry/tokens/{tokenId}': {
       delete: {
         summary: 'X4: revoke a registry token at once (owner, admin)',

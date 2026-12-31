@@ -314,6 +314,13 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         ],
       },
       {
+        heading: 'Buying and selling XOs',
+        paragraphs: [
+          'An XO in another organization’s catalogue may be paid for: per seat (each workspace that uses it takes one) or once for your whole organization. Its price, what its license lets you do (share it on, build on it, train models on what it answers, where it may not be used) and who is paid from each sale are shown before you buy. A workspace admin buys the license; you pay at the catalogue’s payment page, and XO checks the license it is given before bringing the XO in.',
+          'To sell, an organization’s owners and admins set each XO’s license under Licenses and royalties: free or paid, the price, the terms, and the share of each sale that goes to each author, reviewer or contributor (the shares add up to 100%). Every sale is recorded in a ledger in which each entry is linked to the one before, so a changed entry shows. It lists what each person has earned, been paid and is still owed. Send them their money by bank transfer, then record the payout with its reference. A license can be revoked, or refunded, which also takes its shares back. On a server taking test payments, orders are paid at once and nothing is charged.',
+        ],
+      },
+      {
         heading: 'When an XO needs others',
         paragraphs: [
           'Some XOs build on others: a claims desk may need a set of policy rules and a fraud check. When you install one, XO shows which others it brings with it and at which versions, chosen so that they all fit together and nothing already installed stops working. Installing it again later gives exactly the same versions, because XO records them; choose “Use the newest versions instead” to take newer ones on purpose.',
