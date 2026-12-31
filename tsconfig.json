@@ -38,6 +38,7 @@
     { "path": "packages/intelligence-eval" },
     { "path": "packages/intelligence-c6" },
     { "path": "packages/package-sdk" },
+    { "path": "packages/conformance" },
     { "path": "packages/runtime" },
     { "path": "packages/permissions" },
     { "path": "packages/audit" },

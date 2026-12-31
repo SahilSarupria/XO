@@ -11,6 +11,9 @@
  * X6: each XO shows the score standing for it and how far it can be trusted; its history and challenges, and a challenge of your
  * own, are a click away. Publishers publish the score their own suite run measured. A connection made with a runner token lists the
  * challenges waiting and re-runs them, step by step.
+ *
+ * X20: an XO mirrored from another catalogue says where it came from; any connection can be checked against the protocol's Registry
+ * conformance suite.
  */
 import { useState } from 'react';
 import { can, whyNot } from '../domain/access';
@@ -19,6 +22,7 @@ import type { Workspace } from '../platform/wire';
 import { formatMinor, priceWords, type HostedRegistry, type RemoteXo, type WorkspaceLicense } from '../platform/wire-registries';
 import { allowsWords, splitWords } from './CatalogueSales';
 import { BeARunner, LazyDisclosure, RunnerPanel, ScoreDetails, ScoreLine } from './ScoreChecks';
+import { ConformanceCheck } from './Federation';
 import type { LibraryItem } from '../platform/wire-studio';
 import { Badge, Button, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
@@ -282,6 +286,7 @@ function RegistryCard(props: {
                     {x.needs.length > 0 ? <span className="small muted"> · needs {x.needs.join(', ')}</span> : null}
                     {!x.signed ? <span className="small muted"> · not signed</span> : null}
                     {paidFor ? <span className="small"> · {priceWords(x.license)}</span> : null}
+                    {x.mirroredFrom !== undefined ? <span className="small muted"> · mirrored from {x.mirroredFrom}</span> : null}
                     {lic?.status === 'paid' ? (
                       <>
                         {' '}
@@ -374,6 +379,7 @@ function RegistryCard(props: {
         </form>
       ) : null}
       {r.access === 'runner' ? <RunnerPanel workspace={props.workspace} registry={r} /> : null}
+      {authors ? <ConformanceCheck workspaceId={ws} registry={r} /> : null}
       {props.licenses.length > 0 ? (
         <ul className="bare-list small" aria-label={`Licenses from ${r.name}`}>
           {props.licenses.map((l) => (

@@ -102,6 +102,8 @@ export interface RemoteXo {
   readonly license: XoLicense;
   /** X6: the scores standing for it in the catalogue, one per model. */
   readonly scores: readonly ScoreSummary[];
+  /** X20: the catalogue it was mirrored from, when the catalogue mirrors another. */
+  readonly mirroredFrom?: string;
 }
 export function parseRemoteXos(v: unknown): RemoteXo[] {
   return arr(obj(v, 'body')['packages'] ?? [], 'packages').map((x, i) => {
@@ -119,6 +121,7 @@ export function parseRemoteXos(v: unknown): RemoteXo[] {
       }),
       license: parseXoLicense(o['license'], `packages[${i}].license`),
       scores: arr(o['scores'] ?? [], `packages[${i}].scores`).map((x, j) => parseScoreSummary(x, `packages[${i}].scores[${j}]`)),
+      ...(typeof o['mirroredFrom'] === 'string' ? { mirroredFrom: o['mirroredFrom'] } : {}),
     };
   });
 }
@@ -648,6 +651,101 @@ export function parseOrgVerification(v: unknown): OrgVerification {
         rejected: num(r['rejected'] ?? 0, 'rejected'),
         invalid: num(r['invalid'] ?? 0, 'invalid'),
         open: num(r['open'] ?? 0, 'open'),
+      };
+    }),
+  };
+}
+
+// ---- X20: mirrors, federation peers and conformance -----------------------------------------------------------------------
+
+export interface MirrorSync {
+  readonly at: string;
+  readonly listed: number;
+  readonly fetched: readonly { readonly name: string; readonly version: string }[];
+  readonly already: number;
+  readonly refused: readonly { readonly name: string; readonly version: string; readonly why: string }[];
+  readonly remaining: number;
+}
+export interface CatalogueMirror {
+  readonly mirrorId: string;
+  readonly url: string;
+  readonly name: string;
+  readonly withToken: boolean;
+  readonly addedAt: string;
+  readonly lastSync?: MirrorSync;
+  readonly lastError?: { readonly at: string; readonly message: string };
+}
+export function parseMirrorSync(v: unknown, p = 'report'): MirrorSync {
+  const o = obj(v, p);
+  const item = (x: unknown, q: string) => {
+    const r = obj(x, q);
+    return { name: str(r['name'], `${q}.name`), version: str(r['version'], `${q}.version`) };
+  };
+  return {
+    at: str(o['at'], `${p}.at`),
+    listed: num(o['listed'] ?? 0, `${p}.listed`),
+    fetched: arr(o['fetched'] ?? [], `${p}.fetched`).map((x, i) => item(x, `${p}.fetched[${i}]`)),
+    already: num(o['already'] ?? 0, `${p}.already`),
+    refused: arr(o['refused'] ?? [], `${p}.refused`).map((x, i) => ({
+      ...item(x, `${p}.refused[${i}]`),
+      why: str(obj(x, `${p}.refused[${i}]`)['why'] ?? '', 'why'),
+    })),
+    remaining: num(o['remaining'] ?? 0, `${p}.remaining`),
+  };
+}
+function parseMirror(v: unknown, p: string): CatalogueMirror {
+  const o = obj(v, p);
+  const err = o['lastError'] !== undefined && o['lastError'] !== null ? obj(o['lastError'], `${p}.lastError`) : undefined;
+  return {
+    mirrorId: str(o['mirrorId'], `${p}.mirrorId`),
+    url: str(o['url'], `${p}.url`),
+    name: str(o['name'], `${p}.name`),
+    withToken: o['withToken'] === true,
+    addedAt: str(o['addedAt'] ?? '', `${p}.addedAt`),
+    ...(o['lastSync'] !== undefined && o['lastSync'] !== null ? { lastSync: parseMirrorSync(o['lastSync'], `${p}.lastSync`) } : {}),
+    ...(err !== undefined ? { lastError: { at: str(err['at'] ?? '', 'at'), message: str(err['message'] ?? '', 'message') } } : {}),
+  };
+}
+export function parseMirrors(v: unknown): { readonly mirrors: readonly CatalogueMirror[]; readonly peers: readonly string[] } {
+  const o = obj(v, 'body');
+  return {
+    mirrors: arr(o['mirrors'] ?? [], 'mirrors').map((m, i) => parseMirror(m, `mirrors[${i}]`)),
+    peers: arr(o['peers'] ?? [], 'peers').map((x, i) => str(x, `peers[${i}]`)),
+  };
+}
+export function parseMirrorMade(v: unknown): CatalogueMirror {
+  return parseMirror(obj(v, 'body')['mirror'], 'mirror');
+}
+
+export interface ConformanceReport {
+  readonly role: string;
+  readonly target: string;
+  readonly passed: boolean;
+  readonly suite: string;
+  readonly checks: readonly {
+    readonly id: string;
+    readonly requirement: string;
+    readonly ok: boolean;
+    readonly detail: string;
+    readonly skipped?: string;
+  }[];
+}
+export function parseConformance(v: unknown): ConformanceReport {
+  const o = obj(obj(v, 'body')['report'], 'report');
+  return {
+    role: str(o['role'], 'role'),
+    target: str(o['target'], 'target'),
+    passed: o['passed'] === true,
+    suite: str(o['suite'] ?? '', 'suite'),
+    checks: arr(o['checks'] ?? [], 'checks').map((c, i) => {
+      const x = obj(c, `checks[${i}]`);
+      const skipped = optStr(x['skipped'], `checks[${i}].skipped`);
+      return {
+        id: str(x['id'], 'id'),
+        requirement: str(x['requirement'] ?? '', 'requirement'),
+        ok: x['ok'] === true,
+        detail: str(x['detail'] ?? '', 'detail'),
+        ...(skipped !== undefined ? { skipped } : {}),
       };
     }),
   };

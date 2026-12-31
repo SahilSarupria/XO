@@ -15,6 +15,10 @@
  * who reads the catalogue challenges a standing score with a task set of their own; a verified runner (a runner token made with that
  * runner's signing key) re-runs both and sends its signed reports; the catalogue decides by its tolerance and keeps everything.
  *
+ * X20: the protocol beyond one registry (`registry-hosting/mirrors.ts`, `conformance.ts`) — discovery names the protocol, its versions,
+ * the public catalogues and their federation peers; each catalogue has a content-addressed index a mirror diffs against; a catalogue
+ * mirrors others by pull, each archive checked and kept byte for byte; this instance's own conformance per role is published.
+ *
  * Everything answers 404 on an instance that does not host registries (`XO_REGISTRY_HOSTING`), and for an organisation that does
  * not exist, without saying which.
  */
@@ -28,6 +32,8 @@ import { workspacePackageValidator, type WorkspaceDataConfig } from '../workspac
 import { orgAudit, organizationAuditLog } from './organization-routes.js';
 import { approvalKeyring } from '../pre-execution/approval-keys.js';
 import { keyIdOfPem } from '../library/score-reports.js';
+import { CatalogueMirrors } from '../registry-hosting/mirrors.js';
+import { instanceConformance } from '../registry-hosting/conformance.js';
 import type { Challenge, ScoreEntry } from '../registry-hosting/verification.js';
 import {
   offerView,
@@ -93,11 +99,45 @@ export function registerRegistryHostingRoutes(
 
   // ---- what other instances call ----------------------------------------------------------------------------------------
 
+  const mirrorsOf = (orgId: string) => new CatalogueMirrors(dataConfig.dataRootDir, orgId, env);
+  const selfUrl = (orgId: string): string | null => {
+    const base = publicNotifyBase(env);
+    return base === undefined ? null : `${base}${REGISTRY_PUBLIC_PREFIX}/catalogues/${orgId}`;
+  };
+
+  // X20 (§8.2): what this registry is: the protocol and its versions, its public catalogues (namespaces) and their federation peers
   router.get(
     `${REGISTRY_PUBLIC_PREFIX}/info`,
     guarded(async () => {
       if (!on()) throw new NotFoundError('registry');
-      return json(200, { protocol: REGISTRY_PROTOCOL });
+      const catalogues: { id: string; name: string; url: string | null }[] = [];
+      const peers = new Set<string>();
+      for (const org of await orgs.list()) {
+        const c = new Catalogue(dataConfig.dataRootDir, org.orgId, workspacePackageValidator(dataConfig));
+        if ((await c.state()).visibility !== 'public') continue;
+        catalogues.push({ id: org.orgId, name: org.name, url: selfUrl(org.orgId) });
+        for (const p of (await mirrorsOf(org.orgId).state()).peers) peers.add(p);
+      }
+      return json(200, {
+        protocol: REGISTRY_PROTOCOL,
+        specVersions: ['1.0'],
+        catalogues,
+        peers: [...peers].sort(),
+        conformance: {
+          suite: 'xo-conformance/1',
+          roles: ['registry', 'distribution', 'loader', 'benchmark'],
+          report: `${REGISTRY_PUBLIC_PREFIX}/conformance`,
+        },
+      });
+    }),
+  );
+
+  // X20 (§4): this instance's conformance, per role it checks itself
+  router.get(
+    `${REGISTRY_PUBLIC_PREFIX}/conformance`,
+    guarded(async () => {
+      if (!on()) throw new NotFoundError('registry');
+      return json(200, await instanceConformance(async () => (await keyring()).active, true));
     }),
   );
 
@@ -116,6 +156,8 @@ export function registerRegistryHostingRoutes(
         visibility: state.visibility,
         // X6: what the caller's token may do here (a runner re-runs challenged scores)
         access: who.scope ?? 'public',
+        // X20: the catalogues this one federates with
+        peers: (await mirrorsOf(c.orgId).state()).peers,
         // X5: how licenses are paid for, and the keys licenses are signed with (every key ever active, so old ones verify)
         licensing: {
           payments: provider?.name ?? 'none',
@@ -134,15 +176,43 @@ export function registerRegistryHostingRoutes(
       const found = await c.list(q);
       const offers = await (await salesOf(c)).offers();
       const standing = await c.verification().standing();
+      const from = await mirrorsOf(c.orgId).provenance();
       return json(200, {
         packages: found.map(({ record, search }) => ({
           ...packageView(record),
+          ...(from[record.id] !== undefined ? { mirroredFrom: from[record.id]!.from } : {}),
           license: offerView(offers[record.manifest.name]),
           scores: (standing.get(record.id) ?? []).map(scoreSummary),
           ...(search !== undefined
             ? { search: { score: search.score, relevance: search.relevance, matched: search.matched, byName: search.byName } }
             : {}),
         })),
+      });
+    }),
+  );
+
+  // X20 (§8.3): the content-addressed index a mirror diffs against: every package's Merkle root, and nothing else to sync by
+  router.get(
+    `${REGISTRY_PUBLIC_PREFIX}/catalogues/:orgId/index`,
+    guarded(async (req) => {
+      const c = await catalogueOf(req.params['orgId']);
+      await c.authorize(bearer(req), 'read');
+      const all = await c.packages.listAll();
+      const from = await mirrorsOf(c.orgId).provenance();
+      return json(200, {
+        protocol: REGISTRY_PROTOCOL,
+        catalogue: c.orgId,
+        roots: [...all]
+          .sort((a, b) => a.id.localeCompare(b.id))
+          .map((r) => ({
+            id: r.id,
+            name: r.manifest.name,
+            version: r.manifest.version,
+            publishedAt: r.publishedAt,
+            signed: (r.manifest.signatures ?? []).length > 0,
+            ...(from[r.id] !== undefined ? { mirroredFrom: from[r.id]!.from } : {}),
+          })),
+        count: all.length,
       });
     }),
   );
@@ -820,6 +890,86 @@ export function registerRegistryHostingRoutes(
         detail: { reason: reason.trim() },
       });
       return json(200, { challenge: challengeView(ended) });
+    }),
+  );
+
+  // ---- X20: mirrors and federation peers -----------------------------------------------------------------------------------
+
+  router.get(
+    '/organizations/:orgId/registry/mirrors',
+    guarded(async (req) => {
+      const { c } = await admin(req, 'see its mirrors', false);
+      return json(200, await mirrorsOf(c.orgId).list());
+    }),
+  );
+
+  router.post(
+    '/organizations/:orgId/registry/mirrors',
+    guarded(async (req) => {
+      const { c, me, kind, role } = await admin(req, 'mirror another catalogue', true);
+      const b = await body(req);
+      const made = await mirrorsOf(c.orgId).add({ url: b['url'], token: b['token'] }, selfUrl(c.orgId), me);
+      await orgAudit(dataConfig, c.orgId, me, kind, role, {
+        event: 'registry.mirror_added',
+        result: 'succeeded',
+        target: { kind: 'registry_mirror', id: made.mirrorId, label: made.name },
+        detail: { url: made.url, withToken: made.withToken },
+      });
+      return json(201, { mirror: made });
+    }),
+  );
+
+  router.delete(
+    '/organizations/:orgId/registry/mirrors/:mirrorId',
+    guarded(async (req) => {
+      const { c, me, kind, role } = await admin(req, 'stop mirroring a catalogue', false);
+      const id = req.params['mirrorId'] ?? '';
+      if (!/^mir_[0-9a-f]{16}$/.test(id)) throw new NotFoundError(`mirror "${id}"`);
+      const gone = await mirrorsOf(c.orgId).remove(id);
+      await orgAudit(dataConfig, c.orgId, me, kind, role, {
+        event: 'registry.mirror_removed',
+        result: 'succeeded',
+        target: { kind: 'registry_mirror', id, label: gone.name },
+      });
+      return json(200, { mirror: gone });
+    }),
+  );
+
+  router.post(
+    '/organizations/:orgId/registry/mirrors/:mirrorId/sync',
+    guarded(async (req) => {
+      const { c, me, kind, role } = await admin(req, 'sync a mirror', false);
+      const id = req.params['mirrorId'] ?? '';
+      if (!/^mir_[0-9a-f]{16}$/.test(id)) throw new NotFoundError(`mirror "${id}"`);
+      const report = await mirrorsOf(c.orgId).sync(id, c);
+      await orgAudit(dataConfig, c.orgId, me, kind, role, {
+        event: 'registry.mirror_synced',
+        result: 'succeeded',
+        target: { kind: 'registry_mirror', id },
+        detail: {
+          listed: report.listed,
+          fetched: report.fetched.length,
+          already: report.already,
+          refused: report.refused.length,
+          remaining: report.remaining,
+        },
+      });
+      return json(200, { report });
+    }),
+  );
+
+  router.put(
+    '/organizations/:orgId/registry/peers',
+    guarded(async (req) => {
+      const { c, me, kind, role } = await admin(req, 'change the catalogues it federates with', true);
+      const peers = await mirrorsOf(c.orgId).setPeers((await body(req))['peers']);
+      await orgAudit(dataConfig, c.orgId, me, kind, role, {
+        event: 'registry.peers_set',
+        result: 'succeeded',
+        target: { kind: 'organization', id: c.orgId },
+        detail: { peers: peers.length },
+      });
+      return json(200, { peers });
     }),
   );
 }

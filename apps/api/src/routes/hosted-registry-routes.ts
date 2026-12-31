@@ -33,6 +33,7 @@ import {
   fetchInto,
   listLicenses,
   orderLicense,
+  registryConformance,
   listRegistries,
   publishTo,
   remotePackages,
@@ -373,6 +374,16 @@ export function registerHostedRegistryRoutes(
         detail: { registryId: id, challengeId, model: job.model },
       });
       return json(202, { verification: job });
+    }),
+  );
+
+  // X20: is the catalogue a conformant registry? (XO_PROTOCOL §8, checked from here, as any client sees it)
+  router.post(
+    '/workspaces/:workspaceId/hosted-registries/:registryId/conformance',
+    guarded(async (req) => {
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'author', dataConfig, { action: 'check another registry’s conformance' });
+      return json(200, { report: await registryConformance(ctx(w), registryId(req)) });
     }),
   );
 

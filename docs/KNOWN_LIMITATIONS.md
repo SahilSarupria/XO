@@ -666,8 +666,8 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 ## Hosted XO registries between instances (X4)
 
 - [X4] **One catalogue per organisation.** An instance with `XO_REGISTRY_HOSTING=on` serves each organisation's catalogue at
-  `/registry/v1/catalogues/<organisation>`; there is no index across organisations or instances, no mirroring or federation
-  (X20) and no independent re-running of scores (X6). Licences and payments are X5, below.
+  `/registry/v1/catalogues/<organisation>`; there is no search across organisations or instances. Mirroring and federation are X20,
+  independent re-running of scores X6, licences and payments X5, below.
 - [X4] **Tokens are bearer secrets.** A read or publish token is shown once and kept only as its hash; anyone holding it can use
   it until it is revoked. A token is not tied to the instance using it.
 - [X4] **What is checked, and where.** The catalogue checks what is published as a local publish is. The workspace bringing an XO
@@ -678,6 +678,23 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   brought in from the same catalogue only.
 - [X4] **Search there is plainer.** A catalogue ranks by relevance alone (X19) with signature presence as its only trust signal;
   fit with a model is judged by the workspace that installs it.
+
+## The protocol beyond one registry (X20)
+
+- [X20] **Mirrors sync when asked.** A catalogue mirrors a source when an owner or admin syncs it (at most 200 archives a sync);
+  nothing syncs on a schedule, and a source does not push. Removing a mirror keeps what it brought in.
+- [X20] **Commercial XOs are not mirrored.** A source's paid XO answers 402 without a license, so a mirror reports it as refused;
+  its license is bought from the source (X5), and a mirror does not resell it.
+- [X20] **Federation is discovery only.** A catalogue's peers are listed in discovery (`/registry/v1/info`); XO does not resolve an
+  unfamiliar namespace through them on its own, and replicates no metadata between peers. There is no inter-marketplace trust
+  import beyond what every fetch checks (hashes, Merkle root, signatures under the reader's own keys).
+- [X20] **Bundles and delta transfer are not built.** A "bundle" is an XO that depends on others (X23); there is no bundle-level
+  royalty split (each XO in it is licensed on its own, X5). Archives are fetched whole: no chunked, resumable, delta or streaming
+  fetch (XO_PROTOCOL §9.3–9.4), and no CDN or peer-to-peer fetch.
+- [X20] **Conformance per role, as XO implements them.** The suites cover the Registry (black-box over HTTP), Distribution client,
+  Loader and Benchmark Engine roles. There is no Compiler or Runtime attestation suite, and no Extended or Enterprise class claim
+  (§4.1): the instance publishes its own suite results, per role, at `/registry/v1/conformance`. The registry suite's immutability
+  check needs a publish token and leaves a probe package in the catalogue it checks.
 
 ## Licences, royalties and payouts (X5)
 

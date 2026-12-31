@@ -571,6 +571,26 @@ export class XoClient {
     return this.request<T>('PUT', `/organizations/${encodeURIComponent(orgId)}/registry/licenses/${encodeURIComponent(name)}`, query, body);
   }
 
+  /** GET /organizations/{orgId}/registry/mirrors — X20: the catalogues this one mirrors, each with its last sync, and its federation peers (owner, admin) */
+  listOrganizationsRegistryMirrors<T = unknown>(orgId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/organizations/${encodeURIComponent(orgId)}/registry/mirrors`, query);
+  }
+
+  /** POST /organizations/{orgId}/registry/mirrors — X20: mirror another catalogue (owner, admin, recent sign-in). Body `{ url, token? }` */
+  postOrganizationsRegistryMirrors<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/registry/mirrors`, query, body);
+  }
+
+  /** DELETE /organizations/{orgId}/registry/mirrors/{mirrorId} — X20: stop mirroring a catalogue (what was brought in stays) (owner, admin) */
+  deleteOrganizationsRegistryMirrors<T = unknown>(orgId: string, mirrorId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/organizations/${encodeURIComponent(orgId)}/registry/mirrors/${encodeURIComponent(mirrorId)}`, query);
+  }
+
+  /** POST /organizations/{orgId}/registry/mirrors/{mirrorId}/sync — X20: bring in what the source holds and this catalogue does not, by Merkle root (owner, admin) */
+  postOrganizationsRegistryMirrorsSync<T = unknown>(orgId: string, mirrorId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/registry/mirrors/${encodeURIComponent(mirrorId)}/sync`, query, body);
+  }
+
   /** POST /organizations/{orgId}/registry/orders/{orderId}/end — X5: revoke or refund a license (owner, admin, recent sign-in). Body `{ how: revoked | refunded, reason }` */
   postOrganizationsRegistryOrdersEnd<T = unknown>(orgId: string, orderId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/registry/orders/${encodeURIComponent(orderId)}/end`, query, body);
@@ -579,6 +599,11 @@ export class XoClient {
   /** POST /organizations/{orgId}/registry/payouts — X5: record royalties paid to a contributor (owner, recent sign-in). Body `{ recipient, amount, currency, reference, ledger? }` */
   postOrganizationsRegistryPayouts<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/registry/payouts`, query, body);
+  }
+
+  /** PUT /organizations/{orgId}/registry/peers — X20: the catalogues this one federates with, listed in discovery (owner, admin, recent sign-in). Body `{ peers: [url] }` */
+  putOrganizationsRegistryPeers<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/organizations/${encodeURIComponent(orgId)}/registry/peers`, query, body);
   }
 
   /** GET /organizations/{orgId}/registry/sales — X5: what the catalogue sells and what it owes: each XO's license, the orders, and the settlement ledger (owner, admin) */
@@ -796,6 +821,11 @@ export class XoClient {
     return this.request<T>('GET', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/challenges/${encodeURIComponent(challengeId)}/task-set`, query);
   }
 
+  /** GET /registry/v1/catalogues/{orgId}/index — X20: the catalogue's content-addressed index (XO_PROTOCOL §8.3): every package's Merkle root, which a mirror diffs against */
+  listRegistryCataloguesIndex<T = unknown>(orgId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/index`, query);
+  }
+
   /** POST /registry/v1/catalogues/{orgId}/orders — X5: order a license for a commercial XO (a read token, or none for a public catalogue) */
   postRegistryCataloguesOrders<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/orders`, query, body);
@@ -831,7 +861,12 @@ export class XoClient {
     return this.request<T>('POST', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/packages/${encodeURIComponent(packageId)}/scores`, query, body);
   }
 
-  /** GET /registry/v1/info — X4: this instance hosts XO registries (the protocol it speaks) */
+  /** GET /registry/v1/conformance — X20: this instance's conformance (XO_PROTOCOL §4): the Distribution, Loader and Benchmark Engine suites run against it, once per process */
+  listRegistryConformance<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/registry/v1/conformance`, query);
+  }
+
+  /** GET /registry/v1/info — X4/X20: discovery (XO_PROTOCOL §8.2): the protocol and its versions, the public catalogues, their federation peers, conformance */
   listRegistryInfo<T = unknown>(query?: Query): Promise<T> {
     return this.request<T>('GET', `/registry/v1/info`, query);
   }
@@ -2084,6 +2119,11 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/hosted-registries/{registryId}/challenges/{challengeId}/verify — X6: re-run a challenge as a verified runner (author; a runner token): goes on in the background */
   postWorkspacesHostedRegistriesChallengesVerify<T = unknown>(workspaceId: string, registryId: string, challengeId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}/challenges/${encodeURIComponent(challengeId)}/verify`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/hosted-registries/{registryId}/conformance — X20: run the Registry conformance suite (XO_PROTOCOL §8) against the connected catalogue (author) */
+  postWorkspacesHostedRegistriesConformance<T = unknown>(workspaceId: string, registryId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}/conformance`, query, body);
   }
 
   /** POST /workspaces/{workspaceId}/hosted-registries/{registryId}/fetch — X4: bring an XO (and every XO it needs) from the catalogue into this workspace's registry (author) */

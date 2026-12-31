@@ -40,6 +40,7 @@ import { FsSettingsStore } from '../settings/fs-settings-store.js';
 import { loadArchive, retainArchive } from './package-meta.js';
 import type { DsseEnvelope } from '../compilations/attestation.js';
 import { verifyLicense, type LicenseStatement, type LicenseTerms } from '../registry-hosting/licensing.js';
+import { checkRegistry, type RoleReport } from '@xo/conformance';
 
 export const MAX_REGISTRIES = 10;
 const JSON_CAP = 4 * 1024 * 1024;
@@ -179,8 +180,13 @@ async function tokenOf(c: Ctx, s: Stored, purpose: string): Promise<string | und
 const view = ({ sealed: _s, ...r }: Stored): HostedRegistry => r;
 
 /** One call to a registry: vetted address, no redirects, capped. */
-async function call(
-  c: Ctx,
+function call(c: Ctx, url: string, init: Parameters<typeof registryFetch>[2] = {}) {
+  return registryFetch(c.env, url, init);
+}
+
+/** X20: one call to a registry, for any caller on this instance (a workspace's connection, an organisation's mirror). */
+export async function registryFetch(
+  env: Readonly<Record<string, string | undefined>>,
   url: string,
   init: {
     readonly method?: 'GET' | 'POST';
@@ -208,7 +214,7 @@ async function call(
         ...(init.body !== undefined ? { body: init.body } : {}),
         signal: ac.signal,
       },
-      { allowPrivate: c.env['XO_ALLOW_PRIVATE_SYSTEMS'] === 'true' },
+      { allowPrivate: env['XO_ALLOW_PRIVATE_SYSTEMS'] === 'true' },
     );
     if (res.status >= 300 && res.status < 400) {
       await res.body?.cancel().catch(() => undefined);
@@ -276,6 +282,24 @@ export async function connectionOf(
 ): Promise<{ readonly registry: HostedRegistry; readonly url: string; readonly token: string | undefined }> {
   const s = await find(c, registryId);
   return { registry: view(s), url: s.url, token: await tokenOf(c, s, purpose) };
+}
+
+/** X20: runs the Registry conformance suite (XO_PROTOCOL §8) against a connected catalogue, through this instance's vetted fetch. */
+export async function registryConformance(c: Ctx, registryId: string): Promise<RoleReport> {
+  const s = await find(c, registryId);
+  const token = await tokenOf(c, s, 'check conformance');
+  return checkRegistry({
+    catalogueUrl: s.url,
+    ...(token !== undefined ? { token } : {}),
+    fetch: async (url, init) => {
+      const auth = init?.headers?.['authorization'];
+      const r = await registryFetch(c.env, url, {
+        ...(auth !== undefined ? { token: auth.replace(/^Bearer\s+/i, '') } : {}),
+        cap: ARCHIVE_CAP,
+      });
+      return new Response(r.bytes.byteLength === 0 ? null : new Uint8Array(r.bytes), { status: r.status, headers: r.headers });
+    },
+  });
 }
 
 /** X6: one JSON call to a catalogue (POST with a JSON body, or GET), its status and parsed answer. */

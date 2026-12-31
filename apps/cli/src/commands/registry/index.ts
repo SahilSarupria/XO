@@ -4,6 +4,7 @@ import { requireFlag } from '../../flags.js';
 import { publishCommand } from './publish.js';
 import { searchCommand } from './search.js';
 import { registryInspectCommand } from './inspect.js';
+import { CONFORMANCE_USAGE, conformanceCommand } from './conformance.js';
 
 const SUBSYSTEM = 'registry';
 
@@ -29,6 +30,29 @@ const SUBSYSTEM = 'registry';
  * live here).
  */
 export function registerCommands(registry: CommandRegistry): void {
+  // X20: the XO_PROTOCOL §4 conformance suites, per role
+  registry.register({
+    name: 'conformance',
+    subsystem: SUBSYSTEM,
+    usage: `${CONFORMANCE_USAGE.split('\n').join('\n                                         ')}\n                                         Check an implementation against the protocol's conformance suites`,
+    run: async (args) => {
+      const flag = (n: string) => {
+        const v = args.flags[n];
+        return typeof v === 'string' ? v : undefined;
+      };
+      const token = flag('token');
+      const publishToken = flag('publish-token');
+      const catalogue = args.positionals[1];
+      return conformanceCommand({
+        role: args.positionals[0],
+        ...(catalogue !== undefined ? { catalogue } : {}),
+        ...(token !== undefined ? { token } : {}),
+        ...(publishToken !== undefined ? { publishToken } : {}),
+        json: args.flags['json'] === true || args.flags['json'] === 'true',
+      });
+    },
+  });
+
   registry.register({
     name: 'publish',
     subsystem: SUBSYSTEM,

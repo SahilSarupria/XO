@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-703 operations in 115 areas.
+711 operations in 115 areas.
 
 ## agent
 
@@ -498,6 +498,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /workspaces/{workspaceId}/hosted-registries/{registryId}/challenges` | X6: the catalogue's challenges (`?state=open`: those waiting for a runner) | `listWorkspacesHostedRegistriesChallenges` / `list_workspaces_hosted_registries_challenges` |
 | `POST /workspaces/{workspaceId}/hosted-registries/{registryId}/challenges` | X6: challenge a standing score with your own task set (author) | `postWorkspacesHostedRegistriesChallenges` / `post_workspaces_hosted_registries_challenges` |
 | `POST /workspaces/{workspaceId}/hosted-registries/{registryId}/challenges/{challengeId}/verify` | X6: re-run a challenge as a verified runner (author; a runner token): goes on in the background | `postWorkspacesHostedRegistriesChallengesVerify` / `post_workspaces_hosted_registries_challenges_verify` |
+| `POST /workspaces/{workspaceId}/hosted-registries/{registryId}/conformance` | X20: run the Registry conformance suite (XO_PROTOCOL §8) against the connected catalogue (author) | `postWorkspacesHostedRegistriesConformance` / `post_workspaces_hosted_registries_conformance` |
 | `POST /workspaces/{workspaceId}/hosted-registries/{registryId}/fetch` | X4: bring an XO (and every XO it needs) from the catalogue into this workspace's registry (author) | `postWorkspacesHostedRegistriesFetch` / `post_workspaces_hosted_registries_fetch` |
 | `POST /workspaces/{workspaceId}/hosted-registries/{registryId}/licenses` | X5: order a license for a commercial XO in the catalogue (manage, recent sign-in) | `postWorkspacesHostedRegistriesLicenses` / `post_workspaces_hosted_registries_licenses` |
 | `GET /workspaces/{workspaceId}/hosted-registries/{registryId}/packages` | X4: what a connected catalogue holds, or with `q` ranked by what each can do; each marked `here` when this workspace's registry has it | `listWorkspacesHostedRegistriesPackages` / `list_workspaces_hosted_registries_packages` |
@@ -800,8 +801,13 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `PUT /organizations/{orgId}/registry` | X4: who can read the catalogue (owner, admin, recent sign-in). Body `{ visibility: private \| public }`; publishing always needs a token | `putOrganizationsRegistry` / `put_organizations_registry` |
 | `POST /organizations/{orgId}/registry/challenges/{challengeId}/invalid` | X6: end a challenge whose task set is invalid (mislabelled answers, out of domain); the score stands as it was (owner, admin, recent sign-in) | `postOrganizationsRegistryChallengesInvalid` / `post_organizations_registry_challenges_invalid` |
 | `PUT /organizations/{orgId}/registry/licenses/{name}` | X5: set an XO's license and royalty split (owner, admin, recent sign-in) | `putOrganizationsRegistryLicenses` / `put_organizations_registry_licenses` |
+| `GET /organizations/{orgId}/registry/mirrors` | X20: the catalogues this one mirrors, each with its last sync, and its federation peers (owner, admin) | `listOrganizationsRegistryMirrors` / `list_organizations_registry_mirrors` |
+| `POST /organizations/{orgId}/registry/mirrors` | X20: mirror another catalogue (owner, admin, recent sign-in). Body `{ url, token? }` | `postOrganizationsRegistryMirrors` / `post_organizations_registry_mirrors` |
+| `DELETE /organizations/{orgId}/registry/mirrors/{mirrorId}` | X20: stop mirroring a catalogue (what was brought in stays) (owner, admin) | `deleteOrganizationsRegistryMirrors` / `delete_organizations_registry_mirrors` |
+| `POST /organizations/{orgId}/registry/mirrors/{mirrorId}/sync` | X20: bring in what the source holds and this catalogue does not, by Merkle root (owner, admin) | `postOrganizationsRegistryMirrorsSync` / `post_organizations_registry_mirrors_sync` |
 | `POST /organizations/{orgId}/registry/orders/{orderId}/end` | X5: revoke or refund a license (owner, admin, recent sign-in). Body `{ how: revoked \| refunded, reason }` | `postOrganizationsRegistryOrdersEnd` / `post_organizations_registry_orders_end` |
 | `POST /organizations/{orgId}/registry/payouts` | X5: record royalties paid to a contributor (owner, recent sign-in). Body `{ recipient, amount, currency, reference, ledger? }` | `postOrganizationsRegistryPayouts` / `post_organizations_registry_payouts` |
+| `PUT /organizations/{orgId}/registry/peers` | X20: the catalogues this one federates with, listed in discovery (owner, admin, recent sign-in). Body `{ peers: [url] }` | `putOrganizationsRegistryPeers` / `put_organizations_registry_peers` |
 | `GET /organizations/{orgId}/registry/sales` | X5: what the catalogue sells and what it owes: each XO's license, the orders, and the settlement ledger (owner, admin) | `listOrganizationsRegistrySales` / `list_organizations_registry_sales` |
 | `POST /organizations/{orgId}/registry/tokens` | X4: make a registry token (owner, admin, recent sign-in). Body `{ scope: read \| publish \| runner, label, publicKeyPem? }`; the secret is shown once. X6: a runner token is made with the runner server’s signing key (`publicKeyPem`), and its re-runs are certified | `postOrganizationsRegistryTokens` / `post_organizations_registry_tokens` |
 | `DELETE /organizations/{orgId}/registry/tokens/{tokenId}` | X4: revoke a registry token at once (owner, admin) | `deleteOrganizationsRegistryTokens` / `delete_organizations_registry_tokens` |
@@ -914,6 +920,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /registry/v1/catalogues/{orgId}/challenges/{challengeId}/claim` | X6: take a challenge to re-run (a runner token); never the runner whose key signed the disputed score | `postRegistryCataloguesChallengesClaim` / `post_registry_catalogues_challenges_claim` |
 | `POST /registry/v1/catalogues/{orgId}/challenges/{challengeId}/results` | X6: the runner's two signed reports, which decide the challenge. Body `{ original, challenger }` | `postRegistryCataloguesChallengesResults` / `post_registry_catalogues_challenges_results` |
 | `GET /registry/v1/catalogues/{orgId}/challenges/{challengeId}/task-set` | X6: the challenger's task set (a runner token only) | `listRegistryCataloguesChallengesTaskSet` / `list_registry_catalogues_challenges_task_set` |
+| `GET /registry/v1/catalogues/{orgId}/index` | X20: the catalogue's content-addressed index (XO_PROTOCOL §8.3): every package's Merkle root, which a mirror diffs against | `listRegistryCataloguesIndex` / `list_registry_catalogues_index` |
 | `POST /registry/v1/catalogues/{orgId}/orders` | X5: order a license for a commercial XO (a read token, or none for a public catalogue) | `postRegistryCataloguesOrders` / `post_registry_catalogues_orders` |
 | `GET /registry/v1/catalogues/{orgId}/orders/{orderId}` | X5: where an order stands, opened by its license key (`X-XO-License-Key`); once paid, with its signed license | `getRegistryCataloguesOrders` / `get_registry_catalogues_orders` |
 | `GET /registry/v1/catalogues/{orgId}/packages` | X4: the XOs in a catalogue (each version), or with `q` ranked by what they can do (X19) | `listRegistryCataloguesPackages` / `list_registry_catalogues_packages` |
@@ -921,7 +928,8 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /registry/v1/catalogues/{orgId}/packages/{name}` | X4: every version of one XO in the catalogue | `getRegistryCataloguesPackages` / `get_registry_catalogues_packages` |
 | `GET /registry/v1/catalogues/{orgId}/packages/{packageId}/scores` | X6: an XO's scores: what stands on each model, every report ever recorded (signed, checkable), and its challenges | `listRegistryCataloguesPackagesScores` / `list_registry_catalogues_packages_scores` |
 | `POST /registry/v1/catalogues/{orgId}/packages/{packageId}/scores` | X6: publish a score for an XO in the catalogue (a publish token). Body: a signed score report `{ envelope, publicKeyPem }` | `postRegistryCataloguesPackagesScores` / `post_registry_catalogues_packages_scores` |
-| `GET /registry/v1/info` | X4: this instance hosts XO registries (the protocol it speaks) | `listRegistryInfo` / `list_registry_info` |
+| `GET /registry/v1/conformance` | X20: this instance's conformance (XO_PROTOCOL §4): the Distribution, Loader and Benchmark Engine suites run against it, once per process | `listRegistryConformance` / `list_registry_conformance` |
+| `GET /registry/v1/info` | X4/X20: discovery (XO_PROTOCOL §8.2): the protocol and its versions, the public catalogues, their federation peers, conformance | `listRegistryInfo` / `list_registry_info` |
 | `POST /registry/v1/payments/webhook` | X5: the payment provider reports a license payment or refund (Razorpay, signed with its webhook secret) | `postRegistryPaymentsWebhook` / `post_registry_payments_webhook` |
 | `GET /workspaces/{workspaceId}/registry/benchmarks/{benchmarkId}` | Get one benchmark run (mirrors RegistryClient.getBenchmark) | `getWorkspacesRegistryBenchmarks` / `get_workspaces_registry_benchmarks` |
 | `GET /workspaces/{workspaceId}/registry/ledger/{entryHash}/verify` | Verify a ledger entry (mirrors RegistryClient.verifyLedgerEntry) | `listWorkspacesRegistryLedgerVerify` / `list_workspaces_registry_ledger_verify` |

@@ -43,6 +43,9 @@
       "path": "../../packages/registry"
     },
     {
+      "path": "../../packages/conformance"
+    },
+    {
       "path": "../../packages/ai-core"
     },
     {

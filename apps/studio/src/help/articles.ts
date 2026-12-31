@@ -321,6 +321,13 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         ],
       },
       {
+        heading: 'Mirroring other catalogues',
+        paragraphs: [
+          'An organization’s catalogue can mirror another: under Mirrors and peers, give the other catalogue’s address (and a read token if it is private), then sync it. XO brings in each XO the other holds and this one does not, checks it as it would one published here, and keeps it exactly as it was, so its signatures are still its publisher’s; each one says where it came from. A version this catalogue already holds with other content is never replaced, and paid XOs are not copied: their licenses are bought from where they were published.',
+          'A catalogue can also name the catalogues it federates with, so that other servers find them through it. In the Library, Check it follows the XO protocol runs the protocol’s checks against a connected registry: it describes itself, its index matches what it lists, every package it serves is the one it lists, and a private one refuses anyone without a token.',
+        ],
+      },
+      {
         heading: 'Checking an XO’s score',
         paragraphs: [
           'An XO in another organization’s catalogue may show a score: how often its own test suite was answered right with it and without it, on a model. A score its publisher published is self-reported. Anyone who reads the catalogue can challenge it with cases of their own, each with the answer it should get. One of the catalogue’s verified runners — another organization’s server, never the publisher’s — then re-runs the publisher’s own tasks and your cases on the same model, and signs what it measured.',

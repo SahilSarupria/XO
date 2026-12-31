@@ -465,6 +465,22 @@ class XoClient:
         """PUT /organizations/{orgId}/registry/licenses/{name} — X5: set an XO's license and royalty split (owner, admin, recent sign-in)"""
         return self.request("PUT", "/organizations/%s/registry/licenses/%s" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(name, safe="")), query, body)
 
+    def list_organizations_registry_mirrors(self, org_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /organizations/{orgId}/registry/mirrors — X20: the catalogues this one mirrors, each with its last sync, and its federation peers (owner, admin)"""
+        return self.request("GET", "/organizations/%s/registry/mirrors" % (urllib.parse.quote(org_id, safe=""),), query)
+
+    def post_organizations_registry_mirrors(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /organizations/{orgId}/registry/mirrors — X20: mirror another catalogue (owner, admin, recent sign-in). Body `{ url, token? }`"""
+        return self.request("POST", "/organizations/%s/registry/mirrors" % (urllib.parse.quote(org_id, safe=""),), query, body)
+
+    def delete_organizations_registry_mirrors(self, org_id: str, mirror_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /organizations/{orgId}/registry/mirrors/{mirrorId} — X20: stop mirroring a catalogue (what was brought in stays) (owner, admin)"""
+        return self.request("DELETE", "/organizations/%s/registry/mirrors/%s" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(mirror_id, safe="")), query)
+
+    def post_organizations_registry_mirrors_sync(self, org_id: str, mirror_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /organizations/{orgId}/registry/mirrors/{mirrorId}/sync — X20: bring in what the source holds and this catalogue does not, by Merkle root (owner, admin)"""
+        return self.request("POST", "/organizations/%s/registry/mirrors/%s/sync" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(mirror_id, safe="")), query, body)
+
     def post_organizations_registry_orders_end(self, org_id: str, order_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /organizations/{orgId}/registry/orders/{orderId}/end — X5: revoke or refund a license (owner, admin, recent sign-in). Body `{ how: revoked | refunded, reason }`"""
         return self.request("POST", "/organizations/%s/registry/orders/%s/end" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(order_id, safe="")), query, body)
@@ -472,6 +488,10 @@ class XoClient:
     def post_organizations_registry_payouts(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /organizations/{orgId}/registry/payouts — X5: record royalties paid to a contributor (owner, recent sign-in). Body `{ recipient, amount, currency, reference, ledger? }`"""
         return self.request("POST", "/organizations/%s/registry/payouts" % (urllib.parse.quote(org_id, safe=""),), query, body)
+
+    def put_organizations_registry_peers(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /organizations/{orgId}/registry/peers — X20: the catalogues this one federates with, listed in discovery (owner, admin, recent sign-in). Body `{ peers: [url] }`"""
+        return self.request("PUT", "/organizations/%s/registry/peers" % (urllib.parse.quote(org_id, safe=""),), query, body)
 
     def list_organizations_registry_sales(self, org_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /organizations/{orgId}/registry/sales — X5: what the catalogue sells and what it owes: each XO's license, the orders, and the settlement ledger (owner, admin)"""
@@ -645,6 +665,10 @@ class XoClient:
         """GET /registry/v1/catalogues/{orgId}/challenges/{challengeId}/task-set — X6: the challenger's task set (a runner token only)"""
         return self.request("GET", "/registry/v1/catalogues/%s/challenges/%s/task-set" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(challenge_id, safe="")), query)
 
+    def list_registry_catalogues_index(self, org_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /registry/v1/catalogues/{orgId}/index — X20: the catalogue's content-addressed index (XO_PROTOCOL §8.3): every package's Merkle root, which a mirror diffs against"""
+        return self.request("GET", "/registry/v1/catalogues/%s/index" % (urllib.parse.quote(org_id, safe=""),), query)
+
     def post_registry_catalogues_orders(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /registry/v1/catalogues/{orgId}/orders — X5: order a license for a commercial XO (a read token, or none for a public catalogue)"""
         return self.request("POST", "/registry/v1/catalogues/%s/orders" % (urllib.parse.quote(org_id, safe=""),), query, body)
@@ -673,8 +697,12 @@ class XoClient:
         """POST /registry/v1/catalogues/{orgId}/packages/{packageId}/scores — X6: publish a score for an XO in the catalogue (a publish token). Body: a signed score report `{ envelope, publicKeyPem }`"""
         return self.request("POST", "/registry/v1/catalogues/%s/packages/%s/scores" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(package_id, safe="")), query, body)
 
+    def list_registry_conformance(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /registry/v1/conformance — X20: this instance's conformance (XO_PROTOCOL §4): the Distribution, Loader and Benchmark Engine suites run against it, once per process"""
+        return self.request("GET", "/registry/v1/conformance", query)
+
     def list_registry_info(self, query: Optional[Mapping[str, Any]] = None) -> Any:
-        """GET /registry/v1/info — X4: this instance hosts XO registries (the protocol it speaks)"""
+        """GET /registry/v1/info — X4/X20: discovery (XO_PROTOCOL §8.2): the protocol and its versions, the public catalogues, their federation peers, conformance"""
         return self.request("GET", "/registry/v1/info", query)
 
     def post_registry_payments_webhook(self, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
@@ -1676,6 +1704,10 @@ class XoClient:
     def post_workspaces_hosted_registries_challenges_verify(self, workspace_id: str, registry_id: str, challenge_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/hosted-registries/{registryId}/challenges/{challengeId}/verify — X6: re-run a challenge as a verified runner (author; a runner token): goes on in the background"""
         return self.request("POST", "/workspaces/%s/hosted-registries/%s/challenges/%s/verify" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe=""), urllib.parse.quote(challenge_id, safe="")), query, body)
+
+    def post_workspaces_hosted_registries_conformance(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/hosted-registries/{registryId}/conformance — X20: run the Registry conformance suite (XO_PROTOCOL §8) against the connected catalogue (author)"""
+        return self.request("POST", "/workspaces/%s/hosted-registries/%s/conformance" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe="")), query, body)
 
     def post_workspaces_hosted_registries_fetch(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/hosted-registries/{registryId}/fetch — X4: bring an XO (and every XO it needs) from the catalogue into this workspace's registry (author)"""

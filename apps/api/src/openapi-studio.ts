@@ -1053,6 +1053,18 @@ export const studioPaths = {
       },
     },
   },
+  '/workspaces/{workspaceId}/hosted-registries/{registryId}/conformance': {
+    post: {
+      summary: 'X20: run the Registry conformance suite (XO_PROTOCOL §8) against the connected catalogue (author)',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('registryId')],
+      responses: {
+        '200': ok('{ report: { role, suite, protocol, target, checkedAt, checks: [{ id, requirement, ok, detail, skipped? }], passed } }'),
+        '403': R_403,
+        ...standard(),
+      },
+    },
+  },
   '/workspaces/{workspaceId}/hosted-registries/{registryId}/updates': {
     get: {
       summary: 'X4: for each XO installed here that the catalogue holds a newer version of, the newest',

@@ -82,9 +82,40 @@ export const platformPaths = {
   },
   '/registry/v1/info': {
     get: {
-      summary: 'X4: this instance hosts XO registries (the protocol it speaks)',
+      summary:
+        'X4/X20: discovery (XO_PROTOCOL §8.2): the protocol and its versions, the public catalogues, their federation peers, conformance',
       security: [],
-      responses: { '200': r('{ protocol: "xo-registry/1" }'), '404': r('This instance does not host registries (XO_REGISTRY_HOSTING)') },
+      responses: {
+        '200': r(
+          '{ protocol: "xo-registry/1", specVersions: ["1.0"], catalogues: [{ id, name, url }], peers, conformance: { suite, roles, report } }',
+        ),
+        '404': r('This instance does not host registries (XO_REGISTRY_HOSTING)'),
+      },
+    },
+  },
+  '/registry/v1/conformance': {
+    get: {
+      summary:
+        "X20: this instance's conformance (XO_PROTOCOL §4): the Distribution, Loader and Benchmark Engine suites run against it, once per process",
+      description:
+        'The Registry role is checked from outside: run `xo conformance registry <catalogue address>`, or Check conformance from another instance.',
+      security: [],
+      responses: {
+        '200': r('{ suite, protocol, checkedAt, roles: { registry, distribution, loader, benchmark } }'),
+        '404': r('No hosting'),
+      },
+    },
+  },
+  '/registry/v1/catalogues/{orgId}/index': {
+    get: {
+      summary: "X20: the catalogue's content-addressed index (XO_PROTOCOL §8.3): every package's Merkle root, which a mirror diffs against",
+      security: [],
+      parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+      responses: {
+        '200': r('{ protocol, catalogue, roots: [{ id, name, version, publishedAt, signed, mirroredFrom? }], count }'),
+        '401': r('No token, or not one in force'),
+        '404': r('No such catalogue'),
+      },
     },
   },
   '/registry/v1/catalogues/{orgId}': {

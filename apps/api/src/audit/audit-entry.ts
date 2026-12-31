@@ -253,6 +253,11 @@ export const AUDIT_EVENTS = [
   'xo.score_challenged',
   'xo.challenge_rerun_started',
   'xo.challenge_rerun_finished',
+  // X20: a catalogue's mirrors and federation peers, and a workspace's conformance check of a registry
+  'registry.mirror_added',
+  'registry.mirror_removed',
+  'registry.mirror_synced',
+  'registry.peers_set',
   'organization.member_added',
   'organization.member_role_changed',
   'organization.member_removed',

@@ -49,6 +49,10 @@ import {
 import { parseOrganisation, type OrganisationAnswer, type OrganisationView } from './wire-organisation';
 import {
   parseCatalogueSales,
+  parseConformance,
+  parseMirrorMade,
+  parseMirrors,
+  parseMirrorSync,
   parseChallenge,
   parseChallenges,
   parseFetched,
@@ -67,6 +71,9 @@ import {
   parseWorkspaceLicenses,
   parseXoLicense,
   type CatalogueSales,
+  type CatalogueMirror,
+  type ConformanceReport,
+  type MirrorSync,
   type ChallengeView,
   type Fetched,
   type OrgVerification,
@@ -3278,6 +3285,39 @@ export class XoClient {
   }
   registryUpdates(ws: string, registryId: string): Promise<Result<RegistryUpdate[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/hosted-registries/${enc(registryId)}/updates`, parseRegistryUpdates);
+  }
+
+  // ---- X20: mirrors, federation peers and conformance
+  catalogueMirrors(orgId: string): Promise<Result<{ readonly mirrors: readonly CatalogueMirror[]; readonly peers: readonly string[] }>> {
+    return this.call('GET', `/organizations/${enc(orgId)}/registry/mirrors`, parseMirrors);
+  }
+  addCatalogueMirror(orgId: string, url: string, token?: string): Promise<Result<CatalogueMirror>> {
+    return this.call(
+      'POST',
+      `/organizations/${enc(orgId)}/registry/mirrors`,
+      parseMirrorMade,
+      this.json({ url, ...(token !== undefined && token !== '' ? { token } : {}) }),
+    );
+  }
+  removeCatalogueMirror(orgId: string, mirrorId: string): Promise<Result<unknown>> {
+    return this.call('DELETE', `/organizations/${enc(orgId)}/registry/mirrors/${enc(mirrorId)}`, (b) => b);
+  }
+  syncCatalogueMirror(orgId: string, mirrorId: string): Promise<Result<MirrorSync>> {
+    return this.call('POST', `/organizations/${enc(orgId)}/registry/mirrors/${enc(mirrorId)}/sync`, (b) =>
+      parseMirrorSync((b as { report?: unknown })?.report),
+    );
+  }
+  setCataloguePeers(orgId: string, peers: readonly string[]): Promise<Result<readonly string[]>> {
+    return this.call(
+      'PUT',
+      `/organizations/${enc(orgId)}/registry/peers`,
+      (b) => ((b as { peers?: unknown })?.peers as string[] | undefined) ?? [],
+      this.json({ peers }),
+    );
+  }
+  /** Runs the Registry conformance suite (XO_PROTOCOL §8) against a connected catalogue. */
+  checkRegistryConformance(ws: string, registryId: string): Promise<Result<ConformanceReport>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/hosted-registries/${enc(registryId)}/conformance`, parseConformance);
   }
 
   // ---- X6: scores, challenges and independent re-runs

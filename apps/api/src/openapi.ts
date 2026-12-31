@@ -1397,6 +1397,58 @@ export const openApiDocument = {
         },
       },
     },
+    '/organizations/{orgId}/registry/mirrors': {
+      get: {
+        summary: 'X20: the catalogues this one mirrors, each with its last sync, and its federation peers (owner, admin)',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: '{ mirrors, peers }' }, '403': { description: 'Not an owner or admin' } },
+      },
+      post: {
+        summary: 'X20: mirror another catalogue (owner, admin, recent sign-in). Body `{ url, token? }`',
+        description:
+          'The source is read once now (so a wrong address or token is said at once). Its token is kept sealed (XO_CREDENTIALS_KEY). A catalogue does not mirror itself; at most 10 sources.',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': { description: '{ mirror }' },
+          '400': { description: 'Not a catalogue address, or this catalogue itself' },
+          '409': { description: 'Already a source' },
+          '412': { description: 'The source refused the token, or no XO_CREDENTIALS_KEY' },
+        },
+      },
+    },
+    '/organizations/{orgId}/registry/mirrors/{mirrorId}': {
+      delete: {
+        summary: 'X20: stop mirroring a catalogue (what was brought in stays) (owner, admin)',
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'mirrorId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ mirror }' }, '404': { description: 'No such mirror' } },
+      },
+    },
+    '/organizations/{orgId}/registry/mirrors/{mirrorId}/sync': {
+      post: {
+        summary: 'X20: bring in what the source holds and this catalogue does not, by Merkle root (owner, admin)',
+        description:
+          'Each archive is checked as a publish is (schema, every hash, the Merkle root, which must be the id the source listed, the trust policy) and kept byte for byte. A version held here with other content is refused, never overwritten. At most 200 a sync.',
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'mirrorId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ report: { at, listed, fetched, already, refused, remaining } }' },
+          '404': { description: 'No such mirror' },
+          '412': { description: 'The source refused the token' },
+        },
+      },
+    },
+    '/organizations/{orgId}/registry/peers': {
+      put: {
+        summary: 'X20: the catalogues this one federates with, listed in discovery (owner, admin, recent sign-in). Body `{ peers: [url] }`',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: '{ peers }' }, '400': { description: 'Not catalogue addresses, or more than 50' } },
+      },
+    },
     '/organizations/{orgId}/registry/verification': {
       get: {
         summary:
