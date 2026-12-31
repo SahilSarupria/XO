@@ -171,6 +171,8 @@ export interface WorkspaceSettings {
   readonly airGapped: boolean;
   readonly region: string | null;
   readonly requireSignedPackages: boolean;
+  /** X12: an XO decides only with its author's and a different reviewer's verified signatures (older servers: false). */
+  readonly requireAuthorAndReviewer: boolean;
   readonly notifications: { readonly onEscalation: boolean; readonly onRunFailure: boolean; readonly onWorkflowComplete: boolean };
   /** ADR 0055: whether steps may ask a model (reading a manual's rules, say), where it runs, and how many calls a day at most. */
   readonly modelSteps: { readonly mode: 'off' | 'local' | 'hosted_tokenised'; readonly dailyCalls: number };
@@ -216,6 +218,7 @@ export function parseSettingsView(v: unknown): SettingsView {
       airGapped: bool(s['airGapped'], 'settings.airGapped'),
       region: residency['region'] === null ? null : str(residency['region'], 'settings.residency.region'),
       requireSignedPackages: bool(trust['requireSignedPackages'], 'settings.trust.requireSignedPackages'),
+      requireAuthorAndReviewer: trust['requireAuthorAndReviewer'] === true,
       notifications: {
         onEscalation: bool(n['onEscalation'], 'notifications.onEscalation'),
         onRunFailure: bool(n['onRunFailure'], 'notifications.onRunFailure'),

@@ -488,6 +488,11 @@ export class StudioFake {
       );
     }
 
+    // ---- L6: trust lists relied on, connected registries, signing keys (none, unless a test adds some)
+    if (method === 'GET' && rest === '/trust-anchors') return reply(200, { anchors: [] });
+    if (method === 'GET' && rest === '/hosted-registries') return reply(200, { registries: [] });
+    if (method === 'GET' && rest === '/signing-keys') return reply(200, { keys: [] });
+
     // ---- settings and runtime
     if (method === 'GET' && rest === '/settings') return reply(200, this.settingsView());
     if (method === 'PUT' && rest === '/settings') {

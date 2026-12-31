@@ -9,6 +9,9 @@
  * M10: accepting a partner agreement signs for the firm and connects the catalogue (manage, recent sign-in); pricing a partner XO
  * changes what buyers pay (manage, recent sign-in); the partner's view of its sales needs read.
  *
+ * L6: relying on a catalogue's trust list changes whose signatures this workspace accepts, so adding or removing one needs the
+ * manage role and a recent sign-in; reading one again (which the scheduler also does) needs author; listing them needs read.
+ *
  * X5: ordering a license spends money, so it needs the manage role and a recent sign-in; checking where an order stands needs
  * author (it only asks); the licenses are listed with read.
  */
@@ -18,6 +21,7 @@ import { ErrorCode, XoError } from '@xo/errors';
 import { actorFor, recordAudit } from '../audit/record.js';
 import { envProviderFactory, guardedFactory, type ProviderFactory } from '../chat/model-provider.js';
 import { acceptAgreement, listAgreements, partnerOverview, setPartnerLicense } from '../library/partner-client.js';
+import { addAnchor, listAnchors, refreshAnchor, removeAnchor } from '../capabilities/trust-anchors.js';
 import {
   challengeScore,
   listVerifications,
@@ -388,6 +392,95 @@ export function registerHostedRegistryRoutes(
       const w = await requireOwnedWorkspace(req, workspaceStore);
       await requirePermission(req, w, 'author', dataConfig, { action: 'check another registry’s conformance' });
       return json(200, { report: await registryConformance(ctx(w), registryId(req)) });
+    }),
+  );
+
+  // ---- L6: catalogues' trust lists this workspace relies on ---------------------------------------------------------------
+
+  const anchorId = (req: ApiRequest): string => {
+    const id = req.params['anchorId'] ?? '';
+    if (!/^ta_[0-9a-f]{16}$/.test(id)) throw new XoError(ErrorCode.NOT_FOUND, `no trust anchor "${id}"`);
+    return id;
+  };
+
+  router.get(
+    '/workspaces/:workspaceId/trust-anchors',
+    guarded(async (req) => {
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'read', dataConfig);
+      return json(200, { anchors: await listAnchors(w, dataConfig) });
+    }),
+  );
+
+  router.post(
+    '/workspaces/:workspaceId/trust-anchors',
+    guarded(async (req) => {
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'manage', dataConfig, { action: 'rely on a catalogue’s trust list' });
+      await requireRecentAuthentication(req, w, dataConfig, 'rely on a catalogue’s trust list');
+      const b = await req.json<{ registryId?: unknown }>();
+      if (!b.ok) throw b.error;
+      const id = b.value?.registryId;
+      if (typeof id !== 'string' || !REGISTRY_ID.test(id))
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, '"registryId" is a connected registry (hr_…)');
+      const anchor = await addAnchor(ctx(w), id, callerIdentityId(req));
+      await recordAudit(req, w, dataConfig, {
+        event: 'trust_anchor.added',
+        result: 'succeeded',
+        target: { kind: 'trust-anchor', id: anchor.anchorId, label: anchor.catalogue.name },
+        detail: { sequence: anchor.sequence, signers: anchor.signers.length, pinnedKeys: anchor.pinnedKeyIds.join(', ') },
+      });
+      return json(201, { anchor });
+    }),
+  );
+
+  router.post(
+    '/workspaces/:workspaceId/trust-anchors/:anchorId/refresh',
+    guarded(async (req) => {
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'author', dataConfig, { action: 'read a trust list again' });
+      const id = anchorId(req);
+      try {
+        const r = await refreshAnchor(ctx(w), id);
+        await recordAudit(req, w, dataConfig, {
+          event: 'trust_anchor.refreshed',
+          result: 'succeeded',
+          target: { kind: 'trust-anchor', id, label: r.anchor.catalogue.name },
+          detail: {
+            sequence: r.anchor.sequence,
+            added: r.added,
+            revoked: r.revoked
+              .map((k) => `${k.signerDid} (${k.reason})`)
+              .join(', ')
+              .slice(0, 300),
+          },
+        });
+        return json(200, r);
+      } catch (cause) {
+        await recordAudit(req, w, dataConfig, {
+          event: 'trust_anchor.refresh_failed',
+          result: 'failed',
+          target: { kind: 'trust-anchor', id },
+          detail: { error: (cause instanceof Error ? cause.message : String(cause)).slice(0, 200) },
+        }).catch(() => undefined);
+        throw cause;
+      }
+    }),
+  );
+
+  router.delete(
+    '/workspaces/:workspaceId/trust-anchors/:anchorId',
+    guarded(async (req) => {
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'manage', dataConfig, { action: 'stop relying on a catalogue’s trust list' });
+      await requireRecentAuthentication(req, w, dataConfig, 'stop relying on a catalogue’s trust list');
+      const anchor = await removeAnchor(w, dataConfig, anchorId(req));
+      await recordAudit(req, w, dataConfig, {
+        event: 'trust_anchor.removed',
+        result: 'succeeded',
+        target: { kind: 'trust-anchor', id: anchor.anchorId, label: anchor.catalogue.name },
+      });
+      return json(200, { anchor });
     }),
   );
 

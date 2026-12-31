@@ -262,6 +262,10 @@ export const AUDIT_EVENTS = [
   'registry.partner_offered',
   'registry.partner_accepted',
   'registry.partner_ended',
+  // L6: the signers a catalogue vouches for, on the trust list it publishes
+  'registry.signer_vouched',
+  'registry.signer_revoked',
+  'registry.trust_list_settings_changed',
   'hosted_registry.partner_agreement_accepted',
   'xo.partner_license_set',
   'organization.member_added',
@@ -296,6 +300,11 @@ export const AUDIT_EVENTS = [
   'constructed_workflow.upgraded',
   'signing_key.registered',
   'signing_key.revoked',
+  // L6: catalogues' trust lists this workspace relies on
+  'trust_anchor.added',
+  'trust_anchor.refreshed',
+  'trust_anchor.refresh_failed',
+  'trust_anchor.removed',
   'approval.reminded',
   // RT8: past decisions made again with what is known now (counts only; nothing re-run or changed)
   'xo.replayed',

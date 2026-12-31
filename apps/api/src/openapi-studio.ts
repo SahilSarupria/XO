@@ -826,7 +826,64 @@ export const studioPaths = {
       summary: 'Whether a package carries its author’s and a different reviewer’s signatures under this workspace’s keys, now (X12)',
       'x-xo-permission': 'read',
       parameters: [WS, pathParam('packageId')],
-      responses: { '200': ok('{ acceptable, author?, reviewer?, reasons }'), ...standard(['404', ok('Unknown package')]) },
+      responses: {
+        '200': ok('{ acceptable, author?, reviewer?, reasons, verifiedUnder: [{ role, signerDid, keyId, under }] }'),
+        ...standard(['404', ok('Unknown package')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/trust-anchors': {
+    get: {
+      summary:
+        "L6: the catalogues' trust lists this workspace relies on: whose, which list (sequence), when read, whether still fresh, the signers each vouches for",
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ anchors: [{ anchorId, registryId, catalogue, sequence, fetchedAt, maxAgeHours, stale, signers, pinnedKeyIds, lastError? }] }',
+        ),
+        ...standard(),
+      },
+    },
+    post: {
+      summary: "L6: rely on a connected catalogue's trust list (manage, recent sign-in). Body `{ registryId }`",
+      description:
+        'The list is read now and checked against the instance keys it names, which are pinned: a later list is accepted only when one of them signed it and it is not older. The keys it vouches for then verify XOs here as this workspace’s own keys do, while the list is fresh (read within its `maxAgeHours`); a list that cannot be read again in time stops counting.',
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      requestBody: body(obj({ registryId: str }, ['registryId'])),
+      responses: {
+        '201': ok('{ anchor }'),
+        '400': R_400,
+        '403': R_403,
+        '409': ok('Already relied on'),
+        '412': ok('The connection’s token was refused, or 20 lists are relied on already'),
+        '422': ok('The list does not check out'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/trust-anchors/{anchorId}/refresh': {
+    post: {
+      summary:
+        'L6: read a trust list again now (the scheduler does at half its interval): refused when not signed by a pinned key or older than the one held',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('anchorId')],
+      responses: {
+        '200': ok('{ anchor, revoked: [{ keyId, signerDid, reason }], added }'),
+        '403': R_403,
+        '422': ok('The list does not check out, or is older than the one held'),
+        '502': ok('Not reachable'),
+        ...standard(['404', ok('No such anchor')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/trust-anchors/{anchorId}': {
+    delete: {
+      summary: "L6: stop relying on a catalogue's trust list (manage, recent sign-in): the keys it vouched for stop verifying XOs here",
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('anchorId')],
+      responses: { '200': ok('{ anchor }'), '403': R_403, ...standard(['404', ok('No such anchor')]) },
     },
   },
   '/workspaces/{workspaceId}/hosted-registries': {

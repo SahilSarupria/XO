@@ -509,6 +509,22 @@ class XoClient:
         """GET /organizations/{orgId}/registry/sales — X5: what the catalogue sells and what it owes: each XO's license, the orders, and the settlement ledger (owner, admin)"""
         return self.request("GET", "/organizations/%s/registry/sales" % (urllib.parse.quote(org_id, safe=""),), query)
 
+    def list_organizations_registry_signers(self, org_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /organizations/{orgId}/registry/signers — L6: the signers the catalogue vouches for on its trust list, and whether each key is in force (owner, admin)"""
+        return self.request("GET", "/organizations/%s/registry/signers" % (urllib.parse.quote(org_id, safe=""),), query)
+
+    def post_organizations_registry_signers(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /organizations/{orgId}/registry/signers — L6: vouch for a signer's Ed25519 key (owner, admin, recent sign-in). Body `{ signerDid, publicKeyPem, comment? }`"""
+        return self.request("POST", "/organizations/%s/registry/signers" % (urllib.parse.quote(org_id, safe=""),), query, body)
+
+    def put_organizations_registry_signers_settings(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /organizations/{orgId}/registry/signers/settings — L6: how long readers may rely on the trust list before reading it again, 1 to 720 hours (owner, admin, recent sign-in)"""
+        return self.request("PUT", "/organizations/%s/registry/signers/settings" % (urllib.parse.quote(org_id, safe=""),), query, body)
+
+    def post_organizations_registry_signers_revoke(self, org_id: str, key_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /organizations/{orgId}/registry/signers/{keyId}/revoke — L6: revoke a key on the trust list (owner, admin, recent sign-in). Body `{ reason: "retired" | "compromised", comment? }`"""
+        return self.request("POST", "/organizations/%s/registry/signers/%s/revoke" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(key_id, safe="")), query, body)
+
     def post_organizations_registry_tokens(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /organizations/{orgId}/registry/tokens — X4: make a registry token (owner, admin, recent sign-in). Body `{ scope: read | publish | runner, label, publicKeyPem? }`; the secret is shown once. X6: a runner token is made with the runner server’s signing key (`publicKeyPem`), and its re-runs are certified"""
         return self.request("POST", "/organizations/%s/registry/tokens" % (urllib.parse.quote(org_id, safe=""),), query, body)
@@ -724,6 +740,10 @@ class XoClient:
     def post_registry_catalogues_partners_accept(self, org_id: str, agreement_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /registry/v1/catalogues/{orgId}/partners/{agreementId}/accept — M10: the partner's countersignature. Body `{ code, signature: { keyid, sig }, publicKeyPem, signedBy }`"""
         return self.request("POST", "/registry/v1/catalogues/%s/partners/%s/accept" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(agreement_id, safe="")), query, body)
+
+    def list_registry_catalogues_trust(self, org_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /registry/v1/catalogues/{orgId}/trust — L6: the catalogue's trust list: the signers it vouches for (keys, when in force, revocations as retired or compromised), signed by this instance"""
+        return self.request("GET", "/registry/v1/catalogues/%s/trust" % (urllib.parse.quote(org_id, safe=""),), query)
 
     def list_registry_conformance(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /registry/v1/conformance — X20: this instance's conformance (XO_PROTOCOL §4): the Distribution, Loader and Benchmark Engine suites run against it, once per process"""
@@ -2588,6 +2608,22 @@ class XoClient:
     def list_workspaces_tasks(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/tasks — The caller’s tasks: every approval they may decide now, with who has it and when it is due, theirs and the soonest first (V9; read)"""
         return self.request("GET", "/workspaces/%s/tasks" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def list_workspaces_trust_anchors(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/trust-anchors — L6: the catalogues' trust lists this workspace relies on: whose, which list (sequence), when read, whether still fresh, the signers each vouches for"""
+        return self.request("GET", "/workspaces/%s/trust-anchors" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_trust_anchors(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/trust-anchors — L6: rely on a connected catalogue's trust list (manage, recent sign-in). Body `{ registryId }`"""
+        return self.request("POST", "/workspaces/%s/trust-anchors" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def delete_workspaces_trust_anchors(self, workspace_id: str, anchor_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /workspaces/{workspaceId}/trust-anchors/{anchorId} — L6: stop relying on a catalogue's trust list (manage, recent sign-in): the keys it vouched for stop verifying XOs here"""
+        return self.request("DELETE", "/workspaces/%s/trust-anchors/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(anchor_id, safe="")), query)
+
+    def post_workspaces_trust_anchors_refresh(self, workspace_id: str, anchor_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/trust-anchors/{anchorId}/refresh — L6: read a trust list again now (the scheduler does at half its interval): refused when not signed by a pinned key or older than the one held"""
+        return self.request("POST", "/workspaces/%s/trust-anchors/%s/refresh" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(anchor_id, safe="")), query, body)
 
     def list_workspaces_understanding_layouts(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/understanding/layouts — The document layouts people confirmed (read role; ADR 0079)"""

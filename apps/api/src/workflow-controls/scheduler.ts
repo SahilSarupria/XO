@@ -516,6 +516,10 @@ export async function tickWithLease(
   await syncDueApplications(deps, now).catch((cause: unknown) => {
     deps.log?.(`scheduler: applications not checked: ${cause instanceof Error ? cause.message : String(cause)}`);
   });
+  // L6: catalogues' trust lists the workspaces rely on are read again at half their interval; a revoked key stops counting
+  await refreshDueTrustAnchors(deps, now).catch((cause: unknown) => {
+    deps.log?.(`scheduler: trust lists not read: ${cause instanceof Error ? cause.message : String(cause)}`);
+  });
   // D4: events waiting for a subscriber (retries included) are delivered, and old outbox segments swept
   await deliverEvents(deps, now).catch((cause: unknown) => {
     deps.log?.(`scheduler: events not delivered: ${cause instanceof Error ? cause.message : String(cause)}`);
@@ -769,6 +773,52 @@ export async function syncDueApplications(deps: SchedulerDeps, now: Date): Promi
     }
   }
   return synced;
+}
+
+/**
+ * L6: each workspace's trust anchors due a read (half their list's interval since the last), read again. What a read changed
+ * (keys revoked or added) and a read that failed after one that worked are recorded in the workspace's audit log.
+ */
+export async function refreshDueTrustAnchors(deps: SchedulerDeps, now: Date): Promise<number> {
+  const { refreshDueAnchors } = await import('../capabilities/trust-anchors.js');
+  let read = 0;
+  let dirs: string[];
+  try {
+    dirs = (await readdir(deps.dataConfig.dataRootDir, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name);
+  } catch {
+    return 0;
+  }
+  const env = deps.env ?? process.env;
+  for (const id of dirs.filter(isValidWorkspaceId)) {
+    const ws = await deps.workspaceStore.get(id);
+    if (!ws.ok) continue;
+    for (const r of await refreshDueAnchors({ workspace: ws.value, dataConfig: deps.dataConfig, env }, now.getTime()).catch(() => [])) {
+      const changed = 'result' in r && (r.result.revoked.length > 0 || r.result.added > 0);
+      const newlyFailing = 'error' in r && r.anchor.lastError === undefined;
+      if ('result' in r) read++;
+      if (!changed && !newlyFailing) continue;
+      await openWorkspaceAuditLog(ws.value, deps.dataConfig)
+        .append({
+          event: 'error' in r ? 'trust_anchor.refresh_failed' : 'trust_anchor.refreshed',
+          result: 'error' in r ? 'failed' : 'succeeded',
+          actor: { identityId: 'trigger-schedule', kind: 'system' },
+          target: { kind: 'trust-anchor', id: r.anchor.anchorId, label: r.anchor.catalogue.name },
+          detail:
+            'error' in r
+              ? { error: r.error.slice(0, 200) }
+              : {
+                  sequence: r.result.anchor.sequence,
+                  added: r.result.added,
+                  revoked: r.result.revoked
+                    .map((k) => `${k.signerDid} (${k.reason})`)
+                    .join(', ')
+                    .slice(0, 300),
+                },
+        })
+        .catch(() => undefined);
+    }
+  }
+  return read;
 }
 
 /**

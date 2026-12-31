@@ -357,6 +357,17 @@ export const platformPaths = {
       responses: { '200': r('{ challengers }'), '401': r('No token, or not one in force') },
     },
   },
+  '/registry/v1/catalogues/{orgId}/trust': {
+    get: {
+      summary:
+        "L6: the catalogue's trust list: the signers it vouches for (keys, when in force, revocations as retired or compromised), signed by this instance",
+      description:
+        'A DSSE envelope (payload type `application/vnd.xo.trust-list+json`) whose statement names the catalogue, a `sequence` that grows with every change, `maxAgeHours` (how long a reader may rely on it before reading it again) and `instanceKeys` (every key this instance has signed with, for a reader to pin). Read access as the catalogue.',
+      security: [],
+      parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+      responses: { '200': r('{ trustList }'), '401': r('No token, or not one in force'), '404': r('No such catalogue') },
+    },
+  },
   '/registry/v1/catalogues/{orgId}/partners/{agreementId}': {
     get: {
       summary:

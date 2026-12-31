@@ -366,6 +366,14 @@ export async function addRegistry(c: Ctx, input: { readonly url: unknown; readon
 }
 
 export async function removeRegistry(c: Ctx, registryId: string): Promise<HostedRegistry> {
+  // L6: a connection whose trust list this workspace relies on stays until it no longer does
+  const { readAnchors } = await import('../capabilities/trust-anchors.js');
+  const anchored = (await readAnchors(c.workspace, c.dataConfig)).find((a) => a.registryId === registryId);
+  if (anchored !== undefined)
+    throw new XoError(
+      ErrorCode.PRECONDITION_FAILED,
+      `this workspace relies on ${anchored.catalogue.name}’s trust list through this connection; stop relying on it first`,
+    );
   return serial(file(c), async () => {
     const now = await all(c);
     const s = now.find((r) => r.registryId === registryId);

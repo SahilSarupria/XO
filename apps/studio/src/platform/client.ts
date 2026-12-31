@@ -48,6 +48,16 @@ import {
 } from './wire-constructed';
 import { parseOrganisation, type OrganisationAnswer, type OrganisationView } from './wire-organisation';
 import {
+  parseCatalogueSigners,
+  parseVouchedSigner,
+  parseTrustAnchor,
+  parseTrustAnchors,
+  parseTrustRefresh,
+  type CatalogueSigners,
+  type RevocationReason,
+  type TrustAnchorView,
+  type TrustRefresh,
+  type VouchedSignerView,
   parseCatalogueSales,
   parseAccepted,
   parsePartnerAgreement,
@@ -1173,6 +1183,29 @@ export class XoClient {
       (v) => ({ keyId: String((v as { key?: { keyId?: unknown } }).key?.keyId ?? '') }),
       this.json({ publicKeyPem, ...(comment !== undefined ? { comment } : {}) }),
     );
+  }
+  /** X12: revoke a key registered here: nothing it signed verifies here any more. */
+  revokeSigningKey(ws: string, keyId: string): Promise<Result<SigningKeyView>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/signing-keys/${enc(keyId)}`, (b) => {
+      const list = parseSigningKeys({ keys: [(b as { key?: unknown })?.key] });
+      return list[0]!;
+    });
+  }
+  /** L6: the catalogues' trust lists this workspace relies on. */
+  trustAnchors(ws: string): Promise<Result<TrustAnchorView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/trust-anchors`, parseTrustAnchors);
+  }
+  /** L6: rely on a connected catalogue's trust list (manage, recent sign-in). */
+  addTrustAnchor(ws: string, registryId: string): Promise<Result<TrustAnchorView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/trust-anchors`, parseTrustAnchor, this.json({ registryId }));
+  }
+  /** L6: read a trust list again now. */
+  refreshTrustAnchor(ws: string, anchorId: string): Promise<Result<TrustRefresh>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/trust-anchors/${enc(anchorId)}/refresh`, parseTrustRefresh, this.json({}));
+  }
+  /** L6: stop relying on a trust list (manage, recent sign-in). */
+  removeTrustAnchor(ws: string, anchorId: string): Promise<Result<TrustAnchorView>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/trust-anchors/${enc(anchorId)}`, parseTrustAnchor);
   }
   /** X23: `relock` chooses the XOs it needs afresh, instead of the versions recorded when it was first installed. */
   installPackage(ws: string, packageId: string, options: { readonly relock?: boolean } = {}): Promise<Result<Install>> {
@@ -3293,6 +3326,36 @@ export class XoClient {
   }
   registryUpdates(ws: string, registryId: string): Promise<Result<RegistryUpdate[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/hosted-registries/${enc(registryId)}/updates`, parseRegistryUpdates);
+  }
+
+  // ---- L6: the signers an organisation's catalogue vouches for
+  catalogueSigners(orgId: string): Promise<Result<CatalogueSigners>> {
+    return this.call('GET', `/organizations/${enc(orgId)}/registry/signers`, parseCatalogueSigners);
+  }
+  vouchForSigner(
+    orgId: string,
+    input: { readonly signerDid: string; readonly publicKeyPem: string; readonly comment?: string },
+  ): Promise<Result<VouchedSignerView>> {
+    return this.call('POST', `/organizations/${enc(orgId)}/registry/signers`, parseVouchedSigner, this.json(input));
+  }
+  revokeVouchedSigner(orgId: string, keyId: string, reason: RevocationReason, comment?: string): Promise<Result<VouchedSignerView>> {
+    return this.call(
+      'POST',
+      `/organizations/${enc(orgId)}/registry/signers/${enc(keyId)}/revoke`,
+      parseVouchedSigner,
+      this.json({ reason, ...(comment !== undefined && comment !== '' ? { comment } : {}) }),
+    );
+  }
+  setTrustListMaxAge(orgId: string, maxAgeHours: number): Promise<Result<{ readonly sequence: number; readonly maxAgeHours: number }>> {
+    return this.call(
+      'PUT',
+      `/organizations/${enc(orgId)}/registry/signers/settings`,
+      (b) => ({
+        sequence: Number((b as { sequence?: unknown })?.sequence),
+        maxAgeHours: Number((b as { maxAgeHours?: unknown })?.maxAgeHours),
+      }),
+      this.json({ maxAgeHours }),
+    );
   }
 
   // ---- M10: partner agreements

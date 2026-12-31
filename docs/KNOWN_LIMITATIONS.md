@@ -694,6 +694,21 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [M10] **Commission is per agreement, at the time of the order.** A changed commission needs a new agreement (end the old one); an
   order keeps the commission of the agreement in force when it was made.
 
+## Trust across the ecosystem (L6)
+
+- [L6] **The first read is trusted on first use.** A workspace pins the instance keys a catalogue's trust list names the first time
+  it relies on it, over a connection it chose (HTTPS, with that catalogue's token). Someone who could serve a forged list at that
+  moment would be pinned. Compare the pinned key ids with the catalogue's owners out of band where that matters.
+- [L6] **Revocation reaches a workspace at its next read.** A compromised key stops counting in a relying workspace when it reads
+  the list again, at most half the list's interval later while the catalogue is reachable. If the catalogue cannot be reached, the
+  list stops counting at the end of its interval (fail closed). Nothing pushes a revocation sooner; read it again from Settings →
+  Trust and signing.
+- [L6] **No transparency log.** A catalogue's trust lists are signed and numbered, and a relying workspace refuses an older one.
+  But no public log of every list a catalogue issued is kept, so a catalogue that showed different lists to different readers would
+  be seen only by readers comparing them.
+- [L6] **A catalogue vouches for keys, not conduct.** A vouched key says who signed an XO. It says nothing about whether the XO is
+  right; that is what reviews, scores (X6) and a workspace's own tests are for.
+
 ## The protocol beyond one registry (X20)
 
 - [X20] **Mirrors sync when asked.** A catalogue mirrors a source when an owner or admin syncs it (at most 200 archives a sync);

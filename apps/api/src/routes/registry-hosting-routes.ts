@@ -38,6 +38,8 @@ import { approvalKeyring } from '../pre-execution/approval-keys.js';
 import { keyIdOfPem } from '../library/score-reports.js';
 import { CatalogueMirrors } from '../registry-hosting/mirrors.js';
 import { CataloguePartners, parseTerms, type AgreementView } from '../registry-hosting/partners.js';
+import { CatalogueTrust } from '../registry-hosting/trust-list.js';
+import { rotationDelayHours } from '../capabilities/signing-keys.js';
 import { instanceConformance } from '../registry-hosting/conformance.js';
 import type { Challenge, ScoreEntry } from '../registry-hosting/verification.js';
 import {
@@ -609,6 +611,22 @@ export function registerRegistryHostingRoutes(
     }),
   );
 
+  // ---- L6: the catalogue's trust list ------------------------------------------------------------------------------------
+
+  const trustOf = async (c: Catalogue) =>
+    new CatalogueTrust(dataConfig.dataRootDir, { id: c.orgId, name: (await orgs.get(c.orgId))?.name ?? c.orgId });
+
+  // §7.2: the signers this catalogue vouches for, signed by the instance; readers pin `instanceKeys` on first use
+  router.get(
+    `${REGISTRY_PUBLIC_PREFIX}/catalogues/:orgId/trust`,
+    guarded(async (req) => {
+      const c = await catalogueOf(req.params['orgId']);
+      await c.authorize(bearer(req), 'read');
+      const ring = await keyring();
+      return json(200, { trustList: await (await trustOf(c)).signed(ring.active, ring.publicKeys) });
+    }),
+  );
+
   // ---- M10: the partner channel ------------------------------------------------------------------------------------------
 
   const agreementId = (req: ApiRequest): string => {
@@ -1134,6 +1152,75 @@ export function registerRegistryHostingRoutes(
         detail: { peers: peers.length },
       });
       return json(200, { peers });
+    }),
+  );
+
+  // ---- L6: the signers this catalogue vouches for ----------------------------------------------------------------------------
+
+  router.get(
+    '/organizations/:orgId/registry/signers',
+    guarded(async (req) => {
+      const { c } = await admin(req, 'see the signers it vouches for', false);
+      const now = new Date().toISOString();
+      const list = await (await trustOf(c)).list();
+      return json(200, {
+        sequence: list.sequence,
+        maxAgeHours: list.maxAgeHours,
+        delayHours: rotationDelayHours(env),
+        signers: list.signers.map((k) => ({ ...k, inForce: k.status === 'active' && k.notBefore <= now })),
+      });
+    }),
+  );
+
+  router.post(
+    '/organizations/:orgId/registry/signers',
+    guarded(async (req) => {
+      const { c, me, kind, role } = await admin(req, 'vouch for a signer', true);
+      const b = await body(req);
+      const signer = await (
+        await trustOf(c)
+      ).vouch({ signerDid: b['signerDid'], publicKeyPem: b['publicKeyPem'], comment: b['comment'] }, me, rotationDelayHours(env));
+      await orgAudit(dataConfig, c.orgId, me, kind, role, {
+        event: 'registry.signer_vouched',
+        result: 'succeeded',
+        target: { kind: 'signing_key', id: signer.keyId, label: signer.signerDid },
+        detail: { notBefore: signer.notBefore },
+      });
+      return json(201, { signer });
+    }),
+  );
+
+  router.post(
+    '/organizations/:orgId/registry/signers/:keyId/revoke',
+    guarded(async (req) => {
+      const { c, me, kind, role } = await admin(req, 'revoke a signer’s key', true);
+      const b = await body(req);
+      const signer = await (await trustOf(c)).revoke(req.params['keyId'] ?? '', b['reason'], b['comment'], me);
+      await orgAudit(dataConfig, c.orgId, me, kind, role, {
+        event: 'registry.signer_revoked',
+        result: 'succeeded',
+        target: { kind: 'signing_key', id: signer.keyId, label: signer.signerDid },
+        detail: { reason: signer.revocation?.reason ?? null },
+      });
+      return json(200, { signer });
+    }),
+  );
+
+  router.put(
+    '/organizations/:orgId/registry/signers/settings',
+    guarded(async (req) => {
+      const { c, me, kind, role } = await admin(req, 'change how long its trust list may be relied on', true);
+      const hours = (await body(req))['maxAgeHours'];
+      const trust = await trustOf(c);
+      await trust.setMaxAge(typeof hours === 'number' ? hours : Number.NaN);
+      await orgAudit(dataConfig, c.orgId, me, kind, role, {
+        event: 'registry.trust_list_settings_changed',
+        result: 'succeeded',
+        target: { kind: 'organization', id: c.orgId },
+        detail: { maxAgeHours: hours as number },
+      });
+      const list = await trust.list();
+      return json(200, { sequence: list.sequence, maxAgeHours: list.maxAgeHours });
     }),
   );
 

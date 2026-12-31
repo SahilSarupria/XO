@@ -626,6 +626,26 @@ export class XoClient {
     return this.request<T>('GET', `/organizations/${encodeURIComponent(orgId)}/registry/sales`, query);
   }
 
+  /** GET /organizations/{orgId}/registry/signers — L6: the signers the catalogue vouches for on its trust list, and whether each key is in force (owner, admin) */
+  listOrganizationsRegistrySigners<T = unknown>(orgId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/organizations/${encodeURIComponent(orgId)}/registry/signers`, query);
+  }
+
+  /** POST /organizations/{orgId}/registry/signers — L6: vouch for a signer's Ed25519 key (owner, admin, recent sign-in). Body `{ signerDid, publicKeyPem, comment? }` */
+  postOrganizationsRegistrySigners<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/registry/signers`, query, body);
+  }
+
+  /** PUT /organizations/{orgId}/registry/signers/settings — L6: how long readers may rely on the trust list before reading it again, 1 to 720 hours (owner, admin, recent sign-in) */
+  putOrganizationsRegistrySignersSettings<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/organizations/${encodeURIComponent(orgId)}/registry/signers/settings`, query, body);
+  }
+
+  /** POST /organizations/{orgId}/registry/signers/{keyId}/revoke — L6: revoke a key on the trust list (owner, admin, recent sign-in). Body `{ reason: "retired" | "compromised", comment? }` */
+  postOrganizationsRegistrySignersRevoke<T = unknown>(orgId: string, keyId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/registry/signers/${encodeURIComponent(keyId)}/revoke`, query, body);
+  }
+
   /** POST /organizations/{orgId}/registry/tokens — X4: make a registry token (owner, admin, recent sign-in). Body `{ scope: read | publish | runner, label, publicKeyPem? }`; the secret is shown once. X6: a runner token is made with the runner server’s signing key (`publicKeyPem`), and its re-runs are certified */
   postOrganizationsRegistryTokens<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/registry/tokens`, query, body);
@@ -894,6 +914,11 @@ export class XoClient {
   /** POST /registry/v1/catalogues/{orgId}/partners/{agreementId}/accept — M10: the partner's countersignature. Body `{ code, signature: { keyid, sig }, publicKeyPem, signedBy }` */
   postRegistryCataloguesPartnersAccept<T = unknown>(orgId: string, agreementId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/partners/${encodeURIComponent(agreementId)}/accept`, query, body);
+  }
+
+  /** GET /registry/v1/catalogues/{orgId}/trust — L6: the catalogue's trust list: the signers it vouches for (keys, when in force, revocations as retired or compromised), signed by this instance */
+  listRegistryCataloguesTrust<T = unknown>(orgId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/trust`, query);
   }
 
   /** GET /registry/v1/conformance — X20: this instance's conformance (XO_PROTOCOL §4): the Distribution, Loader and Benchmark Engine suites run against it, once per process */
@@ -3224,6 +3249,26 @@ export class XoClient {
   /** GET /workspaces/{workspaceId}/tasks — The caller’s tasks: every approval they may decide now, with who has it and when it is due, theirs and the soonest first (V9; read) */
   listWorkspacesTasks<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/tasks`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/trust-anchors — L6: the catalogues' trust lists this workspace relies on: whose, which list (sequence), when read, whether still fresh, the signers each vouches for */
+  listWorkspacesTrustAnchors<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/trust-anchors`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/trust-anchors — L6: rely on a connected catalogue's trust list (manage, recent sign-in). Body `{ registryId }` */
+  postWorkspacesTrustAnchors<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/trust-anchors`, query, body);
+  }
+
+  /** DELETE /workspaces/{workspaceId}/trust-anchors/{anchorId} — L6: stop relying on a catalogue's trust list (manage, recent sign-in): the keys it vouched for stop verifying XOs here */
+  deleteWorkspacesTrustAnchors<T = unknown>(workspaceId: string, anchorId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/trust-anchors/${encodeURIComponent(anchorId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/trust-anchors/{anchorId}/refresh — L6: read a trust list again now (the scheduler does at half its interval): refused when not signed by a pinned key or older than the one held */
+  postWorkspacesTrustAnchorsRefresh<T = unknown>(workspaceId: string, anchorId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/trust-anchors/${encodeURIComponent(anchorId)}/refresh`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/understanding/layouts — The document layouts people confirmed (read role; ADR 0079) */

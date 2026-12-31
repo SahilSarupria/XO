@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-722 operations in 115 areas.
+731 operations in 116 areas.
 
 ## agent
 
@@ -816,6 +816,10 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /organizations/{orgId}/registry/payouts` | X5: record royalties paid to a contributor (owner, recent sign-in). Body `{ recipient, amount, currency, reference, ledger? }` | `postOrganizationsRegistryPayouts` / `post_organizations_registry_payouts` |
 | `PUT /organizations/{orgId}/registry/peers` | X20: the catalogues this one federates with, listed in discovery (owner, admin, recent sign-in). Body `{ peers: [url] }` | `putOrganizationsRegistryPeers` / `put_organizations_registry_peers` |
 | `GET /organizations/{orgId}/registry/sales` | X5: what the catalogue sells and what it owes: each XO's license, the orders, and the settlement ledger (owner, admin) | `listOrganizationsRegistrySales` / `list_organizations_registry_sales` |
+| `GET /organizations/{orgId}/registry/signers` | L6: the signers the catalogue vouches for on its trust list, and whether each key is in force (owner, admin) | `listOrganizationsRegistrySigners` / `list_organizations_registry_signers` |
+| `POST /organizations/{orgId}/registry/signers` | L6: vouch for a signer's Ed25519 key (owner, admin, recent sign-in). Body `{ signerDid, publicKeyPem, comment? }` | `postOrganizationsRegistrySigners` / `post_organizations_registry_signers` |
+| `PUT /organizations/{orgId}/registry/signers/settings` | L6: how long readers may rely on the trust list before reading it again, 1 to 720 hours (owner, admin, recent sign-in) | `putOrganizationsRegistrySignersSettings` / `put_organizations_registry_signers_settings` |
+| `POST /organizations/{orgId}/registry/signers/{keyId}/revoke` | L6: revoke a key on the trust list (owner, admin, recent sign-in). Body `{ reason: "retired" \| "compromised", comment? }` | `postOrganizationsRegistrySignersRevoke` / `post_organizations_registry_signers_revoke` |
 | `POST /organizations/{orgId}/registry/tokens` | X4: make a registry token (owner, admin, recent sign-in). Body `{ scope: read \| publish \| runner, label, publicKeyPem? }`; the secret is shown once. X6: a runner token is made with the runner server’s signing key (`publicKeyPem`), and its re-runs are certified | `postOrganizationsRegistryTokens` / `post_organizations_registry_tokens` |
 | `DELETE /organizations/{orgId}/registry/tokens/{tokenId}` | X4: revoke a registry token at once (owner, admin) | `deleteOrganizationsRegistryTokens` / `delete_organizations_registry_tokens` |
 | `GET /organizations/{orgId}/registry/verification` | X6: the catalogue's score checks: its tolerance, its verified runners, every challenge and each challenger's record (owner, admin) | `listOrganizationsRegistryVerification` / `list_organizations_registry_verification` |
@@ -939,6 +943,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `PUT /registry/v1/catalogues/{orgId}/partner/licenses/{name}` | M10: a partner sets the licence, price and royalty split of one of its XOs (its token; names in its namespace only) | `putRegistryCataloguesPartnerLicenses` / `put_registry_catalogues_partner_licenses` |
 | `GET /registry/v1/catalogues/{orgId}/partners/{agreementId}` | M10: a partner agreement, with the keys it is signed with: opened by its code (`X-XO-Partner-Code`) before it is accepted, by the partner’s token after | `getRegistryCataloguesPartners` / `get_registry_catalogues_partners` |
 | `POST /registry/v1/catalogues/{orgId}/partners/{agreementId}/accept` | M10: the partner's countersignature. Body `{ code, signature: { keyid, sig }, publicKeyPem, signedBy }` | `postRegistryCataloguesPartnersAccept` / `post_registry_catalogues_partners_accept` |
+| `GET /registry/v1/catalogues/{orgId}/trust` | L6: the catalogue's trust list: the signers it vouches for (keys, when in force, revocations as retired or compromised), signed by this instance | `listRegistryCataloguesTrust` / `list_registry_catalogues_trust` |
 | `GET /registry/v1/conformance` | X20: this instance's conformance (XO_PROTOCOL §4): the Distribution, Loader and Benchmark Engine suites run against it, once per process | `listRegistryConformance` / `list_registry_conformance` |
 | `GET /registry/v1/info` | X4/X20: discovery (XO_PROTOCOL §8.2): the protocol and its versions, the public catalogues, their federation peers, conformance | `listRegistryInfo` / `list_registry_info` |
 | `POST /registry/v1/payments/webhook` | X5: the payment provider reports a license payment or refund (Razorpay, signed with its webhook secret) | `postRegistryPaymentsWebhook` / `post_registry_payments_webhook` |
@@ -1121,6 +1126,15 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /workspaces/{workspaceId}/tasks` | The caller’s tasks: every approval they may decide now, with who has it and when it is due, theirs and the soonest first (V9; read) | `listWorkspacesTasks` / `list_workspaces_tasks` |
+
+## trust-anchors
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/trust-anchors` | L6: the catalogues' trust lists this workspace relies on: whose, which list (sequence), when read, whether still fresh, the signers each vouches for | `listWorkspacesTrustAnchors` / `list_workspaces_trust_anchors` |
+| `POST /workspaces/{workspaceId}/trust-anchors` | L6: rely on a connected catalogue's trust list (manage, recent sign-in). Body `{ registryId }` | `postWorkspacesTrustAnchors` / `post_workspaces_trust_anchors` |
+| `DELETE /workspaces/{workspaceId}/trust-anchors/{anchorId}` | L6: stop relying on a catalogue's trust list (manage, recent sign-in): the keys it vouched for stop verifying XOs here | `deleteWorkspacesTrustAnchors` / `delete_workspaces_trust_anchors` |
+| `POST /workspaces/{workspaceId}/trust-anchors/{anchorId}/refresh` | L6: read a trust list again now (the scheduler does at half its interval): refused when not signed by a pinned key or older than the one held | `postWorkspacesTrustAnchorsRefresh` / `post_workspaces_trust_anchors_refresh` |
 
 ## understanding
 

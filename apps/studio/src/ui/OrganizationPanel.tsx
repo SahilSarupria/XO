@@ -20,6 +20,7 @@ import { CatalogueSales } from './CatalogueSales';
 import { OrgScoreChecks } from './ScoreChecks';
 import { CatalogueFederation } from './Federation';
 import { CataloguePartners } from './Partners';
+import { CatalogueSigners } from './TrustLists';
 
 const STATE_LABEL = {
   waiting_for_dns: 'Waiting for the DNS record',
@@ -194,6 +195,11 @@ function OrgCard(props: { org: OrganizationSummary; onChanged: () => void }) {
       {manages && hosted?.hosting === true ? (
         <Disclosure summary="Partners">
           <CataloguePartners orgId={o.orgId} />
+        </Disclosure>
+      ) : null}
+      {manages && hosted?.hosting === true ? (
+        <Disclosure summary="Signers we vouch for">
+          <CatalogueSigners orgId={o.orgId} />
         </Disclosure>
       ) : null}
       {manages && hosted?.hosting === true ? (

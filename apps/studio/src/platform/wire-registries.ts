@@ -881,3 +881,127 @@ export function parsePartnerOverview(v: unknown): PartnerOverview {
     ledger: o['ledger'] === 'test' ? 'test' : 'live',
   };
 }
+
+// ---- L6: trust lists ------------------------------------------------------------------------------------------------------
+
+export type RevocationReason = 'retired' | 'compromised';
+
+/** A signer a catalogue vouches for on its trust list. */
+export interface VouchedSignerView {
+  readonly keyId: string;
+  readonly signerDid: string;
+  readonly notBefore: string;
+  readonly status: 'active' | 'revoked';
+  /** In force now (active and past its start). Only the catalogue's own view says; a reader works it out. */
+  readonly inForce: boolean;
+  readonly revokedAt?: string;
+  readonly revocation?: { readonly reason: RevocationReason; readonly comment?: string };
+  readonly comment?: string;
+}
+function parseVouched(v: unknown, p: string, now: string): VouchedSignerView {
+  const o = obj(v, p);
+  const status = o['status'] === 'revoked' ? 'revoked' : 'active';
+  const notBefore = str(o['notBefore'], `${p}.notBefore`);
+  const rev = o['revocation'] === undefined || o['revocation'] === null ? undefined : obj(o['revocation'], `${p}.revocation`);
+  const revokedAt = optStr(o['revokedAt'], `${p}.revokedAt`);
+  const comment = optStr(o['comment'], `${p}.comment`);
+  const revComment = rev === undefined ? undefined : optStr(rev['comment'], `${p}.revocation.comment`);
+  return {
+    keyId: str(o['keyId'], `${p}.keyId`),
+    signerDid: str(o['signerDid'], `${p}.signerDid`),
+    notBefore,
+    status,
+    inForce: typeof o['inForce'] === 'boolean' ? o['inForce'] : status === 'active' && notBefore <= now,
+    ...(revokedAt !== undefined ? { revokedAt } : {}),
+    ...(rev !== undefined
+      ? {
+          revocation: {
+            reason: rev['reason'] === 'retired' ? ('retired' as const) : ('compromised' as const),
+            ...(revComment !== undefined ? { comment: revComment } : {}),
+          },
+        }
+      : {}),
+    ...(comment !== undefined ? { comment } : {}),
+  };
+}
+
+export interface CatalogueSigners {
+  readonly sequence: number;
+  readonly maxAgeHours: number;
+  readonly delayHours: number;
+  readonly signers: readonly VouchedSignerView[];
+}
+export function parseCatalogueSigners(v: unknown): CatalogueSigners {
+  const o = obj(v, 'body');
+  const now = new Date().toISOString();
+  return {
+    sequence: num(o['sequence'], 'sequence'),
+    maxAgeHours: num(o['maxAgeHours'], 'maxAgeHours'),
+    delayHours: typeof o['delayHours'] === 'number' ? o['delayHours'] : 72,
+    signers: arr(o['signers'], 'signers').map((x, i) => parseVouched(x, `signers[${i}]`, now)),
+  };
+}
+export function parseVouchedSigner(v: unknown): VouchedSignerView {
+  return parseVouched(obj(v, 'body')['signer'], 'signer', new Date().toISOString());
+}
+
+/** A catalogue's trust list this workspace relies on. */
+export interface TrustAnchorView {
+  readonly anchorId: string;
+  readonly registryId: string;
+  readonly catalogue: { readonly id: string; readonly name: string };
+  readonly sequence: number;
+  readonly fetchedAt: string;
+  readonly maxAgeHours: number;
+  /** Not read again within `maxAgeHours`: its keys verify nothing until it is. */
+  readonly stale: boolean;
+  readonly signers: readonly VouchedSignerView[];
+  readonly addedBy: string;
+  readonly lastError?: { readonly at: string; readonly message: string };
+}
+function parseAnchor(v: unknown, p: string): TrustAnchorView {
+  const o = obj(v, p);
+  const cat = obj(o['catalogue'], `${p}.catalogue`);
+  const now = new Date().toISOString();
+  const err = o['lastError'] === undefined || o['lastError'] === null ? undefined : obj(o['lastError'], `${p}.lastError`);
+  return {
+    anchorId: str(o['anchorId'], `${p}.anchorId`),
+    registryId: str(o['registryId'], `${p}.registryId`),
+    catalogue: { id: str(cat['id'], `${p}.catalogue.id`), name: str(cat['name'], `${p}.catalogue.name`) },
+    sequence: num(o['sequence'], `${p}.sequence`),
+    fetchedAt: str(o['fetchedAt'], `${p}.fetchedAt`),
+    maxAgeHours: num(o['maxAgeHours'], `${p}.maxAgeHours`),
+    stale: bool(o['stale'], `${p}.stale`),
+    signers: arr(o['signers'], `${p}.signers`).map((x, i) => parseVouched(x, `${p}.signers[${i}]`, now)),
+    addedBy: str(o['addedBy'], `${p}.addedBy`),
+    ...(err !== undefined
+      ? { lastError: { at: str(err['at'], `${p}.lastError.at`), message: str(err['message'], `${p}.lastError.message`) } }
+      : {}),
+  };
+}
+export function parseTrustAnchors(v: unknown): TrustAnchorView[] {
+  return arr(obj(v, 'body')['anchors'], 'anchors').map((x, i) => parseAnchor(x, `anchors[${i}]`));
+}
+export function parseTrustAnchor(v: unknown): TrustAnchorView {
+  return parseAnchor(obj(v, 'body')['anchor'], 'anchor');
+}
+export interface TrustRefresh {
+  readonly anchor: TrustAnchorView;
+  readonly revoked: readonly { readonly keyId: string; readonly signerDid: string; readonly reason: string }[];
+  readonly added: number;
+}
+export function parseTrustRefresh(v: unknown): TrustRefresh {
+  const o = obj(v, 'body');
+  return {
+    anchor: parseAnchor(o['anchor'], 'anchor'),
+    revoked: arr(o['revoked'], 'revoked').map((x, i) => {
+      const r = obj(x, `revoked[${i}]`);
+      return {
+        keyId: str(r['keyId'], `revoked[${i}].keyId`),
+        signerDid: str(r['signerDid'], `revoked[${i}].signerDid`),
+        reason: str(r['reason'], `revoked[${i}].reason`),
+      };
+    }),
+    added: num(o['added'], 'added'),
+  };
+}

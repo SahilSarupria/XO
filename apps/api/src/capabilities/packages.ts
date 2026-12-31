@@ -23,7 +23,7 @@ import { factsOfRow, FOR_A_PERSON, policyStops, type Policy } from '../organisat
 import { PackageInstaller } from '@xo/package-sdk';
 import type { CapabilityDeclaration, ComponentKind, XoManifest } from '@xo/types';
 import { FsSettingsStore } from '../settings/fs-settings-store.js';
-import { authorAndReviewer, listSigningKeys } from './signing-keys.js';
+import { authorAndReviewer, effectiveSigningKeys } from './signing-keys.js';
 import {
   workspacePackagesStore,
   workspacePackageValidator,
@@ -132,12 +132,15 @@ const cacheKey = (c: Ctx, r: { readonly name: string; readonly version: string; 
  */
 async function signingGate(
   c: Ctx,
-): Promise<(r: { readonly name: string; readonly version: string; readonly manifestHash: string }) => Promise<boolean>> {
+): Promise<
+  (r: { readonly name: string; readonly version: string; readonly manifestHash: string; readonly installedAt?: string }) => Promise<boolean>
+> {
   const settings = await new FsSettingsStore(workspaceStateStore(c.workspace, c.dataConfig), c.workspace.workspaceId)
     .get()
     .catch(() => undefined);
   if (settings?.trust.requireAuthorAndReviewer !== true) return async () => true;
-  const keys = await listSigningKeys(c.workspace, c.dataConfig);
+  // L6: with the keys of the fresh trust lists this workspace relies on; a key retired after the install still verifies it
+  const keys = await effectiveSigningKeys(c.workspace, c.dataConfig);
   const now = new Date();
   return async (r) => {
     let m = manifests.get(cacheKey(c, r));
@@ -146,7 +149,7 @@ async function signingGate(
       if (!v.ok) return false;
       m = v.value.manifest;
     }
-    return authorAndReviewer(m, keys, now).acceptable;
+    return authorAndReviewer(m, keys, now, r.installedAt !== undefined ? new Date(r.installedAt) : undefined).acceptable;
   };
 }
 

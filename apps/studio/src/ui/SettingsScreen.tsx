@@ -17,6 +17,7 @@ import { ConnectedAccounts } from './ConnectedAccounts';
 import { Banner, Button, Checkbox, Field, RadioGroup, Select, SideTabs, TextField, tabPanelProps } from './kit';
 import { Badge, loadedValue, ProblemNotice, Skeleton, useLoad, When } from './primitives';
 import { useSession, type Mode } from './session';
+import { WorkspaceTrust } from './TrustLists';
 import { useTheme, type Theme } from './theme';
 import { tr } from '../i18n/tr';
 import { formatDate, formatNumber, useLocale, type Formats, type Language } from '../domain/locale';
@@ -555,13 +556,17 @@ function TrustTab(props: { workspace: Workspace }) {
   return (
     <>
       <Feedback ed={ed} />
-      {ed.current !== undefined ? <TrustForm key={ed.current.settings.revision} view={ed.current} ed={ed} /> : null}
+      {ed.current !== undefined ? (
+        <TrustForm key={ed.current.settings.revision} view={ed.current} ed={ed} workspace={props.workspace} />
+      ) : null}
     </>
   );
 }
 
-function TrustForm(props: { view: SettingsView; ed: ReturnType<typeof useSettingsEditor> }) {
+function TrustForm(props: { view: SettingsView; ed: ReturnType<typeof useSettingsEditor>; workspace: Workspace }) {
   const [required, setRequired] = useState(props.view.settings.requireSignedPackages);
+  const [pair, setPair] = useState(props.view.settings.requireAuthorAndReviewer);
+  const dirty = required !== props.view.settings.requireSignedPackages || pair !== props.view.settings.requireAuthorAndReviewer;
   return (
     <>
       <Checkbox
@@ -573,31 +578,36 @@ function TrustForm(props: { view: SettingsView; ed: ReturnType<typeof useSetting
       <Banner tone="attention" title="What requiring a signature does">
         {props.view.effect.signedPackagesNote}
       </Banner>
+      <Checkbox
+        label="Use an XO only when its author and a different reviewer have signed it"
+        checked={pair}
+        disabled={!props.ed.canEdit || props.ed.saving}
+        onChange={setPair}
+      />
+      <p className="muted small">
+        Each signature must verify under a key registered here or vouched for by a catalogue’s trust list this workspace relies on, and be
+        in force. With this on, an XO whose signatures stop verifying — a key revoked, a trust list out of date — stops deciding until they
+        verify again.
+      </p>
       <SaveRow
         ed={props.ed}
-        dirty={required !== props.view.settings.requireSignedPackages}
-        onSave={() => void props.ed.save({ trust: { requireSignedPackages: required } })}
+        dirty={dirty}
+        onSave={() =>
+          void props.ed.save({
+            trust: {
+              requireSignedPackages: required,
+              ...(pair !== props.view.settings.requireAuthorAndReviewer ? { requireAuthorAndReviewer: pair } : {}),
+            },
+          })
+        }
       />
-      <h3>Not available on this server</h3>
-      <Row
-        label="Verifying who signed a package"
-        status="Not available"
-        note="XO does not check signatures or know whose key is whose, so a signed package is not shown as verified anywhere in Studio."
-      />
-      <Row label="Compiler attestation" status="Not available" note="This platform has no compiler-attestation facility." />
+      <WorkspaceTrust workspace={props.workspace} />
+      <h3>What XO builds from your sources</h3>
+      <p className="muted small">
+        Whenever XO builds from your sources, this server signs a record of what it read and what it made. The record is shown, and checked,
+        with what was built.
+      </p>
     </>
-  );
-}
-
-function Row(props: { label: string; status: string; note: ReactNode }) {
-  return (
-    <div className="xoi-card">
-      <div className="row between">
-        <strong>{props.label}</strong>
-        <Badge tone="neutral">{props.status}</Badge>
-      </div>
-      <p className="muted small">{props.note}</p>
-    </div>
   );
 }
 

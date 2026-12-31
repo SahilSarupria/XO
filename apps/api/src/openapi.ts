@@ -1449,6 +1449,49 @@ export const openApiDocument = {
         responses: { '200': { description: '{ peers }' }, '400': { description: 'Not catalogue addresses, or more than 50' } },
       },
     },
+    '/organizations/{orgId}/registry/signers': {
+      get: {
+        summary: 'L6: the signers the catalogue vouches for on its trust list, and whether each key is in force (owner, admin)',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': {
+            description: '{ sequence, maxAgeHours, delayHours, signers: [{ keyId, signerDid, notBefore, status, inForce, revocation? }] }',
+          },
+          '403': { description: 'Not an owner or admin' },
+        },
+      },
+      post: {
+        summary: "L6: vouch for a signer's Ed25519 key (owner, admin, recent sign-in). Body `{ signerDid, publicKeyPem, comment? }`",
+        description:
+          "A signer's first key is in force at once; a further key (a rotation) only after XO_SIGNING_KEY_DELAY_HOURS (default 72), so a key added from a taken-over account cannot be used straight away.",
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': { description: '{ signer }' },
+          '400': { description: 'Not an identity or not an Ed25519 key' },
+          '409': { description: 'Already on the list' },
+        },
+      },
+    },
+    '/organizations/{orgId}/registry/signers/{keyId}/revoke': {
+      post: {
+        summary:
+          'L6: revoke a key on the trust list (owner, admin, recent sign-in). Body `{ reason: "retired" | "compromised", comment? }`',
+        description:
+          'Retired: what the key signed before stays valid where it was installed. Compromised: nothing it signed is trusted, wherever it was installed, once readers read the list again. A retired key can later be found compromised.',
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'keyId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ signer }' }, '400': { description: 'No reason' }, '404': { description: 'No such key' } },
+      },
+    },
+    '/organizations/{orgId}/registry/signers/settings': {
+      put: {
+        summary: 'L6: how long readers may rely on the trust list before reading it again, 1 to 720 hours (owner, admin, recent sign-in)',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: '{ sequence, maxAgeHours }' }, '400': { description: 'Out of range' } },
+      },
+    },
     '/organizations/{orgId}/registry/partners': {
       get: {
         summary:

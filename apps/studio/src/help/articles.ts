@@ -328,6 +328,13 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         ],
       },
       {
+        heading: 'Trusting the people another organization vouches for',
+        paragraphs: [
+          'A workspace that uses an XO only when its author and a different reviewer have signed it needs to know whose keys to trust. Instead of registering every person’s key itself, it can rely on a catalogue’s trust list: the people that catalogue’s owners vouch for. Under Settings → Trust and signing, choose a connected catalogue and Rely on its list. XO checks the list’s signature and remembers the keys it was signed with; a later list signed by anyone else, or older than the one it has, is refused.',
+          'XO reads each list again on its own, and you can read one again at any time. A list it could not read in time stops counting until it can, so the XOs that rely on it stop deciding rather than trust out-of-date keys. A catalogue’s owners vouch for people under Signers we vouch for, and revoke a key in one of two ways: retired (no longer used: XOs installed before stay trusted) or compromised (someone else may have it: nothing it signed is trusted anywhere, at each workspace’s next read).',
+        ],
+      },
+      {
         heading: 'Mirroring other catalogues',
         paragraphs: [
           'An organization’s catalogue can mirror another: under Mirrors and peers, give the other catalogue’s address (and a read token if it is private), then sync it. XO brings in each XO the other holds and this one does not, checks it as it would one published here, and keeps it exactly as it was, so its signatures are still its publisher’s; each one says where it came from. A version this catalogue already holds with other content is never replaced, and paid XOs are not copied: their licenses are bought from where they were published.',

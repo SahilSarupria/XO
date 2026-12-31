@@ -1,6 +1,7 @@
 import {
   authorAndReviewer,
   listSigningKeys,
+  effectiveSigningKeys,
   registerSigningKey,
   revokeSigningKey,
   rotationDelayHours,
@@ -168,7 +169,7 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
         query: q,
         packages: c.packages,
         archives: c.archives,
-        keys: await listSigningKeys(workspace, dataConfig),
+        keys: await effectiveSigningKeys(workspace, dataConfig),
         host,
         benchOf: async (id) => summarizeBenchmarks(await c.registry.listBenchmarksForPackage(id)),
         onYourModelOf: async (id) => (await suiteRunState(c.state, id)).latest,
@@ -299,7 +300,7 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
   /** Why this workspace's trust settings refuse any of these packages (empty when it accepts them all). */
   async function trustRefusals(workspace: WorkspaceRecord, manifests: readonly XoManifest[]): Promise<string[]> {
     const settings = await new FsSettingsStore(workspaceStateStore(workspace, dataConfig), workspace.workspaceId).get();
-    const keys = settings.trust.requireAuthorAndReviewer === true ? await listSigningKeys(workspace, dataConfig) : [];
+    const keys = settings.trust.requireAuthorAndReviewer === true ? await effectiveSigningKeys(workspace, dataConfig) : [];
     const out: string[] = [];
     for (const m of manifests) {
       const label = `${m.name}@${m.version}`;
@@ -465,7 +466,21 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
       await requirePermission(req, workspace, 'read', dataConfig);
       const record = await ctx(workspace).registry.get(req.params['packageId'] ?? '');
       if (!record.ok) throw record.error;
-      return json(200, authorAndReviewer(record.value.manifest, await listSigningKeys(workspace, dataConfig)));
+      // L6 (§7.2): which keys verified it, and whose trust list each came from; for an installed XO, as of its install
+      const installed = (
+        await ctx(workspace)
+          .installer.listAllInstalledRecords()
+          .catch(() => [])
+      ).find((r) => r.name === record.value.manifest.name && r.version === record.value.manifest.version);
+      return json(
+        200,
+        authorAndReviewer(
+          record.value.manifest,
+          await effectiveSigningKeys(workspace, dataConfig),
+          new Date(),
+          installed !== undefined ? new Date(installed.installedAt) : undefined,
+        ),
+      );
     }),
   );
 

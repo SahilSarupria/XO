@@ -190,22 +190,24 @@ describe('settings', () => {
     expect(bodyOf(api, 'PUT', /\/settings$/)).toMatchObject({ region: 'in-hyderabad' });
   });
 
-  it('trust: signature requirement is a presence check, and Studio never presents anything as verified', async () => {
+  it('trust: a signature’s presence, an author and reviewer who verify, and the trust lists the workspace relies on', async () => {
     const api = new FakeXo();
     const user = await open(api);
     await openSettingsTab(user, 'Trust and signing');
     expect(await screen.findByText(/This is a presence check only/)).toBeInTheDocument();
-    expect(screen.getByText('Verifying who signed a package')).toBeInTheDocument();
-    expect(screen.getAllByText('Not available').length).toBeGreaterThanOrEqual(2);
-    // Nothing may SAY a package or signature is verified. Every sentence on the page that mentions verification must be a negation.
-    expect(screen.queryByText(/^verified$/i)).not.toBeInTheDocument();
-    const sentences = (document.body.textContent ?? '').split(/(?<=[.!?])\s+/).filter((t) => /verif|valid|authentic/i.test(t));
-    expect(sentences.length).toBeGreaterThan(0);
-    for (const t of sentences) expect(t, `"${t}" must be a negation`).toMatch(/\b(not|no|never|nor|cannot|can't|does not|do not)\b/i);
+    // verification is no longer said to be unavailable: an author and a different reviewer verify under keys registered here or
+    // vouched for by trust lists this workspace relies on
+    expect(screen.queryByText('Verifying who signed a package')).not.toBeInTheDocument();
+    expect(screen.queryByText('Not available')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Use an XO only when its author and a different reviewer have signed it')).not.toBeChecked();
+    expect(screen.getByRole('heading', { name: 'Trust lists from catalogues' })).toBeInTheDocument();
+    expect(await screen.findByText('This workspace relies on no catalogue’s trust list.')).toBeInTheDocument();
+    expect(screen.getByText(/connect it first with a token/)).toBeInTheDocument();
     await user.click(screen.getByLabelText('Require packages to carry a signature'));
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await screen.findByText('Saved.');
     expect(bodyOf(api, 'PUT', /\/settings$/)).toMatchObject({ trust: { requireSignedPackages: true } });
+    expect((bodyOf(api, 'PUT', /\/settings$/) as { trust: Record<string, unknown> }).trust).not.toHaveProperty('requireAuthorAndReviewer');
   });
 
   it('a Viewer can read settings but not change them', async () => {
