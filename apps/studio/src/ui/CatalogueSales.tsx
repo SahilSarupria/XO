@@ -6,7 +6,7 @@
  * payouts are made outside XO and recorded here.
  */
 import { useState } from 'react';
-import type { ApiProblem } from '../platform/client';
+import type { ApiProblem, Result, XoClient } from '../platform/client';
 import {
   formatMinor,
   minorUnits,
@@ -108,6 +108,7 @@ function PaymentsNote(props: { sales: Sales }) {
 }
 
 function Prices(props: { orgId: string; sales: Sales; onChanged: () => void }) {
+  const { client } = useSession();
   const [editing, setEditing] = useState<string | undefined>(undefined);
   if (props.sales.xos.length === 0) return <p className="small muted">No XOs are in the catalogue yet, so there is nothing to price.</p>;
   return (
@@ -135,9 +136,9 @@ function Prices(props: { orgId: string; sales: Sales; onChanged: () => void }) {
             ) : null}
             {editing === x.name ? (
               <LicenseEditor
-                orgId={props.orgId}
                 name={x.name}
                 license={x.license}
+                save={(body) => client.setXoLicense(props.orgId, x.name, body)}
                 onSaved={() => {
                   setEditing(undefined);
                   props.onChanged();
@@ -158,8 +159,13 @@ interface ShareRow {
   readonly percent: string;
 }
 
-function LicenseEditor(props: { orgId: string; name: string; license: XoLicense; onSaved: () => void }) {
-  const { client } = useSession();
+/** The license of one XO: free or paid, its price, what it allows and who is paid what share. */
+export function LicenseEditor(props: {
+  name: string;
+  license: XoLicense;
+  save: (body: Parameters<XoClient['setXoLicense']>[2]) => Promise<Result<XoLicense>>;
+  onSaved: () => void;
+}) {
   const l = props.license;
   const [type, setType] = useState<LicenseType>(l.licenseType);
   const currency0 = l.price?.currency ?? 'INR';
@@ -207,7 +213,7 @@ function LicenseEditor(props: { orgId: string; name: string; license: XoLicense;
   const save = async () => {
     setBusy(true);
     setProblem(undefined);
-    const r = await client.setXoLicense(props.orgId, props.name, {
+    const r = await props.save({
       licenseType: type,
       ...(paid ? { price: { amount: minor, currency: cur } } : {}),
       ...(type === 'commercial_per_seat' ? { maxSeats: Number(maxSeats) } : {}),

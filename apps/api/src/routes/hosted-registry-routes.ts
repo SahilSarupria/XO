@@ -6,6 +6,9 @@
  * X6: publishing a score sends it outside the workspace (manage, recent sign-in); challenging one and re-running a challenge as a
  * verified runner spend model calls, as running a suite does (author); reading needs read.
  *
+ * M10: accepting a partner agreement signs for the firm and connects the catalogue (manage, recent sign-in); pricing a partner XO
+ * changes what buyers pay (manage, recent sign-in); the partner's view of its sales needs read.
+ *
  * X5: ordering a license spends money, so it needs the manage role and a recent sign-in; checking where an order stands needs
  * author (it only asks); the licenses are listed with read.
  */
@@ -14,6 +17,7 @@ import { PackageInstaller } from '@xo/package-sdk';
 import { ErrorCode, XoError } from '@xo/errors';
 import { actorFor, recordAudit } from '../audit/record.js';
 import { envProviderFactory, guardedFactory, type ProviderFactory } from '../chat/model-provider.js';
+import { acceptAgreement, listAgreements, partnerOverview, setPartnerLicense } from '../library/partner-client.js';
 import {
   challengeScore,
   listVerifications,
@@ -384,6 +388,73 @@ export function registerHostedRegistryRoutes(
       const w = await requireOwnedWorkspace(req, workspaceStore);
       await requirePermission(req, w, 'author', dataConfig, { action: 'check another registry’s conformance' });
       return json(200, { report: await registryConformance(ctx(w), registryId(req)) });
+    }),
+  );
+
+  // ---- M10: as a partner of a catalogue -----------------------------------------------------------------------------------
+
+  router.get(
+    '/workspaces/:workspaceId/hosted-registries/partner-agreements',
+    guarded(async (req) => {
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'read', dataConfig);
+      return json(200, { agreements: await listAgreements(ctx(w)) });
+    }),
+  );
+
+  router.post(
+    '/workspaces/:workspaceId/hosted-registries/partner-agreements',
+    guarded(async (req) => {
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'manage', dataConfig, { action: 'sign a partner agreement' });
+      await requireRecentAuthentication(req, w, dataConfig, 'sign a partner agreement');
+      const b = await body(req);
+      const signedBy = typeof b['signedBy'] === 'string' && b['signedBy'].trim() !== '' ? b['signedBy'].trim() : (w.name ?? w.workspaceId);
+      const done = await acceptAgreement(
+        ctx(w),
+        { url: b['url'], agreementId: b['agreementId'], code: b['code'], signedBy },
+        callerIdentityId(req),
+      );
+      await recordAudit(req, w, dataConfig, {
+        event: 'hosted_registry.partner_agreement_accepted',
+        result: 'succeeded',
+        target: { kind: 'partner_agreement', id: done.agreement.agreementId, label: done.agreement.catalogue.name },
+        detail: {
+          registryId: done.registry.registryId,
+          commissionBps: done.agreement.terms.commissionBps,
+          namespace: done.agreement.terms.namespace,
+        },
+      });
+      return json(201, done);
+    }),
+  );
+
+  router.get(
+    '/workspaces/:workspaceId/hosted-registries/:registryId/partner',
+    guarded(async (req) => {
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'read', dataConfig);
+      return json(200, await partnerOverview(ctx(w), registryId(req)));
+    }),
+  );
+
+  router.put(
+    '/workspaces/:workspaceId/hosted-registries/:registryId/partner/licenses/:name',
+    guarded(async (req) => {
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'manage', dataConfig, { action: 'price an XO you resell' });
+      await requireRecentAuthentication(req, w, dataConfig, 'price an XO you resell');
+      const name = req.params['name'] ?? '';
+      if (!isPackageName(name)) throw new XoError(ErrorCode.INVALID_ARGUMENT, 'name an XO in your namespace');
+      const id = registryId(req);
+      const out = await setPartnerLicense(ctx(w), id, name, await body(req));
+      await recordAudit(req, w, dataConfig, {
+        event: 'xo.partner_license_set',
+        result: 'succeeded',
+        target: { kind: 'xo', id: name, label: name },
+        detail: { registryId: id },
+      });
+      return json(200, out);
     }),
   );
 

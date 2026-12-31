@@ -321,6 +321,13 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         ],
       },
       {
+        heading: 'Partners who write and resell XOs',
+        paragraphs: [
+          'A catalogue’s owners can let a consultancy or professional firm write XOs and resell them there. Under Partners they offer the firm an agreement: the share of each sale the catalogue keeps, the name prefix the firm’s XOs use (only the firm publishes under it), and how long it lasts. The firm gets the agreement and a one-time code, and signs it from its own XO server, under Join a catalogue as a partner in the Library. Both servers have then signed the same agreement.',
+          'The firm then writes its XOs as anyone does (Written here in the Library), publishes them to the catalogue, and sets their price and who is paid from each sale. It sees its sales and what its people are owed. Each sale pays the catalogue its share first. Ending the agreement stops new sales; licences already bought keep working.',
+        ],
+      },
+      {
         heading: 'Mirroring other catalogues',
         paragraphs: [
           'An organization’s catalogue can mirror another: under Mirrors and peers, give the other catalogue’s address (and a read token if it is private), then sync it. XO brings in each XO the other holds and this one does not, checks it as it would one published here, and keeps it exactly as it was, so its signatures are still its publisher’s; each one says where it came from. A version this catalogue already holds with other content is never replaced, and paid XOs are not copied: their licenses are bought from where they were published.',

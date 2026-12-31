@@ -83,6 +83,8 @@ interface StoredOrder {
   readonly provider: Exclude<PaymentsMode, 'none'>;
   readonly offerRevision: number;
   readonly offer: Pick<XoOffer, 'terms' | 'royaltySplit'>;
+  /** M10: sold under a partner agreement: the catalogue's commission, as it stood when the order was made. */
+  readonly commission?: { readonly agreementId: string; readonly recipient: string; readonly bps: number };
   readonly status: OrderStatus;
   readonly createdAt: string;
   readonly reference?: string;
@@ -517,6 +519,8 @@ export class CatalogueSales {
   async order(
     input: { readonly name: string; readonly seats?: number; readonly licensee: string; readonly tokenId?: string },
     provider: SalesProvider,
+    /** M10: a partner's XO: the catalogue's commission under the agreement in force. */
+    commission?: StoredOrder['commission'],
   ): Promise<{ readonly order: StoredOrder; readonly key: string }> {
     const offer = await this.offer(input.name);
     if (offer === undefined || offer.licenseType === 'free' || offer.price === undefined)
@@ -569,6 +573,7 @@ export class CatalogueSales {
       provider: provider.name,
       offerRevision: offer.revision,
       offer: { terms: offer.terms, royaltySplit: offer.royaltySplit },
+      ...(commission !== undefined ? { commission } : {}),
       status: 'pending',
       createdAt: new Date().toISOString(),
       reference: checkout.reference,
@@ -656,6 +661,7 @@ export class CatalogueSales {
       currency: o.currency,
       split: o.offer.royaltySplit,
       platformBps: platformFeeBps,
+      ...(o.commission !== undefined ? { commission: { recipient: o.commission.recipient, bps: o.commission.bps } } : {}),
     });
     return { ...result, ...(entry !== undefined ? { entry } : {}) };
   }
@@ -731,9 +737,7 @@ export class CatalogueSales {
   }
 
   /** The ledger's entries (checked), balances, and whether it checks out. */
-  async settlement(
-    test: boolean,
-  ): Promise<{
+  async settlement(test: boolean): Promise<{
     readonly verified: boolean;
     readonly problem?: string;
     readonly entries: readonly LedgerEntry[];

@@ -1449,6 +1449,37 @@ export const openApiDocument = {
         responses: { '200': { description: '{ peers }' }, '400': { description: 'Not catalogue addresses, or more than 50' } },
       },
     },
+    '/organizations/{orgId}/registry/partners': {
+      get: {
+        summary:
+          "M10: the catalogue's partner agreements, each with its state, terms, who signed for the firm and the XOs it publishes (owner, admin)",
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: '{ partners }' }, '403': { description: 'Not an owner or admin' } },
+      },
+      post: {
+        summary:
+          'M10: offer a firm a partner agreement (owner, admin, recent sign-in). Body `{ partner, commissionBps, namespace, months }`',
+        description:
+          'Signed by this instance. Answers the agreement and a one-time code: the firm’s XO server accepts it with both, countersigning with its own key. A namespace is a name prefix ending in "-", "." or "_"; namespaces never overlap.',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': { description: '{ agreement, code }' },
+          '400': { description: 'Bad terms' },
+          '409': { description: 'The namespace overlaps another partner’s' },
+        },
+      },
+    },
+    '/organizations/{orgId}/registry/partners/{agreementId}/end': {
+      post: {
+        summary:
+          "M10: end a partner agreement (owner, admin, recent sign-in). Body `{ reason }`: the partner's token stops and its XOs are no longer sold; licences sold stay in force",
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'agreementId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ agreement }' }, '404': { description: 'No such agreement' } },
+      },
+    },
     '/organizations/{orgId}/registry/verification': {
       get: {
         summary:

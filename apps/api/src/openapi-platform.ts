@@ -160,6 +160,7 @@ export const platformPaths = {
         '201': r('{ package, alreadyPublished: false }'),
         '200': r('{ package, alreadyPublished: true }'),
         '401': r('Not a publish token in force'),
+        '403': r('M10: a partner outside its namespace (or its agreement ended), or anyone else in a partner’s namespace'),
         '409': r('This version is already there with other content'),
         '422': r('Not a valid package'),
       },
@@ -354,6 +355,69 @@ export const platformPaths = {
       security: [],
       parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
       responses: { '200': r('{ challengers }'), '401': r('No token, or not one in force') },
+    },
+  },
+  '/registry/v1/catalogues/{orgId}/partners/{agreementId}': {
+    get: {
+      summary:
+        'M10: a partner agreement, with the keys it is signed with: opened by its code (`X-XO-Partner-Code`) before it is accepted, by the partner’s token after',
+      security: [],
+      parameters: [
+        { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'agreementId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': r('{ agreement: { agreementId, partner, terms, envelope, state, … }, hostKeys }'),
+        '401': r('That code or token does not open it'),
+      },
+    },
+  },
+  '/registry/v1/catalogues/{orgId}/partners/{agreementId}/accept': {
+    post: {
+      summary: "M10: the partner's countersignature. Body `{ code, signature: { keyid, sig }, publicKeyPem, signedBy }`",
+      description:
+        "The signature is over the agreement's DSSE pre-authentication bytes (payload type `application/vnd.xo.partner-agreement+json`), made with the key given. The agreement is then in force, signed by both parties, and the partner's publish token is answered once.",
+      security: [],
+      parameters: [
+        { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'agreementId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': r('{ agreement, token }'),
+        '400': r('A bad signature or key'),
+        '401': r('That code does not open it'),
+        '412': r('Already accepted or ended'),
+        '422': r('The signature is not over this agreement'),
+      },
+    },
+  },
+  '/registry/v1/catalogues/{orgId}/partner': {
+    get: {
+      summary:
+        "M10: the partner's own view (its token): its agreement, its XOs and their licences, their sales, and what its contributors are owed",
+      security: [],
+      parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+      responses: { '200': r('{ agreement, xos, orders, balances, ledger }'), '401': r('Not a partner’s token in force') },
+    },
+  },
+  '/registry/v1/catalogues/{orgId}/partner/licenses/{name}': {
+    put: {
+      summary: 'M10: a partner sets the licence, price and royalty split of one of its XOs (its token; names in its namespace only)',
+      description:
+        'The same body as an owner’s licence (X5). Each sale credits the catalogue its commission under the agreement, then the split.',
+      security: [],
+      parameters: [
+        { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'name', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': r('{ name, license }'),
+        '400': r('A bad licence'),
+        '401': r('Not a partner’s token in force'),
+        '403': r('Outside its namespace, or its agreement ended'),
+        '404': r('No such XO'),
+        '422': r('A bad royalty split'),
+      },
     },
   },
   '/registry/v1/payments/webhook': {

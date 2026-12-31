@@ -189,7 +189,7 @@ export async function registryFetch(
   env: Readonly<Record<string, string | undefined>>,
   url: string,
   init: {
-    readonly method?: 'GET' | 'POST';
+    readonly method?: 'GET' | 'POST' | 'PUT';
     readonly token?: string;
     readonly body?: Uint8Array;
     readonly contentType?: string;
@@ -821,8 +821,10 @@ export async function publishTo(
       return {};
     }
   })();
-  if (r.status === 401 || r.status === 403)
-    throw new XoError(ErrorCode.PRECONDITION_FAILED, `${s.name} refused this connection’s token for publishing`);
+  if (r.status === 401) throw new XoError(ErrorCode.PRECONDITION_FAILED, `${s.name} refused this connection’s token for publishing`);
+  // M10: a partner publishing outside its namespace, or anyone publishing in a partner's: the catalogue says which
+  if (r.status === 403)
+    throw new XoError(ErrorCode.RUNTIME_PERMISSION_DENIED, body.error?.message ?? `${s.name} does not let this connection publish that`);
   if (r.status === 409)
     throw new XoError(ErrorCode.ALREADY_EXISTS, body.error?.message ?? `${s.name} already holds this version with other content`);
   if (r.status !== 200 && r.status !== 201) upstream(`${s.name} did not take it: ${body.error?.message ?? `it answered ${r.status}`}`);

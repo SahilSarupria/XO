@@ -19,6 +19,7 @@ import { formatDate, formatMoney } from '../domain/locale';
 import { CatalogueSales } from './CatalogueSales';
 import { OrgScoreChecks } from './ScoreChecks';
 import { CatalogueFederation } from './Federation';
+import { CataloguePartners } from './Partners';
 
 const STATE_LABEL = {
   waiting_for_dns: 'Waiting for the DNS record',
@@ -188,6 +189,11 @@ function OrgCard(props: { org: OrganizationSummary; onChanged: () => void }) {
       {manages && hosted?.hosting === true ? (
         <Disclosure summary="XO catalogue">
           <Catalogue orgId={o.orgId} catalogue={hosted} onChanged={catalogue.reload} />
+        </Disclosure>
+      ) : null}
+      {manages && hosted?.hosting === true ? (
+        <Disclosure summary="Partners">
+          <CataloguePartners orgId={o.orgId} />
         </Disclosure>
       ) : null}
       {manages && hosted?.hosting === true ? (

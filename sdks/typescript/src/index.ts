@@ -596,6 +596,21 @@ export class XoClient {
     return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/registry/orders/${encodeURIComponent(orderId)}/end`, query, body);
   }
 
+  /** GET /organizations/{orgId}/registry/partners — M10: the catalogue's partner agreements, each with its state, terms, who signed for the firm and the XOs it publishes (owner, admin) */
+  listOrganizationsRegistryPartners<T = unknown>(orgId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/organizations/${encodeURIComponent(orgId)}/registry/partners`, query);
+  }
+
+  /** POST /organizations/{orgId}/registry/partners — M10: offer a firm a partner agreement (owner, admin, recent sign-in). Body `{ partner, commissionBps, namespace, months }` */
+  postOrganizationsRegistryPartners<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/registry/partners`, query, body);
+  }
+
+  /** POST /organizations/{orgId}/registry/partners/{agreementId}/end — M10: end a partner agreement (owner, admin, recent sign-in). Body `{ reason }`: the partner's token stops and its XOs are no longer sold; licences sold stay in force */
+  postOrganizationsRegistryPartnersEnd<T = unknown>(orgId: string, agreementId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/registry/partners/${encodeURIComponent(agreementId)}/end`, query, body);
+  }
+
   /** POST /organizations/{orgId}/registry/payouts — X5: record royalties paid to a contributor (owner, recent sign-in). Body `{ recipient, amount, currency, reference, ledger? }` */
   postOrganizationsRegistryPayouts<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/registry/payouts`, query, body);
@@ -859,6 +874,26 @@ export class XoClient {
   /** POST /registry/v1/catalogues/{orgId}/packages/{packageId}/scores — X6: publish a score for an XO in the catalogue (a publish token). Body: a signed score report `{ envelope, publicKeyPem }` */
   postRegistryCataloguesPackagesScores<T = unknown>(orgId: string, packageId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/packages/${encodeURIComponent(packageId)}/scores`, query, body);
+  }
+
+  /** GET /registry/v1/catalogues/{orgId}/partner — M10: the partner's own view (its token): its agreement, its XOs and their licences, their sales, and what its contributors are owed */
+  listRegistryCataloguesPartner<T = unknown>(orgId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/partner`, query);
+  }
+
+  /** PUT /registry/v1/catalogues/{orgId}/partner/licenses/{name} — M10: a partner sets the licence, price and royalty split of one of its XOs (its token; names in its namespace only) */
+  putRegistryCataloguesPartnerLicenses<T = unknown>(orgId: string, name: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/partner/licenses/${encodeURIComponent(name)}`, query, body);
+  }
+
+  /** GET /registry/v1/catalogues/{orgId}/partners/{agreementId} — M10: a partner agreement, with the keys it is signed with: opened by its code (`X-XO-Partner-Code`) before it is accepted, by the partner’s token after */
+  getRegistryCataloguesPartners<T = unknown>(orgId: string, agreementId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/partners/${encodeURIComponent(agreementId)}`, query);
+  }
+
+  /** POST /registry/v1/catalogues/{orgId}/partners/{agreementId}/accept — M10: the partner's countersignature. Body `{ code, signature: { keyid, sig }, publicKeyPem, signedBy }` */
+  postRegistryCataloguesPartnersAccept<T = unknown>(orgId: string, agreementId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/partners/${encodeURIComponent(agreementId)}/accept`, query, body);
   }
 
   /** GET /registry/v1/conformance — X20: this instance's conformance (XO_PROTOCOL §4): the Distribution, Loader and Benchmark Engine suites run against it, once per process */
@@ -2091,6 +2126,16 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/licenses/${encodeURIComponent(orderId)}/check`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/hosted-registries/partner-agreements — M10: the partner agreements this workspace signed with catalogues */
+  listWorkspacesHostedRegistriesPartnerAgreements<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/partner-agreements`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/hosted-registries/partner-agreements — M10: accept a catalogue's partner agreement (manage, recent sign-in): checked, countersigned with this server's key, and the catalogue connected with the partner token */
+  postWorkspacesHostedRegistriesPartnerAgreements<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/partner-agreements`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/hosted-registries/signing-key — X6: this server's signing key, which a catalogue's owners register this server as a verified runner with */
   listWorkspacesHostedRegistriesSigningKey<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/signing-key`, query);
@@ -2144,6 +2189,16 @@ export class XoClient {
   /** GET /workspaces/{workspaceId}/hosted-registries/{registryId}/packages/{packageId}/scores — X6: an XO's scores in the catalogue: what stands, every report, its challenges */
   listWorkspacesHostedRegistriesPackagesScores<T = unknown>(workspaceId: string, registryId: string, packageId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}/packages/${encodeURIComponent(packageId)}/scores`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/hosted-registries/{registryId}/partner — M10: as a partner of the catalogue: the agreement, your XOs and their licences, their sales, and what your people are owed */
+  listWorkspacesHostedRegistriesPartner<T = unknown>(workspaceId: string, registryId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}/partner`, query);
+  }
+
+  /** PUT /workspaces/{workspaceId}/hosted-registries/{registryId}/partner/licenses/{name} — M10: price one of the XOs you resell through the catalogue (manage, recent sign-in) */
+  putWorkspacesHostedRegistriesPartnerLicenses<T = unknown>(workspaceId: string, registryId: string, name: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}/partner/licenses/${encodeURIComponent(name)}`, query, body);
   }
 
   /** POST /workspaces/{workspaceId}/hosted-registries/{registryId}/publish — X4: publish one of this workspace's XOs (its kept archive) to the catalogue (manage, recent sign-in; a publish token) */

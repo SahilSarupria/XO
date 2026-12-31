@@ -234,7 +234,11 @@ export class Catalogue {
   }
 
   /** Publishes an archive: checked in full, kept with its bytes. The same bytes again are already there. */
-  async publish(bytes: Uint8Array): Promise<{ readonly record: PackageRecord; readonly already: boolean }> {
+  async publish(
+    bytes: Uint8Array,
+    /** M10: who may publish this name (a partner only in its namespace); throws to refuse. */
+    admit?: (identity: { readonly name: string; readonly version: string }) => Promise<void>,
+  ): Promise<{ readonly record: PackageRecord; readonly already: boolean }> {
     if (bytes.length === 0 || bytes.length > MAX_ARCHIVE_BYTES)
       throw new XoError(
         ErrorCode.INVALID_ARGUMENT,
@@ -243,6 +247,7 @@ export class Catalogue {
     const unpacked = await unpackArchive(bytes);
     if (!unpacked.ok) throw unpacked.error;
     const { name, version, merkleRoot } = unpacked.value.manifest;
+    if (admit !== undefined) await admit({ name, version });
     return serial(`${this.dir}:publish`, async () => {
       const same = (await this.packages.listAll()).find((r) => r.manifest.name === name && r.manifest.version === version);
       if (same !== undefined) {

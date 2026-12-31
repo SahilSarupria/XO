@@ -49,6 +49,11 @@ import {
 import { parseOrganisation, type OrganisationAnswer, type OrganisationView } from './wire-organisation';
 import {
   parseCatalogueSales,
+  parseAccepted,
+  parsePartnerAgreement,
+  parsePartnerAgreements,
+  parsePartnerOverview,
+  parseSignedAgreements,
   parseConformance,
   parseMirrorMade,
   parseMirrors,
@@ -71,6 +76,9 @@ import {
   parseWorkspaceLicenses,
   parseXoLicense,
   type CatalogueSales,
+  type PartnerAgreement,
+  type PartnerOverview,
+  type SignedAgreement,
   type CatalogueMirror,
   type ConformanceReport,
   type MirrorSync,
@@ -3285,6 +3293,58 @@ export class XoClient {
   }
   registryUpdates(ws: string, registryId: string): Promise<Result<RegistryUpdate[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/hosted-registries/${enc(registryId)}/updates`, parseRegistryUpdates);
+  }
+
+  // ---- M10: partner agreements
+  cataloguePartners(orgId: string): Promise<Result<PartnerAgreement[]>> {
+    return this.call('GET', `/organizations/${enc(orgId)}/registry/partners`, parsePartnerAgreements);
+  }
+  offerPartnerAgreement(
+    orgId: string,
+    offer: { readonly partner: string; readonly commissionBps: number; readonly namespace: string; readonly months: number },
+  ): Promise<Result<{ readonly agreement: PartnerAgreement; readonly code: string }>> {
+    return this.call(
+      'POST',
+      `/organizations/${enc(orgId)}/registry/partners`,
+      (b) => ({
+        agreement: parsePartnerAgreement((b as { agreement?: unknown })?.agreement),
+        code: String((b as { code?: unknown })?.code ?? ''),
+      }),
+      this.json(offer),
+    );
+  }
+  endPartnerAgreement(orgId: string, agreementId: string, reason: string): Promise<Result<PartnerAgreement>> {
+    return this.call(
+      'POST',
+      `/organizations/${enc(orgId)}/registry/partners/${enc(agreementId)}/end`,
+      (b) => parsePartnerAgreement((b as { agreement?: unknown })?.agreement),
+      this.json({ reason }),
+    );
+  }
+  signedAgreements(ws: string): Promise<Result<SignedAgreement[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/hosted-registries/partner-agreements`, parseSignedAgreements);
+  }
+  acceptPartnerAgreement(
+    ws: string,
+    input: { readonly url: string; readonly agreementId: string; readonly code: string; readonly signedBy: string },
+  ): Promise<Result<SignedAgreement>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/hosted-registries/partner-agreements`, parseAccepted, this.json(input));
+  }
+  partnerOverview(ws: string, registryId: string): Promise<Result<PartnerOverview>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/hosted-registries/${enc(registryId)}/partner`, parsePartnerOverview);
+  }
+  setPartnerLicense(
+    ws: string,
+    registryId: string,
+    name: string,
+    license: Parameters<XoClient['setXoLicense']>[2],
+  ): Promise<Result<XoLicense>> {
+    return this.call(
+      'PUT',
+      `/workspaces/${enc(ws)}/hosted-registries/${enc(registryId)}/partner/licenses/${enc(name)}`,
+      (b) => parseXoLicense((b as { license?: unknown })?.license),
+      this.json(license),
+    );
   }
 
   // ---- X20: mirrors, federation peers and conformance

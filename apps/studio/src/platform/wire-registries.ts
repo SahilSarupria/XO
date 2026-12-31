@@ -750,3 +750,134 @@ export function parseConformance(v: unknown): ConformanceReport {
     }),
   };
 }
+
+// ---- M10: partner agreements ---------------------------------------------------------------------------------------------
+
+export interface PartnerTerms {
+  readonly commissionBps: number;
+  readonly namespace: string;
+  readonly startsAt: string;
+  readonly endsAt: string;
+}
+export interface PartnerAgreement {
+  readonly agreementId: string;
+  readonly partner: string;
+  readonly terms: PartnerTerms;
+  readonly state: 'offered' | 'in_force' | 'ended';
+  readonly signedBy: string | null;
+  readonly createdAt: string;
+  readonly endedAt?: string;
+  readonly reason?: string;
+  readonly xos: readonly string[];
+}
+function parsePartnerTerms(v: unknown, p: string): PartnerTerms {
+  const o = obj(v, p);
+  return {
+    commissionBps: num(o['commissionBps'], `${p}.commissionBps`),
+    namespace: str(o['namespace'], `${p}.namespace`),
+    startsAt: str(o['startsAt'], `${p}.startsAt`),
+    endsAt: str(o['endsAt'], `${p}.endsAt`),
+  };
+}
+export function parsePartnerAgreement(v: unknown, p = 'agreement'): PartnerAgreement {
+  const o = obj(v, p);
+  const state = o['state'];
+  const key = o['partnerKey'] !== undefined && o['partnerKey'] !== null ? obj(o['partnerKey'], `${p}.partnerKey`) : undefined;
+  const endedAt = optStr(o['endedAt'], `${p}.endedAt`);
+  const reason = optStr(o['reason'], `${p}.reason`);
+  return {
+    agreementId: str(o['agreementId'], `${p}.agreementId`),
+    partner: str(obj(o['partner'] ?? {}, `${p}.partner`)['name'] ?? '', `${p}.partner.name`),
+    terms: parsePartnerTerms(o['terms'], `${p}.terms`),
+    state: state === 'in_force' || state === 'ended' ? state : 'offered',
+    signedBy: key !== undefined && typeof key['signedBy'] === 'string' ? key['signedBy'] : null,
+    createdAt: str(o['createdAt'] ?? '', `${p}.createdAt`),
+    ...(endedAt !== undefined ? { endedAt } : {}),
+    ...(reason !== undefined ? { reason } : {}),
+    xos: arr(o['xos'] ?? [], `${p}.xos`).map((x, i) => str(x, `${p}.xos[${i}]`)),
+  };
+}
+export function parsePartnerAgreements(v: unknown): PartnerAgreement[] {
+  return arr(obj(v, 'body')['partners'] ?? [], 'partners').map((x, i) => parsePartnerAgreement(x, `partners[${i}]`));
+}
+
+/** A partner agreement this workspace signed. */
+export interface SignedAgreement {
+  readonly agreementId: string;
+  readonly registryId: string;
+  readonly catalogue: string;
+  readonly terms: PartnerTerms;
+  readonly grants: readonly string[];
+  readonly signedBy: string;
+  readonly acceptedAt: string;
+}
+function parseSigned(v: unknown, p: string): SignedAgreement {
+  const o = obj(v, p);
+  return {
+    agreementId: str(o['agreementId'], `${p}.agreementId`),
+    registryId: str(o['registryId'], `${p}.registryId`),
+    catalogue: str(obj(o['catalogue'] ?? {}, `${p}.catalogue`)['name'] ?? '', `${p}.catalogue.name`),
+    terms: parsePartnerTerms(o['terms'], `${p}.terms`),
+    grants: arr(o['grants'] ?? [], `${p}.grants`).map((g, i) => str(g, `${p}.grants[${i}]`)),
+    signedBy: str(o['signedBy'] ?? '', `${p}.signedBy`),
+    acceptedAt: str(o['acceptedAt'] ?? '', `${p}.acceptedAt`),
+  };
+}
+export function parseSignedAgreements(v: unknown): SignedAgreement[] {
+  return arr(obj(v, 'body')['agreements'] ?? [], 'agreements').map((x, i) => parseSigned(x, `agreements[${i}]`));
+}
+export function parseAccepted(v: unknown): SignedAgreement {
+  return parseSigned(obj(v, 'body')['agreement'], 'agreement');
+}
+
+export interface PartnerOverview {
+  readonly state: 'offered' | 'in_force' | 'ended';
+  readonly terms: PartnerTerms;
+  readonly xos: readonly { readonly name: string; readonly license: XoLicense }[];
+  readonly orders: readonly {
+    readonly orderId: string;
+    readonly name: string;
+    readonly licensee: string;
+    readonly amount: number;
+    readonly currency: string;
+    readonly status: OrderStatus;
+    readonly createdAt: string;
+  }[];
+  readonly balances: readonly RoyaltyBalance[];
+  readonly ledger: 'test' | 'live';
+}
+export function parsePartnerOverview(v: unknown): PartnerOverview {
+  const o = obj(v, 'body');
+  const a = parsePartnerAgreement(o['agreement'], 'agreement');
+  return {
+    state: a.state,
+    terms: a.terms,
+    xos: arr(o['xos'] ?? [], 'xos').map((x, i) => {
+      const r = obj(x, `xos[${i}]`);
+      return { name: str(r['name'], 'name'), license: parseXoLicense(r['license'], `xos[${i}].license`) };
+    }),
+    orders: arr(o['orders'] ?? [], 'orders').map((x, i) => {
+      const r = obj(x, `orders[${i}]`);
+      return {
+        orderId: str(r['orderId'], 'orderId'),
+        name: str(r['name'], 'name'),
+        licensee: str(obj(r['licensee'] ?? {}, 'licensee')['name'] ?? '', 'licensee.name'),
+        amount: num(r['amount'] ?? 0, 'amount'),
+        currency: str(r['currency'] ?? '', 'currency'),
+        status: statusOf(r['status']),
+        createdAt: str(r['createdAt'] ?? '', 'createdAt'),
+      };
+    }),
+    balances: arr(o['balances'] ?? [], 'balances').map((x, i) => {
+      const b = obj(x, `balances[${i}]`);
+      return {
+        recipient: str(b['recipient'], 'recipient'),
+        currency: str(b['currency'], 'currency'),
+        earned: num(b['earned'], 'earned'),
+        paidOut: num(b['paidOut'], 'paidOut'),
+        owed: num(b['owed'], 'owed'),
+      };
+    }),
+    ledger: o['ledger'] === 'test' ? 'test' : 'live',
+  };
+}

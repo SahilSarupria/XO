@@ -19,6 +19,10 @@
  * the public catalogues and their federation peers; each catalogue has a content-addressed index a mirror diffs against; a catalogue
  * mirrors others by pull, each archive checked and kept byte for byte; this instance's own conformance per role is published.
  *
+ * M10: the partner channel (`registry-hosting/partners.ts`) — owners offer a firm a signed agreement (commission, namespace, term);
+ * the firm's server countersigns it and gets a partner publish token; partners publish and price XOs in their namespace and see
+ * their sales; each sale credits the catalogue its commission.
+ *
  * Everything answers 404 on an instance that does not host registries (`XO_REGISTRY_HOSTING`), and for an organisation that does
  * not exist, without saying which.
  */
@@ -33,6 +37,7 @@ import { orgAudit, organizationAuditLog } from './organization-routes.js';
 import { approvalKeyring } from '../pre-execution/approval-keys.js';
 import { keyIdOfPem } from '../library/score-reports.js';
 import { CatalogueMirrors } from '../registry-hosting/mirrors.js';
+import { CataloguePartners, parseTerms, type AgreementView } from '../registry-hosting/partners.js';
 import { instanceConformance } from '../registry-hosting/conformance.js';
 import type { Challenge, ScoreEntry } from '../registry-hosting/verification.js';
 import {
@@ -100,6 +105,8 @@ export function registerRegistryHostingRoutes(
   // ---- what other instances call ----------------------------------------------------------------------------------------
 
   const mirrorsOf = (orgId: string) => new CatalogueMirrors(dataConfig.dataRootDir, orgId, env);
+  const partnersOf = async (c: Catalogue) =>
+    new CataloguePartners(dataConfig.dataRootDir, { id: c.orgId, name: (await orgs.get(c.orgId))?.name ?? c.orgId });
   const selfUrl = (orgId: string): string | null => {
     const base = publicNotifyBase(env);
     return base === undefined ? null : `${base}${REGISTRY_PUBLIC_PREFIX}/catalogues/${orgId}`;
@@ -259,13 +266,36 @@ export function registerRegistryHostingRoutes(
     guarded(async (req) => {
       const c = await catalogueOf(req.params['orgId']);
       const who = await c.authorize(bearer(req), 'publish');
-      const { record, already } = await c.publish(new Uint8Array(await req.rawBody()));
+      // M10: a partner publishes only in its namespace, while its agreement is in force; nobody else publishes in a partner's
+      const partners = await partnersOf(c);
+      const mine = await partners.ofToken(who.tokenId);
+      const { record, already } = await c.publish(new Uint8Array(await req.rawBody()), async ({ name }) => {
+        if (mine !== undefined) {
+          if (mine.state !== 'in_force')
+            throw new XoError(ErrorCode.RUNTIME_PERMISSION_DENIED, 'your partner agreement with this catalogue has ended');
+          if (!name.startsWith(mine.terms.namespace))
+            throw new XoError(
+              ErrorCode.RUNTIME_PERMISSION_DENIED,
+              `as a partner you publish XOs whose names start with "${mine.terms.namespace}"`,
+            );
+          return;
+        }
+        const theirs = await partners.covering(name);
+        if (theirs !== undefined && theirs.state === 'in_force')
+          throw new XoError(
+            ErrorCode.RUNTIME_PERMISSION_DENIED,
+            `names starting with "${theirs.terms.namespace}" are ${theirs.partner.name}’s, under its partner agreement`,
+          );
+      });
       if (!already)
         await orgAudit(dataConfig, c.orgId, who.tokenId ?? 'registry-token', 'service', undefined, {
           event: 'registry.package_published',
           result: 'succeeded',
           target: { kind: 'xo', id: record.id, label: `${record.manifest.name}@${record.manifest.version}` },
-          detail: { tokenId: who.tokenId ?? null },
+          detail: {
+            tokenId: who.tokenId ?? null,
+            ...(mine !== undefined ? { partner: mine.partner.name, agreementId: mine.agreementId } : {}),
+          },
         });
       return json(already ? 200 : 201, { package: packageView(record), alreadyPublished: already });
     }),
@@ -317,6 +347,10 @@ export function registerRegistryHostingRoutes(
       if (b['seats'] !== undefined && !Number.isInteger(b['seats']))
         throw new XoError(ErrorCode.INVALID_ARGUMENT, '"seats" is a whole number');
       const sales = await salesOf(c);
+      // M10: a partner's XO is sold while its agreement is in force, the catalogue keeping its commission
+      const partner = await (await partnersOf(c)).covering(name);
+      if (partner !== undefined && partner.state !== 'in_force')
+        throw new XoError(ErrorCode.PRECONDITION_FAILED, `${name} is no longer sold here: its partner agreement has ended`);
       const { order, key } = await sales.order(
         {
           name,
@@ -325,6 +359,9 @@ export function registerRegistryHostingRoutes(
           ...(who.tokenId !== undefined ? { tokenId: who.tokenId } : {}),
         },
         provider,
+        partner === undefined
+          ? undefined
+          : { agreementId: partner.agreementId, recipient: `${sales.catalogue.name} (catalogue)`, bps: partner.terms.commissionBps },
       );
       await organizationAuditLog(dataConfig, c.orgId).append({
         event: 'registry.license_ordered',
@@ -569,6 +606,133 @@ export function registerRegistryHostingRoutes(
       const c = await catalogueOf(req.params['orgId']);
       await c.authorize(bearer(req), 'read');
       return json(200, { challengers: await c.verification().challengers() });
+    }),
+  );
+
+  // ---- M10: the partner channel ------------------------------------------------------------------------------------------
+
+  const agreementId = (req: ApiRequest): string => {
+    const id = req.params['agreementId'] ?? '';
+    if (!/^pag_[0-9a-f]{16}$/.test(id)) throw new NotFoundError(`partner agreement "${id}"`);
+    return id;
+  };
+  /** The partner a publish token belongs to; 401 for any other token. */
+  async function partnerOf(c: Catalogue, req: ApiRequest): Promise<{ readonly agreement: AgreementView; readonly tokenId: string }> {
+    const who = await c.authorize(bearer(req), 'publish');
+    const agreement = await (await partnersOf(c)).ofToken(who.tokenId);
+    if (agreement === undefined || who.tokenId === undefined)
+      throw new AuthError(ErrorCode.AUTH_TOKEN_INVALID, 'this is not a partner’s token');
+    return { agreement, tokenId: who.tokenId };
+  }
+  const hostKeys = async () => [...(await keyring()).publicKeys].map(([keyId, publicKeyPem]) => ({ keyId, publicKeyPem }));
+
+  router.get(
+    `${REGISTRY_PUBLIC_PREFIX}/catalogues/:orgId/partners/:agreementId`,
+    guarded(async (req) => {
+      const c = await catalogueOf(req.params['orgId']);
+      const id = agreementId(req);
+      const partners = await partnersOf(c);
+      const code = header(req, 'x-xo-partner-code');
+      const agreement =
+        code !== undefined
+          ? await partners.openByCode(id, code)
+          : await (async () => {
+              const p = await partnerOf(c, req);
+              if (p.agreement.agreementId !== id) throw new AuthError(ErrorCode.AUTH_TOKEN_INVALID, 'this is not your agreement');
+              return p.agreement;
+            })();
+      return json(200, { agreement, hostKeys: await hostKeys() });
+    }),
+  );
+
+  router.post(
+    `${REGISTRY_PUBLIC_PREFIX}/catalogues/:orgId/partners/:agreementId/accept`,
+    guarded(async (req) => {
+      const c = await catalogueOf(req.params['orgId']);
+      const id = agreementId(req);
+      const b = await body(req);
+      const sig = b['signature'] as { keyid?: unknown; sig?: unknown } | undefined;
+      if (
+        typeof sig?.keyid !== 'string' ||
+        typeof sig.sig !== 'string' ||
+        typeof b['publicKeyPem'] !== 'string' ||
+        typeof b['signedBy'] !== 'string'
+      )
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, 'acceptance is { code, signature: { keyid, sig }, publicKeyPem, signedBy }');
+      const done = await (
+        await partnersOf(c)
+      ).accept(
+        id,
+        typeof b['code'] === 'string' ? b['code'] : undefined,
+        { keyid: sig.keyid, sig: sig.sig, publicKeyPem: b['publicKeyPem'], signedBy: b['signedBy'].trim() },
+        async (label) => {
+          const made = await c.createToken('publish', label.slice(0, 80), `partner:${id}`);
+          return { tokenId: made.token.tokenId, secret: made.secret };
+        },
+      );
+      await organizationAuditLog(dataConfig, c.orgId).append({
+        event: 'registry.partner_accepted',
+        result: 'succeeded',
+        actor: { identityId: `partner:${id}`, kind: 'service' },
+        target: { kind: 'partner_agreement', id, label: done.agreement.partner.name },
+        detail: { signedBy: done.agreement.partnerKey?.signedBy ?? null, keyId: done.agreement.partnerKey?.keyId ?? null },
+      });
+      return json(200, { agreement: done.agreement, token: done.secret, note: 'the partner’s publish token is shown once' });
+    }),
+  );
+
+  router.get(
+    `${REGISTRY_PUBLIC_PREFIX}/catalogues/:orgId/partner`,
+    guarded(async (req) => {
+      const c = await catalogueOf(req.params['orgId']);
+      const { agreement } = await partnerOf(c, req);
+      const sales = await salesOf(c);
+      const offers = await sales.offers();
+      const names = [
+        ...new Set((await c.packages.listAll()).map((r) => r.manifest.name).filter((n) => n.startsWith(agreement.terms.namespace))),
+      ].sort();
+      const orders = (await sales.listOrders(1000)).filter((o) => names.includes(o.name));
+      const recipients = new Set(names.flatMap((n) => (offers[n]?.royaltySplit ?? []).map((s) => s.recipient)));
+      const live = await sales.settlement(provider?.name === 'test');
+      return json(200, {
+        agreement,
+        xos: names.map((name) => ({ name, license: offerView(offers[name]) })),
+        orders,
+        balances: live.balances.filter((x) => recipients.has(x.recipient)),
+        ledger: provider?.name === 'test' ? 'test' : 'live',
+      });
+    }),
+  );
+
+  router.put(
+    `${REGISTRY_PUBLIC_PREFIX}/catalogues/:orgId/partner/licenses/:name`,
+    guarded(async (req) => {
+      const c = await catalogueOf(req.params['orgId']);
+      const { agreement, tokenId } = await partnerOf(c, req);
+      if (agreement.state !== 'in_force')
+        throw new XoError(ErrorCode.RUNTIME_PERMISSION_DENIED, 'your partner agreement with this catalogue has ended');
+      const name = req.params['name'] ?? '';
+      if (!name.startsWith(agreement.terms.namespace))
+        throw new XoError(
+          ErrorCode.RUNTIME_PERMISSION_DENIED,
+          `as a partner you price XOs whose names start with "${agreement.terms.namespace}"`,
+        );
+      if (!NAME.test(name) || !(await c.packages.listAll()).some((r) => r.manifest.name === name))
+        throw new NotFoundError(`package "${name}"`);
+      const b = await body(req);
+      const expected = b['expectedRevision'];
+      if (expected !== undefined && !Number.isInteger(expected))
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, '"expectedRevision" is the revision you read');
+      const offer = await (
+        await salesOf(c)
+      ).setOffer(parseOffer(name, b), `partner:${agreement.agreementId}`, expected as number | undefined);
+      await orgAudit(dataConfig, c.orgId, tokenId, 'service', undefined, {
+        event: 'registry.license_terms_set',
+        result: 'succeeded',
+        target: { kind: 'xo', id: name, label: name },
+        detail: { licenseType: offer.licenseType, price: offer.price ?? null, revision: offer.revision, partner: agreement.partner.name },
+      });
+      return json(200, { name, license: offerView(offer) });
     }),
   );
 
@@ -970,6 +1134,62 @@ export function registerRegistryHostingRoutes(
         detail: { peers: peers.length },
       });
       return json(200, { peers });
+    }),
+  );
+
+  // ---- M10: partner agreements ---------------------------------------------------------------------------------------------
+
+  router.get(
+    '/organizations/:orgId/registry/partners',
+    guarded(async (req) => {
+      const { c } = await admin(req, 'see its partners', false);
+      const partners = await partnersOf(c);
+      const names = (await c.packages.listAll()).map((r) => r.manifest.name);
+      return json(200, {
+        partners: (await partners.list()).map((a) => ({
+          ...a,
+          xos: [...new Set(names.filter((n) => n.startsWith(a.terms.namespace)))].sort(),
+        })),
+      });
+    }),
+  );
+
+  router.post(
+    '/organizations/:orgId/registry/partners',
+    guarded(async (req) => {
+      const { c, me, kind, role } = await admin(req, 'offer a partner agreement', true);
+      const { partner, terms } = parseTerms(await body(req));
+      const made = await (await partnersOf(c)).offer({ partner, terms }, (await keyring()).active, me);
+      await orgAudit(dataConfig, c.orgId, me, kind, role, {
+        event: 'registry.partner_offered',
+        result: 'succeeded',
+        target: { kind: 'partner_agreement', id: made.agreement.agreementId, label: partner },
+        detail: { commissionBps: terms.commissionBps, namespace: terms.namespace, endsAt: terms.endsAt },
+      });
+      return json(201, {
+        agreement: made.agreement,
+        code: made.code,
+        note: 'give the partner the agreement id and this code (shown once); their XO server accepts it with its own key',
+      });
+    }),
+  );
+
+  router.post(
+    '/organizations/:orgId/registry/partners/:agreementId/end',
+    guarded(async (req) => {
+      const { c, me, kind, role } = await admin(req, 'end a partner agreement', true);
+      const reason = (await body(req))['reason'];
+      if (typeof reason !== 'string' || reason.trim().length < 3 || reason.length > 300)
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, '"reason" says why, in 3 to 300 characters');
+      const ended = await (await partnersOf(c)).end(agreementId(req), me, reason.trim());
+      if (ended.tokenId !== undefined) await c.revokeToken(ended.tokenId, me).catch(() => undefined);
+      await orgAudit(dataConfig, c.orgId, me, kind, role, {
+        event: 'registry.partner_ended',
+        result: 'succeeded',
+        target: { kind: 'partner_agreement', id: ended.agreementId, label: ended.partner.name },
+        detail: { reason: reason.trim() },
+      });
+      return json(200, { agreement: ended });
     }),
   );
 }

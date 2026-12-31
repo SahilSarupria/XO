@@ -1065,6 +1065,51 @@ export const studioPaths = {
       },
     },
   },
+  '/workspaces/{workspaceId}/hosted-registries/partner-agreements': {
+    get: {
+      summary: 'M10: the partner agreements this workspace signed with catalogues',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok('{ agreements: [{ agreementId, registryId, catalogue, terms, grants, signedBy, acceptedAt, envelope }] }'),
+        ...standard(),
+      },
+    },
+    post: {
+      summary:
+        "M10: accept a catalogue's partner agreement (manage, recent sign-in): checked, countersigned with this server's key, and the catalogue connected with the partner token",
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      requestBody: body(obj({ url: str, agreementId: str, code: str, signedBy: str }, ['url', 'agreementId', 'code'])),
+      responses: {
+        '201': ok('{ agreement, registry }'),
+        '400': R_400,
+        '403': R_403,
+        '412': ok('A wrong code, or the agreement is already accepted or ended'),
+        '422': ok('The catalogue’s signature does not check out'),
+        '502': ok('Not reachable'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/hosted-registries/{registryId}/partner': {
+    get: {
+      summary: 'M10: as a partner of the catalogue: the agreement, your XOs and their licences, their sales, and what your people are owed',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('registryId')],
+      description: 'Answers 404 when this connection is not a partner’s there, or the agreement ended.',
+      responses: { '200': ok('{ agreement, xos, orders, balances, ledger }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/hosted-registries/{registryId}/partner/licenses/{name}': {
+    put: {
+      summary: 'M10: price one of the XOs you resell through the catalogue (manage, recent sign-in)',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('registryId'), pathParam('name')],
+      requestBody: body({ type: 'object' }),
+      responses: { '200': ok('{ name, license }'), '400': R_400, '403': R_403, '412': ok('Changed meanwhile'), ...standard() },
+    },
+  },
   '/workspaces/{workspaceId}/hosted-registries/{registryId}/updates': {
     get: {
       summary: 'X4: for each XO installed here that the catalogue holds a newer version of, the newest',

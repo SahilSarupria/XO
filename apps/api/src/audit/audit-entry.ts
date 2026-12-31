@@ -258,6 +258,12 @@ export const AUDIT_EVENTS = [
   'registry.mirror_removed',
   'registry.mirror_synced',
   'registry.peers_set',
+  // M10: partner agreements of a catalogue, and a workspace accepting one
+  'registry.partner_offered',
+  'registry.partner_accepted',
+  'registry.partner_ended',
+  'hosted_registry.partner_agreement_accepted',
+  'xo.partner_license_set',
   'organization.member_added',
   'organization.member_role_changed',
   'organization.member_removed',

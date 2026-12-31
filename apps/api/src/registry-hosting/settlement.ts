@@ -81,16 +81,27 @@ export function apportion(amount: number, bps: readonly number[]): number[] {
   return floors;
 }
 
-/** The lines of one sale: cash in, the platform fee, each recipient's share. */
-export function saleLines(amount: number, currency: string, split: readonly RoyaltyShare[], platformBps: number): LedgerLine[] {
+/**
+ * The lines of one sale: cash in, the platform fee, then (M10, a partner's XO) the catalogue's commission of what is left, then each
+ * recipient's share of the rest.
+ */
+export function saleLines(
+  amount: number,
+  currency: string,
+  split: readonly RoyaltyShare[],
+  platformBps: number,
+  commission?: { readonly recipient: string; readonly bps: number },
+): LedgerLine[] {
   const fee = Math.floor((amount * platformBps) / 10_000);
+  const cut = commission === undefined ? 0 : Math.floor(((amount - fee) * commission.bps) / 10_000);
   const shares = apportion(
-    amount - fee,
+    amount - fee - cut,
     split.map((s) => s.bps),
   );
   return [
     { account: `cash:${currency}`, debit: amount, credit: 0 },
     ...(fee > 0 ? [{ account: 'platform', debit: 0, credit: fee }] : []),
+    ...(cut > 0 && commission !== undefined ? [{ account: `payable:${commission.recipient}`, debit: 0, credit: cut }] : []),
     ...split.map((s, i) => ({ account: `payable:${s.recipient}`, debit: 0, credit: shares[i]! })),
   ].filter((l) => l.debit > 0 || l.credit > 0 || l.account.startsWith('cash:'));
 }
@@ -166,6 +177,8 @@ export class SettlementLedger {
     readonly currency: string;
     readonly split: readonly RoyaltyShare[];
     readonly platformBps: number;
+    /** M10: a partner's XO: the catalogue's commission. */
+    readonly commission?: { readonly recipient: string; readonly bps: number };
   }): Promise<LedgerEntry | undefined> {
     if (!Number.isInteger(input.amount) || input.amount <= 0)
       throw new XoError(ErrorCode.INVALID_ARGUMENT, 'a sale is a positive whole amount');
@@ -177,7 +190,7 @@ export class SettlementLedger {
             kind: 'sale',
             currency: input.currency,
             reference: input.orderId,
-            lines: saleLines(input.amount, input.currency, input.split, input.platformBps),
+            lines: saleLines(input.amount, input.currency, input.split, input.platformBps, input.commission),
           },
     );
   }

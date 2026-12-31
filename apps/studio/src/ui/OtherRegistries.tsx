@@ -12,6 +12,8 @@
  * own, are a click away. Publishers publish the score their own suite run measured. A connection made with a runner token lists the
  * challenges waiting and re-runs them, step by step.
  *
+ * M10: a firm signs a catalogue's partner agreement here; as a partner it prices the XOs it resells and sees their sales.
+ *
  * X20: an XO mirrored from another catalogue says where it came from; any connection can be checked against the protocol's Registry
  * conformance suite.
  */
@@ -23,6 +25,7 @@ import { formatMinor, priceWords, type HostedRegistry, type RemoteXo, type Works
 import { allowsWords, splitWords } from './CatalogueSales';
 import { BeARunner, LazyDisclosure, RunnerPanel, ScoreDetails, ScoreLine } from './ScoreChecks';
 import { ConformanceCheck } from './Federation';
+import { JoinAsPartner, PartnerPanel } from './Partners';
 import type { LibraryItem } from '../platform/wire-studio';
 import { Badge, Button, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
@@ -33,6 +36,8 @@ export function OtherRegistries(props: { workspace: Workspace; local: readonly L
   const ws = props.workspace.workspaceId;
   const registries = useLoad(() => client.hostedRegistries(ws), [client, ws]);
   const licenses = useLoad(() => client.workspaceLicenses(ws), [client, ws]);
+  const agreements = useLoad(() => client.signedAgreements(ws), [client, ws]);
+  const partnerOf = new Set((loadedValue(agreements.state) ?? []).map((a) => a.registryId));
   const [url, setUrl] = useState('');
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
@@ -74,6 +79,7 @@ export function OtherRegistries(props: { workspace: Workspace; local: readonly L
           registry={r}
           local={props.local}
           licenses={(loadedValue(licenses.state) ?? []).filter((l) => l.registryId === r.registryId)}
+          partner={partnerOf.has(r.registryId)}
           onLicensed={licenses.reload}
           onChanged={props.onChanged}
           onRemoved={registries.reload}
@@ -118,6 +124,15 @@ export function OtherRegistries(props: { workspace: Workspace; local: readonly L
         <p className="muted small">{whyNot(props.workspace.role, 'manage', 'connecting another registry')}</p>
       ) : null}
       {manages ? <BeARunner workspace={props.workspace} /> : null}
+      {manages ? (
+        <JoinAsPartner
+          workspace={props.workspace}
+          onJoined={() => {
+            registries.reload();
+            agreements.reload();
+          }}
+        />
+      ) : null}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
     </section>
   );
@@ -128,6 +143,8 @@ function RegistryCard(props: {
   registry: HostedRegistry;
   local: readonly LibraryItem[];
   licenses: readonly WorkspaceLicense[];
+  /** M10: this workspace is a partner of this catalogue. */
+  partner: boolean;
   onLicensed: () => void;
   onChanged: () => void;
   onRemoved: () => void;
@@ -379,6 +396,7 @@ function RegistryCard(props: {
         </form>
       ) : null}
       {r.access === 'runner' ? <RunnerPanel workspace={props.workspace} registry={r} /> : null}
+      {props.partner ? <PartnerPanel workspace={props.workspace} registry={r} /> : null}
       {authors ? <ConformanceCheck workspaceId={ws} registry={r} /> : null}
       {props.licenses.length > 0 ? (
         <ul className="bare-list small" aria-label={`Licenses from ${r.name}`}>

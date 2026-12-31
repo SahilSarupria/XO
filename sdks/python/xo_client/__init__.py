@@ -485,6 +485,18 @@ class XoClient:
         """POST /organizations/{orgId}/registry/orders/{orderId}/end — X5: revoke or refund a license (owner, admin, recent sign-in). Body `{ how: revoked | refunded, reason }`"""
         return self.request("POST", "/organizations/%s/registry/orders/%s/end" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(order_id, safe="")), query, body)
 
+    def list_organizations_registry_partners(self, org_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /organizations/{orgId}/registry/partners — M10: the catalogue's partner agreements, each with its state, terms, who signed for the firm and the XOs it publishes (owner, admin)"""
+        return self.request("GET", "/organizations/%s/registry/partners" % (urllib.parse.quote(org_id, safe=""),), query)
+
+    def post_organizations_registry_partners(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /organizations/{orgId}/registry/partners — M10: offer a firm a partner agreement (owner, admin, recent sign-in). Body `{ partner, commissionBps, namespace, months }`"""
+        return self.request("POST", "/organizations/%s/registry/partners" % (urllib.parse.quote(org_id, safe=""),), query, body)
+
+    def post_organizations_registry_partners_end(self, org_id: str, agreement_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /organizations/{orgId}/registry/partners/{agreementId}/end — M10: end a partner agreement (owner, admin, recent sign-in). Body `{ reason }`: the partner's token stops and its XOs are no longer sold; licences sold stay in force"""
+        return self.request("POST", "/organizations/%s/registry/partners/%s/end" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(agreement_id, safe="")), query, body)
+
     def post_organizations_registry_payouts(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /organizations/{orgId}/registry/payouts — X5: record royalties paid to a contributor (owner, recent sign-in). Body `{ recipient, amount, currency, reference, ledger? }`"""
         return self.request("POST", "/organizations/%s/registry/payouts" % (urllib.parse.quote(org_id, safe=""),), query, body)
@@ -696,6 +708,22 @@ class XoClient:
     def post_registry_catalogues_packages_scores(self, org_id: str, package_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /registry/v1/catalogues/{orgId}/packages/{packageId}/scores — X6: publish a score for an XO in the catalogue (a publish token). Body: a signed score report `{ envelope, publicKeyPem }`"""
         return self.request("POST", "/registry/v1/catalogues/%s/packages/%s/scores" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(package_id, safe="")), query, body)
+
+    def list_registry_catalogues_partner(self, org_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /registry/v1/catalogues/{orgId}/partner — M10: the partner's own view (its token): its agreement, its XOs and their licences, their sales, and what its contributors are owed"""
+        return self.request("GET", "/registry/v1/catalogues/%s/partner" % (urllib.parse.quote(org_id, safe=""),), query)
+
+    def put_registry_catalogues_partner_licenses(self, org_id: str, name: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /registry/v1/catalogues/{orgId}/partner/licenses/{name} — M10: a partner sets the licence, price and royalty split of one of its XOs (its token; names in its namespace only)"""
+        return self.request("PUT", "/registry/v1/catalogues/%s/partner/licenses/%s" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(name, safe="")), query, body)
+
+    def get_registry_catalogues_partners(self, org_id: str, agreement_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /registry/v1/catalogues/{orgId}/partners/{agreementId} — M10: a partner agreement, with the keys it is signed with: opened by its code (`X-XO-Partner-Code`) before it is accepted, by the partner’s token after"""
+        return self.request("GET", "/registry/v1/catalogues/%s/partners/%s" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(agreement_id, safe="")), query)
+
+    def post_registry_catalogues_partners_accept(self, org_id: str, agreement_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /registry/v1/catalogues/{orgId}/partners/{agreementId}/accept — M10: the partner's countersignature. Body `{ code, signature: { keyid, sig }, publicKeyPem, signedBy }`"""
+        return self.request("POST", "/registry/v1/catalogues/%s/partners/%s/accept" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(agreement_id, safe="")), query, body)
 
     def list_registry_conformance(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /registry/v1/conformance — X20: this instance's conformance (XO_PROTOCOL §4): the Distribution, Loader and Benchmark Engine suites run against it, once per process"""
@@ -1681,6 +1709,14 @@ class XoClient:
         """POST /workspaces/{workspaceId}/hosted-registries/licenses/{orderId}/check — X5: ask the catalogue where a license order stands; a license issued since is checked and kept (author)"""
         return self.request("POST", "/workspaces/%s/hosted-registries/licenses/%s/check" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(order_id, safe="")), query, body)
 
+    def list_workspaces_hosted_registries_partner_agreements(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/hosted-registries/partner-agreements — M10: the partner agreements this workspace signed with catalogues"""
+        return self.request("GET", "/workspaces/%s/hosted-registries/partner-agreements" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_hosted_registries_partner_agreements(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/hosted-registries/partner-agreements — M10: accept a catalogue's partner agreement (manage, recent sign-in): checked, countersigned with this server's key, and the catalogue connected with the partner token"""
+        return self.request("POST", "/workspaces/%s/hosted-registries/partner-agreements" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
     def list_workspaces_hosted_registries_signing_key(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/hosted-registries/signing-key — X6: this server's signing key, which a catalogue's owners register this server as a verified runner with"""
         return self.request("GET", "/workspaces/%s/hosted-registries/signing-key" % (urllib.parse.quote(workspace_id, safe=""),), query)
@@ -1724,6 +1760,14 @@ class XoClient:
     def list_workspaces_hosted_registries_packages_scores(self, workspace_id: str, registry_id: str, package_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/hosted-registries/{registryId}/packages/{packageId}/scores — X6: an XO's scores in the catalogue: what stands, every report, its challenges"""
         return self.request("GET", "/workspaces/%s/hosted-registries/%s/packages/%s/scores" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe=""), urllib.parse.quote(package_id, safe="")), query)
+
+    def list_workspaces_hosted_registries_partner(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/hosted-registries/{registryId}/partner — M10: as a partner of the catalogue: the agreement, your XOs and their licences, their sales, and what your people are owed"""
+        return self.request("GET", "/workspaces/%s/hosted-registries/%s/partner" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe="")), query)
+
+    def put_workspaces_hosted_registries_partner_licenses(self, workspace_id: str, registry_id: str, name: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /workspaces/{workspaceId}/hosted-registries/{registryId}/partner/licenses/{name} — M10: price one of the XOs you resell through the catalogue (manage, recent sign-in)"""
+        return self.request("PUT", "/workspaces/%s/hosted-registries/%s/partner/licenses/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe=""), urllib.parse.quote(name, safe="")), query, body)
 
     def post_workspaces_hosted_registries_publish(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/hosted-registries/{registryId}/publish — X4: publish one of this workspace's XOs (its kept archive) to the catalogue (manage, recent sign-in; a publish token)"""

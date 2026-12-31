@@ -679,6 +679,21 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [X4] **Search there is plainer.** A catalogue ranks by relevance alone (X19) with signature presence as its only trust signal;
   fit with a model is judged by the workspace that installs it.
 
+## The partner channel (M10)
+
+- [M10] **The agreement is the terms XO enforces, not a legal contract.** The signed agreement records the parties, the
+  catalogue's commission, the partner's namespace and the term, signed by both servers' keys. XO enforces exactly those: who
+  publishes and prices what, and the commission at each sale. Anything else between the parties (liability, exclusivity,
+  territories, tax) is outside it and needs a contract of its own.
+- [M10] **A partner is one server's key.** The firm signs from one XO server; a firm with several servers accepts on one, and its
+  partner token is used from that server's connection. A rotated server key leaves the agreement signed by the old key (which
+  stays verifiable in that server's keyring).
+- [M10] **Ending stops new business only.** Ending an agreement stops the partner's token, publishing and new sales of its XOs;
+  licences already sold stay in force, and its XOs stay in the catalogue (unsold). There is no hand-over of a partner's XOs to the
+  catalogue.
+- [M10] **Commission is per agreement, at the time of the order.** A changed commission needs a new agreement (end the old one); an
+  order keeps the commission of the agreement in force when it was made.
+
 ## The protocol beyond one registry (X20)
 
 - [X20] **Mirrors sync when asked.** A catalogue mirrors a source when an owner or admin syncs it (at most 200 archives a sync);
