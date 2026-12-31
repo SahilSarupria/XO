@@ -123,6 +123,8 @@ import {
   parseCapabilities,
   parseCheck,
   parseIntegration,
+  parseOpenApiProposals,
+  type OpenApiProposalsView,
   parseIntegrations,
   parseRecipeConnected,
   parseRecipes,
@@ -2278,6 +2280,22 @@ export class XoClient {
       | { name: string; system: string; database: { engine: 'postgres' | 'sqlite'; connection: string } },
   ): Promise<Result<IntegrationView>> {
     return this.call('POST', `/workspaces/${enc(ws)}/integrations`, (b) => parseIntegration(obj(b, 'body')['integration']), this.json(i));
+  }
+  /** C10: an OpenAPI document read into proposals (nothing is kept). */
+  openApiProposals(ws: string, document: string): Promise<Result<OpenApiProposalsView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/integrations/openapi/proposals`, parseOpenApiProposals, this.json({ document }));
+  }
+  /** C10: the operations a manager takes become an integration (a recent sign-in); each is still checked before XO uses it. */
+  importOpenApi(
+    ws: string,
+    i: { document: string; take: readonly string[]; name?: string; clientId?: string; key?: string },
+  ): Promise<Result<IntegrationView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/integrations/openapi`,
+      (b) => parseIntegration(obj(b, 'body')['integration']),
+      this.json(i),
+    );
   }
   removeIntegration(ws: string, integrationId: string): Promise<Result<void>> {
     return this.call('DELETE', `/workspaces/${enc(ws)}/integrations/${enc(integrationId)}`, () => undefined);

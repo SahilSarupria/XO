@@ -35,11 +35,27 @@ describe('XosSection', () => {
     goTo: () => {},
   };
 
-  it('derives steps from real facts and marks Publish as not available', () => {
+  it('derives steps from real facts; making and publishing the XO is a real step, not marked unavailable', () => {
     render(<XosSection {...base} />);
     expect(screen.getByText('Add documents')).toBeInTheDocument();
-    expect(screen.getByText('Not available yet')).toBeInTheDocument();
+    expect(screen.getByText('Make, test and publish the XO')).toBeInTheDocument();
+    expect(screen.queryByText('Not available yet')).not.toBeInTheDocument();
     expect(screen.getByText('No analyses yet')).toBeInTheDocument();
+  });
+
+  it('once rules are approved, the next step opens the XO editor', async () => {
+    let to = '';
+    render(
+      <XosSection
+        {...base}
+        sourceCount={2}
+        analyses={[{ compilationId: 'cmp_1', createdAt: '2026-12-01T00:00:00Z', completedAt: '2026-12-01T00:00:00Z' } as never]}
+        summary={{ approved: 3 } as never}
+        goTo={(t) => (to = t)}
+      />,
+    );
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Create an XO' }));
+    expect(to).toBe('create');
   });
 
   it('sends the person to the real step that is current', async () => {

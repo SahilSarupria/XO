@@ -13,17 +13,9 @@ export const UNAVAILABLE_TOOLS: readonly { readonly title: string; readonly reas
       'The platform can compile input into XOIR, but it has no read endpoint that returns the XOIR or graph behind your documents, so there is nothing for Studio to display.',
   },
   {
-    title: 'Building and publishing a custom XO',
-    reason: 'The platform has package validation and registry endpoints, but Studio has no support for them yet.',
-  },
-  {
     title: 'Runtime context and AI-assisted execution',
     reason:
       'Studio does not call the runtime context endpoint. AI-assisted execution is switched off by the platform itself. Processes run through Workflows instead.',
-  },
-  {
-    title: 'Editing or composing workflows',
-    reason: 'The platform composes processes from discovered rules. Studio can inspect and start them, not change them.',
   },
 ];
 

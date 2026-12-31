@@ -267,3 +267,53 @@ export function parseRecipeConnected(v: unknown): RecipeConnected {
     }),
   };
 }
+
+// ---- C10: an OpenAPI document read into proposals
+
+export interface OpenApiOperationView {
+  /** `GET /contacts/{id}`: what a manager takes. */
+  readonly key: string;
+  readonly summary: string;
+  /** Whether XO can declare it as it is (a contract fits and every input it needs is mapped). */
+  readonly takeable: boolean;
+  readonly contract?: string;
+  readonly why: string;
+  readonly missing: readonly string[];
+}
+
+export interface OpenApiProposalsView {
+  readonly title: string;
+  readonly url: string;
+  readonly auth: 'bearer' | 'header' | 'oauth2' | 'none';
+  readonly header?: string;
+  readonly tokenUrl?: string;
+  readonly operations: readonly OpenApiOperationView[];
+}
+
+const AUTHS = ['bearer', 'header', 'oauth2', 'none'] as const;
+
+export function parseOpenApiProposals(v: unknown): OpenApiProposalsView {
+  const p = obj(obj(v, 'body')['proposals'], 'proposals');
+  const auth = str(p['auth'], 'proposals.auth') as OpenApiProposalsView['auth'];
+  return {
+    title: str(p['title'], 'proposals.title'),
+    url: str(p['url'], 'proposals.url'),
+    auth: AUTHS.includes(auth) ? auth : 'none',
+    ...(typeof p['header'] === 'string' ? { header: p['header'] } : {}),
+    ...(typeof p['tokenUrl'] === 'string' ? { tokenUrl: p['tokenUrl'] } : {}),
+    operations: arr(p['operations'], 'proposals.operations').map((x, i) => {
+      const o = obj(x, `proposals.operations[${i}]`);
+      const c = o['contract'] === undefined ? undefined : obj(o['contract'], `proposals.operations[${i}].contract`);
+      return {
+        key: str(o['key'], `proposals.operations[${i}].key`),
+        summary: typeof o['summary'] === 'string' ? o['summary'] : '',
+        takeable: o['proposed'] !== undefined && o['proposed'] !== null,
+        ...(c !== undefined ? { contract: str(c['title'], `proposals.operations[${i}].contract.title`) } : {}),
+        why: str(o['why'], `proposals.operations[${i}].why`),
+        missing: arr(o['missing'] ?? [], `proposals.operations[${i}].missing`).map((m, j) =>
+          str(m, `proposals.operations[${i}].missing[${j}]`),
+        ),
+      };
+    }),
+  };
+}

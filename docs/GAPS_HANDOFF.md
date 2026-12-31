@@ -1,4 +1,4 @@
-# Gaps register: handoff (30 December 2026)
+# Gaps register: handoff (31 December 2026)
 
 This file is for whoever continues the production-readiness gaps register.
 
@@ -7,24 +7,22 @@ This file is for whoever continues the production-readiness gaps register.
 
 ## Where it stands
 
-Register revision 58, 220 IDs:
+Register revision 78, 220 IDs:
 
-- 107 are Closed.
-- 77 are "Pushed: needs real-data test". Their code is in this branch; each still needs a run against real data or a real deployment. The Evidence column says what to test.
-- 35 are Open.
+- 109 are Closed.
+- 95 are "Pushed: needs real-data test". Their code is in this branch; each still needs a run against real data or a real deployment. The Evidence column says what to test.
+- 15 are Open, all process items: they need people or outside parties rather than code. They are C2, S1, S2, S6, S16, S19, U14, E2, M1 to M5, M13 and M14.
 - G2 is an epic.
 
-The 35 open items:
+Every code gap in the register is built. The last ones, done on 31 December, were L6, X13, E5, E6, M9, M8 and O2.
 
-- **20 code gaps, not started**, in the order they are being worked:
-  - G2d, G2g, C9, C11, C14, X21
-  - X23, X19, X4, X5, X6, X20, M10, L6, X13
-  - E5, E6, M8, M9, O2
-- **15 process items**, which need people or outside parties rather than code: C2, S1, S2, S6, S16, S19, U14, E2, M1 to M5, M13, M14.
+What remains:
 
-Done since 19 December: C4, K2, K5, X14, E4, E11, O12, M6, L10, X1, K11, X8, X9 and L7 (the register's State column says which are
-Closed and which still need a real-data test). After the code gaps: the 55 Studio operations still missing and the C10 OpenAPI
-import screen, the RT6 run below, and the Studio production audit.
+- **Studio screens for API operations people use** (the list below). Done so far: withdrawing a request for changes on a standing approval (V12), and the C10 OpenAPI import screen (Capabilities → Integrations).
+- The RT6 run below.
+- The Studio production audit.
+
+To use high availability (O2), read docs/operations/HIGH_AVAILABILITY.md. The failover tests need PostgreSQL: set `XO_TEST_POSTGRES_URL` (CI sets it).
 
 RT6 needs one more run. The 10,000-item drain was not run to the end; the 600-item default passes. To run it:
 
@@ -90,8 +88,8 @@ That leaves 55 operations a person should be able to use, about 20 features, tha
 - Audit: the auditor bundle, the secret-read log, and audit-bundle verify.
 - Usage: monthly model usage.
 - Desks: creating a desk (ledger), its intake, and dashboard versions.
-- C10: OpenAPI import.
-- Approvals: the "my tasks" list, and withdrawing a change request on a standing approval.
+- C10: OpenAPI import. Done (31 December).
+- Approvals: the "my tasks" list, and withdrawing a change request on a standing approval. The withdrawal is done (V12, 31 December).
 
 Problems seen in the screenshots of every screen (gallery: https://claude.ai/artifact/6j1WBd6FV7vHC1wV1ByJQo):
 

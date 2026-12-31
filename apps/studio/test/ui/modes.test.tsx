@@ -348,7 +348,9 @@ describe('Builder: Platform', () => {
     expect(within(list).getByText(/xoir and knowledge or capability graph viewer/i)).toBeInTheDocument();
     expect(within(list).getByText(/no read endpoint that returns the xoir or graph behind your documents/i)).toBeInTheDocument();
     expect(within(list).getByText(/ai-assisted execution is switched off by the platform itself/i)).toBeInTheDocument();
-    expect(within(list).getByText(/studio has no support for them yet/i)).toBeInTheDocument();
+    // publishing XOs and changing workflows are in Studio now, so they are no longer listed as missing
+    expect(within(list).queryByText(/building and publishing a custom xo/i)).not.toBeInTheDocument();
+    expect(within(list).queryByText(/editing or composing workflows/i)).not.toBeInTheDocument();
     expect(within(list).queryAllByRole('button')).toHaveLength(0);
   });
 

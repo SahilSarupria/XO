@@ -2,13 +2,12 @@ import type { Progress, ReviewSummary } from '../domain/review';
 import type { StartTarget } from '../domain/start';
 import type { Compilation } from '../platform/wire';
 import { Badge, EmptyState, formatWhen, Section } from './primitives';
-import { UNAVAILABLE_TOOLS } from './PlatformSection';
 
 type StepState = 'done' | 'current' | 'todo' | 'unavailable';
 
 /**
- * Builder Mode: creating an XO from your own documents. The first three steps are the real Studio flow and their state is
- * derived from workspace facts; publishing and the registry are shown as unavailable with the platform's actual reason.
+ * Builder Mode: creating an XO from your own documents. Each step is the real Studio flow and its state is derived from workspace
+ * facts: documents added, analysed, rules reviewed, then an XO made from them, tested and published to the library.
  */
 export function XosSection(props: {
   analyses: readonly Compilation[];
@@ -45,14 +44,17 @@ export function XosSection(props: {
       target: 'rules',
       action: 'Review rules',
     },
-    { key: 'publish', title: 'Publish', detail: UNAVAILABLE_TOOLS[1]?.reason ?? 'Not available yet.', state: 'unavailable' },
+    {
+      key: 'publish',
+      title: 'Make, test and publish the XO',
+      detail: 'Turn the approved rules into an XO, test it on examples, then sign it and publish it to your library.',
+      state: reviewed ? 'current' : 'todo',
+      target: 'create',
+      action: 'Create an XO',
+    },
   ];
   return (
-    <Section
-      id="xos-h"
-      title="XOs"
-      lede="Build an XO from your own documents. Publishing and the registry are not available in Studio yet."
-    >
+    <Section id="xos-h" title="XOs" lede="Build an XO from your own documents, test it, and publish it to your library.">
       <ol className="plain xo-steps" aria-label="Create an XO">
         {steps.map((s, i) => (
           <li key={s.key} className="xo-step" data-state={s.state}>
@@ -92,8 +94,10 @@ export function XosSection(props: {
             ))}
         </ul>
       )}
-      <h3 className="subhead">Registry</h3>
-      <EmptyState title="Browsing and installing XOs is not available yet">{UNAVAILABLE_TOOLS[1]?.reason}</EmptyState>
+      <h3 className="subhead">Library</h3>
+      <p className="muted small">
+        The Library (under XOs) lists the XOs you can install, those your organisation published, and those from registries you trust.
+      </p>
     </Section>
   );
 }

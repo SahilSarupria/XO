@@ -11,6 +11,7 @@ import type { GoalNeedsView } from '../platform/wire-business';
 import type { CapabilityState, CapabilityView, CheckOutcome, IntegrationView } from '../platform/wire-capabilities';
 import { Applications } from './Applications';
 import { ConnectSystem } from './ConnectSystem';
+import { OpenApiImport } from './OpenApiImport';
 import { XoProposals } from './XoProposals';
 import { InstalledXos } from './InstalledXos';
 import { ActionMenu, Disclosure, Field, Select, TextArea, TextField } from './kit';
@@ -160,6 +161,9 @@ export function YourSystems(props: { workspaceId: string; canManage: boolean }) 
             <>
               <Disclosure summary="Connect a system you use" defaultOpen={integrations.length === 0}>
                 <ConnectSystem workspaceId={ws} onConnected={reload} />
+              </Disclosure>
+              <Disclosure summary="Import a system from its OpenAPI document">
+                <OpenApiImport workspaceId={ws} onAdded={reload} />
               </Disclosure>
               <Disclosure summary="Declare any other system by hand">
                 <Declare ws={ws} onAdded={reload} onProblem={setProblem} />
