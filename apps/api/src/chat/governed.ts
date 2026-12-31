@@ -75,6 +75,11 @@ export interface GovernedCall {
    * request was made for, such as the models an XO gives the same expertise to.
    */
   readonly onlyModels?: readonly { readonly provider: string; readonly model: string }[];
+  /**
+   * X13: `provider/model` → the model to send that model's requests to instead: the same base model with an XO's weight adapter
+   * applied (`capabilities/weight-adapters.ts`). Which models may be asked is still decided by the workspace's selection.
+   */
+  readonly modelAs?: ReadonlyMap<string, string>;
 }
 
 export interface GovernedResult {
@@ -167,6 +172,7 @@ export async function governedText(deps: GovernedDeps, call: GovernedCall): Prom
   let lastProblem: unknown;
   for (const [index, { choice, reach }] of reachable.entries()) {
     const provider = deps.providerFor(choice.provider)!;
+    const sendTo = call.modelAs?.get(`${choice.provider}/${choice.model}`) ?? choice.model;
     let request: ProviderRequest;
     let restore = (s: string): string => s;
     let placeholders = 0;
@@ -183,7 +189,7 @@ export async function governedText(deps: GovernedDeps, call: GovernedCall): Prom
         const parts = call.records.map((r) => tokeniseRecord(r.name, r.fields, dictionary.scanner, vault));
         placeholders = parts.reduce((n, p) => n + p.placeholders, 0);
         request = buildEgressRequest({
-          model: choice.model,
+          model: sendTo,
           maxOutputTokens: call.maxOutputTokens,
           ...(call.temperature !== undefined ? { temperature: call.temperature } : {}),
           ...(call.responseSchema !== undefined ? { responseSchema: call.responseSchema } : {}),
@@ -202,7 +208,7 @@ export async function governedText(deps: GovernedDeps, call: GovernedCall): Prom
       restore = (s) => vault.restoreText(s, call.purpose).text;
     } else {
       request = {
-        model: choice.model,
+        model: sendTo,
         maxOutputTokens: call.maxOutputTokens,
         ...(call.temperature !== undefined ? { temperature: call.temperature } : {}),
         ...(call.responseSchema !== undefined ? { responseSchema: call.responseSchema.schema } : {}),

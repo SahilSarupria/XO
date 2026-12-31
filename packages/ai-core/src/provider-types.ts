@@ -144,4 +144,41 @@ export interface ModelProvider {
   complete(request: ProviderRequest): Promise<ProviderResponse>;
   /** Optional — a provider that can't stream simply omits this; `router.ts` falls back to a single non-streaming `complete()` call and emits it as one `text_delta` + `done`. */
   completeStream?(request: ProviderRequest): AsyncIterable<ProviderStreamEvent>;
+  /** X13: present on a host that applies weight adapters to a base model it runs (a local model server). */
+  readonly weightAdapters?: WeightAdapterHost;
+}
+
+/** X13: an adapter, checked, for the base model it was trained on. */
+export interface WeightAdapterInput {
+  /** The base model as the host names it. */
+  readonly baseModel: string;
+  /** The base model's architecture, which the host checks against the model it has. */
+  readonly architecture: string;
+  readonly format: 'safetensors' | 'gguf';
+  /** Lower-case hex SHA-256 of `bytes`. */
+  readonly sha256: string;
+  readonly bytes: Uint8Array;
+  readonly rank?: number;
+  readonly alpha?: number;
+  /** A short, readable part of the name the adapted model is given (the XO's name). */
+  readonly nameHint: string;
+}
+
+/** X13: why an adapter could not be applied. `unreachable`: the host did not answer; `refused`: it answered no. */
+export class WeightAdapterError extends Error {
+  constructor(
+    readonly kind: 'unreachable' | 'refused',
+    message: string,
+  ) {
+    super(message);
+    this.name = 'WeightAdapterError';
+  }
+}
+
+export interface WeightAdapterHost {
+  /**
+   * The base model with the adapter applied, as a model this host serves (made once, then reused): the model name to send requests
+   * to. Throws a {@link WeightAdapterError} that says why not.
+   */
+  apply(adapter: WeightAdapterInput): Promise<{ readonly model: string; readonly created: boolean }>;
 }

@@ -177,6 +177,13 @@ function SuiteTasks(props: { workspaceId: string; packageId: string; runId: stri
         {d.unusable > 0 ? `; ${d.unusable} more cannot be run (no expected answer, or not readable)` : ''}.
         {d.methodology !== null ? ` ${d.methodology}` : ''}
       </p>
+      {d.adapter !== null ? (
+        <p className="small" role="note">
+          {d.adapter.appliedAs !== null
+            ? `With this XO, your model was asked with the XO’s weight adapter for ${d.adapter.baseModel} applied.`
+            : `This XO’s weight adapter for ${d.adapter.baseModel} was not applied${d.adapter.notApplied !== null ? `: ${d.adapter.notApplied}` : ''}. The scores are the XO’s without it.`}
+        </p>
+      ) : null}
       <table className="desk-table" aria-label="Every task, with this XO and without it">
         <thead>
           <tr>

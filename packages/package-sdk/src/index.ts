@@ -21,6 +21,9 @@ export * from './archive/package-reader.js';
 export * from './validation/schema.js';
 export * from './validation/package-validator.js';
 
+// Weight adapters (X13)
+export * from './weights/lora.js';
+
 // Install
 export * from './install/clock.js';
 export * from './install/package-installer.js';

@@ -34,6 +34,8 @@ export type FamilyDeclaration = XoManifest['compatibility']['modelFamilies'][num
  */
 const COMPONENT_NEEDS: Readonly<Partial<Record<ComponentKind, { readonly capability: HostCapability; readonly because: string }>>> = {
   decision_trees: { capability: 'tool_use', because: 'decision trees are exposed as callable tools' },
+  // X13: an adapter is applied to a model's own weights, which only a host that loads weights into a model it runs can do
+  lora: { capability: 'fine_tuning', because: 'weight adapters are applied only by a host that loads them into a model it runs' },
 };
 
 /** Why `host` cannot use this component, or undefined when it can. */

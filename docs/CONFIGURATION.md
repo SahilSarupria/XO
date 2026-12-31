@@ -157,6 +157,7 @@ state. A storage setting for a feature that is off stays unset.
 | `AZURE_OPENAI_ENDPOINT` | URL |  |  | Azure OpenAI endpoint. |
 | `OLLAMA_BASE_URL` | URL |  |  | A local Ollama server. |
 | `XO_API_OLLAMA_ENABLED` | 1 \| true \| 0 \| false |  |  | Offer Ollama at its default address. |
+| `XO_LOCAL_WEIGHT_ADAPTERS` | on \| off | on |  | X13: apply XOs’ LoRA weight adapters to the local (Ollama) models they were trained on. Off: XOs are used without them, or not at all where an adapter is required. |
 | `XO_COMPILER_MAX_COST_USD` | number 0–10000 |  |  | Spend limit per compile. |
 | `XO_COMPILER_MAX_TOTAL_TOKENS` | integer 1–1000000000 |  |  | Token limit per compile. |
 | `XO_COMPILER_ALLOW_UNBOUNDED_INFERENCE` | 1 \| true \| 0 \| false |  |  | Compile with inference and no spend limit (explicit only). |

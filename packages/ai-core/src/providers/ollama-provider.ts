@@ -1,7 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { providerFailure } from '../provider-errors.js';
 import { truncate } from '../redaction.js';
-import type { ModelProvider, ProviderCapabilityDescriptor, ProviderRequest, ProviderResponse, TokenUsage } from '../provider-types.js';
+import type {
+  ModelProvider,
+  ProviderCapabilityDescriptor,
+  ProviderRequest,
+  ProviderResponse,
+  TokenUsage,
+  WeightAdapterHost,
+} from '../provider-types.js';
+import { OllamaAdapterLoader } from './ollama-adapters.js';
 import { asRecord, isCount, postJsonWithRetry, resolveTransportOptions, type TransportRetryOptions } from './http-transport.js';
 import { fromWireToolCalls, toWireMessages, toWireTools, type WireToolCall } from './openai-tools.js';
 
@@ -44,10 +52,13 @@ export class OllamaProvider implements ModelProvider {
   private readonly baseUrl: string;
   private readonly timeoutMs: number;
   private readonly retry: TransportRetryOptions;
+  /** X13: an Ollama server applies LoRA adapters to the base models it runs (see `ollama-adapters.ts`). */
+  readonly weightAdapters: WeightAdapterHost;
 
   constructor(private readonly options: OllamaProviderOptions = {}) {
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.baseUrl = options.baseUrl ?? 'http://localhost:11434';
+    this.weightAdapters = new OllamaAdapterLoader({ baseUrl: this.baseUrl, fetchImpl: this.fetchImpl });
     const resolved = resolveTransportOptions('ollama', options);
     this.timeoutMs = resolved.timeoutMs;
     this.retry = resolved.retry;

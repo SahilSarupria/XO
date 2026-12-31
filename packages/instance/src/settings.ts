@@ -1137,6 +1137,14 @@ export const SETTINGS: readonly SettingSpec[] = [
   { name: 'AZURE_OPENAI_ENDPOINT', group: 'models', kind: { type: 'url' }, description: 'Azure OpenAI endpoint.' },
   { name: 'OLLAMA_BASE_URL', group: 'models', kind: { type: 'url' }, description: 'A local Ollama server.' },
   { name: 'XO_API_OLLAMA_ENABLED', group: 'models', kind: FLAG_1, description: 'Offer Ollama at its default address.' },
+  {
+    name: 'XO_LOCAL_WEIGHT_ADAPTERS',
+    group: 'models',
+    kind: { type: 'enum', values: ['on', 'off'] },
+    defaultText: 'on',
+    description:
+      'X13: apply XOs’ LoRA weight adapters to the local (Ollama) models they were trained on. Off: XOs are used without them, or not at all where an adapter is required.',
+  },
   { name: 'XO_COMPILER_MAX_COST_USD', group: 'models', kind: num(0, 10_000), description: 'Spend limit per compile.' },
   { name: 'XO_COMPILER_MAX_TOTAL_TOKENS', group: 'models', kind: int(1, 1_000_000_000), description: 'Token limit per compile.' },
   {

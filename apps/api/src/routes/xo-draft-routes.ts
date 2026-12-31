@@ -12,6 +12,8 @@
  *   GET    /workspaces/:ws/xo-drafts/:id/signing              what to sign, and who has signed (read)
  *   POST   /workspaces/:ws/xo-drafts/:id/signatures           sign as its author or as a reviewer (author for the author; review for a reviewer)
  *   POST   /workspaces/:ws/xo-drafts/:id/publish              publish to the workspace registry (publish)
+ *   PUT    /workspaces/:ws/xo-drafts/:id/adapters/:adapterId  X13: a LoRA adapter for a local model; the file is the body (author)
+ *   DELETE /workspaces/:ws/xo-drafts/:id/adapters/:adapterId  X13 (author)
  *
  * K11 — the expert interview that builds a draft's decision:
  *   GET    /workspaces/:ws/xo-drafts/:id/interview            where it stands: the question waiting, the decision so far in words (read)
@@ -82,8 +84,9 @@ const contentOf = (d: XoDraft): DraftContent => ({
 });
 const didOf = (req: ApiRequest) => req.identity?.creatorDid ?? `did:xo:${callerIdentityId(req)}`;
 
-function summary(d: XoDraft) {
-  const check = checkDraft(contentOf(d));
+/** `content`: the draft's content with its weight adapters (X13), which are part of its package id. */
+function summary(d: XoDraft, content: DraftContent) {
+  const check = checkDraft(content);
   const current = check.packageId === undefined ? [] : d.signatures.filter((s) => s.packageId === check.packageId);
   return {
     draftId: d.draftId,
@@ -101,8 +104,8 @@ function summary(d: XoDraft) {
   };
 }
 
-function detail(d: XoDraft) {
-  const check = checkDraft(contentOf(d));
+function detail(d: XoDraft, content: DraftContent) {
+  const check = checkDraft(content);
   return {
     draft: { ...d, signatures: d.signatures.filter((s) => s.packageId === check.packageId) },
     check,
@@ -146,11 +149,17 @@ export function registerXoDraftRoutes(router: Router, workspaceStore: WorkspaceS
   const registryOf = (w: WorkspaceRecord) =>
     new RegistryClient(workspaceRegistryStore(w, dataConfig), { validator: workspacePackageValidator(dataConfig) });
   const base = '/workspaces/:workspaceId/xo-drafts';
+  /** X13: the draft's content with its weight adapters, as its package is built. */
+  const full = async (w: WorkspaceRecord, d: XoDraft): Promise<DraftContent> => {
+    const weights = await storeOf(w).weights(d);
+    return weights === undefined ? contentOf(d) : { ...contentOf(d), weights };
+  };
+  const detailOf = async (w: WorkspaceRecord, d: XoDraft) => detail(d, await full(w, d));
 
   router.get(base, async (req: ApiRequest) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'read', dataConfig, { action: 'see XO drafts' });
-    return json(200, { drafts: (await storeOf(w).list()).map(summary) });
+    return json(200, { drafts: await Promise.all((await storeOf(w).list()).map(async (d) => summary(d, await full(w, d)))) });
   });
 
   router.post(base, async (req: ApiRequest) => {
@@ -184,13 +193,13 @@ export function registerXoDraftRoutes(router: Router, workspaceStore: WorkspaceS
       target: { kind: 'xo_draft', id: d.draftId, label: d.identity.name },
       detail: { ...(isObject(from) ? { from: String(from['starter']) } : {}) },
     });
-    return json(201, detail(d));
+    return json(201, await detailOf(w, d));
   });
 
   router.get(`${base}/:draftId`, async (req: ApiRequest) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'read', dataConfig, { action: 'see XO drafts' });
-    return json(200, detail(await storeOf(w).get(req.params['draftId'] ?? '')));
+    return json(200, await detailOf(w, await storeOf(w).get(req.params['draftId'] ?? '')));
   });
 
   router.put(`${base}/:draftId`, async (req: ApiRequest) => {
@@ -215,7 +224,7 @@ export function registerXoDraftRoutes(router: Router, workspaceStore: WorkspaceS
       target: { kind: 'xo_draft', id: d.draftId, label: d.identity.name },
       detail: { revision: d.revision },
     });
-    return json(200, detail(d));
+    return json(200, await detailOf(w, d));
   });
 
   router.delete(`${base}/:draftId`, async (req: ApiRequest) => {
@@ -267,7 +276,7 @@ export function registerXoDraftRoutes(router: Router, workspaceStore: WorkspaceS
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'read', dataConfig, { action: 'see who signed an XO draft' });
     const d = await storeOf(w).get(req.params['draftId'] ?? '');
-    const check = checkDraft(contentOf(d));
+    const check = checkDraft(await full(w, d));
     const me = didOf(req);
     const now = new Date().toISOString();
     const mine = (await listSigningKeys(w, dataConfig)).filter((k) => k.signerDid === me && k.status === 'active');
@@ -278,7 +287,7 @@ export function registerXoDraftRoutes(router: Router, workspaceStore: WorkspaceS
         signatures: [],
         you: { signerDid: me, keys: mine.length, inForce: mine.some((k) => k.notBefore <= now) },
       });
-    const s = signable(contentOf(d));
+    const s = signable(await full(w, d));
     return json(200, {
       ready: true,
       packageId: s.packageId,
@@ -313,7 +322,7 @@ export function registerXoDraftRoutes(router: Router, workspaceStore: WorkspaceS
     const me = didOf(req);
     const by = callerIdentityId(req);
     const d = await storeOf(w).get(id);
-    const check = checkDraft(contentOf(d));
+    const check = checkDraft(await full(w, d));
     if (!check.ready || check.packageId === undefined)
       throw new XoError(
         ErrorCode.PRECONDITION_FAILED,
@@ -326,7 +335,7 @@ export function registerXoDraftRoutes(router: Router, workspaceStore: WorkspaceS
     if (role === 'reviewer' && me === d.identity.creatorDid)
       throw new XoError(ErrorCode.PRECONDITION_FAILED, 'a second person reviews an XO: its author cannot sign as its reviewer');
     // the signature must verify under one of the signer's keys registered here and in force now
-    const s = signable(contentOf(d));
+    const s = signable(await full(w, d));
     const now = new Date().toISOString();
     const keys = (await listSigningKeys(w, dataConfig)).filter((k) => k.signerDid === me && k.status === 'active' && k.notBefore <= now);
     if (keys.length === 0)
@@ -352,7 +361,80 @@ export function registerXoDraftRoutes(router: Router, workspaceStore: WorkspaceS
       target: { kind: 'xo_draft', id, label: saved.identity.name },
       detail: { role, signer: me, packageId: s.packageId },
     });
-    return json(200, detail(saved));
+    return json(200, await detailOf(w, saved));
+  });
+
+  // ---- X13: weight adapters for local models
+
+  const adapterInput = (req: ApiRequest) => {
+    const q = req.query;
+    const num = (k: string): number | undefined => {
+      const v = q.get(k);
+      if (v === null || v.trim() === '') return undefined;
+      const n = Number(v);
+      if (!Number.isFinite(n)) bad(`"${k}" is a number`);
+      return n;
+    };
+    const expected = num('expectedRevision');
+    if (expected === undefined || !Number.isInteger(expected)) bad('"expectedRevision" is the revision you opened');
+    const baseModel = q.get('baseModel') ?? '';
+    const architecture = q.get('architecture') ?? '';
+    const rank = num('rank');
+    const alpha = num('alpha');
+    const description = q.get('description') ?? undefined;
+    return {
+      expected: expected as number,
+      input: {
+        adapterId: req.params['adapterId'] ?? '',
+        baseModel,
+        architecture,
+        ...(rank !== undefined ? { rank } : {}),
+        ...(alpha !== undefined ? { alpha } : {}),
+        ...(description !== undefined ? { description } : {}),
+      },
+    };
+  };
+
+  // the adapter file is the body (safetensors or GGUF); what it is for is in the query
+  router.put(`${base}/:draftId/adapters/:adapterId`, async (req: ApiRequest) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'add a weight adapter to an XO' });
+    const { expected, input } = adapterInput(req);
+    const bytes = new Uint8Array(await req.rawBody());
+    const id = req.params['draftId'] ?? '';
+    const d = await storeOf(w).putAdapter(id, expected, input, bytes, callerIdentityId(req));
+    const added = d.adapters?.find((a) => a.id === input.adapterId);
+    await recordAudit(req, w, dataConfig, {
+      event: 'xo_draft.adapter_added',
+      result: 'succeeded',
+      target: { kind: 'xo_draft', id, label: d.identity.name },
+      detail: {
+        adapter: input.adapterId,
+        baseModel: added?.baseModel ?? input.baseModel,
+        format: added?.format ?? null,
+        sha256: added?.sha256 ?? null,
+        bytes: bytes.byteLength,
+      },
+    });
+    return json(200, await detailOf(w, d));
+  });
+
+  router.delete(`${base}/:draftId/adapters/:adapterId`, async (req: ApiRequest) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'remove a weight adapter from an XO' });
+    const raw = req.query.get('expectedRevision');
+    const expected = raw === null ? Number.NaN : Number(raw);
+    if (!Number.isInteger(expected)) bad('"expectedRevision" is the revision you opened');
+    const id = req.params['draftId'] ?? '';
+    const adapterId = req.params['adapterId'] ?? '';
+    const d = await storeOf(w).removeAdapter(id, expected, adapterId, callerIdentityId(req));
+    await recordAudit(req, w, dataConfig, {
+      event: 'xo_draft.adapter_removed',
+      result: 'succeeded',
+      target: { kind: 'xo_draft', id, label: d.identity.name },
+      detail: { adapter: adapterId },
+    });
+    return json(200, await detailOf(w, d));
   });
 
   // ---- K11: the expert interview
@@ -489,7 +571,7 @@ export function registerXoDraftRoutes(router: Router, workspaceStore: WorkspaceS
         ...(view.check !== undefined ? { checkedOn: view.check.answered, agreed: view.check.agreed } : {}),
       },
     });
-    return json(200, detail(d));
+    return json(200, await detailOf(w, d));
   });
 
   router.post(`${base}/:draftId/publish`, async (req: ApiRequest) => {
@@ -497,7 +579,7 @@ export function registerXoDraftRoutes(router: Router, workspaceStore: WorkspaceS
     await requirePermission(req, w, 'publish', dataConfig, { action: 'publish an XO' });
     const id = req.params['draftId'] ?? '';
     const d = await storeOf(w).get(id);
-    const content = contentOf(d);
+    const content = await full(w, d);
     const check = checkDraft(content);
     if (!check.ready || check.packageId === undefined)
       throw new XoError(
@@ -560,6 +642,6 @@ export function registerXoDraftRoutes(router: Router, workspaceStore: WorkspaceS
       ...cur,
       published: { packageId, version: cur.identity.version, at, by: callerIdentityId(req) },
     }));
-    return json(existing.ok ? 200 : 201, { package: record, alreadyInRegistry: existing.ok, ...detail(saved) });
+    return json(existing.ok ? 200 : 201, { package: record, alreadyInRegistry: existing.ok, ...(await detailOf(w, saved)) });
   });
 }

@@ -104,6 +104,13 @@ export interface SuiteRunDetail {
   readonly results: readonly SuiteTaskResult[];
   readonly notScored: readonly { readonly id: string; readonly why: string }[];
   readonly byCategory: readonly { readonly category: string; readonly scored: number; readonly alone: number; readonly withXo: number }[];
+  /** X13: the XO's weight adapter for this model, applied (`appliedAs`) or not and why (older runs, or none: null). */
+  readonly adapter: {
+    readonly id: string;
+    readonly baseModel: string;
+    readonly appliedAs: string | null;
+    readonly notApplied: string | null;
+  } | null;
 }
 
 function parseArm(v: unknown, p: string): SuiteArm {
@@ -159,8 +166,18 @@ export function parseSuiteRunDetail(v: unknown): SuiteRunDetail {
     why: optText(r['stoppedBecause'] ?? r['failedBecause'], 'run.why'),
   };
   const cats = scores === undefined ? {} : obj(scores['byCategory'], 'run.scores.byCategory');
+  const ad = model['adapter'] === undefined || model['adapter'] === null ? undefined : obj(model['adapter'], 'run.model.adapter');
   return {
     summary,
+    adapter:
+      ad === undefined
+        ? null
+        : {
+            id: str(ad['id'], 'run.model.adapter.id'),
+            baseModel: str(ad['baseModel'], 'run.model.adapter.baseModel'),
+            appliedAs: optText(ad['as'], 'run.model.adapter.as'),
+            notApplied: optText(ad['notApplied'], 'run.model.adapter.notApplied'),
+          },
     suiteName: optText(suite['name'], 'run.suite.name'),
     methodology: optText(suite['methodology'], 'run.suite.methodology'),
     tasks: num(suite['tasks'], 'run.suite.tasks'),

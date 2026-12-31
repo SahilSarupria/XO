@@ -10,6 +10,9 @@
  *     a model would be given, but that this model is not, refuses the model (XO_PROTOCOL §10.3: fail closed): an XO's knowledge
  *     never silently falls away, leaving the bare model to answer under the XO's name.
  *
+ * X13: a local model server's models are told apart by family from their names, and are hosts that load weight adapters: an XO's
+ * LoRA adapter trained on exactly that model is given to it (`weight-adapters.ts` applies it); every other model is told why not.
+ *
  * Decisions (decision trees) and workflows are run by XO itself, with no model: they are the same whichever model is chosen, and a
  * model that cannot be given an XO's knowledge never stops them. The benchmark suite is never given to a model.
  */
@@ -29,8 +32,42 @@ export function familyOfProvider(provider: string): ModelFamily {
   return FAMILY[provider] ?? 'generic';
 }
 
+/**
+ * X13: the family of one model. A hosted provider's models are its family; a local model server runs models of many families, told
+ * apart by the model's name as the server names it (`llama3.2:3b`, `qwen2.5:7b`), else generic.
+ */
+export function familyOfModel(provider: string, model: string): ModelFamily {
+  if (provider !== 'ollama') return familyOfProvider(provider);
+  const name = model.toLowerCase().split('/').pop() ?? '';
+  if (/^(code)?llama/.test(name)) return 'llama';
+  if (/^(mistral|mixtral|ministral|codestral)/.test(name)) return 'mistral';
+  if (/^qwen/.test(name)) return 'qwen';
+  if (/^deepseek/.test(name)) return 'deepseek';
+  return 'generic';
+}
+
 /** What XO's model calls use of a host: they converse, with long context; XO itself runs decision trees, so models need no tools. */
 export const HOST_CAPABILITIES: readonly HostCapability[] = ['chat', 'long_context'];
+
+/** X13: providers whose models are run by a server that loads weight adapters into them (a local Ollama server). */
+const WEIGHT_HOSTS: ReadonlySet<string> = new Set(['ollama']);
+
+/** X13: whether this instance applies XOs' weight adapters to the local models it runs (XO_LOCAL_WEIGHT_ADAPTERS, on by default). */
+export function weightAdaptersOn(env: Readonly<Record<string, string | undefined>> = {}): boolean {
+  return (env['XO_LOCAL_WEIGHT_ADAPTERS'] ?? 'on').trim().toLowerCase() !== 'off';
+}
+
+/** X13: the host one of the workspace's models is, as the capability layer is told: its family, what it can do, and its name. */
+export function hostOf(
+  choice: { readonly provider: string; readonly model: string },
+  env: Readonly<Record<string, string | undefined>> = {},
+): { readonly family: ModelFamily; readonly capabilities: readonly HostCapability[]; readonly model: string } {
+  return {
+    family: familyOfModel(choice.provider, choice.model),
+    capabilities: WEIGHT_HOSTS.has(choice.provider) && weightAdaptersOn(env) ? [...HOST_CAPABILITIES, 'fine_tuning'] : HOST_CAPABILITIES,
+    model: choice.model,
+  };
+}
 
 /** Components a model is given (the rest XO runs itself, applies itself, or keeps from the model). */
 const MODEL_FACING: ReadonlySet<ComponentKind> = new Set<ComponentKind>([
@@ -85,9 +122,10 @@ export interface ModelFit {
 export function fitOf(
   bundle: PackageBundle,
   choice: { readonly provider: string; readonly model: string },
+  env: Readonly<Record<string, string | undefined>> = {},
 ): { readonly fit: ModelFit; readonly layer?: CapabilityLayer } {
-  const family = familyOfProvider(choice.provider);
-  const host = { family, capabilities: HOST_CAPABILITIES };
+  const host = hostOf(choice, env);
+  const family = host.family;
   const manifest = bundle.manifest;
   const selection = selectFamilyDeclaration(manifest, host);
   const base = {

@@ -1,7 +1,7 @@
 import { verifyBundle, type IntegrityOptions } from './integrity.js';
 import type { ProviderToolDefinition } from '@xo/ai-core';
 import { Ed25519Signer, Sha256Hasher } from '@xo/crypto';
-import { componentHostProblem, selectFamilyDeclaration, type PackageBundle } from '@xo/package-sdk';
+import { adapterFor, componentHostProblem, decodeLoraContainer, selectFamilyDeclaration, type PackageBundle } from '@xo/package-sdk';
 import type { ComponentKind, HostCapability, ModelFamily } from '@xo/types';
 import { evaluateTree, parseTrees, type DecisionTree } from './decision-tree.js';
 import { applyLexicon, type EvidenceLexicon } from './evidence-lexicon.js';
@@ -30,7 +30,27 @@ export interface SafetyDecision {
   readonly override?: Readonly<Record<string, unknown>>;
 }
 
-export type CompatibilityLevel = 'L0' | 'L1' | 'L2' | 'L3';
+export type CompatibilityLevel = 'L0' | 'L1' | 'L2' | 'L3' | 'L4';
+
+/**
+ * X13 (SPECIFICATION §2.3 `weightsPatch`): the weight adapter a host applies to the base model it runs, when the package carries one
+ * trained on that model and the host loads weights. Its bytes were checked when the package was validated, and again here.
+ */
+export interface WeightsArtifact {
+  readonly kind: 'lora';
+  readonly adapterId: string;
+  /** The base model it was trained on, as the host names it. */
+  readonly baseModel: string;
+  readonly architecture: string;
+  readonly format: 'safetensors' | 'gguf';
+  /** Lower-case hex SHA-256 of `bytes`. */
+  readonly sha256: string;
+  readonly bytes: Uint8Array;
+  readonly rank?: number;
+  readonly alpha?: number;
+  /** The package marks its adapter required: a host that cannot apply it must not be asked with the package at all. */
+  readonly required: boolean;
+}
 
 export interface LoadReceipt {
   readonly xoName: string;
@@ -43,6 +63,8 @@ export interface LoadReceipt {
   readonly executableSafetyRules: number;
   readonly executableDecisionTrees: number;
   readonly loadedAt: string;
+  /** X13: the weight adapter this host is to apply (bound into the signed receipt), or null. */
+  readonly weights: { readonly adapterId: string; readonly baseModel: string; readonly sha256: string } | null;
   /**
    * The evidence policy this layer runs under and what it can and cannot verify (part of the signed receipt).
    * `source`: 'operator' (requireEvidence: true), 'package' (the package declares grounding required), 'default' (nothing declared,
@@ -73,7 +95,7 @@ export interface ToolResult {
   readonly content: string;
 }
 
-/** SPECIFICATION.md §2.3, made concrete. `weightsPatch` is always null in this build (no L4). */
+/** SPECIFICATION.md §2.3, made concrete. */
 export interface CapabilityLayer {
   systemPromptFragments(): string[];
   /** Empty when the host lacks `tool_use`: such a host is served context-only (see `assembleContext`), never handed tools it cannot call. */
@@ -81,7 +103,8 @@ export interface CapabilityLayer {
   executeTool(name: string, input: Readonly<Record<string, unknown>>): ToolResult;
   retrieve(query: string, k: number): GraphNode[];
   exemplars(taskType: string | undefined, k: number, query?: string): ReasoningTrace[];
-  weightsPatch(): null;
+  /** X13: the LoRA adapter for the base model this host runs, when it loads weights and the package has one for it; else null. */
+  weightsPatch(): WeightsArtifact | null;
   safetyGate(ctx: { readonly input?: string; readonly output?: Readonly<Record<string, unknown>> }): SafetyDecision;
   emitLoadReceipt(): LoadReceipt;
   /** True when tool calls must carry evidence for each fact (see grounding.ts); enforced by XoExecutor, which knows the case text. */
@@ -100,7 +123,11 @@ export interface CapabilityLayer {
 }
 
 export interface LayerOptions {
-  readonly host: { readonly family: ModelFamily; readonly capabilities: readonly HostCapability[] };
+  /**
+   * `model` (X13): the base model the host runs, as it names it (`llama3.2:3b`). A host with `fine_tuning` (it loads weights into a
+   * model it runs) is given the package's adapter trained on exactly that model; with none named, no adapter is chosen.
+   */
+  readonly host: { readonly family: ModelFamily; readonly capabilities: readonly HostCapability[]; readonly model?: string };
   readonly signing?: { readonly privateKeyPem: string };
   readonly now?: () => Date;
   /** See {@link IntegrityOptions}. Default `enforce`: a tampered or unsealed package is refused before anything is read from it. */
@@ -274,9 +301,38 @@ export function createCapabilityLayer(bundle: PackageBundle, options: LayerOptio
   const useSafety = decide('safety_rules');
   // Workflows are data a workflow runner executes (docs/WORKFLOW_IR.md); the layer only verifies and hands over the bytes.
   const useWorkflows = decide('workflows');
-  // lora / finetune: never consumed in this build (L4 not implemented)
-  for (const k of ['lora', 'finetune'] as const)
-    if (present.includes(k)) skipped.push({ kind: k, reason: 'weight-level adaptation (L4) is not implemented by this host binding' });
+  // X13: a LoRA adapter, for a host that loads weights into the base model it runs, when the package has one trained on that model
+  let weights: WeightsArtifact | null = null;
+  if (decide('lora')) {
+    const drop = (reason: string) => {
+      consumed.splice(consumed.indexOf('lora'), 1);
+      skipped.push({ kind: 'lora', reason });
+    };
+    const box = decodeLoraContainer(component(bundle, 'lora') ?? new Uint8Array());
+    if (!box.ok) drop(`its weight adapters do not check out: ${box.problems.slice(0, 3).join('; ')}`);
+    else if (options.host.model === undefined || options.host.model.trim() === '')
+      drop('the host does not say which base model it runs, so no adapter can be matched to it');
+    else {
+      const fit = adapterFor(box.adapters, options.host.model);
+      if ('why' in fit) drop(fit.why);
+      else
+        weights = {
+          kind: 'lora',
+          adapterId: fit.adapter.id,
+          baseModel: fit.adapter.baseModel,
+          architecture: fit.adapter.architecture,
+          format: fit.adapter.format,
+          sha256: fit.adapter.sha256,
+          bytes: fit.adapter.bytes,
+          required: manifest.components.lora?.required === true,
+          ...(fit.adapter.rank !== undefined ? { rank: fit.adapter.rank } : {}),
+          ...(fit.adapter.alpha !== undefined ? { alpha: fit.adapter.alpha } : {}),
+        };
+    }
+  }
+  // fine-tuned weight deltas (whole or partial model weights) are carried but never applied: only adapters are
+  if (present.includes('finetune'))
+    skipped.push({ kind: 'finetune', reason: 'fine-tuned weight deltas are not applied by any host; only LoRA adapters are' });
   // The benchmark suite ships in the package (required component) but is deliberately never exposed to the model.
 
   const kg = useKnowledge
@@ -348,7 +404,8 @@ export function createCapabilityLayer(bundle: PackageBundle, options: LayerOptio
   const safetyJson = (useSafety ? json(component(bundle, 'safety_rules')) : undefined) as { rules?: SafetyRule[] } | undefined;
   const safetyRules: SafetyRule[] = Array.isArray(safetyJson?.rules) ? (safetyJson?.rules as SafetyRule[]) : [];
 
-  const level: CompatibilityLevel = trees.length > 0 || useWorkflows ? 'L3' : traceDocs.length > 0 ? 'L2' : index.size > 0 ? 'L1' : 'L0';
+  const level: CompatibilityLevel =
+    weights !== null ? 'L4' : trees.length > 0 || useWorkflows ? 'L3' : traceDocs.length > 0 ? 'L2' : index.size > 0 ? 'L1' : 'L0';
   const loadedAt = (options.now ?? (() => new Date()))().toISOString();
 
   return {
@@ -442,7 +499,7 @@ export function createCapabilityLayer(bundle: PackageBundle, options: LayerOptio
         .slice(0, k);
     },
 
-    weightsPatch: () => null,
+    weightsPatch: () => weights,
 
     safetyGate(ctx): SafetyDecision {
       return evaluateSafetyRules(safetyRules, ctx);
@@ -466,6 +523,7 @@ export function createCapabilityLayer(bundle: PackageBundle, options: LayerOptio
         executableSafetyRules: safetyRules.length,
         executableDecisionTrees: trees.length,
         loadedAt,
+        weights: weights === null ? null : { adapterId: weights.adapterId, baseModel: weights.baseModel, sha256: weights.sha256 },
         grounding: groundingSummary,
       };
       const signature =

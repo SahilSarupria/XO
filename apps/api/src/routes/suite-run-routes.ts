@@ -127,7 +127,7 @@ export function registerSuiteRunRoutes(
           ],
     );
     const runs = await listSuiteRuns(state, packageId);
-    return json(200, portabilityReport(bundle, selected, runs));
+    return json(200, portabilityReport(bundle, selected, runs, env));
   });
 
   router.get(`${base}/:runId`, async (req) => {

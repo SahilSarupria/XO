@@ -328,6 +328,13 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         ],
       },
       {
+        heading: 'Weight adapters for local models',
+        paragraphs: [
+          'If you have trained a LoRA adapter on a model your own server runs, it can travel with an XO you write: open the XO, choose Local models, and add the file with the name of the model it was trained on (as your Ollama server names it, such as llama3.2:3b). Only safetensors and GGUF files are taken, because they hold numbers and nothing that runs; a file that is not a sound adapter is refused, and you are told why.',
+          'When the XO is used with exactly that model on a local Ollama server, XO makes the adapted model there once and asks it; its tests on your model show whether the adapter was applied. With any other model — another local model, or a hosted one — the XO is used without the adapter, and the reason is shown. Adding or removing an adapter changes the XO, so it is signed again before it is published.',
+        ],
+      },
+      {
         heading: 'Trusting the people another organization vouches for',
         paragraphs: [
           'A workspace that uses an XO only when its author and a different reviewer have signed it needs to know whose keys to trust. Instead of registering every person’s key itself, it can rely on a catalogue’s trust list: the people that catalogue’s owners vouch for. Under Settings → Trust and signing, choose a connected catalogue and Rely on its list. XO checks the list’s signature and remembers the keys it was signed with; a later list signed by anyone else, or older than the one it has, is refused.',

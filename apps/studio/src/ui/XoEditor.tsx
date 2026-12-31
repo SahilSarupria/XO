@@ -24,9 +24,10 @@ import { deviceKey, keyIdFor, makeDeviceKey, signWithDeviceKey } from '../platfo
 import { Banner, Checkbox, Field, Select, Tabs, TextArea, TextField, tabPanelProps } from './kit';
 import { Badge, Button, ProblemNotice, Skeleton, formatWhen, useLoad } from './primitives';
 import { useSession } from './session';
+import { XoAdapters } from './XoAdapters';
 import { XoInterview } from './XoInterview';
 
-type TabId = 'about' | 'knowledge' | 'interview' | 'decision' | 'safety' | 'examples' | 'preview' | 'publish';
+type TabId = 'about' | 'knowledge' | 'interview' | 'decision' | 'safety' | 'examples' | 'models' | 'preview' | 'publish';
 const TABS: readonly { id: TabId; label: string }[] = [
   { id: 'about', label: 'About' },
   { id: 'knowledge', label: 'Knowledge' },
@@ -34,6 +35,7 @@ const TABS: readonly { id: TabId; label: string }[] = [
   { id: 'decision', label: 'Decision' },
   { id: 'safety', label: 'Safety rules' },
   { id: 'examples', label: 'Examples' },
+  { id: 'models', label: 'Local models' },
   { id: 'preview', label: 'Preview' },
   { id: 'publish', label: 'Sign and publish' },
 ];
@@ -187,6 +189,24 @@ export function XoEditor(props: {
               detail={d}
               editable={editable}
               onApplied={(next) => {
+                setDetail(next);
+                setContent(stripMeta(next));
+              }}
+            />
+          )
+        ) : null}
+        {tab === 'models' ? (
+          dirty ? (
+            <Banner tone="info" title="Save first">
+              An adapter is added to what is saved: save your changes, then add it.
+            </Banner>
+          ) : (
+            <XoAdapters
+              ws={props.ws}
+              draftId={props.draftId}
+              detail={d}
+              editable={editable}
+              onChanged={(next) => {
                 setDetail(next);
                 setContent(stripMeta(next));
               }}

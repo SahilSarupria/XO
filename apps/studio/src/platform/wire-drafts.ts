@@ -71,6 +71,23 @@ export interface DraftSignatureView {
   readonly at: string;
 }
 
+/** X13: a LoRA weight adapter for one local base model, carried by the XO. */
+export interface DraftAdapterView {
+  readonly id: string;
+  readonly baseModel: string;
+  readonly architecture: string;
+  readonly format: 'safetensors' | 'gguf';
+  readonly sha256: string;
+  readonly bytes: number;
+  readonly tensors: number;
+  readonly parameters: number;
+  readonly rank?: number;
+  readonly alpha?: number;
+  readonly description?: string;
+  readonly addedBy: string;
+  readonly addedAt: string;
+}
+
 export interface XoDraft extends DraftContent {
   readonly draftId: string;
   readonly revision: number;
@@ -78,6 +95,8 @@ export interface XoDraft extends DraftContent {
   readonly updatedBy: string;
   readonly signatures: readonly DraftSignatureView[];
   readonly published?: { readonly packageId: string; readonly version: string; readonly at: string; readonly by: string };
+  /** X13 (older servers: none). */
+  readonly adapters: readonly DraftAdapterView[];
 }
 
 export interface DraftCheck {
@@ -279,6 +298,26 @@ export function parseXoDraftDetail(v: unknown): DraftDetail {
       }),
       signatures: arr(d['signatures'], 'draft.signatures').map((x, i) => sig(x, `draft.signatures[${i}]`)),
       ...(published !== undefined ? { published } : {}),
+      adapters: (d['adapters'] === undefined ? [] : arr(d['adapters'], 'draft.adapters')).map((x, i) => {
+        const a = obj(x, `adapters[${i}]`);
+        const p = `adapters[${i}]`;
+        const description = optStr(a['description'], `${p}.description`);
+        return {
+          id: str(a['id'], `${p}.id`),
+          baseModel: str(a['baseModel'], `${p}.baseModel`),
+          architecture: str(a['architecture'], `${p}.architecture`),
+          format: oneOf(a['format'], ['safetensors', 'gguf'] as const, `${p}.format`),
+          sha256: str(a['sha256'], `${p}.sha256`),
+          bytes: num(a['bytes'], `${p}.bytes`),
+          tensors: num(a['tensors'], `${p}.tensors`),
+          parameters: num(a['parameters'], `${p}.parameters`),
+          ...(typeof a['rank'] === 'number' ? { rank: a['rank'] } : {}),
+          ...(typeof a['alpha'] === 'number' ? { alpha: a['alpha'] } : {}),
+          ...(description !== undefined ? { description } : {}),
+          addedBy: str(a['addedBy'], `${p}.addedBy`),
+          addedAt: str(a['addedAt'], `${p}.addedAt`),
+        };
+      }),
     },
     check: {
       problems: problemsOf(c['problems'], 'check.problems'),

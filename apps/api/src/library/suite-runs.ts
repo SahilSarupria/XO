@@ -24,6 +24,7 @@ import { ErrorCode, XoError } from '@xo/errors';
 import type { PackageBundle } from '@xo/package-sdk';
 import type { AtomicBlobStore, BlobStore } from '@xo/storage';
 import { governedText, reachableModels, type GovernedDeps } from '../chat/governed.js';
+import { applyWeights } from '../capabilities/weight-adapters.js';
 import { fitOf, type ModelFit } from '../capabilities/portability.js';
 import { loadCredentialsConfig } from '../credentials/credentials.js';
 import { TokenVaultStore, vaultRetentionDays } from '../protection/data-protection.js';
@@ -125,6 +126,17 @@ export interface SuiteRun {
     /** L7: the level the XO reached on this model, and what it gave the model (runs from before this have neither). */
     readonly level?: string;
     readonly given?: readonly string[];
+    /**
+     * X13: the XO's weight adapter, applied to this model for the "with the XO" answers (`as`: the adapted model asked), or why it
+     * was not (the run then measures the XO without it).
+     */
+    readonly adapter?: {
+      readonly id: string;
+      readonly baseModel: string;
+      readonly sha256: string;
+      readonly as?: string;
+      readonly notApplied?: string;
+    };
   };
   readonly by: string;
   readonly startedAt: string;
@@ -315,7 +327,7 @@ export async function startSuiteRun(deps: GovernedDeps, input: StartSuiteRun): P
     );
   // L7: the XO opened as the chosen model's family; a model it cannot be used with (a required component it would not be given)
   // is not measured: its "with the XO" answers would be the bare model's
-  const { fit, layer } = fitOf(input.bundle, chosen.choice);
+  const { fit, layer } = fitOf(input.bundle, chosen.choice, deps.env);
   if (layer === undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, fit.refused ?? 'this XO cannot be used with this model');
   const family = fit.family;
   const suite = readSuite(input.suite ?? input.bundle.components.find((c) => c.kind === 'benchmark_suite')?.data);
@@ -340,7 +352,15 @@ export async function startSuiteRun(deps: GovernedDeps, input: StartSuiteRun): P
       (r) => r.status === 'running',
     );
     if (going !== undefined) throw busy(going.runId);
-    return await begin(deps, state, input, { layer, suite, chosen, family, fit });
+    // X13: the XO's weight adapter applied to the model before anything is asked; a required one that cannot be is refused here
+    const weights = await applyWeights(deps, layer, [chosen.choice], { name: input.bundle.manifest.name });
+    if (weights.refused !== undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, weights.refused);
+    // measured without the adapter when it could not be applied: the level and parts given are those without it
+    const asMeasured =
+      layer.weightsPatch() !== null && weights.applied === undefined
+        ? fitOf(input.bundle, chosen.choice, { ...deps.env, XO_LOCAL_WEIGHT_ADAPTERS: 'off' }).fit
+        : fit;
+    return await begin(deps, state, input, { layer, suite, chosen, family, fit: asMeasured, weights });
   } finally {
     STARTING.delete(startKey);
   }
@@ -356,9 +376,22 @@ async function begin(
     readonly chosen: ReturnType<typeof reachableModels>[number];
     readonly family: string;
     readonly fit: ModelFit;
+    readonly weights: Awaited<ReturnType<typeof applyWeights>>;
   },
 ): Promise<SuiteRun> {
-  const { layer, suite, chosen, family, fit } = opened;
+  const { layer, suite, chosen, family, fit, weights } = opened;
+  const patch = layer.weightsPatch();
+  const adapter =
+    patch === null
+      ? undefined
+      : {
+          id: patch.adapterId,
+          baseModel: patch.baseModel,
+          sha256: patch.sha256,
+          ...(weights.applied !== undefined
+            ? { as: weights.applied.as }
+            : { notApplied: (weights.notes[0] ?? 'it was not applied').replace(/^weight adapter \S+ not applied to \S+: /, '') }),
+        };
   let tasks: readonly SuiteTask[];
   if (input.taskIds !== undefined) {
     const wanted = new Set(input.taskIds);
@@ -393,6 +426,7 @@ async function begin(
       reach: chosen.reach,
       level: fit.level,
       given: [...fit.given],
+      ...(adapter !== undefined ? { adapter } : {}),
     },
     by: input.by,
     startedAt: now,
@@ -409,7 +443,9 @@ async function begin(
     throw e;
   }
   const shape = answerShape(suite.tasks);
-  void execute({ deps, state, layer, tasks, shape }, run).finally(() => ACTIVE.delete(run.runId));
+  void execute({ deps, state, layer, tasks, shape, ...(weights.modelAs.size > 0 ? { modelAs: weights.modelAs } : {}) }, run).finally(() =>
+    ACTIVE.delete(run.runId),
+  );
   return run;
 }
 
@@ -419,6 +455,8 @@ interface RunCtx {
   readonly deps: GovernedDeps;
   readonly state: AtomicBlobStore;
   readonly layer: CapabilityLayer;
+  /** X13: where the "with the XO" answers are asked when its weight adapter is applied. */
+  readonly modelAs?: ReadonlyMap<string, string>;
   readonly tasks: readonly SuiteTask[];
   readonly shape: { readonly form: string; readonly fields: string };
 }
@@ -548,6 +586,8 @@ async function askOnce(ctx: RunCtx, run: SuiteRun, task: SuiteTask, arm: Arm): P
         purpose: 'suite-run',
         runId: run.runId,
         onlyModel: { provider: run.model.provider, model: run.model.model },
+        // X13: with the XO, its weight adapter (when applied); alone, the bare model
+        ...(arm === 'withXo' && ctx.modelAs !== undefined ? { modelAs: ctx.modelAs } : {}),
       },
     );
   } catch (e) {

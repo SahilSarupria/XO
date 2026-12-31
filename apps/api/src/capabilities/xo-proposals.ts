@@ -542,7 +542,7 @@ async function runBenchmark(
   const cap = (bundle.manifest.capabilities ?? [])[0];
   if (cap === undefined) return { cases: examples.length, answers, run: false, why: 'the draft has no judgment to run' };
   // L7: each of the workspace's models is given what the draft declares for its family; one it cannot be used with is not asked
-  const models = await judgingModels(deps, async (c) => fitOf(bundle, c));
+  const models = await judgingModels(deps, async (c) => fitOf(bundle, c, deps.env));
   if (models.groups.length === 0)
     return {
       cases: examples.length,

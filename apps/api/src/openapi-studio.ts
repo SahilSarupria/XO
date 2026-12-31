@@ -666,6 +666,45 @@ export const studioPaths = {
       },
     },
   },
+  '/workspaces/{workspaceId}/xo-drafts/{draftId}/adapters/{adapterId}': {
+    put: {
+      summary: 'X13: add (or replace) a LoRA weight adapter for one local base model; the adapter file is the request body (author)',
+      description:
+        'The body is a safetensors or GGUF adapter file (at most 64 MiB); a pickled or zipped PyTorch file, which can run code when loaded, is refused. It is checked before it is kept: a LoRA adapter (both halves of each pair, or a GGUF that says it is one), every tensor’s type, shape and bytes, every value finite, a GGUF of the stated architecture. Query: `expectedRevision` (required), `baseModel` (the model it was trained on, as the local model server names it, e.g. `llama3.2:3b`), `architecture` (e.g. `llama`), optional `rank`, `alpha`, `description`. At most 8 adapters, one per base model. The draft’s package then carries them, so its package id changes and its signatures go. Audited as xo_draft.adapter_added.',
+      'x-xo-permission': 'author',
+      parameters: [
+        WS,
+        pathParam('draftId'),
+        pathParam('adapterId'),
+        query('expectedRevision', 'The revision you opened', { type: 'integer' }),
+        query('baseModel', 'The base model it was trained on (e.g. llama3.2:3b)'),
+        query('architecture', 'The base model’s architecture (e.g. llama, qwen2)'),
+        query('rank', 'Its LoRA rank (safetensors: Ollama reads it from here)', { type: 'integer' }),
+        query('alpha', 'Its LoRA alpha', { type: 'number' }),
+        query('description', 'What it was trained for'),
+      ],
+      requestBody: { required: true, content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } } },
+      responses: {
+        '200': ok('{ draft, check }'),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        '413': ok('Larger than 64 MiB'),
+        ...standard(['404', ok('No such draft')]),
+      },
+    },
+    delete: {
+      summary: 'X13: remove a weight adapter from a draft (author). Query `expectedRevision`',
+      'x-xo-permission': 'author',
+      parameters: [
+        WS,
+        pathParam('draftId'),
+        pathParam('adapterId'),
+        query('expectedRevision', 'The revision you opened', { type: 'integer' }),
+      ],
+      responses: { '200': ok('{ draft, check }'), '403': R_403, '412': R_412, ...standard(['404', ok('No such draft or adapter')]) },
+    },
+  },
   '/workspaces/{workspaceId}/xo-drafts/{draftId}/publish': {
     post: {
       summary: 'Publish a draft to this workspace’s registry, with its signatures (X1)',

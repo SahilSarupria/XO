@@ -98,6 +98,8 @@ const EVENT_WORDS: Readonly<Record<string, string>> = {
   'xo_draft.saved': 'Saved an XO being written',
   'xo_draft.deleted': 'Deleted an XO being written',
   'xo_draft.signed': 'Signed an XO',
+  'xo_draft.adapter_added': 'Added a weight adapter for a local model to an XO',
+  'xo_draft.adapter_removed': 'Removed a weight adapter from an XO',
   'xo_interview.started': 'Started an expert interview',
   'xo_interview.applied': 'Used an expert interview’s decision',
   'work_signals.decided': 'Confirmed or dismissed something XO noticed in mail or a calendar',

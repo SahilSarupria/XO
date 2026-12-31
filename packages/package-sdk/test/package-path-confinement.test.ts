@@ -7,6 +7,7 @@ import { LocalFsBlobStore } from '@xo/storage';
 import type { PackageInstaller } from '../src/install/package-installer.js';
 import { ManifestBuilder } from '../src/manifest/manifest-builder.js';
 import { packBundle } from '../src/archive/package-writer.js';
+import { encodeLoraContainer } from '../src/weights/lora.js';
 import { unpackArchive } from '../src/archive/package-reader.js';
 import { isXoManifest } from '../src/validation/schema.js';
 import type { PackageBundle } from '../src/types.js';
@@ -46,6 +47,25 @@ function bundleWithComponentPath(evilPath: string, identity: { name?: string; ve
 }
 
 /** Like {@link bundleWithComponentPath} but carrying one extra component of `kind` at `extraPath` alongside the normal `knowledge/graph.json`. */
+/** X13: a `lora` component must be a valid adapter container (it is checked before install); the others are opaque bytes here. */
+function minimalSafetensors(): Uint8Array {
+  const header = {
+    'q.lora_A.weight': { dtype: 'F32', shape: [1, 1], data_offsets: [0, 4] },
+    'q.lora_B.weight': { dtype: 'F32', shape: [1, 1], data_offsets: [4, 8] },
+  };
+  const h = new TextEncoder().encode(JSON.stringify(header));
+  const out = new Uint8Array(8 + h.byteLength + 8);
+  new DataView(out.buffer).setBigUint64(0, BigInt(h.byteLength), true);
+  out.set(h, 8);
+  return out;
+}
+const extraData = (kind: 'lora' | 'finetune' | 'case_library'): Uint8Array =>
+  kind === 'lora'
+    ? encodeLoraContainer([
+        { id: 'a', baseModel: 'llama3.2:3b', architecture: 'llama', format: 'safetensors', bytes: minimalSafetensors() },
+      ])
+    : enc('EXTRA');
+
 function bundleWithExtra(
   kind: 'lora' | 'finetune' | 'case_library',
   extraPath: string,
@@ -57,7 +77,7 @@ function bundleWithExtra(
     .setCompatibility(sampleCompatibility)
     .setMetadata(sampleMetadata)
     .addComponent({ kind: 'knowledge_graph', path: graphPath, data: enc('GRAPH'), required: false })
-    .addComponent({ kind, path: extraPath, data: enc('EXTRA'), required: false })
+    .addComponent({ kind, path: extraPath, data: extraData(kind), required: false })
     .addComponent({ kind: 'safety_rules', path: 'safety/rules.json', data: enc('{"rules":[]}'), required: true })
     .addComponent({ kind: 'benchmark_suite', path: 'evaluation/benchmark_suite.json', data: enc('{"categories":[]}'), required: true })
     .build();
@@ -163,7 +183,7 @@ test('spec-style directory paths (weights/lora/, weights/finetune/) still pack, 
       if (!unpacked.ok) return;
       assert.equal((await s.installer.install(unpacked.value)).ok, true, `${path} must install`);
       const read = await s.installer.getComponent(name, '1.0.0', kind);
-      assert.equal(read.ok && new TextDecoder().decode(read.value), 'EXTRA');
+      assert.ok(read.ok && Buffer.from(read.value).equals(Buffer.from(extraData(kind))));
       assert.equal((await s.installer.verifyInstallation(name, '1.0.0')).ok, true);
     }
   });

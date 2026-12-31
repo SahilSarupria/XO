@@ -155,6 +155,8 @@ export function guardProvider(provider: ModelProvider, policy: ResidencyPolicy, 
           },
         }
       : {}),
+    // X13: weight adapters go only to a model server on this server's own network (they are package content, not workspace data)
+    ...(provider.weightAdapters !== undefined && locality === 'local' ? { weightAdapters: provider.weightAdapters } : {}),
   };
   DESCRIPTORS.set(guarded, {
     providerId: provider.id,

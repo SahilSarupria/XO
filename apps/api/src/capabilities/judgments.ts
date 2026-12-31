@@ -27,6 +27,7 @@ import { factsOfRow, FOR_A_PERSON, policyStops, type Policy } from '../organisat
 import { FsSettingsStore } from '../settings/fs-settings-store.js';
 import { workspacePackagesStore, workspacePackageValidator, workspaceStateStore } from '../workspace/workspace-context.js';
 import type { LoadedPackage } from './packages.js';
+import { applyWeights } from './weight-adapters.js';
 import { fitOf, givenKey, type ModelFit } from './portability.js';
 
 // prettier-ignore
@@ -73,14 +74,14 @@ async function installedBundle(deps: Pick<GovernedDeps, 'workspace' | 'dataConfi
  * the package can be used with it (L7: a model it cannot be used with gets no layer, and is never asked).
  */
 export async function packageLayer(
-  deps: Pick<GovernedDeps, 'workspace' | 'dataConfig'>,
+  deps: Pick<GovernedDeps, 'workspace' | 'dataConfig'> & { readonly env?: GovernedDeps['env'] },
   pkg: LoadedPackage,
   choice: { readonly provider: string; readonly model: string },
 ): Promise<{ readonly fit: ModelFit; readonly layer?: CapabilityLayer }> {
   const key = `${deps.workspace.workspaceId}:${pkg.name}@${pkg.version}:${choice.provider}/${choice.model}`;
   const hit = opened.get(key);
   if (hit !== undefined) return hit;
-  const out = fitOf(await installedBundle(deps, pkg), choice);
+  const out = fitOf(await installedBundle(deps, pkg), choice, deps.env ?? {});
   if (opened.size > 200) opened.clear();
   opened.set(key, out);
   return out;
@@ -232,6 +233,9 @@ export async function judgeWith(
     exemplarK: 2,
     maxPromptTokens: 6000,
   });
+  // X13: the XO's weight adapter applied to the local model it was trained on, before that model is asked
+  const weights = await applyWeights(deps, layer, opts.onlyModels ?? [], { name: pkg.name });
+  if (weights.refused !== undefined) return { ...blank(`not judged: ${weights.refused}`), callFailed: true };
   let text: string;
   let model: string;
   try {
@@ -247,9 +251,12 @@ export async function judgeWith(
       temperature: 0,
       purpose: 'package-judgment',
       ...(opts.onlyModels !== undefined ? { onlyModels: opts.onlyModels } : {}),
+      ...(weights.modelAs.size > 0 ? { modelAs: weights.modelAs } : {}),
     });
     text = r.text;
-    model = `${r.provider}/${r.model}`;
+    // the base model's name, with the adapter it was asked with (the adapted model's own name is XO's)
+    const base = [...weights.modelAs].find(([, as]) => as === r.model)?.[0];
+    model = base !== undefined ? `${base} with weight adapter ${weights.applied?.adapterId ?? ''}`.trim() : `${r.provider}/${r.model}`;
   } catch (e) {
     return { ...blank(`not judged: ${(e as Error).message}`), callFailed: true };
   }
@@ -285,7 +292,11 @@ export async function judgeWith(
         .join('; ')}`,
     );
   const warnings = after.violations.filter((v) => v.action === 'warn').map((v) => `warning: ${v.message}`);
-  const by = [`${pkg.name} ${pkg.version}`, model, `used ${consumed.join(', ') || 'no components'}`, ...warnings].join('; ');
+  const notApplied = weights.notes.filter((n) => n.includes(' not applied '));
+  const usedKinds = consumed.filter((k) => k !== 'lora' || weights.applied !== undefined);
+  const by = [`${pkg.name} ${pkg.version}`, model, `used ${usedKinds.join(', ') || 'no components'}`, ...notApplied, ...warnings].join(
+    '; ',
+  );
   const draft = { verdict, answer: said, basis, by };
   if (verdict === 'unsure')
     return {

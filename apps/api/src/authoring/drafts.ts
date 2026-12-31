@@ -8,7 +8,8 @@
  * edit drops the signatures, which were over the content before it.
  */
 import { randomBytes } from 'node:crypto';
-import { mkdir, readFile, readdir, rename, unlink, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, readdir, rename, rm, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   describeExpression,
@@ -21,7 +22,15 @@ import {
   type TreeInput,
   type TreeNode,
 } from '@xo/capability-layer';
-import { signableManifestBytes } from '@xo/package-sdk';
+import {
+  encodeLoraContainer,
+  inspectAdapter,
+  MAX_ADAPTER_BYTES,
+  MAX_ADAPTERS,
+  signableManifestBytes,
+  sniffAdapterFormat,
+  type AdapterFormat,
+} from '@xo/package-sdk';
 import { ErrorCode, XoError } from '@xo/errors';
 import { memoryFiles, starterBundle, starterFromFiles, type Starter } from '../library/starters.js';
 
@@ -74,6 +83,26 @@ export interface DraftSignature {
   readonly at: string;
 }
 
+/**
+ * X13: a weight adapter added to a draft: a LoRA adapter for one local base model, checked when it was added (safetensors or GGUF
+ * only). Its bytes are kept beside the draft, by their SHA-256.
+ */
+export interface DraftAdapter {
+  readonly id: string;
+  readonly baseModel: string;
+  readonly architecture: string;
+  readonly format: AdapterFormat;
+  readonly sha256: string;
+  readonly bytes: number;
+  readonly tensors: number;
+  readonly parameters: number;
+  readonly rank?: number;
+  readonly alpha?: number;
+  readonly description?: string;
+  readonly addedBy: string;
+  readonly addedAt: string;
+}
+
 export interface XoDraft {
   readonly draftId: string;
   readonly revision: number;
@@ -88,10 +117,15 @@ export interface XoDraft {
   readonly examples: readonly DraftExample[];
   readonly signatures: readonly DraftSignature[];
   readonly published?: { readonly packageId: string; readonly version: string; readonly at: string; readonly by: string };
+  /** X13: weight adapters for local models, in the order they were added. */
+  readonly adapters?: readonly DraftAdapter[];
 }
 
-/** The parts a person edits. */
-export type DraftContent = Pick<XoDraft, 'identity' | 'knowledge' | 'tree' | 'safety' | 'examples'>;
+/**
+ * The parts a person edits, and (X13) the draft's weight adapters as the container its package carries: part of its content, so a
+ * changed adapter is a new package id and any signature over the old one goes.
+ */
+export type DraftContent = Pick<XoDraft, 'identity' | 'knowledge' | 'tree' | 'safety' | 'examples'> & { readonly weights?: Uint8Array };
 
 export const DRAFT_LIMITS = Object.freeze({
   knowledge: 200,
@@ -515,6 +549,7 @@ function draftFiles(
         `${traces.map((x) => JSON.stringify({ id: x.id, task_type: c.tree.id, input: x.input, reasoning: x.explanation, output: x.expected })).join('\n')}\n`,
       ),
     );
+  if (c.weights !== undefined) files.set('weights.xolora', c.weights);
   if (signatures.length > 0)
     files.set(
       'signatures.json',
@@ -792,6 +827,155 @@ export class DraftStore {
     await this.serial(id, async () => {
       await this.get(id);
       await unlink(this.file(id));
+      await rm(this.adapterDir(id), { recursive: true, force: true });
     });
+  }
+
+  // ---- X13: weight adapters
+
+  private adapterDir(id: string): string {
+    return join(this.dir, `${id}.adapters`);
+  }
+
+  /** Built containers, by draft and adapters (a draft's adapters change only through this store). */
+  private static containers = new Map<string, Uint8Array>();
+
+  /** The draft's adapters as the container its package carries, or undefined when it has none. */
+  async weights(d: XoDraft): Promise<Uint8Array | undefined> {
+    const list = d.adapters ?? [];
+    if (list.length === 0) return undefined;
+    const key = `${this.dir}/${d.draftId}:${JSON.stringify(list.map(({ addedAt: _a, addedBy: _b, ...rest }) => rest))}`;
+    const hit = DraftStore.containers.get(key);
+    if (hit !== undefined) return hit;
+    const files = await Promise.all(
+      list.map(async (a) => {
+        const bytes = new Uint8Array(await readFile(join(this.adapterDir(d.draftId), a.sha256)));
+        if (createHash('sha256').update(bytes).digest('hex') !== a.sha256)
+          throw new XoError(ErrorCode.CRYPTO_HASH_MISMATCH, `the stored file of weight adapter ${a.id} has changed; add it again`);
+        return {
+          id: a.id,
+          baseModel: a.baseModel,
+          architecture: a.architecture,
+          format: a.format,
+          bytes,
+          ...(a.rank !== undefined ? { rank: a.rank } : {}),
+          ...(a.alpha !== undefined ? { alpha: a.alpha } : {}),
+          ...(a.description !== undefined ? { description: a.description } : {}),
+        };
+      }),
+    );
+    const box = encodeLoraContainer(files);
+    if (DraftStore.containers.size >= 8) DraftStore.containers.delete(DraftStore.containers.keys().next().value!);
+    DraftStore.containers.set(key, box);
+    return box;
+  }
+
+  /**
+   * Adds (or replaces, by id) a weight adapter, guarded by `expectedRevision`. The file is checked first: safetensors or GGUF only,
+   * a LoRA adapter, its structure and values sound. Any signature goes: the content changed.
+   */
+  async putAdapter(
+    id: string,
+    expectedRevision: number,
+    input: {
+      readonly adapterId: string;
+      readonly baseModel: string;
+      readonly architecture: string;
+      readonly rank?: number;
+      readonly alpha?: number;
+      readonly description?: string;
+    },
+    bytes: Uint8Array,
+    by: string,
+    now = new Date(),
+  ): Promise<XoDraft> {
+    if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(input.adapterId)) bad('an adapter id is lower case letters, digits, ".", "_" or "-"');
+    const baseModel = input.baseModel.trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9._/-]{0,127}(:[a-z0-9][a-z0-9._-]{0,63})?$/.test(baseModel))
+      bad('"baseModel" names the model it was trained on as your local model server names it (e.g. llama3.2:3b)');
+    if (!/^[a-z0-9_]{1,32}$/.test(input.architecture)) bad('"architecture" is the base model’s architecture (e.g. llama, qwen2)');
+    if (input.rank !== undefined && !(Number.isInteger(input.rank) && input.rank >= 1 && input.rank <= 4096))
+      bad('"rank" is from 1 to 4096');
+    if (input.alpha !== undefined && !(Number.isFinite(input.alpha) && input.alpha > 0)) bad('"alpha" is a positive number');
+    if (bytes.byteLength === 0) bad('send the adapter file as the request body');
+    const sniffed = sniffAdapterFormat(bytes);
+    if ('refused' in sniffed) bad(`this file cannot be an adapter: ${sniffed.refused}`);
+    const format = (sniffed as { format: AdapterFormat }).format;
+    const seen = inspectAdapter(bytes, format, input.architecture);
+    if (!seen.ok) bad(`this adapter does not check out: ${seen.problems.slice(0, 3).join('; ')}`);
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    return this.serial(id, async () => {
+      const cur = await this.get(id);
+      if (expectedRevision !== cur.revision)
+        throw new XoError(
+          ErrorCode.PRECONDITION_FAILED,
+          `the draft changed since you opened it (now revision ${cur.revision}); reload it first`,
+        );
+      const others = (cur.adapters ?? []).filter((a) => a.id !== input.adapterId);
+      if (others.length >= MAX_ADAPTERS) bad(`an XO carries at most ${MAX_ADAPTERS} weight adapters`);
+      if (others.some((a) => a.baseModel === baseModel)) bad(`another of its adapters is already for ${baseModel}`);
+      if (others.reduce((n, a) => n + a.bytes, 0) + bytes.byteLength > MAX_ADAPTER_BYTES)
+        bad(`its adapters together are at most ${MAX_ADAPTER_BYTES / 1024 / 1024} MiB`);
+      await mkdir(this.adapterDir(id), { recursive: true });
+      const tmp = join(this.adapterDir(id), `${sha256}.${randomBytes(6).toString('hex')}.tmp`);
+      await writeFile(tmp, bytes);
+      await rename(tmp, join(this.adapterDir(id), sha256));
+      const seenOk = seen as { tensors: number; parameters: number };
+      const description = input.description?.trim().slice(0, 300);
+      const entry: DraftAdapter = {
+        id: input.adapterId,
+        baseModel,
+        architecture: input.architecture,
+        format,
+        sha256,
+        bytes: bytes.byteLength,
+        tensors: seenOk.tensors,
+        parameters: seenOk.parameters,
+        ...(input.rank !== undefined ? { rank: input.rank } : {}),
+        ...(input.alpha !== undefined ? { alpha: input.alpha } : {}),
+        ...(description !== undefined && description !== '' ? { description } : {}),
+        addedBy: by,
+        addedAt: now.toISOString(),
+      };
+      const replaced = (cur.adapters ?? []).some((a) => a.id === input.adapterId);
+      const adapters = replaced
+        ? (cur.adapters ?? []).map((a) => (a.id === input.adapterId ? entry : a))
+        : [...(cur.adapters ?? []), entry];
+      const next: XoDraft = { ...cur, adapters, signatures: [], updatedAt: now.toISOString(), updatedBy: by, revision: cur.revision + 1 };
+      await this.write(next);
+      await this.sweep(next);
+      return next;
+    });
+  }
+
+  /** Removes a weight adapter, guarded by `expectedRevision`. */
+  async removeAdapter(id: string, expectedRevision: number, adapterId: string, by: string, now = new Date()): Promise<XoDraft> {
+    return this.serial(id, async () => {
+      const cur = await this.get(id);
+      if (expectedRevision !== cur.revision)
+        throw new XoError(
+          ErrorCode.PRECONDITION_FAILED,
+          `the draft changed since you opened it (now revision ${cur.revision}); reload it first`,
+        );
+      if (!(cur.adapters ?? []).some((a) => a.id === adapterId)) throw new XoError(ErrorCode.NOT_FOUND, `no weight adapter "${adapterId}"`);
+      const next: XoDraft = {
+        ...cur,
+        adapters: (cur.adapters ?? []).filter((a) => a.id !== adapterId),
+        signatures: [],
+        updatedAt: now.toISOString(),
+        updatedBy: by,
+        revision: cur.revision + 1,
+      };
+      await this.write(next);
+      await this.sweep(next);
+      return next;
+    });
+  }
+
+  /** Files of adapters the draft no longer has. */
+  private async sweep(d: XoDraft): Promise<void> {
+    const keep = new Set((d.adapters ?? []).map((a) => a.sha256));
+    for (const f of await readdir(this.adapterDir(d.draftId)).catch(() => [] as string[]))
+      if (!keep.has(f)) await rm(join(this.adapterDir(d.draftId), f), { force: true });
   }
 }

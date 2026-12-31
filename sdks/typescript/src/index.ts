@@ -3621,6 +3621,16 @@ export class XoClient {
     return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts/${encodeURIComponent(draftId)}`, query);
   }
 
+  /** PUT /workspaces/{workspaceId}/xo-drafts/{draftId}/adapters/{adapterId} — X13: add (or replace) a LoRA weight adapter for one local base model; the adapter file is the request body (author) */
+  putWorkspacesXoDraftsAdapters<T = unknown>(workspaceId: string, draftId: string, adapterId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts/${encodeURIComponent(draftId)}/adapters/${encodeURIComponent(adapterId)}`, query, body);
+  }
+
+  /** DELETE /workspaces/{workspaceId}/xo-drafts/{draftId}/adapters/{adapterId} — X13: remove a weight adapter from a draft (author). Query `expectedRevision` */
+  deleteWorkspacesXoDraftsAdapters<T = unknown>(workspaceId: string, draftId: string, adapterId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts/${encodeURIComponent(draftId)}/adapters/${encodeURIComponent(adapterId)}`, query);
+  }
+
   /** GET /workspaces/{workspaceId}/xo-drafts/{draftId}/interview — Where an expert interview stands: the case waiting, the decision so far in words, and its check on fresh cases (K11) */
   listWorkspacesXoDraftsInterview<T = unknown>(workspaceId: string, draftId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts/${encodeURIComponent(draftId)}/interview`, query);

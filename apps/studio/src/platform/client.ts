@@ -1116,6 +1116,42 @@ export class XoClient {
       this.json({ csv, ...(content !== undefined ? { content } : {}) }),
     );
   }
+  /** X13: add (or replace) a LoRA weight adapter for one local base model; the file goes as it is. */
+  addXoDraftAdapter(
+    ws: string,
+    id: string,
+    adapter: {
+      readonly adapterId: string;
+      readonly baseModel: string;
+      readonly architecture: string;
+      readonly rank?: number;
+      readonly alpha?: number;
+      readonly description?: string;
+    },
+    file: Uint8Array,
+    expectedRevision: number,
+  ): Promise<Result<XoDraftDetail>> {
+    const q = new URLSearchParams({
+      expectedRevision: String(expectedRevision),
+      baseModel: adapter.baseModel,
+      architecture: adapter.architecture,
+      ...(adapter.rank !== undefined ? { rank: String(adapter.rank) } : {}),
+      ...(adapter.alpha !== undefined ? { alpha: String(adapter.alpha) } : {}),
+      ...(adapter.description !== undefined && adapter.description !== '' ? { description: adapter.description } : {}),
+    });
+    return this.call('PUT', `/workspaces/${enc(ws)}/xo-drafts/${enc(id)}/adapters/${enc(adapter.adapterId)}?${q}`, parseXoDraftDetail, {
+      body: new Uint8Array(file),
+      contentType: 'application/octet-stream',
+    });
+  }
+  /** X13: remove a weight adapter from a draft. */
+  removeXoDraftAdapter(ws: string, id: string, adapterId: string, expectedRevision: number): Promise<Result<XoDraftDetail>> {
+    return this.call(
+      'DELETE',
+      `/workspaces/${enc(ws)}/xo-drafts/${enc(id)}/adapters/${enc(adapterId)}?expectedRevision=${expectedRevision}`,
+      parseXoDraftDetail,
+    );
+  }
   xoDraftSigning(ws: string, id: string): Promise<Result<XoDraftSigning>> {
     return this.call('GET', `/workspaces/${enc(ws)}/xo-drafts/${enc(id)}/signing`, parseXoDraftSigning);
   }

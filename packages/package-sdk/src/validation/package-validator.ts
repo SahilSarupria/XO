@@ -1,3 +1,4 @@
+import { decodeLoraContainer } from '../weights/lora.js';
 import type { XoManifest } from '@xo/types';
 import type { Hasher } from '@xo/crypto';
 import { Sha256Hasher, buildMerkleRoot } from '@xo/crypto';
@@ -340,6 +341,17 @@ export class PackageValidator {
     return issues;
   }
 
+  /**
+   * X13 (SPECIFICATION §8): a package's weight adapters are checked before it is packed, published or installed: the container, and
+   * every adapter file (safetensors or GGUF only; a pickled or zipped PyTorch file, which can run code when loaded, is refused).
+   */
+  validateWeights(bundle: PackageBundle): readonly ValidationIssue[] {
+    const lora = bundle.components.find((c) => c.kind === 'lora');
+    if (lora === undefined) return [];
+    const decoded = decodeLoraContainer(lora.data);
+    return decoded.ok ? [] : decoded.problems.slice(0, 10).map((p) => issue('error', 'WEIGHTS_INVALID', `Weight adapter: ${p}`, lora.path));
+  }
+
   validateAll(bundle: PackageBundle): ValidationReport {
     const issues = [
       ...this.validateSchema(bundle.manifest),
@@ -351,6 +363,7 @@ export class PackageValidator {
       ...this.validateDependencies(bundle.manifest),
       ...this.validateHashes(bundle),
       ...this.validateMerkleRoot(bundle),
+      ...this.validateWeights(bundle),
       ...this.validateSignatures(bundle.manifest),
       ...(isXoMetadata(JSON.parse(new TextDecoder().decode(bundle.ancillary.metadataJson)))
         ? []

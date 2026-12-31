@@ -694,6 +694,21 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [M10] **Commission is per agreement, at the time of the order.** A changed commission needs a new agreement (end the old one); an
   order keeps the commission of the agreement in force when it was made.
 
+## Weight adapters for local models (X13)
+
+- [X13] **The checks see structure, not intent.** An adapter is refused when it could run code (pickle), is malformed, is not a
+  LoRA adapter or holds non-finite values. A backdoor trained into the weights (a phrase that changes its answers) is ordinary
+  numbers to these checks. Run the XO's test suite on the model with and without it (Library → On your model), and give it cases
+  of your own (X6), before relying on it.
+- [X13] **Ollama is the only loader.** Adapters are applied by a local Ollama server; another local server (llama.cpp, vLLM) is
+  told it does not load adapters here, and the XO is used without its adapter (or not at all, where the adapter is required).
+- [X13] **One adapter, one exact base model.** An adapter is applied only to the model it names (with `latest` as the default
+  tag). A quantised variant of the same model under another name does not get it.
+- [X13] **Adapted models stay on the server.** The model made from a base model and an adapter is reused, and is not removed when
+  the XO is uninstalled; remove it on the Ollama server (`ollama rm xo-…`). It is made again when next needed.
+- [X13] **Uploads are at most 64 MiB each.** An adapter is added to a draft in one request; together an XO's adapters are at most
+  480 MiB (the archive limit).
+
 ## Trust across the ecosystem (L6)
 
 - [L6] **The first read is trusted on first use.** A workspace pins the instance keys a catalogue's trust list names the first time

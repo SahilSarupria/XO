@@ -14,7 +14,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseSafetyRules, parseTrees, validateTree, type DecisionTree } from '@xo/capability-layer';
-import { ManifestBuilder, packBundle, type PackageBundle } from '@xo/package-sdk';
+import { decodeLoraContainer, ManifestBuilder, MAX_ADAPTER_BYTES, packBundle, type PackageBundle } from '@xo/package-sdk';
 
 export const STARTERS_DIR = fileURLToPath(new URL('../../starter-xos/', import.meta.url));
 
@@ -23,6 +23,9 @@ const REQUIRED_FILES = ['xo.json', 'knowledge.json', 'decisions.json', 'safety.j
 const NAME = /^[a-z][a-z0-9_]{2,63}$/;
 const VERSION = /^\d+\.\d+\.\d+$/;
 const MAX_FILE_BYTES = 512 * 1024;
+/** X13: the one file that may be larger: an XO's weight adapters (`weights.xolora`, an XO adapter container). */
+const WEIGHTS_FILE = 'weights.xolora';
+const maxBytesOf = (file: string) => (file === WEIGHTS_FILE ? MAX_ADAPTER_BYTES + 1024 * 1024 : MAX_FILE_BYTES);
 
 export interface StarterSource {
   readonly title: string;
@@ -73,6 +76,8 @@ export interface Starter {
     readonly benchmark: Uint8Array;
     readonly traces?: Uint8Array;
     readonly prompts?: Uint8Array;
+    /** X13: weight adapters for local models (an XO adapter container). */
+    readonly weights?: Uint8Array;
   };
 }
 
@@ -111,7 +116,7 @@ export function folderFiles(dir: string): StarterFiles {
     bytes: (file) => {
       const path = join(dir, file);
       const size = statSync(path).size;
-      if (size > MAX_FILE_BYTES) throw new Error(`${file} is larger than ${MAX_FILE_BYTES / 1024} KB`);
+      if (size > maxBytesOf(file)) throw new Error(`${file} is larger than ${maxBytesOf(file) / 1024} KB`);
       return new Uint8Array(readFileSync(path));
     },
   };
@@ -124,7 +129,7 @@ export function memoryFiles(files: ReadonlyMap<string, Uint8Array>): StarterFile
     bytes: (file) => {
       const b = files.get(file);
       if (b === undefined) throw new Error(`missing ${file}`);
-      if (b.length > MAX_FILE_BYTES) throw new Error(`${file} is larger than ${MAX_FILE_BYTES / 1024} KB`);
+      if (b.length > maxBytesOf(file)) throw new Error(`${file} is larger than ${maxBytesOf(file) / 1024} KB`);
       return b;
     },
   };
@@ -276,6 +281,12 @@ export function starterFromFiles(collection: string, name: string, files: Starte
     }
   const prompts = files.has('prompts.json') ? files.bytes('prompts.json') : undefined;
   if (prompts !== undefined) readJson(files, 'prompts.json');
+  // X13: weight adapters for local models, checked as a package's are
+  const weights = files.has(WEIGHTS_FILE) ? files.bytes(WEIGHTS_FILE) : undefined;
+  if (weights !== undefined) {
+    const box = decodeLoraContainer(weights);
+    if (!box.ok) throw new Error(`${WEIGHTS_FILE}: ${box.problems.slice(0, 3).join('; ')}`);
+  }
   const signatures = signaturesOf(files);
   const sources = sourcesOf(meta['sources']);
   // The knowledge component carries where the starter came from and its review status, so both travel inside the package and a
@@ -310,6 +321,7 @@ export function starterFromFiles(collection: string, name: string, files: Starte
       benchmark: benchmarkBytes,
       ...(traces !== undefined ? { traces } : {}),
       ...(prompts !== undefined ? { prompts } : {}),
+      ...(weights !== undefined ? { weights } : {}),
     },
   };
 }
@@ -391,6 +403,8 @@ function buildBundle(s: Starter): PackageBundle {
           ...consumes,
           ...(s.files.traces !== undefined ? ['reasoning_traces' as const] : []),
           ...(s.files.prompts !== undefined ? ['prompt_strategies' as const] : []),
+          // X13: offered to every family; a model that does not load weights, or runs another base model, is told why it skips it
+          ...(s.files.weights !== undefined ? ['lora' as const] : []),
         ],
       })),
       fallbackPolicy: 'degrade_gracefully',
@@ -430,6 +444,7 @@ function buildBundle(s: Starter): PackageBundle {
     b = b.addComponent({ kind: 'reasoning_traces', path: 'traces/traces.jsonl', data: s.files.traces, required: false });
   if (s.files.prompts !== undefined)
     b = b.addComponent({ kind: 'prompt_strategies', path: 'prompts/strategies.json', data: s.files.prompts, required: false });
+  if (s.files.weights !== undefined) b = b.addComponent({ kind: 'lora', path: 'weights/lora/', data: s.files.weights, required: false });
   const built = b
     .addComponent({ kind: 'safety_rules', path: 'safety/rules.json', data: s.files.safety, required: true })
     .addComponent({ kind: 'benchmark_suite', path: 'evaluation/benchmark_suite.json', data: s.files.benchmark, required: true })

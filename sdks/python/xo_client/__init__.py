@@ -2905,6 +2905,14 @@ class XoClient:
         """DELETE /workspaces/{workspaceId}/xo-drafts/{draftId} — Delete a draft (X1); what was published from it stays published"""
         return self.request("DELETE", "/workspaces/%s/xo-drafts/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query)
 
+    def put_workspaces_xo_drafts_adapters(self, workspace_id: str, draft_id: str, adapter_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /workspaces/{workspaceId}/xo-drafts/{draftId}/adapters/{adapterId} — X13: add (or replace) a LoRA weight adapter for one local base model; the adapter file is the request body (author)"""
+        return self.request("PUT", "/workspaces/%s/xo-drafts/%s/adapters/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe=""), urllib.parse.quote(adapter_id, safe="")), query, body)
+
+    def delete_workspaces_xo_drafts_adapters(self, workspace_id: str, draft_id: str, adapter_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /workspaces/{workspaceId}/xo-drafts/{draftId}/adapters/{adapterId} — X13: remove a weight adapter from a draft (author). Query `expectedRevision`"""
+        return self.request("DELETE", "/workspaces/%s/xo-drafts/%s/adapters/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe=""), urllib.parse.quote(adapter_id, safe="")), query)
+
     def list_workspaces_xo_drafts_interview(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/xo-drafts/{draftId}/interview — Where an expert interview stands: the case waiting, the decision so far in words, and its check on fresh cases (K11)"""
         return self.request("GET", "/workspaces/%s/xo-drafts/%s/interview" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query)

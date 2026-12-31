@@ -89,7 +89,12 @@ const answered = (run: SuiteRun): Map<string, boolean> =>
 
 const points = (n: number, of: number) => Math.round((n / of) * 1000) / 10;
 
-export function portabilityReport(bundle: PackageBundle, models: readonly ModelOnRecord[], runs: readonly SuiteRun[]): PortabilityReport {
+export function portabilityReport(
+  bundle: PackageBundle,
+  models: readonly ModelOnRecord[],
+  runs: readonly SuiteRun[],
+  env: Readonly<Record<string, string | undefined>> = {},
+): PortabilityReport {
   const suiteDigest = readSuite(bundle.components.find((c) => c.kind === 'benchmark_suite')?.data).digest;
   // the latest finished run of the XO's current tests, per model (runs are newest first)
   const latest = new Map<string, SuiteRun>();
@@ -103,7 +108,7 @@ export function portabilityReport(bundle: PackageBundle, models: readonly ModelO
   const out: ModelPortability[] = all.map((m) => {
     const run = latest.get(label(m));
     return {
-      ...fitOf(bundle, m).fit,
+      ...fitOf(bundle, m, env).fit,
       ...m,
       ...(run !== undefined
         ? {
