@@ -8,7 +8,8 @@ import { ConnectorError } from './types.js';
 export interface PinnedFetchInit {
   readonly method: string;
   readonly headers: Readonly<Record<string, string>>;
-  readonly body?: string;
+  /** Text, or bytes (X4: a package archive). */
+  readonly body?: string | Uint8Array;
   readonly signal: AbortSignal;
 }
 
@@ -33,7 +34,8 @@ export function pinnedFetch(url: URL, init: PinnedFetchInit, policy: PinnedFetch
     }
     const host = url.hostname.replace(/^\[|\]$/g, '');
     const headers: Record<string, string> = { ...init.headers, host: url.host };
-    if (init.body !== undefined) headers['content-length'] = String(Buffer.byteLength(init.body));
+    if (init.body !== undefined)
+      headers['content-length'] = String(typeof init.body === 'string' ? Buffer.byteLength(init.body) : init.body.byteLength);
     const send = secure ? httpsRequest : httpRequest;
     const req = send(
       {

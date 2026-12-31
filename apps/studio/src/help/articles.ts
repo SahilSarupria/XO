@@ -307,6 +307,13 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         ],
       },
       {
+        heading: 'From other organizations',
+        paragraphs: [
+          'An organization whose XO server shares a catalogue can give you its address and a token. A workspace admin connects it under Other XO registries in the Library; then you can search it by what you need done, bring an XO in and install it with the XOs it needs, see newer versions of what you installed, and publish your own XOs there with a publish token. XO checks everything it brings in before it is added here.',
+          'Owners and admins of an organization on a server that hosts catalogues share theirs under the organization’s XO catalogue: its address, whether anyone or only servers with a token can read it, and the tokens, each shown once and revocable at once.',
+        ],
+      },
+      {
         heading: 'When an XO needs others',
         paragraphs: [
           'Some XOs build on others: a claims desk may need a set of policy rules and a fraud check. When you install one, XO shows which others it brings with it and at which versions, chosen so that they all fit together and nothing already installed stops working. Installing it again later gives exactly the same versions, because XO records them; choose “Use the newest versions instead” to take newer ones on purpose.',

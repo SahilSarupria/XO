@@ -449,6 +449,22 @@ class XoClient:
         """POST /organizations/{orgId}/plan — Change the plan (owner) (P-3)"""
         return self.request("POST", "/organizations/%s/plan" % (urllib.parse.quote(org_id, safe=""),), query, body)
 
+    def list_organizations_registry(self, org_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /organizations/{orgId}/registry — X4: the organisation's hosted catalogue: its address, who can read it, its tokens (owner, admin)"""
+        return self.request("GET", "/organizations/%s/registry" % (urllib.parse.quote(org_id, safe=""),), query)
+
+    def put_organizations_registry(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /organizations/{orgId}/registry — X4: who can read the catalogue (owner, admin, recent sign-in). Body `{ visibility: private | public }`; publishing always needs a token"""
+        return self.request("PUT", "/organizations/%s/registry" % (urllib.parse.quote(org_id, safe=""),), query, body)
+
+    def post_organizations_registry_tokens(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /organizations/{orgId}/registry/tokens — X4: make a registry token (owner, admin, recent sign-in). Body `{ scope: read | publish, label }`; the secret is shown once"""
+        return self.request("POST", "/organizations/%s/registry/tokens" % (urllib.parse.quote(org_id, safe=""),), query, body)
+
+    def delete_organizations_registry_tokens(self, org_id: str, token_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /organizations/{orgId}/registry/tokens/{tokenId} — X4: revoke a registry token at once (owner, admin)"""
+        return self.request("DELETE", "/organizations/%s/registry/tokens/%s" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(token_id, safe="")), query)
+
     def post_organizations_sample_workspaces(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /organizations/{orgId}/sample-workspaces — Open a sample as a new workspace of the organization, with its made-up documents as sources (any member) (P-6)"""
         return self.request("POST", "/organizations/%s/sample-workspaces" % (urllib.parse.quote(org_id, safe=""),), query, body)
@@ -564,6 +580,30 @@ class XoClient:
     def list_registry_search(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /registry/search — Moved: use GET /workspaces/{workspaceId}/registry/search"""
         return self.request("GET", "/registry/search", query)
+
+    def get_registry_catalogues(self, org_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /registry/v1/catalogues/{orgId} — X4: an organisation's catalogue of XOs, for another XO instance"""
+        return self.request("GET", "/registry/v1/catalogues/%s" % (urllib.parse.quote(org_id, safe=""),), query)
+
+    def get_registry_catalogues_archives(self, org_id: str, package_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /registry/v1/catalogues/{orgId}/archives/{packageId} — X4: an XO's archive, by its id (its Merkle root); the reader checks it itself"""
+        return self.request("GET", "/registry/v1/catalogues/%s/archives/%s" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(package_id, safe="")), query)
+
+    def list_registry_catalogues_packages(self, org_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /registry/v1/catalogues/{orgId}/packages — X4: the XOs in a catalogue (each version), or with `q` ranked by what they can do (X19)"""
+        return self.request("GET", "/registry/v1/catalogues/%s/packages" % (urllib.parse.quote(org_id, safe=""),), query)
+
+    def post_registry_catalogues_packages(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /registry/v1/catalogues/{orgId}/packages — X4: publish an XO to the catalogue (a publish token); the body is the .xo archive"""
+        return self.request("POST", "/registry/v1/catalogues/%s/packages" % (urllib.parse.quote(org_id, safe=""),), query, body)
+
+    def get_registry_catalogues_packages(self, org_id: str, name: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /registry/v1/catalogues/{orgId}/packages/{name} — X4: every version of one XO in the catalogue"""
+        return self.request("GET", "/registry/v1/catalogues/%s/packages/%s" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(name, safe="")), query)
+
+    def list_registry_info(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /registry/v1/info — X4: this instance hosts XO registries (the protocol it speaks)"""
+        return self.request("GET", "/registry/v1/info", query)
 
     def list_runtime_context(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /runtime/context — Moved: use GET /workspaces/{workspaceId}/runtime/context"""
@@ -1520,6 +1560,34 @@ class XoClient:
     def list_workspaces_generated_workflows_runs_replay(self, workspace_id: str, definition_id: str, run_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/generated-workflows/{definitionId}/runs/{runId}/replay — Replay a run from its journal under what it was pinned to (RX-1e)"""
         return self.request("GET", "/workspaces/%s/generated-workflows/%s/runs/%s/replay" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(definition_id, safe=""), urllib.parse.quote(run_id, safe="")), query)
+
+    def list_workspaces_hosted_registries(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/hosted-registries — X4: the hosted XO registries this workspace is connected to"""
+        return self.request("GET", "/workspaces/%s/hosted-registries" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_hosted_registries(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/hosted-registries — X4: connect another instance's XO catalogue (manage, recent sign-in)"""
+        return self.request("POST", "/workspaces/%s/hosted-registries" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def delete_workspaces_hosted_registries(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /workspaces/{workspaceId}/hosted-registries/{registryId} — X4: disconnect a hosted registry (manage); what was brought in from it stays"""
+        return self.request("DELETE", "/workspaces/%s/hosted-registries/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe="")), query)
+
+    def post_workspaces_hosted_registries_fetch(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/hosted-registries/{registryId}/fetch — X4: bring an XO (and every XO it needs) from the catalogue into this workspace's registry (author)"""
+        return self.request("POST", "/workspaces/%s/hosted-registries/%s/fetch" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe="")), query, body)
+
+    def list_workspaces_hosted_registries_packages(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/hosted-registries/{registryId}/packages — X4: what a connected catalogue holds, or with `q` ranked by what each can do; each marked `here` when this workspace's registry has it"""
+        return self.request("GET", "/workspaces/%s/hosted-registries/%s/packages" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe="")), query)
+
+    def post_workspaces_hosted_registries_publish(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/hosted-registries/{registryId}/publish — X4: publish one of this workspace's XOs (its kept archive) to the catalogue (manage, recent sign-in; a publish token)"""
+        return self.request("POST", "/workspaces/%s/hosted-registries/%s/publish" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe="")), query, body)
+
+    def list_workspaces_hosted_registries_updates(self, workspace_id: str, registry_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/hosted-registries/{registryId}/updates — X4: for each XO installed here that the catalogue holds a newer version of, the newest"""
+        return self.request("GET", "/workspaces/%s/hosted-registries/%s/updates" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(registry_id, safe="")), query)
 
     def list_workspaces_human_tasks(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/human-tasks — List every execution that has ever been (or still is) a human task in this workspace"""

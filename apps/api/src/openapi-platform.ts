@@ -80,6 +80,82 @@ export const platformPaths = {
       'x-xo-permission': 'manage',
     },
   },
+  '/registry/v1/info': {
+    get: {
+      summary: 'X4: this instance hosts XO registries (the protocol it speaks)',
+      security: [],
+      responses: { '200': r('{ protocol: "xo-registry/1" }'), '404': r('This instance does not host registries (XO_REGISTRY_HOSTING)') },
+    },
+  },
+  '/registry/v1/catalogues/{orgId}': {
+    get: {
+      summary: "X4: an organisation's catalogue of XOs, for another XO instance",
+      description:
+        'No credential of a person: a private catalogue needs `Authorization: Bearer xoreg_…`, a read or publish token its owners and admins made (a public one is read by anyone). Every catalogue address answers 404 on an instance that does not host registries, and for an organisation that does not exist.',
+      security: [],
+      parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+      responses: {
+        '200': r('{ protocol, catalogue, name, visibility }'),
+        '401': r('No token, or not one in force'),
+        '404': r('No such catalogue'),
+      },
+    },
+  },
+  '/registry/v1/catalogues/{orgId}/packages': {
+    get: {
+      summary: 'X4: the XOs in a catalogue (each version), or with `q` ranked by what they can do (X19)',
+      security: [],
+      parameters: [
+        { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'q', in: 'query', required: false, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': r('{ packages: [{ id, name, version, creatorDid, publishedAt, summary, capabilities, dependencies, signed, search? }] }'),
+        '401': r('No token, or not one in force'),
+        '404': r('No such catalogue'),
+      },
+    },
+    post: {
+      summary: 'X4: publish an XO to the catalogue (a publish token); the body is the .xo archive',
+      description:
+        "Checked as a local publish is (schema, every component hash, the Merkle root, the instance trust policy) and kept with its archive, addressed by its Merkle root. The same bytes again: 200 `alreadyPublished`. The same name and version with other content: 409 (publish a new version). At most 32 MB. Recorded in the organisation's audit log.",
+      security: [],
+      parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+      responses: {
+        '201': r('{ package, alreadyPublished: false }'),
+        '200': r('{ package, alreadyPublished: true }'),
+        '401': r('Not a publish token in force'),
+        '409': r('This version is already there with other content'),
+        '422': r('Not a valid package'),
+      },
+    },
+  },
+  '/registry/v1/catalogues/{orgId}/packages/{name}': {
+    get: {
+      summary: 'X4: every version of one XO in the catalogue',
+      security: [],
+      parameters: [
+        { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'name', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: { '200': r('{ name, versions }'), '401': r('No token, or not one in force'), '404': r('No such XO here') },
+    },
+  },
+  '/registry/v1/catalogues/{orgId}/archives/{packageId}': {
+    get: {
+      summary: "X4: an XO's archive, by its id (its Merkle root); the reader checks it itself",
+      security: [],
+      parameters: [
+        { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'packageId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': r('The .xo archive (application/vnd.xo.package)'),
+        '401': r('No token, or not one in force'),
+        '404': r('No such package'),
+      },
+    },
+  },
   '/notify/google/{workspaceId}/{channelId}': {
     post: {
       summary: 'Google Drive tells XO a source connection changed (C14): proved by the channel’s token only',

@@ -47,6 +47,21 @@ import {
   type DestinationView,
 } from './wire-constructed';
 import { parseOrganisation, type OrganisationAnswer, type OrganisationView } from './wire-organisation';
+import {
+  parseFetched,
+  parseHostedRegistries,
+  parseHostedRegistry,
+  parseMadeToken,
+  parseOrgCatalogue,
+  parseRegistryUpdates,
+  parseRemoteXos,
+  type Fetched,
+  type HostedRegistry,
+  type OrgCatalogue,
+  type RegistryToken,
+  type RegistryUpdate,
+  type RemoteXo,
+} from './wire-registries';
 import { parseSuiteRunDetail, parseSuiteRunList, parseSuiteRunStarted, type SuiteRunDetail, type SuiteRunSummary } from './wire-suite';
 import {
   parseCapabilities,
@@ -3177,6 +3192,59 @@ export class XoClient {
       (b) => parseConnectedAccount(obj(b, 'body')['credential']),
       this.json({ password }),
     );
+  }
+
+  // ---- X4: hosted XO registries
+  /** The organisation's own catalogue on this server: its address, who can read it, its tokens (owners and admins). */
+  orgCatalogue(orgId: string): Promise<Result<OrgCatalogue>> {
+    return this.call('GET', `/organizations/${enc(orgId)}/registry`, parseOrgCatalogue);
+  }
+  setOrgCatalogueVisibility(orgId: string, visibility: 'private' | 'public'): Promise<Result<OrgCatalogue>> {
+    return this.call('PUT', `/organizations/${enc(orgId)}/registry`, parseOrgCatalogue, this.json({ visibility }));
+  }
+  makeRegistryToken(orgId: string, scope: 'read' | 'publish', label: string): Promise<Result<{ token: RegistryToken; secret: string }>> {
+    return this.call('POST', `/organizations/${enc(orgId)}/registry/tokens`, parseMadeToken, this.json({ scope, label }));
+  }
+  revokeRegistryToken(orgId: string, tokenId: string): Promise<Result<unknown>> {
+    return this.call('DELETE', `/organizations/${enc(orgId)}/registry/tokens/${enc(tokenId)}`, (b) => b);
+  }
+  hostedRegistries(ws: string): Promise<Result<HostedRegistry[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/hosted-registries`, parseHostedRegistries);
+  }
+  connectHostedRegistry(ws: string, url: string, token?: string): Promise<Result<HostedRegistry>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/hosted-registries`,
+      parseHostedRegistry,
+      this.json({ url, ...(token !== undefined && token !== '' ? { token } : {}) }),
+    );
+  }
+  disconnectHostedRegistry(ws: string, registryId: string): Promise<Result<unknown>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/hosted-registries/${enc(registryId)}`, (b) => b);
+  }
+  hostedRegistryXos(ws: string, registryId: string, q?: string): Promise<Result<RemoteXo[]>> {
+    const query = q !== undefined && q.trim() !== '' ? `?q=${encodeURIComponent(q.trim())}` : '';
+    return this.call('GET', `/workspaces/${enc(ws)}/hosted-registries/${enc(registryId)}/packages${query}`, parseRemoteXos);
+  }
+  /** Brings an XO (and what it needs) into this workspace's registry; install it with `installPackage`. */
+  fetchFromRegistry(ws: string, registryId: string, name: string, version: string): Promise<Result<Fetched>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/hosted-registries/${enc(registryId)}/fetch`,
+      parseFetched,
+      this.json({ name, version }),
+    );
+  }
+  publishToRegistry(ws: string, registryId: string, packageId: string): Promise<Result<{ alreadyPublished: boolean }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/hosted-registries/${enc(registryId)}/publish`,
+      (b) => ({ alreadyPublished: (b as { alreadyPublished?: unknown })?.alreadyPublished === true }),
+      this.json({ packageId }),
+    );
+  }
+  registryUpdates(ws: string, registryId: string): Promise<Result<RegistryUpdate[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/hosted-registries/${enc(registryId)}/updates`, parseRegistryUpdates);
   }
 
   // ---- organisation admin (P-1, P-2, P-3, P-6, S4, S9)

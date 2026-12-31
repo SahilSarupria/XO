@@ -551,6 +551,26 @@ export class XoClient {
     return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/plan`, query, body);
   }
 
+  /** GET /organizations/{orgId}/registry — X4: the organisation's hosted catalogue: its address, who can read it, its tokens (owner, admin) */
+  listOrganizationsRegistry<T = unknown>(orgId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/organizations/${encodeURIComponent(orgId)}/registry`, query);
+  }
+
+  /** PUT /organizations/{orgId}/registry — X4: who can read the catalogue (owner, admin, recent sign-in). Body `{ visibility: private | public }`; publishing always needs a token */
+  putOrganizationsRegistry<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/organizations/${encodeURIComponent(orgId)}/registry`, query, body);
+  }
+
+  /** POST /organizations/{orgId}/registry/tokens — X4: make a registry token (owner, admin, recent sign-in). Body `{ scope: read | publish, label }`; the secret is shown once */
+  postOrganizationsRegistryTokens<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/registry/tokens`, query, body);
+  }
+
+  /** DELETE /organizations/{orgId}/registry/tokens/{tokenId} — X4: revoke a registry token at once (owner, admin) */
+  deleteOrganizationsRegistryTokens<T = unknown>(orgId: string, tokenId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/organizations/${encodeURIComponent(orgId)}/registry/tokens/${encodeURIComponent(tokenId)}`, query);
+  }
+
   /** POST /organizations/{orgId}/sample-workspaces — Open a sample as a new workspace of the organization, with its made-up documents as sources (any member) (P-6) */
   postOrganizationsSampleWorkspaces<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/sample-workspaces`, query, body);
@@ -694,6 +714,36 @@ export class XoClient {
   /** GET /registry/search — Moved: use GET /workspaces/{workspaceId}/registry/search */
   listRegistrySearch<T = unknown>(query?: Query): Promise<T> {
     return this.request<T>('GET', `/registry/search`, query);
+  }
+
+  /** GET /registry/v1/catalogues/{orgId} — X4: an organisation's catalogue of XOs, for another XO instance */
+  getRegistryCatalogues<T = unknown>(orgId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/registry/v1/catalogues/${encodeURIComponent(orgId)}`, query);
+  }
+
+  /** GET /registry/v1/catalogues/{orgId}/archives/{packageId} — X4: an XO's archive, by its id (its Merkle root); the reader checks it itself */
+  getRegistryCataloguesArchives<T = unknown>(orgId: string, packageId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/archives/${encodeURIComponent(packageId)}`, query);
+  }
+
+  /** GET /registry/v1/catalogues/{orgId}/packages — X4: the XOs in a catalogue (each version), or with `q` ranked by what they can do (X19) */
+  listRegistryCataloguesPackages<T = unknown>(orgId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/packages`, query);
+  }
+
+  /** POST /registry/v1/catalogues/{orgId}/packages — X4: publish an XO to the catalogue (a publish token); the body is the .xo archive */
+  postRegistryCataloguesPackages<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/packages`, query, body);
+  }
+
+  /** GET /registry/v1/catalogues/{orgId}/packages/{name} — X4: every version of one XO in the catalogue */
+  getRegistryCataloguesPackages<T = unknown>(orgId: string, name: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/registry/v1/catalogues/${encodeURIComponent(orgId)}/packages/${encodeURIComponent(name)}`, query);
+  }
+
+  /** GET /registry/v1/info — X4: this instance hosts XO registries (the protocol it speaks) */
+  listRegistryInfo<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/registry/v1/info`, query);
   }
 
   /** GET /runtime/context — Moved: use GET /workspaces/{workspaceId}/runtime/context */
@@ -1889,6 +1939,41 @@ export class XoClient {
   /** GET /workspaces/{workspaceId}/generated-workflows/{definitionId}/runs/{runId}/replay — Replay a run from its journal under what it was pinned to (RX-1e) */
   listWorkspacesGeneratedWorkflowsRunsReplay<T = unknown>(workspaceId: string, definitionId: string, runId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/generated-workflows/${encodeURIComponent(definitionId)}/runs/${encodeURIComponent(runId)}/replay`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/hosted-registries — X4: the hosted XO registries this workspace is connected to */
+  listWorkspacesHostedRegistries<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/hosted-registries — X4: connect another instance's XO catalogue (manage, recent sign-in) */
+  postWorkspacesHostedRegistries<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries`, query, body);
+  }
+
+  /** DELETE /workspaces/{workspaceId}/hosted-registries/{registryId} — X4: disconnect a hosted registry (manage); what was brought in from it stays */
+  deleteWorkspacesHostedRegistries<T = unknown>(workspaceId: string, registryId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/hosted-registries/{registryId}/fetch — X4: bring an XO (and every XO it needs) from the catalogue into this workspace's registry (author) */
+  postWorkspacesHostedRegistriesFetch<T = unknown>(workspaceId: string, registryId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}/fetch`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/hosted-registries/{registryId}/packages — X4: what a connected catalogue holds, or with `q` ranked by what each can do; each marked `here` when this workspace's registry has it */
+  listWorkspacesHostedRegistriesPackages<T = unknown>(workspaceId: string, registryId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}/packages`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/hosted-registries/{registryId}/publish — X4: publish one of this workspace's XOs (its kept archive) to the catalogue (manage, recent sign-in; a publish token) */
+  postWorkspacesHostedRegistriesPublish<T = unknown>(workspaceId: string, registryId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}/publish`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/hosted-registries/{registryId}/updates — X4: for each XO installed here that the catalogue holds a newer version of, the newest */
+  listWorkspacesHostedRegistriesUpdates<T = unknown>(workspaceId: string, registryId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/hosted-registries/${encodeURIComponent(registryId)}/updates`, query);
   }
 
   /** GET /workspaces/{workspaceId}/human-tasks — List every execution that has ever been (or still is) a human task in this workspace */

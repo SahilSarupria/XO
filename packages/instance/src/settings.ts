@@ -1026,12 +1026,20 @@ export const SETTINGS: readonly SettingSpec[] = [
       'S5: the Azure region of the Azure OpenAI resource (centralindia), for a Standard (regional) deployment, so its processing location can be stated.',
   },
   {
+    name: 'XO_REGISTRY_HOSTING',
+    group: 'models',
+    kind: { type: 'enum', values: ['on', 'off'] },
+    defaultText: 'off',
+    description:
+      "X4: serve each organisation's catalogue of XOs to other XO instances at /registry/v1/catalogues/<organisation> (private by default: read and publish tokens its owners and admins make; public catalogues are read by anyone). Off: those addresses do not exist.",
+  },
+  {
     name: 'XO_ALLOW_PRIVATE_SYSTEMS',
     group: 'models',
     kind: { type: 'enum', values: ['true', 'false'] },
     defaultText: 'false',
     description:
-      'ADR 0094: lets XO call applications and integrations on private addresses (this machine, this network), plain HTTP included, for trying them out. Development only: refused in production.',
+      'ADR 0094: lets XO call applications, integrations and hosted XO registries (X4) on private addresses (this machine, this network), plain HTTP included, for trying them out. Development only: refused in production.',
   },
   {
     name: 'XO_SUITE_MAX_TASKS',

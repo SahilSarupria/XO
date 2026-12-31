@@ -1296,6 +1296,50 @@ export const openApiDocument = {
         },
       },
     },
+    '/organizations/{orgId}/registry': {
+      get: {
+        summary: "X4: the organisation's hosted catalogue: its address, who can read it, its tokens (owner, admin)",
+        description: 'On an instance that does not host registries: `{ hosting: false }`. Tokens are listed without their secrets.',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ hosting, catalogue, url, visibility, tokens, packages }' },
+          '403': { description: 'Not an owner or admin' },
+          '404': { description: 'Not a member' },
+        },
+      },
+      put: {
+        summary:
+          'X4: who can read the catalogue (owner, admin, recent sign-in). Body `{ visibility: private | public }`; publishing always needs a token',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: 'The catalogue' },
+          '400': { description: 'Not a visibility' },
+          '412': { description: 'This instance does not host registries' },
+        },
+      },
+    },
+    '/organizations/{orgId}/registry/tokens': {
+      post: {
+        summary:
+          'X4: make a registry token (owner, admin, recent sign-in). Body `{ scope: read | publish, label }`; the secret is shown once',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': { description: '{ token, secret }' },
+          '400': { description: 'Bad scope or label' },
+          '412': { description: 'Too many tokens, or no hosting' },
+        },
+      },
+    },
+    '/organizations/{orgId}/registry/tokens/{tokenId}': {
+      delete: {
+        summary: 'X4: revoke a registry token at once (owner, admin)',
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'tokenId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ token }' }, '404': { description: 'No such token' } },
+      },
+    },
     '/organizations/{orgId}/domains': {
       get: {
         summary: "The organization's company domains, each with its state and the DNS TXT record it needs (owner, admin)",

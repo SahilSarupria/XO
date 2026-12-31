@@ -11,6 +11,7 @@ import { downloadText } from '../domain/download';
 import type { ApiProblem, Result } from '../platform/client';
 import type { CompanyDomain, OrganizationSummary } from '../platform/wire-sources';
 import type { CreatedInvite, Meter, OrgDetail, OrgRole } from '../platform/wire-org';
+import type { OrgCatalogue } from '../platform/wire-registries';
 import { Banner, Button as KitButton, ConfirmButton, DataTable, Disclosure, Field, Progress, Select, TextArea, TextField } from './kit';
 import { Badge, Button, formatBytes, formatWhen, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
@@ -133,6 +134,12 @@ function OrgCard(props: { org: OrganizationSummary; onChanged: () => void }) {
   const d = loadedValue(detail.state);
   const manages = o.role === 'owner' || o.role === 'admin';
   const owner = o.role === 'owner';
+  // X4: the organisation's XO catalogue, where this server hosts them
+  const catalogue = useLoad(
+    () => (manages ? client.orgCatalogue(o.orgId) : Promise.resolve({ ok: true as const, value: { hosting: false as const } })),
+    [client, o.orgId, manages],
+  );
+  const hosted = loadedValue(catalogue.state);
   const reload = () => {
     detail.reload();
     props.onChanged();
@@ -173,6 +180,11 @@ function OrgCard(props: { org: OrganizationSummary; onChanged: () => void }) {
       {!o.personal && manages ? (
         <Disclosure summary="Company domains">
           <Domains org={o} />
+        </Disclosure>
+      ) : null}
+      {manages && hosted?.hosting === true ? (
+        <Disclosure summary="XO catalogue">
+          <Catalogue orgId={o.orgId} catalogue={hosted} onChanged={catalogue.reload} />
         </Disclosure>
       ) : null}
       {manages ? (
@@ -772,6 +784,111 @@ function ExportAndDelete(props: { org: OrgDetail; onChanged: () => void }) {
         </p>
       ) : null}
       {act.problem !== undefined ? <ProblemNotice problem={act.problem} /> : null}
+    </div>
+  );
+}
+
+/**
+ * X4: the organisation's catalogue of XOs on this server, for other XO servers: its address, who can read it, and the tokens other
+ * servers use to read it or publish to it (each shown once, revocable at once).
+ */
+function Catalogue(props: { orgId: string; catalogue: Extract<OrgCatalogue, { hosting: true }>; onChanged: () => void }) {
+  const { client } = useSession();
+  const { busy, problem, run } = useAct(props.onChanged);
+  const [label, setLabel] = useState('');
+  const [scope, setScope] = useState<'read' | 'publish'>('read');
+  const [made, setMade] = useState<{ label: string; secret: string } | undefined>(undefined);
+  const c = props.catalogue;
+  const inForce = c.tokens.filter((t) => t.revokedAt === undefined);
+  return (
+    <div className="stack" aria-label="XO catalogue">
+      <p className="small muted">
+        Other XO servers can find, install and update this organization’s XOs here, and publish to it. It holds{' '}
+        {c.packages === 1 ? '1 XO' : `${c.packages} XOs`}.
+      </p>
+      {c.url !== null ? (
+        <p className="small">
+          Its address: <code>{c.url}</code>
+        </p>
+      ) : (
+        <p className="small muted">This server has no public address set (XO_PUBLIC_BASE_URL), so other servers cannot reach it yet.</p>
+      )}
+      <div className="row">
+        <span className="small">{c.visibility === 'public' ? 'Anyone can read it.' : 'Only servers with a token can read it.'}</span>
+        <Button
+          variant="quiet"
+          pending={busy === 'vis'}
+          onClick={() => run('vis', () => client.setOrgCatalogueVisibility(props.orgId, c.visibility === 'public' ? 'private' : 'public'))}
+        >
+          {c.visibility === 'public' ? 'Make it private' : 'Let anyone read it'}
+        </Button>
+      </div>
+      {inForce.length > 0 ? (
+        <ul className="stack" aria-label="Registry tokens">
+          {inForce.map((t) => (
+            <li key={t.tokenId} className="row">
+              <strong>{t.label}</strong>
+              <Badge tone="neutral">{t.scope === 'publish' ? 'Reads and publishes' : 'Reads'}</Badge>
+              <span className="small muted">{t.lastUsedAt !== undefined ? `last used ${formatWhen(t.lastUsedAt)}` : 'not used yet'}</span>
+              <Button
+                variant="quiet"
+                aria-label={`Revoke the token for ${t.label}`}
+                pending={busy === `rev:${t.tokenId}`}
+                onClick={() => run(`rev:${t.tokenId}`, () => client.revokeRegistryToken(props.orgId, t.tokenId))}
+              >
+                Revoke
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="small muted">No tokens yet.</p>
+      )}
+      <form
+        className="row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const forLabel = label.trim();
+          void run('make', () => client.makeRegistryToken(props.orgId, scope, forLabel)).then((v) => {
+            const r = v as { secret?: string } | undefined;
+            if (r?.secret !== undefined) {
+              setMade({ label: forLabel, secret: r.secret });
+              setLabel('');
+            }
+          });
+        }}
+      >
+        <label className="small">
+          For{' '}
+          <input
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            placeholder="Partner firm’s XO server"
+            aria-label="Who the token is for"
+          />
+        </label>
+        <label className="small">
+          It may{' '}
+          <select
+            value={scope}
+            onChange={(e) => setScope(e.target.value === 'publish' ? 'publish' : 'read')}
+            aria-label="What the token may do"
+          >
+            <option value="read">read</option>
+            <option value="publish">read and publish</option>
+          </select>
+        </label>
+        <Button type="submit" disabled={label.trim() === ''} pending={busy === 'make'}>
+          Make a token
+        </Button>
+      </form>
+      {made !== undefined ? (
+        <div className="notice notice-success small" role="status">
+          <p>The token for {made.label} — copy it now; it is not shown again:</p>
+          <code className="mono">{made.secret}</code>
+        </div>
+      ) : null}
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
     </div>
   );
 }

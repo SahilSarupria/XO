@@ -8,6 +8,7 @@ import type { InstallPlanView, LibraryDetail, LibraryItem, LibrarySearchHit } fr
 import { Badge, Button, EmptyState, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
 import { StarterXos } from './StarterXos';
+import { OtherRegistries } from './OtherRegistries';
 import { SuiteOnYourModel } from './SuiteOnYourModel';
 import { ModelPortability } from './ModelPortability';
 import { XoDrafts } from './XoDrafts';
@@ -316,6 +317,7 @@ export function LibraryScreen(props: {
       {filter === 'All' ? (
         <StarterXos workspace={props.workspace} query={query} onAdded={library.reload} onCustomise={(id) => void customise(id)} />
       ) : null}
+      {filter === 'All' ? <OtherRegistries workspace={props.workspace} local={loaded?.items ?? []} onChanged={library.reload} /> : null}
       <p className="muted small">
         This library is this workspace&apos;s own registry: there is no public catalog, price or rating. A signature entry is shown as
         present, never as verified, because XO cannot check who signed a package. A benchmark score comes from runs the publisher recorded;

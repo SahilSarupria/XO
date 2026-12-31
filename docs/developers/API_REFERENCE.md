@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-657 operations in 114 areas.
+674 operations in 115 areas.
 
 ## agent
 
@@ -484,6 +484,18 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | --- | --- | --- |
 | `POST /hooks/{hookId}` | A system’s delivery to an inbound webhook (C5): proved by its signature only | `postHooks` / `post_hooks` |
 
+## hosted-registries
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/hosted-registries` | X4: the hosted XO registries this workspace is connected to | `listWorkspacesHostedRegistries` / `list_workspaces_hosted_registries` |
+| `POST /workspaces/{workspaceId}/hosted-registries` | X4: connect another instance's XO catalogue (manage, recent sign-in) | `postWorkspacesHostedRegistries` / `post_workspaces_hosted_registries` |
+| `DELETE /workspaces/{workspaceId}/hosted-registries/{registryId}` | X4: disconnect a hosted registry (manage); what was brought in from it stays | `deleteWorkspacesHostedRegistries` / `delete_workspaces_hosted_registries` |
+| `POST /workspaces/{workspaceId}/hosted-registries/{registryId}/fetch` | X4: bring an XO (and every XO it needs) from the catalogue into this workspace's registry (author) | `postWorkspacesHostedRegistriesFetch` / `post_workspaces_hosted_registries_fetch` |
+| `GET /workspaces/{workspaceId}/hosted-registries/{registryId}/packages` | X4: what a connected catalogue holds, or with `q` ranked by what each can do; each marked `here` when this workspace's registry has it | `listWorkspacesHostedRegistriesPackages` / `list_workspaces_hosted_registries_packages` |
+| `POST /workspaces/{workspaceId}/hosted-registries/{registryId}/publish` | X4: publish one of this workspace's XOs (its kept archive) to the catalogue (manage, recent sign-in; a publish token) | `postWorkspacesHostedRegistriesPublish` / `post_workspaces_hosted_registries_publish` |
+| `GET /workspaces/{workspaceId}/hosted-registries/{registryId}/updates` | X4: for each XO installed here that the catalogue holds a newer version of, the newest | `listWorkspacesHostedRegistriesUpdates` / `list_workspaces_hosted_registries_updates` |
+
 ## human-tasks
 
 | Operation | What it does | TypeScript / Python |
@@ -774,6 +786,10 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `PATCH /organizations/{orgId}/members/{identityId}` | Change a member's role (owner or admin; owners only for owner changes; the last owner stays) | `patchOrganizationsMembers` / `patch_organizations_members` |
 | `DELETE /organizations/{orgId}/members/{identityId}` | Remove a member, and from every workspace of the organization | `deleteOrganizationsMembers` / `delete_organizations_members` |
 | `POST /organizations/{orgId}/plan` | Change the plan (owner) (P-3) | `postOrganizationsPlan` / `post_organizations_plan` |
+| `GET /organizations/{orgId}/registry` | X4: the organisation's hosted catalogue: its address, who can read it, its tokens (owner, admin) | `listOrganizationsRegistry` / `list_organizations_registry` |
+| `PUT /organizations/{orgId}/registry` | X4: who can read the catalogue (owner, admin, recent sign-in). Body `{ visibility: private \| public }`; publishing always needs a token | `putOrganizationsRegistry` / `put_organizations_registry` |
+| `POST /organizations/{orgId}/registry/tokens` | X4: make a registry token (owner, admin, recent sign-in). Body `{ scope: read \| publish, label }`; the secret is shown once | `postOrganizationsRegistryTokens` / `post_organizations_registry_tokens` |
+| `DELETE /organizations/{orgId}/registry/tokens/{tokenId}` | X4: revoke a registry token at once (owner, admin) | `deleteOrganizationsRegistryTokens` / `delete_organizations_registry_tokens` |
 | `POST /organizations/{orgId}/sample-workspaces` | Open a sample as a new workspace of the organization, with its made-up documents as sources (any member) (P-6) | `postOrganizationsSampleWorkspaces` / `post_organizations_sample_workspaces` |
 | `POST /organizations/{orgId}/sandboxes` | A sandbox workspace in one call: a sample's made-up documents and fake connectors, nothing leaves it (any member) (D7) | `postOrganizationsSandboxes` / `post_organizations_sandboxes` |
 | `GET /organizations/{orgId}/scim-tokens` | Provisioning (SCIM) for the organization: on or off, its tokens (never the secrets) and the base URL (owners) (S8) | `listOrganizationsScimTokens` / `list_organizations_scim_tokens` |
@@ -872,6 +888,12 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /registry/packages/{id}/benchmarks` | Moved: use POST /workspaces/{workspaceId}/registry/packages/{id}/benchmarks | `postRegistryPackagesBenchmarks` / `post_registry_packages_benchmarks` |
 | `GET /registry/packages/{id}/inspect` | Moved: use GET /workspaces/{workspaceId}/registry/packages/{id}/inspect | `listRegistryPackagesInspect` / `list_registry_packages_inspect` |
 | `GET /registry/search` | Moved: use GET /workspaces/{workspaceId}/registry/search | `listRegistrySearch` / `list_registry_search` |
+| `GET /registry/v1/catalogues/{orgId}` | X4: an organisation's catalogue of XOs, for another XO instance | `getRegistryCatalogues` / `get_registry_catalogues` |
+| `GET /registry/v1/catalogues/{orgId}/archives/{packageId}` | X4: an XO's archive, by its id (its Merkle root); the reader checks it itself | `getRegistryCataloguesArchives` / `get_registry_catalogues_archives` |
+| `GET /registry/v1/catalogues/{orgId}/packages` | X4: the XOs in a catalogue (each version), or with `q` ranked by what they can do (X19) | `listRegistryCataloguesPackages` / `list_registry_catalogues_packages` |
+| `POST /registry/v1/catalogues/{orgId}/packages` | X4: publish an XO to the catalogue (a publish token); the body is the .xo archive | `postRegistryCataloguesPackages` / `post_registry_catalogues_packages` |
+| `GET /registry/v1/catalogues/{orgId}/packages/{name}` | X4: every version of one XO in the catalogue | `getRegistryCataloguesPackages` / `get_registry_catalogues_packages` |
+| `GET /registry/v1/info` | X4: this instance hosts XO registries (the protocol it speaks) | `listRegistryInfo` / `list_registry_info` |
 | `GET /workspaces/{workspaceId}/registry/benchmarks/{benchmarkId}` | Get one benchmark run (mirrors RegistryClient.getBenchmark) | `getWorkspacesRegistryBenchmarks` / `get_workspaces_registry_benchmarks` |
 | `GET /workspaces/{workspaceId}/registry/ledger/{entryHash}/verify` | Verify a ledger entry (mirrors RegistryClient.verifyLedgerEntry) | `listWorkspacesRegistryLedgerVerify` / `list_workspaces_registry_ledger_verify` |
 | `POST /workspaces/{workspaceId}/registry/licenses` | Create a license record (mirrors RegistryClient.createLicense) | `postWorkspacesRegistryLicenses` / `post_workspaces_registry_licenses` |

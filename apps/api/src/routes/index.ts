@@ -3,6 +3,8 @@ import { setNoticeMailer } from '../notifications/personal-notices.js';
 import { registerDataRequestRoutes } from './data-request-routes.js';
 import { registerInboundHookRoutes } from './inbound-hook-routes.js';
 import { registerNotifyRoutes } from './notify-routes.js';
+import { registerRegistryHostingRoutes } from './registry-hosting-routes.js';
+import { registerHostedRegistryRoutes } from './hosted-registry-routes.js';
 import { registerEventSubscriptionRoutes } from './event-subscription-routes.js';
 import { registerEncryptionRoutes } from './encryption-routes.js';
 import { registerRetentionRoutes } from './retention-routes.js';
@@ -335,6 +337,9 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     deps.env ?? process.env,
     ...(deps.domainTxtResolver !== undefined ? [deps.domainTxtResolver] : []),
   );
+  // X4: this instance's hosted registry (each organisation's catalogue), and a workspace's connections to hosted registries
+  registerRegistryHostingRoutes(router, deps.workspaceDataConfig, deps.env ?? process.env);
+  registerHostedRegistryRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   // K9: the workspace's people directory, so an approval reaches the person its rule means
   registerDirectoryRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.audit);
   // S8: SCIM 2.0 provisioning (an owner's tokens; the directory's /scim/v2 Users)

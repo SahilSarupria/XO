@@ -663,6 +663,22 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   compilations have none. It attests what this instance did; it does not prove the compiler's code is the published one (the build
   fingerprint names the code, and a published list of fingerprints is not kept yet).
 
+## Hosted XO registries between instances (X4)
+
+- [X4] **One catalogue per organisation.** An instance with `XO_REGISTRY_HOSTING=on` serves each organisation's catalogue at
+  `/registry/v1/catalogues/<organisation>`; there is no index across organisations or instances, no mirroring or federation
+  (X20), no licences or payments (X5) and no independent re-running of scores (X6).
+- [X4] **Tokens are bearer secrets.** A read or publish token is shown once and kept only as its hash; anyone holding it can use
+  it until it is revoked. A token is not tied to the instance using it.
+- [X4] **What is checked, and where.** The catalogue checks what is published as a local publish is. The workspace bringing an XO
+  in checks it again — every hash, the Merkle root against the id listed, the instance trust policy, its own signature
+  requirement — and checks author and reviewer signatures only under its own keys, at install (X12). It does not trust the
+  catalogue's view of who signed.
+- [X4] **Pull, not push.** A workspace sees newer versions when it looks (`…/updates`); nothing tells it. The XOs an XO needs are
+  brought in from the same catalogue only.
+- [X4] **Search there is plainer.** A catalogue ranks by relevance alone (X19) with signature presence as its only trust signal;
+  fit with a model is judged by the workspace that installs it.
+
 ## Searching XOs by what they can do (X19)
 
 - [X19] **Words, not embeddings.** Search ranks by BM25F over what each XO is built from (capabilities, domain, scope, tags,

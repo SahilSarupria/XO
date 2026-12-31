@@ -829,6 +829,99 @@ export const studioPaths = {
       responses: { '200': ok('{ acceptable, author?, reviewer?, reasons }'), ...standard(['404', ok('Unknown package')]) },
     },
   },
+  '/workspaces/{workspaceId}/hosted-registries': {
+    get: {
+      summary: 'X4: the hosted XO registries this workspace is connected to',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ registries: [{ registryId, url, name, visibility, withToken, addedBy, addedAt }] }'), ...standard() },
+    },
+    post: {
+      summary: "X4: connect another instance's XO catalogue (manage, recent sign-in)",
+      description:
+        'Body `{ url, token? }`: `url` is the catalogue address (`https://<host>/registry/v1/catalogues/<organisation>`; plain HTTP and private addresses only where XO_ALLOW_PRIVATE_SYSTEMS allows, for development); `token` a read or publish token its organisation made (kept sealed; needs XO_CREDENTIALS_KEY). The catalogue is read once now, so a wrong address or token is said at once. Redirects are refused.',
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      requestBody: body(obj({ url: str, token: str }, ['url'])),
+      responses: {
+        '201': ok('{ registry }'),
+        '400': R_400,
+        '403': R_403,
+        '409': ok('Already connected'),
+        '412': ok('The registry refused the token; or too many registries; or no XO_CREDENTIALS_KEY for a token'),
+        '502': ok('Not reachable, or not an XO registry'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/hosted-registries/{registryId}': {
+    delete: {
+      summary: 'X4: disconnect a hosted registry (manage); what was brought in from it stays',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('registryId')],
+      responses: { '200': ok('{ registry }'), '403': R_403, ...standard(['404', ok('No such registry')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/hosted-registries/{registryId}/packages': {
+    get: {
+      summary:
+        "X4: what a connected catalogue holds, or with `q` ranked by what each can do; each marked `here` when this workspace's registry has it",
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('registryId'), query('q', 'What you need done, or a name')],
+      responses: {
+        '200': ok('{ registry, packages }'),
+        '412': ok('The registry refused the token'),
+        '502': ok('Not reachable'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/hosted-registries/{registryId}/fetch': {
+    post: {
+      summary: "X4: bring an XO (and every XO it needs) from the catalogue into this workspace's registry (author)",
+      description:
+        "Body `{ name, version }`. Its dependencies are resolved against the catalogue (X23). Every archive is checked here before it is added — its schema, every component hash, its Merkle root (which must be the id the catalogue listed), the instance trust policy and this workspace's signature requirement — and anything else is refused with nothing added. Nothing is installed: install it with `POST …/library/installs` (resolved and locked, X23). Returns `{ root, dependencies: [{ name, version, packageId, state: fetched | already_here }] }`.",
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('registryId')],
+      requestBody: body(obj({ name: str, version: str }, ['name', 'version'])),
+      responses: {
+        '201': ok('{ root, dependencies }'),
+        '400': R_400,
+        '403': R_403,
+        '409': ok('Its dependencies cannot be resolved from the catalogue'),
+        '412': ok('Unsigned where this workspace requires signatures; or the token was refused'),
+        '422': ok('Not a valid package, or not the package the catalogue listed'),
+        '502': ok('Not reachable'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/hosted-registries/{registryId}/publish': {
+    post: {
+      summary: "X4: publish one of this workspace's XOs (its kept archive) to the catalogue (manage, recent sign-in; a publish token)",
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('registryId')],
+      requestBody: body(obj({ packageId: str }, ['packageId'])),
+      responses: {
+        '201': ok('{ name, version, alreadyPublished: false }'),
+        '200': ok('{ name, version, alreadyPublished: true }'),
+        '400': R_400,
+        '403': R_403,
+        '409': ok('That version is in the catalogue with other content'),
+        '412': ok('No publish token, or it was refused; or the archive was not kept'),
+        '502': ok('Not reachable'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/hosted-registries/{registryId}/updates': {
+    get: {
+      summary: 'X4: for each XO installed here that the catalogue holds a newer version of, the newest',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('registryId')],
+      responses: { '200': ok('{ updates: [{ name, installed, available, packageId }] }'), '502': ok('Not reachable'), ...standard() },
+    },
+  },
   '/workspaces/{workspaceId}/library/installs/preview': {
     post: {
       summary: 'Before installing a new version: what it changes for each workflow that decides with an earlier one (X10)',
