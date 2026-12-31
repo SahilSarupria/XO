@@ -781,16 +781,17 @@ export const studioPaths = {
     post: {
       summary: 'Install a package from this workspace registry',
       description:
-        'Uses the archive retained at publish time and re-checks its merkle root against the registry record. Refused (412) when requireSignedPackages is on and the manifest has no signature entries (presence only, not validity), or when the archive was not retained (published before archives were kept — re-publish).',
+        "Uses the archive retained at publish time and re-checks its merkle root against the registry record. Refused (412) when requireSignedPackages is on and the manifest has no signature entries (presence only, not validity), or when the archive was not retained (published before archives were kept — re-publish).\n\nX23: the XOs it depends on are installed with it, dependencies first: one version of each, chosen from this registry so every range holds at once (required; optional when one fits; peer ranges checked), searching back when the newest version of one rules out another, and keeping every range the installed XOs state (installing one never breaks another). The choice is written to a lock file (`<name>/<version>/xo.lock`); a later install of the same version takes exactly the locked versions, each checked against the lock's content hash, whatever has been published since — `relock: true` resolves afresh. Every dependency is held to the same trust settings. If any step fails, what the install added is removed again. The response adds `dependencies: [{ name, version, packageId, state: installed_now | already_installed }]`, `skippedOptional`, and `lock: { state: written | followed | renewed, dependencies }`. A cycle (409 XO_PACKAGE_DEPENDENCY_CYCLE, naming it), conflicting ranges (409), an unknown dependency (422) or a lock that no longer installs (409 XO_PACKAGE_LOCKFILE_STALE) installs nothing.",
       'x-xo-permission': 'author',
       parameters: [WS],
-      requestBody: body(obj({ packageId: str, force: bool }, ['packageId'])),
+      requestBody: body(obj({ packageId: str, force: bool, relock: bool }, ['packageId'])),
       responses: {
-        '201': ok('Installed package record'),
+        '201': ok('Installed package record, with dependencies, skippedOptional and lock (X23)'),
         '400': R_400,
         '403': R_403,
-        '409': ok('Already installed'),
+        '409': ok('Already installed; or a dependency cycle, conflict, or a lock file that no longer installs (X23)'),
         '412': R_412,
+        '422': ok('A dependency that no registry package provides (X23)'),
         ...standard(['404', ok('Unknown package, or workspace not accessible')]),
       },
     },
@@ -832,12 +833,12 @@ export const studioPaths = {
     post: {
       summary: 'Before installing a new version: what it changes for each workflow that decides with an earlier one (X10)',
       description:
-        'For every workflow built from a goal that uses the package at another version: whether the new version can stand in (the decision is still there, asks for nothing the workflow does not give, still answers every column the workflow uses), and a dry run of up to 100 recent rows on both versions with every changed decision. Installing changes nothing for those workflows; each keeps its version until a person upgrades it.',
+        'For every workflow built from a goal that uses the package at another version: whether the new version can stand in (the decision is still there, asks for nothing the workflow does not give, still answers every column the workflow uses), and a dry run of up to 100 recent rows on both versions with every changed decision. Installing changes nothing for those workflows; each keeps its version until a person upgrades it. X23: also what installing it brings with it — `dependencies` (state `to_install` or `already_installed`), `skippedOptional`, `lock` — or `dependencyProblem` with the reason it cannot be installed as things are. `relock: true` shows the afresh resolution.',
       'x-xo-permission': 'read',
       parameters: [WS],
-      requestBody: body(obj({ packageId: str }, ['packageId'])),
+      requestBody: body(obj({ packageId: str, relock: bool }, ['packageId'])),
       responses: {
-        '200': ok('{ package, installed, workflows, onYourModel, note }'),
+        '200': ok('{ package, installed, workflows, onYourModel, dependencies, skippedOptional, lock | dependencyProblem, note }'),
         '400': R_400,
         ...standard(['404', ok('Unknown package')]),
       },
@@ -846,9 +847,21 @@ export const studioPaths = {
   '/workspaces/{workspaceId}/library/installs/{name}/{version}': {
     delete: {
       summary: 'Uninstall a package',
+      description:
+        'X23: refused (412) while another installed XO requires it, naming those XOs; `force=true` removes it anyway. Its lock file stays, so installing the same version again takes the same dependencies.',
       'x-xo-permission': 'author',
-      parameters: [WS, pathParam('name'), pathParam('version')],
-      responses: { '200': ok('{ uninstalled }'), '403': R_403, ...standard(['404', ok('Not installed, or workspace not accessible')]) },
+      parameters: [
+        WS,
+        pathParam('name'),
+        pathParam('version'),
+        { name: 'force', in: 'query', required: false, schema: { type: 'string', enum: ['true'] } },
+      ],
+      responses: {
+        '200': ok('{ uninstalled }'),
+        '403': R_403,
+        '412': ok('Another installed XO requires it (X23)'),
+        ...standard(['404', ok('Not installed, or workspace not accessible')]),
+      },
     },
   },
 

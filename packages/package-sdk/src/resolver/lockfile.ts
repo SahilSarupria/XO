@@ -134,3 +134,11 @@ export function isLockfileStale(manifest: XoManifest, lockfile: XoLockfile): Res
   }
   return ok(false);
 }
+
+/**
+ * X23: where a root package's lock file lives in a package store, next to its installed files (and kept when they are uninstalled,
+ * so installing the same version again takes exactly the locked versions). The CLI and the API use this one place.
+ */
+export function lockfileKey(name: string, version: string): string {
+  return `${name}/${version}/xo.lock`;
+}

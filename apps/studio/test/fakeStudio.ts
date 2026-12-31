@@ -38,6 +38,11 @@ export interface FakeLibraryItem {
   installable: boolean;
   /** X3: its own tests, each with whether the model gets it right alone and with the XO; absent: a suite with nothing to run. */
   suite?: Array<{ id: string; category: string; alone: boolean; withXo: boolean }>;
+  /** X23: the XOs it needs (at the versions the resolver would choose), and why it cannot be installed, if it cannot. */
+  needs?: Array<{ name: string; version: string }>;
+  dependencyProblem?: string;
+  /** X23: set once installed: the versions recorded then (followed on the next install). */
+  locked?: boolean;
 }
 /** X3: a run of an XO's tests; it finishes on the second look, the way a background run would. */
 interface FakeSuiteRun {
@@ -731,6 +736,24 @@ export class StudioFake {
       return reply(already ? 200 : 201, { package: { id: st['packageId'] }, starter: st['id'], alreadyInRegistry: already, trust: {} });
     }
     if (method === 'GET' && rest === '/library/installs') return reply(200, { installs: this.installs });
+    if (method === 'POST' && rest === '/library/installs/preview') {
+      const item = this.library.find((i) => i.id === body['packageId']);
+      if (item === undefined) return err(404, 'XO_NOT_FOUND', 'package not found');
+      if (item.dependencyProblem !== undefined)
+        return reply(200, { package: { name: item.name, version: item.version }, dependencyProblem: item.dependencyProblem });
+      return reply(200, {
+        package: { name: item.name, version: item.version },
+        dependencies: (item.needs ?? []).map((n) => ({
+          ...n,
+          state: this.installs.some((i) => i.name === n.name && i.version === n.version) ? 'already_installed' : 'to_install',
+        })),
+        skippedOptional: [],
+        lock: {
+          state: item.locked === true && body['relock'] !== true ? 'followed' : item.locked === true ? 'renewed' : 'written',
+          dependencies: [],
+        },
+      });
+    }
     if (method === 'POST' && rest === '/library/installs') {
       const d = deny('author', 'install package');
       if (d) return d;
@@ -750,7 +773,11 @@ export class StudioFake {
         );
       if (this.installs.some((i) => i.name === item.name && i.version === item.version))
         return err(409, 'XO_PACKAGE_ALREADY_INSTALLED', 'already installed');
+      if (item.dependencyProblem !== undefined) return err(409, 'XO_PACKAGE_DEPENDENCY_CONFLICT', item.dependencyProblem);
+      for (const n of item.needs ?? [])
+        if (!this.installs.some((i) => i.name === n.name && i.version === n.version)) this.installs.push({ ...n });
       this.installs.push({ name: item.name, version: item.version });
+      item.locked = true;
       this.note('xo.installed', 'succeeded', { kind: 'xo', id: item.id, label: item.name });
       return reply(201, { name: item.name, version: item.version });
     }

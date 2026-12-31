@@ -4,7 +4,7 @@ import type { StartTarget } from '../domain/start';
 import { shortDid, type XoItem } from '../domain/xo';
 import type { ApiProblem } from '../platform/client';
 import type { Workspace } from '../platform/wire';
-import type { LibraryDetail, LibraryItem } from '../platform/wire-studio';
+import type { InstallPlanView, LibraryDetail, LibraryItem } from '../platform/wire-studio';
 import { Badge, Button, EmptyState, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
 import { StarterXos } from './StarterXos';
@@ -54,11 +54,38 @@ export function LibraryScreen(props: {
   const canInstall = can(props.workspace.role, 'author');
   const installHint = canInstall ? undefined : whyNot(props.workspace.role, 'author', 'installing or removing XOs');
 
-  async function act(item: LibraryItem, action: 'install' | 'uninstall') {
+  // X23: an XO that needs others shows what it brings with it before anything is installed
+  const [confirming, setConfirming] = useState<
+    { readonly id: string; readonly plan: InstallPlanView; readonly relock: boolean } | undefined
+  >();
+
+  async function act(
+    item: LibraryItem,
+    action: 'install' | 'uninstall',
+    options: { readonly relock?: boolean; readonly confirmed?: boolean } = {},
+  ) {
     setBusy(item.id);
     setProblems(({ [item.id]: _gone, ...rest }) => rest);
-    const r = action === 'install' ? await client.installPackage(ws, item.id) : await client.uninstallPackage(ws, item.name, item.version);
+    if (action === 'install' && options.confirmed !== true) {
+      const plan = await client.planInstall(ws, item.id, options.relock === true ? { relock: true } : {});
+      if (!plan.ok) {
+        setBusy(undefined);
+        const problem = plan.problem;
+        setProblems((p) => ({ ...p, [item.id]: problem }));
+        return;
+      }
+      if (plan.value.problem !== undefined || plan.value.dependencies.some((d) => d.state === 'to_install') || options.relock === true) {
+        setBusy(undefined);
+        setConfirming({ id: item.id, plan: plan.value, relock: options.relock === true });
+        return;
+      }
+    }
+    const r =
+      action === 'install'
+        ? await client.installPackage(ws, item.id, options.relock === true ? { relock: true } : {})
+        : await client.uninstallPackage(ws, item.name, item.version);
     setBusy(undefined);
+    setConfirming(undefined);
     if (!r.ok) {
       const problem = r.problem;
       setProblems((p) => ({ ...p, [item.id]: problem }));
@@ -221,6 +248,17 @@ export function LibraryScreen(props: {
               />
             ) : null}
             {problems[item.id] !== undefined ? <ProblemNotice problem={problems[item.id]!} /> : null}
+            {confirming?.id === item.id ? (
+              <InstallConfirm
+                name={item.name}
+                plan={confirming.plan}
+                relock={confirming.relock}
+                busy={busy === item.id}
+                onInstall={() => void act(item, 'install', { confirmed: true, relock: confirming.relock })}
+                onRelock={() => void act(item, 'install', { relock: true })}
+                onCancel={() => setConfirming(undefined)}
+              />
+            ) : null}
             <div className="xo-card-foot">
               {item.installed ? <Badge tone="success">Installed</Badge> : <span className="muted small">In your registry</span>}
               <span className="xo-card-buttons">
@@ -274,6 +312,82 @@ export function LibraryScreen(props: {
         XO and without it.
       </p>
     </section>
+  );
+}
+
+/** X23: what installing an XO brings with it, for the person to agree to (or why it cannot be installed as things are). */
+function InstallConfirm(props: {
+  name: string;
+  plan: InstallPlanView;
+  relock: boolean;
+  busy: boolean;
+  onInstall: () => void;
+  onRelock: () => void;
+  onCancel: () => void;
+}) {
+  const { plan } = props;
+  const toInstall = plan.dependencies.filter((d) => d.state === 'to_install');
+  const already = plan.dependencies.filter((d) => d.state !== 'to_install');
+  return (
+    <div className="xo-details" role="region" aria-label={`Installing ${props.name}`}>
+      {plan.problem !== undefined ? (
+        <>
+          <p className="notice notice-warning small" role="alert">
+            {props.name} can’t be installed as things are: {plan.problem}
+          </p>
+          <div className="row">
+            <Button variant="secondary" onClick={props.onCancel}>
+              Close
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="small">
+            {toInstall.length === 0
+              ? `Everything ${props.name} needs is already installed.`
+              : `Installing ${props.name} also installs ${toInstall.length === 1 ? 'the XO it needs' : `the ${toInstall.length} XOs it needs`}:`}
+          </p>
+          {toInstall.length > 0 ? (
+            <ul className="bare-list small" aria-label={`XOs ${props.name} needs`}>
+              {toInstall.map((d) => (
+                <li key={d.name}>
+                  {d.name} <span className="mono">{d.version}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {already.length > 0 ? (
+            <p className="muted small">Already installed: {already.map((d) => `${d.name} ${d.version}`).join(', ')}.</p>
+          ) : null}
+          {plan.skippedOptional.length > 0 ? (
+            <p className="muted small">
+              Left out (it can do without them): {plan.skippedOptional.map((s) => `${s.name} (${s.reason})`).join('; ')}.
+            </p>
+          ) : null}
+          <p className="muted small">
+            {plan.lock === 'followed'
+              ? `These are the versions recorded when ${props.name} was first installed here, so it installs exactly as it did then.`
+              : plan.lock === 'renewed'
+                ? 'Chosen afresh: the newest versions that fit. XO records them in place of the earlier ones.'
+                : 'XO records these versions, so installing it again later gives exactly the same.'}
+          </p>
+          <div className="row">
+            <Button variant="primary" onClick={props.onInstall} disabled={props.busy}>
+              {props.busy ? 'Installing…' : toInstall.length === 0 ? 'Install' : 'Install all'}
+            </Button>
+            {plan.lock === 'followed' ? (
+              <Button variant="quiet" onClick={props.onRelock} disabled={props.busy}>
+                Use the newest versions instead
+              </Button>
+            ) : null}
+            <Button variant="quiet" onClick={props.onCancel} disabled={props.busy}>
+              Cancel
+            </Button>
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 

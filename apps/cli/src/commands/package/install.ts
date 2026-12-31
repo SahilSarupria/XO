@@ -3,6 +3,7 @@ import { describeTrust, resolveTrustValidator } from '../../package-trust.js';
 import {
   createLockfile,
   PackageInstaller,
+  parseLockfile,
   type PackageTrustPolicy,
   resolveDependencies,
   serializeLockfile,
@@ -19,6 +20,8 @@ export interface InstallOptions {
   /** P1.0 M5 — injected trust policy (tests). Defaults to the operator's `XO_PACKAGE_TRUST_POLICY`. */
   readonly trustPolicy?: PackageTrustPolicy;
   readonly force?: boolean;
+  /** X23: resolve afresh and rewrite the lock, instead of taking exactly the versions an existing lock names. */
+  readonly relock?: boolean;
   /** Installs only the one archive, with no dependency resolution or lockfile write at all — for the case where someone is deliberately installing a dependency itself before its dependents (which would otherwise be an unresolvable "not found in store" failure on its own dependents' next install/lock). */
   readonly skipResolution?: boolean;
 }
@@ -87,11 +90,37 @@ export async function installCommand(options: InstallOptions): Promise<CommandRe
   }
 
   const lookup = await buildLocalStoreLookup(installer);
-  const resolveResult = await resolveDependencies(readResult.value.manifest, lookup);
+  // X23: a lock written by an earlier install of this same version is followed exactly, unless --relock asks to resolve afresh
+  const { name: rootName, version: rootVersion } = readResult.value.manifest;
+  let lockState: 'written' | 'followed' | 'renewed' = 'written';
+  let only: Map<string, string> | undefined;
+  const lockRaw = await store.get(lockfileKey(rootName, rootVersion));
+  if (lockRaw.ok) {
+    const existing = parseLockfile(new TextDecoder().decode(lockRaw.value));
+    if (!existing.ok)
+      return failWith(
+        `[${existing.error.code}] the existing xo.lock cannot be read: ${existing.error.message} (use --relock to resolve again)`,
+      );
+    if (options.relock === true) lockState = 'renewed';
+    else {
+      lockState = 'followed';
+      only = new Map(existing.value.dependencies.map((d) => [d.name, d.version] as const));
+    }
+  }
+  const resolveResult = await resolveDependencies(readResult.value.manifest, lookup, only !== undefined ? { only } : {});
   if (!resolveResult.ok) {
     return failWith(
-      `[${resolveResult.error.code}] ${resolveResult.error.message} — nothing was installed (resolve happens before install so a failed resolve never leaves a partially-dependent package on disk)`,
+      `[${resolveResult.error.code}] ${resolveResult.error.message} — nothing was installed (resolve happens before install so a failed resolve never leaves a partially-dependent package on disk)${lockState === 'followed' ? '; the existing xo.lock was followed: use --relock to resolve again' : ''}`,
     );
+  }
+  if (lockState === 'followed' && lockRaw.ok) {
+    const recorded = parseLockfile(new TextDecoder().decode(lockRaw.value));
+    const hashes = new Map(recorded.ok ? recorded.value.dependencies.map((d) => [`${d.name}@${d.version}`, d.contentHash] as const) : []);
+    const changed = createLockfile(resolveResult.value).dependencies.find((d) => hashes.get(`${d.name}@${d.version}`) !== d.contentHash);
+    if (changed !== undefined)
+      return failWith(
+        `[PACKAGE_LOCKFILE_STALE] "${changed.name}@${changed.version}" in --store is not the package xo.lock recorded — nothing was installed (use --relock to resolve again)`,
+      );
   }
 
   // Under an enforcing policy a package is only as trusted as what it depends on: a dependency that was admitted without verification
@@ -133,7 +162,9 @@ export async function installCommand(options: InstallOptions): Promise<CommandRe
     ...(installResult.value.trust !== undefined ? [`  trust:         ${describeTrust(installResult.value.trust)}`] : []),
     `  ${installResult.value.componentPaths.length} component file(s) written under ${options.storeDir}`,
     '',
-    `Resolved and locked ${resolveResult.value.resolved.length} dependenc${resolveResult.value.resolved.length === 1 ? 'y' : 'ies'}:`,
+    lockState === 'followed'
+      ? `Followed xo.lock: ${resolveResult.value.resolved.length} dependenc${resolveResult.value.resolved.length === 1 ? 'y' : 'ies'} at exactly the locked versions:`
+      : `Resolved and locked ${resolveResult.value.resolved.length} dependenc${resolveResult.value.resolved.length === 1 ? 'y' : 'ies'}:`,
     ...resolveResult.value.resolved.map((d) => `  - ${d.name}@${d.version}`),
     ...(skipped.length > 0
       ? [
@@ -141,6 +172,6 @@ export async function installCommand(options: InstallOptions): Promise<CommandRe
           ...skipped.map((s) => `  - ${s.name} (wanted by "${s.requestedBy}" at "${s.versionRange}"): ${s.reason}`),
         ]
       : []),
-    `Lockfile written to ${options.storeDir}/${lockKey}`,
+    `Lockfile ${lockState === 'followed' ? 'kept at' : lockState === 'renewed' ? 'renewed at' : 'written to'} ${options.storeDir}/${lockKey}`,
   ]);
 }

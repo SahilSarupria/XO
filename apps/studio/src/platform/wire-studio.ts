@@ -531,6 +531,46 @@ export function parseInstalled(v: unknown): Install {
   return { name: str(o['name'], 'name'), version: str(o['version'], 'version') };
 }
 
+/** X23: what installing an XO brings with it (the XOs it needs, at the versions chosen), or why it cannot be installed now. */
+export interface InstallPlanView {
+  readonly dependencies: readonly {
+    readonly name: string;
+    readonly version: string;
+    readonly state: 'to_install' | 'already_installed' | 'installed_now';
+  }[];
+  /** Optional XOs it can use that are left out, and why. */
+  readonly skippedOptional: readonly { readonly name: string; readonly reason: string }[];
+  /** `followed`: the versions recorded when it was first installed. `written`: chosen now and recorded. `renewed`: chosen afresh. */
+  readonly lock: 'followed' | 'written' | 'renewed';
+  /** Set when it cannot be installed as things are; nothing else is then meaningful. */
+  readonly problem?: string;
+}
+const DEP_STATES = ['to_install', 'already_installed', 'installed_now'] as const;
+const LOCK_STATES = ['followed', 'written', 'renewed'] as const;
+export function parseInstallPlan(v: unknown): InstallPlanView {
+  const o = obj(v, 'body');
+  const problem = o['dependencyProblem'];
+  if (typeof problem === 'string') return { dependencies: [], skippedOptional: [], lock: 'written', problem };
+  const lock = obj(o['lock'] ?? {}, 'lock');
+  const state = String(lock['state'] ?? 'written');
+  return {
+    dependencies: list(o['dependencies'] ?? [], 'dependencies', (d, p) => {
+      const x = obj(d, p);
+      const st = str(x['state'], `${p}.state`);
+      return {
+        name: str(x['name'], `${p}.name`),
+        version: str(x['version'], `${p}.version`),
+        state: (DEP_STATES as readonly string[]).includes(st) ? (st as (typeof DEP_STATES)[number]) : 'to_install',
+      };
+    }),
+    skippedOptional: list(o['skippedOptional'] ?? [], 'skippedOptional', (d, p) => {
+      const x = obj(d, p);
+      return { name: str(x['name'], `${p}.name`), reason: str(x['reason'], `${p}.reason`) };
+    }),
+    lock: (LOCK_STATES as readonly string[]).includes(state) ? (state as (typeof LOCK_STATES)[number]) : 'written',
+  };
+}
+
 // ------------------------------------------------------------------ chat
 // Chat is the platform's intelligence conversation (/intelligence/conversations): each message is an ASK, DECIDE, DO or
 // LEARN that XO works out itself. The wire calls a conversation `conversationId`; Studio keeps calling it `threadId`.

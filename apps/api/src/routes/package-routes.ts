@@ -1,6 +1,7 @@
 import {
   PackageInstaller,
   createLockfile,
+  lockfileKey,
   resolveDependencies,
   serializeLockfile,
   unpackArchive,
@@ -74,11 +75,6 @@ async function buildLocalStoreLookup(inst: PackageInstaller): Promise<ManifestLo
     }
     return manifests;
   };
-}
-
-/** Same store layout convention `dependency-lookup.ts#lockfileKey` uses, mirrored here for the same reason as `buildLocalStoreLookup` above. */
-function lockfileKey(name: string, version: string): string {
-  return `${name}/${version}/xo.lock`;
 }
 
 interface ValidateBody {

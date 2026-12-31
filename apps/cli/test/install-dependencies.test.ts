@@ -209,3 +209,44 @@ test('install resolves an optional dependency gracefully when it is missing, wit
     assert.equal(await lockFileExists(storeDir, 'xo_root', '1.0.0'), true);
   });
 });
+
+test('X23: installing the same version again follows its xo.lock exactly; --relock resolves afresh', async () => {
+  await withTempDir('xo-install-deps-test-', async (dir) => {
+    const storeDir = join(dir, 'store');
+    const installer = devInstaller(new LocalFsBlobStore(storeDir));
+    assert.ok((await installer.install(buildTestBundle({ name: 'xo_core_math', version: '1.4.0' }))).ok);
+    const rootBundle = buildTestBundle({
+      name: 'xo_finance',
+      version: '1.0.0',
+      dependencies: [{ name: 'xo_core_math', versionRange: '^1.0.0', kind: 'required' }],
+    });
+    const archivePath = await writeArchive(dir, rootBundle, 'finance.xo');
+    assert.equal((await installCommand({ archivePath, storeDir })).exitCode, 0);
+
+    // a newer version of the dependency arrives; the root is installed again
+    assert.ok((await installer.install(buildTestBundle({ name: 'xo_core_math', version: '1.5.0' }))).ok);
+    assert.ok((await installer.uninstall('xo_finance', '1.0.0')).ok);
+    const again = await installCommand({ archivePath, storeDir });
+    assert.equal(again.exitCode, 0, again.lines.join('\n'));
+    assert.match(again.lines.join('\n'), /Followed xo\.lock: 1 dependency at exactly the locked versions:\n {2}- xo_core_math@1\.4\.0/);
+    assert.match(again.lines.join('\n'), /Lockfile kept at/);
+
+    assert.ok((await installer.uninstall('xo_finance', '1.0.0')).ok);
+    const renewed = await installCommand({ archivePath, storeDir, relock: true });
+    assert.equal(renewed.exitCode, 0);
+    assert.match(renewed.lines.join('\n'), /xo_core_math@1\.5\.0/);
+    const lock = parseLockfile(await readFile(join(storeDir, 'xo_finance', '1.0.0', 'xo.lock'), 'utf8'));
+    assert.ok(lock.ok);
+    assert.deepEqual(
+      lock.value.dependencies.map((d) => `${d.name}@${d.version}`),
+      ['xo_core_math@1.5.0'],
+    );
+
+    // a lock naming a version the store no longer has is reported, and nothing is installed
+    assert.ok((await installer.uninstall('xo_finance', '1.0.0')).ok);
+    assert.ok((await installer.uninstall('xo_core_math', '1.5.0')).ok);
+    const stale = await installCommand({ archivePath, storeDir });
+    assert.notEqual(stale.exitCode, 0);
+    assert.match(stale.lines.join('\n'), /LOCKFILE_STALE[\s\S]*use --relock/);
+  });
+});

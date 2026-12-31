@@ -355,6 +355,7 @@ import {
   parseInboxList,
   parseInfoRequest,
   parseInstalled,
+  parseInstallPlan,
   parseInstalls,
   parseLibraryDetail,
   parseLibraryList,
@@ -388,6 +389,7 @@ import {
   type InboxList,
   type InfoRequest,
   type Install,
+  type InstallPlanView,
   type LibraryDetail,
   type LibraryList,
   type Member,
@@ -1119,8 +1121,23 @@ export class XoClient {
       this.json({ publicKeyPem, ...(comment !== undefined ? { comment } : {}) }),
     );
   }
-  installPackage(ws: string, packageId: string): Promise<Result<Install>> {
-    return this.call('POST', `/workspaces/${enc(ws)}/library/installs`, parseInstalled, this.json({ packageId }));
+  /** X23: `relock` chooses the XOs it needs afresh, instead of the versions recorded when it was first installed. */
+  installPackage(ws: string, packageId: string, options: { readonly relock?: boolean } = {}): Promise<Result<Install>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/library/installs`,
+      parseInstalled,
+      this.json({ packageId, ...(options.relock === true ? { relock: true } : {}) }),
+    );
+  }
+  /** X23: what installing it would bring with it, without installing anything. */
+  planInstall(ws: string, packageId: string, options: { readonly relock?: boolean } = {}): Promise<Result<InstallPlanView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/library/installs/preview`,
+      parseInstallPlan,
+      this.json({ packageId, ...(options.relock === true ? { relock: true } : {}) }),
+    );
   }
   /** X14: the starter XOs this workspace can add, with their review status. */
   listStarters(ws: string): Promise<Result<StarterList>> {

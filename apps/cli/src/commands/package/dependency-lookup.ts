@@ -54,9 +54,7 @@ export async function buildLocalStoreLookup(installer: PackageInstaller): Promis
 }
 
 /** The store path a lockfile for `name@version` is written to and read from — alongside the manifest under that version's own installed directory, the same layout `manifest.json`/`metadata.json` already use (`PackageInstaller`'s own `packagePrefix(name, version)` convention, mirrored here since that helper isn't exported). Centralized so `install.ts`, `lock.ts`, and `inspect.ts` never disagree on where a lockfile lives. */
-export function lockfileKey(name: string, version: string): string {
-  return `${name}/${version}/xo.lock`;
-}
+export { lockfileKey } from '@xo/package-sdk';
 
 /** Splits a `"<name>@<version>"` CLI argument the same way `uninstall.ts` already does — centralized here so `install.ts`'s `--skip-resolution` help text, `lock.ts`, and `inspect.ts`'s store mode all parse it identically. */
 export function splitNameAtVersion(nameAtVersion: string): { readonly name: string; readonly version: string } | undefined {

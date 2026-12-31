@@ -214,4 +214,57 @@ describe('Library', () => {
     expect(await screen.findByText('No XOs here yet')).toBeInTheDocument();
     expect(screen.getByText(/published to this workspace/)).toBeInTheDocument();
   });
+
+  it('X23: an XO that needs others says what it brings with it, installs them all, and follows the recorded versions next time', async () => {
+    const api = new FakeXo();
+    api.studio.library.push(
+      item({
+        id: 'desk',
+        name: 'claims-desk',
+        needs: [
+          { name: 'core-vocabulary', version: '1.4.0' },
+          { name: 'policy-rules', version: '1.0.0' },
+        ],
+      }),
+      item({ id: 'loop', name: 'loop-root', dependencyProblem: 'Dependency cycle detected: loop-a -> loop-b -> loop-a' }),
+    );
+    const user = await open(api);
+    await user.click(within(card('claims-desk')).getByRole('button', { name: 'Install claims-desk' }));
+    const confirm = await screen.findByRole('region', { name: 'Installing claims-desk' });
+    expect(within(confirm).getByText('Installing claims-desk also installs the 2 XOs it needs:')).toBeInTheDocument();
+    expect(
+      within(within(confirm).getByRole('list', { name: 'XOs claims-desk needs' }))
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['core-vocabulary 1.4.0', 'policy-rules 1.0.0']);
+    expect(within(confirm).getByText(/XO records these versions, so installing it again later gives exactly the same/)).toBeInTheDocument();
+    expect(api.studio.installs).toEqual([]);
+    await user.click(within(confirm).getByRole('button', { name: 'Install all' }));
+    await waitFor(() => expect(api.studio.installs.map((i) => i.name)).toEqual(['core-vocabulary', 'policy-rules', 'claims-desk']));
+    expect(screen.queryByRole('region', { name: 'Installing claims-desk' })).not.toBeInTheDocument();
+
+    // installed again after its dependencies were removed: the recorded versions, with a way to choose afresh
+    api.studio.installs = [];
+    await user.type(screen.getByLabelText('Search the library'), 'claims');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await user.click(await within(card('claims-desk')).findByRole('button', { name: 'Install claims-desk' }));
+    const again = await screen.findByRole('region', { name: 'Installing claims-desk' });
+    expect(within(again).getByText(/These are the versions recorded when claims-desk was first installed here/)).toBeInTheDocument();
+    await user.click(within(again).getByRole('button', { name: 'Use the newest versions instead' }));
+    expect(
+      await within(screen.getByRole('region', { name: 'Installing claims-desk' })).findByText(
+        /Chosen afresh: the newest versions that fit/,
+      ),
+    ).toBeInTheDocument();
+    await user.click(within(screen.getByRole('region', { name: 'Installing claims-desk' })).getByRole('button', { name: 'Cancel' }));
+
+    // one that cannot be installed says why, and installs nothing
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    await user.click(await within(card('loop-root')).findByRole('button', { name: 'Install loop-root' }));
+    const refused = await screen.findByRole('region', { name: 'Installing loop-root' });
+    expect(within(refused).getByRole('alert')).toHaveTextContent(
+      'loop-root can’t be installed as things are: Dependency cycle detected: loop-a -> loop-b -> loop-a',
+    );
+    expect(within(refused).queryByRole('button', { name: /Install/ })).not.toBeInTheDocument();
+  });
 });

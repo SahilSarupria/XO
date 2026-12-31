@@ -145,15 +145,16 @@ export function registerCommands(registry: CommandRegistry): void {
     name: 'install',
     subsystem: SUBSYSTEM,
     usage:
-      'xo install <archive.xo> --store <dir> [--force] [--skip-resolution]\n' +
+      'xo install <archive.xo> --store <dir> [--force] [--relock] [--skip-resolution]\n' +
       '                                         Install a package into a local store, resolving and locking\n' +
       "                                         its declared dependencies (against what's already in --store)\n" +
-      '                                         unless --skip-resolution is given',
+      '                                         unless --skip-resolution is given; an existing xo.lock for the\n' +
+      '                                         same version is followed exactly unless --relock is given',
     run: async (args) => {
       const archivePath = args.positionals[0];
       const storeDir = requireFlag(args.flags, 'store');
       if (!archivePath || !storeDir) {
-        process.stdout.write('xo install <archive.xo> --store <dir> [--force] [--skip-resolution]\n');
+        process.stdout.write('xo install <archive.xo> --store <dir> [--force] [--relock] [--skip-resolution]\n');
         return 1;
       }
       return printResult(
@@ -161,6 +162,7 @@ export function registerCommands(registry: CommandRegistry): void {
           archivePath,
           storeDir,
           force: args.flags['force'] === true,
+          relock: args.flags['relock'] === true,
           skipResolution: args.flags['skip-resolution'] === true,
         }),
       );

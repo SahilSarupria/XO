@@ -301,6 +301,13 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         ],
       },
       {
+        heading: 'When an XO needs others',
+        paragraphs: [
+          'Some XOs build on others: a claims desk may need a set of policy rules and a fraud check. When you install one, XO shows which others it brings with it and at which versions, chosen so that they all fit together and nothing already installed stops working. Installing it again later gives exactly the same versions, because XO records them; choose “Use the newest versions instead” to take newer ones on purpose.',
+          'XO will not install one that, through the others it needs, needs itself, and it will not uninstall one that another installed XO still needs.',
+        ],
+      },
+      {
         heading: 'Who has checked it',
         paragraphs: [
           'Each ready-made XO says whether a practising professional has signed it off. One marked “Awaiting sign-off” was drafted from public rules and has not been checked yet. A workspace that takes only signed XOs will not add it until it is signed.',

@@ -6,11 +6,13 @@ import {
   rotationDelayHours,
 } from '../capabilities/signing-keys.js';
 import { bundlePackage, installedVersions } from '../capabilities/packages.js';
+import { carryOut, dependents, planInstall, type InstallPlan, type PlannedPackage } from '../capabilities/dependencies.js';
 import { upgradeReports } from '../capabilities/upgrade.js';
 import { listPolicies } from '../organisation/policies.js';
 import { RegistryClient, FsPackageRepository } from '@xo/registry';
 import { PackageInstaller } from '@xo/package-sdk';
 import type { PackageRecord } from '@xo/registry-core';
+import type { XoManifest } from '@xo/types';
 import { ErrorCode, XoError } from '@xo/errors';
 import type { Router } from '../http/router.js';
 import type { ApiRequest, ApiResponse } from '../http/types.js';
@@ -112,6 +114,30 @@ function toItem(
   };
 }
 
+/** X23: what an install brings with it, for a person to read. */
+function planView(plan: InstallPlan, installedNow: readonly PlannedPackage[]) {
+  const now = new Set(installedNow.map((d) => `${d.name}@${d.version}`));
+  return {
+    dependencies: plan.dependencies.map((d) => ({
+      name: d.name,
+      version: d.version,
+      packageId: d.packageId,
+      state: d.already
+        ? ('already_installed' as const)
+        : now.has(`${d.name}@${d.version}`)
+          ? ('installed_now' as const)
+          : ('to_install' as const),
+    })),
+    skippedOptional: plan.resolution.skippedOptional.map((s) => ({
+      name: s.name,
+      versionRange: s.versionRange,
+      requestedBy: s.requestedBy,
+      reason: s.reason,
+    })),
+    lock: { state: plan.lockState, dependencies: plan.lock.dependencies },
+  };
+}
+
 export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceStore, dataConfig: WorkspaceDataConfig): void {
   const ctx = (workspace: WorkspaceRecord) => ({
     registry: new RegistryClient(workspaceRegistryStore(workspace, dataConfig), { validator: workspacePackageValidator(dataConfig) }),
@@ -190,7 +216,7 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
   async function install(req: ApiRequest): Promise<ApiResponse> {
     const workspace = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, workspace, 'author', dataConfig, { action: 'install package' });
-    const bodyResult = await req.json<{ packageId?: unknown; force?: unknown }>();
+    const bodyResult = await req.json<{ packageId?: unknown; force?: unknown; relock?: unknown }>();
     if (!bodyResult.ok) throw bodyResult.error;
     const { packageId, force } = bodyResult.value ?? {};
     if (typeof packageId !== 'string' || packageId.length === 0)
@@ -202,31 +228,63 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
     const record = await c.registry.get(packageId);
     if (!record.ok) throw record.error;
 
-    const settings = await new FsSettingsStore(workspaceStateStore(workspace, dataConfig), workspace.workspaceId).get();
-    if (settings.trust.requireSignedPackages && (record.value.manifest.signatures ?? []).length === 0) {
-      throw new XoError(
-        ErrorCode.PRECONDITION_FAILED,
-        'this workspace requires signed packages (Settings → Trust and signing); this package carries no signature entries',
-      );
-    }
-    // X12: an author's and a different reviewer's signatures, by keys this workspace holds and in force now
-    if (settings.trust.requireAuthorAndReviewer === true) {
-      const verdict = authorAndReviewer(record.value.manifest, await listSigningKeys(workspace, dataConfig));
-      if (!verdict.acceptable)
-        throw new XoError(
-          ErrorCode.PRECONDITION_FAILED,
-          `this workspace installs an XO only with its author’s and a reviewer’s signatures: ${verdict.reasons.join('; ')}`,
-        );
-    }
+    // X23: the XO and every XO it needs, resolved (or taken from its lock file), each held to this workspace's trust settings
+    const relock = bodyResult.value?.relock;
+    if (relock !== undefined && typeof relock !== 'boolean')
+      throw new XoError(ErrorCode.INVALID_ARGUMENT, '"relock", if present, must be a boolean');
+    const plan = await planInstall(dependencyContext(workspace), record.value, { relock: relock === true });
+    const refusals = await trustRefusals(workspace, [
+      record.value.manifest,
+      ...plan.dependencies.filter((d) => !d.already).map((d) => d.manifest),
+    ]);
+    if (refusals.length > 0) throw new XoError(ErrorCode.PRECONDITION_FAILED, refusals.join('; '));
     const bundle = await candidateBundle(c, packageId);
-    const installed = await c.installer.install(bundle, force === true ? { force: true } : {});
+    const done = await carryOut(dependencyContext(workspace), plan, bundle, force === true ? { force: true } : {});
+    const installed = done.root;
     if (!installed.ok) throw installed.error;
+    for (const dep of done.installedNow)
+      await recordAudit(req, workspace, dataConfig, {
+        event: 'xo.installed',
+        result: 'succeeded',
+        target: { kind: 'xo', id: dep.packageId, label: `${dep.name}@${dep.version}` },
+        detail: { neededBy: `${record.value.manifest.name}@${record.value.manifest.version}` },
+      });
     await recordAudit(req, workspace, dataConfig, {
       event: 'xo.installed',
       result: 'succeeded',
       target: { kind: 'xo', id: packageId, label: `${record.value.manifest.name}@${record.value.manifest.version}` },
+      ...(plan.dependencies.length > 0 || plan.lockState !== 'written'
+        ? { detail: { dependencies: plan.dependencies.length, installedNow: done.installedNow.length, lock: plan.lockState } }
+        : {}),
     });
-    return json(201, installed.value);
+    return json(201, { ...installed.value, ...planView(plan, done.installedNow) });
+  }
+
+  /** X23: the context dependency resolution and installs work in. */
+  const dependencyContext = (workspace: WorkspaceRecord) => {
+    const c = ctx(workspace);
+    return { packages: c.packages, archives: c.archives, installer: c.installer, store: workspacePackagesStore(workspace, dataConfig) };
+  };
+
+  /** Why this workspace's trust settings refuse any of these packages (empty when it accepts them all). */
+  async function trustRefusals(workspace: WorkspaceRecord, manifests: readonly XoManifest[]): Promise<string[]> {
+    const settings = await new FsSettingsStore(workspaceStateStore(workspace, dataConfig), workspace.workspaceId).get();
+    const keys = settings.trust.requireAuthorAndReviewer === true ? await listSigningKeys(workspace, dataConfig) : [];
+    const out: string[] = [];
+    for (const m of manifests) {
+      const label = `${m.name}@${m.version}`;
+      if (settings.trust.requireSignedPackages && (m.signatures ?? []).length === 0)
+        out.push(`this workspace requires signed packages (Settings → Trust and signing); ${label} carries no signature entries`);
+      // X12: an author's and a different reviewer's signatures, by keys this workspace holds and in force now
+      if (settings.trust.requireAuthorAndReviewer === true) {
+        const verdict = authorAndReviewer(m, keys);
+        if (!verdict.acceptable)
+          out.push(
+            `this workspace installs an XO only with its author’s and a reviewer’s signatures: ${label}: ${verdict.reasons.join('; ')}`,
+          );
+      }
+    }
+    return out;
   }
 
   /** The retained archive of a registry package, unpacked and matched against the registry's id for it. */
@@ -236,7 +294,7 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
   async function preview(req: ApiRequest): Promise<ApiResponse> {
     const workspace = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, workspace, 'read', dataConfig, { action: 'see what an upgrade changes' });
-    const b = await req.json<{ packageId?: unknown }>();
+    const b = await req.json<{ packageId?: unknown; relock?: unknown }>();
     if (!b.ok) throw b.error;
     const packageId = b.value?.packageId;
     if (typeof packageId !== 'string' || packageId.length === 0)
@@ -246,10 +304,24 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
     if (!record.ok) throw record.error;
     const candidate = bundlePackage(await candidateBundle(c, packageId));
     const { name, version } = record.value.manifest;
+    // X23: what installing it brings with it, or why it cannot be installed as things are
+    let dependencies: ReturnType<typeof planView> | { readonly dependencyProblem: string };
+    try {
+      const relock = b.value?.relock === true;
+      const plan = await planInstall(dependencyContext(workspace), record.value, { relock });
+      const refusals = await trustRefusals(
+        workspace,
+        plan.dependencies.filter((d) => !d.already).map((d) => d.manifest),
+      );
+      dependencies = refusals.length > 0 ? { dependencyProblem: refusals.join('; ') } : planView(plan, []);
+    } catch (e) {
+      if (!(e instanceof XoError)) throw e;
+      dependencies = { dependencyProblem: e.message };
+    }
     const installedVersionsOf = (await installedVersions({ workspace, dataConfig })).get(name) ?? [];
     const onYourModel = (await suiteRunState(c.state, packageId)).latest;
     if (candidate === undefined)
-      return json(200, { package: { name, version }, installed: installedVersionsOf, workflows: [], onYourModel });
+      return json(200, { package: { name, version }, installed: installedVersionsOf, workflows: [], onYourModel, ...dependencies });
     const { constructedWorkflowsStore } = await import('./constructed-workflow-routes.js');
     const workflows = await upgradeReports(
       { workspace, dataConfig, env: process.env, by: callerIdentityId(req) },
@@ -262,6 +334,7 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
       installed: installedVersionsOf,
       workflows,
       onYourModel,
+      ...dependencies,
       note:
         workflows.length === 0
           ? 'no workflow decides with an earlier version'
@@ -275,6 +348,13 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
     const name = req.params['name'];
     const version = req.params['version'];
     if (name === undefined || version === undefined) throw new XoError(ErrorCode.INVALID_ARGUMENT, 'missing name/version');
+    // X23: an XO another installed XO needs stays, unless the person says to remove it anyway
+    const needing = await dependents(ctx(workspace).installer, name);
+    if (needing.length > 0 && req.query.get('force') !== 'true')
+      throw new XoError(
+        ErrorCode.PRECONDITION_FAILED,
+        `${name} ${version} is needed by ${needing.length === 1 ? needing[0] : `${needing.slice(0, -1).join(', ')} and ${needing.at(-1)}`}: uninstall ${needing.length === 1 ? 'it' : 'those'} first`,
+      );
     const result = await ctx(workspace).installer.uninstall(name, version);
     if (!result.ok) throw result.error;
     await recordAudit(req, workspace, dataConfig, {

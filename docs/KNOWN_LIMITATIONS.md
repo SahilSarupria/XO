@@ -663,6 +663,21 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   compilations have none. It attests what this instance did; it does not prove the compiler's code is the published one (the build
   fingerprint names the code, and a published list of fingerprints is not kept yet).
 
+## Dependencies between XOs (X23)
+
+- [X23] **One version of each.** A workspace has one active version of each XO, so the resolver chooses one version of every XO an
+  install needs, such that every range holds at once, including the ranges the XOs already installed state. Two XOs that need
+  incompatible versions of a third cannot both be installed; the second is refused, naming the ranges. There are no side-by-side
+  copies per dependent.
+- [X23] **Where versions come from.** The API resolves against the workspace's own registry (packages with a kept archive); the
+  CLI (`xo install`) against what is already in its `--store`. The hosted registry of X4 is not a source yet.
+- [X23] **Bounded search.** The search tries the newest versions first and goes back when a choice rules out every version of
+  another; it gives up, saying so, after 20,000 choices. It does not learn from conflicts, so an unusually entangled graph can be
+  refused although a solution exists; `relock` after narrowing a range is the way out.
+- [X23] **Locks.** A lock is written for each XO installed with its version, next to its files, and kept when it is uninstalled.
+  Following a lock takes exactly its versions, checked by content hash; a lock that no longer installs (a version gone, a changed
+  package, a new need) is refused, never silently re-resolved. Removing an XO that another one requires needs `force=true`.
+
 ## Inbound webhooks (C5)
 
 - [G9] `POST /hooks/:hookId` verifies Stripe, Slack, GitHub, Shopify, Razorpay, Svix and XO's own signatures over the exact bytes, refuses a delivery older than 5 minutes where the scheme carries a time, and accepts each event id once for 7 days (`apps/api/test/inbound-hooks.test.ts`). Each scheme is tested against signatures computed as the provider documents them, not against the providers themselves. A delivery starts a workflow XO built from a goal; it does not yet pass the delivery's fields into the run as inputs.
