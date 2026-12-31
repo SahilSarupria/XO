@@ -53,9 +53,11 @@ const locks = new Map<string, Promise<unknown>>();
 function serial<T>(key: string, fn: () => Promise<T>): Promise<T> {
   const run = (locks.get(key) ?? Promise.resolve()).catch(() => undefined).then(fn);
   locks.set(key, run);
-  void run.finally(() => {
+  // the caller sees a failure; the chain only forgets the step (never an unhandled rejection)
+  const forget = () => {
     if (locks.get(key) === run) locks.delete(key);
-  });
+  };
+  run.then(forget, forget);
   return run;
 }
 const lastSweep = new Map<string, number>();
