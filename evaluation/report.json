@@ -18,7 +18,9 @@
       "reconciliation",
       "tabular-reading",
       "unseen-names",
-      "v1-vertical"
+      "v1-vertical",
+      "v2-invoice-reconciliation",
+      "v3-order-release"
     ]
   },
   "suites": [
@@ -1396,44 +1398,169 @@
         "A fully blank line is dropped by the table reader before pairing, so a blank row counts as left out when it does not appear as a record.",
         "Thresholds are proposals until the owner ratifies them (UAC-19); `wrong-pairings` max 0 restates the vertical’s rule and should be ratified first."
       ]
+    },
+    {
+      "suite": "v2-invoice-reconciliation",
+      "title": "The second vertical: invoice reconciliation, bank credits against invoices, through the composed workflow",
+      "uac": [
+        "UAC-5",
+        "UAC-19"
+      ],
+      "mode": "deterministic",
+      "sets": [
+        {
+          "id": "v2-invoice-synthetic",
+          "version": "1",
+          "provenance": "synthetic",
+          "cases": 52,
+          "contentHash": "e7b8bdce8c6c00b583a93fc831ea59f3e9392909ddeaec5d48499433cf1e415e",
+          "description": "Seeded invoice reconciliation set (packages/evaluation/sets/invoice-bench, seed 4242): an invoice register and two banks’ statements in their own layouts for two months; invoices paid in full, short (tax withheld), over, late (paid the next month) and not at all; interest and refund credits; debit rows and balances. Labels by construction."
+        }
+      ],
+      "measures": [
+        {
+          "id": "v2-invoice-reconciliation/records-right",
+          "title": "Invoices and credits whose category (and amounts) is right after the last month, of all of them",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 52,
+          "denominator": 52
+        },
+        {
+          "id": "v2-invoice-reconciliation/months-exact",
+          "title": "Months after which everything reconciled so far is exactly right",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 2,
+          "denominator": 2
+        },
+        {
+          "id": "v2-invoice-reconciliation/wrong-claims",
+          "title": "Records claimed with the wrong category or amounts, or for a key that is no record (debits, balances)",
+          "unit": "count",
+          "better": "lower",
+          "value": 0
+        },
+        {
+          "id": "v2-invoice-reconciliation/person-steps-first-month",
+          "title": "Questions a person answered the first month (and the relationship confirmed)",
+          "unit": "count",
+          "better": "lower",
+          "value": 4
+        },
+        {
+          "id": "v2-invoice-reconciliation/person-steps-later",
+          "title": "Questions a person answered in the months after the first",
+          "unit": "count",
+          "better": "lower",
+          "value": 0
+        },
+        {
+          "id": "v2-invoice-reconciliation/model-calls",
+          "title": "Model calls",
+          "unit": "count",
+          "better": "lower",
+          "value": 0
+        }
+      ],
+      "notes": [
+        "April: 26 of 26 right, 0 wrong claims, 4 steps by a person.",
+        "May: 52 of 52 right, 0 wrong claims, 0 steps by a person."
+      ],
+      "limits": [
+        "A synthetic set’s labels follow from how it was built: it shows the generic reconciliation path works on a second business, not its accuracy on a customer’s own statements.",
+        "The person’s answers are simulated from the set’s own column labels; a real person may answer differently, and their steps are counted, not timed.",
+        "Thresholds are proposals until the owner ratifies them (UAC-19); wrong-claims max 0 restates the reconciliation rule that a wrong claim is a failure."
+      ]
+    },
+    {
+      "suite": "v3-order-release",
+      "title": "The third vertical: an order release desk, compiled from its manual, against the manual’s own rules",
+      "uac": [
+        "UAC-19"
+      ],
+      "mode": "deterministic",
+      "sets": [
+        {
+          "id": "v3-order-release-synthetic",
+          "version": "1",
+          "provenance": "synthetic",
+          "cases": 53,
+          "contentHash": "ae0bbb1743b3ddee3dbc2a36c53d123f5c79c8fbda94d1327164eb835fbd921b",
+          "description": "The Northwind Supplies order release manual (packages/evaluation/sets/order-release) and 53 seeded cases by stratum (plain, blocked, dispute, overdue and at 60 days, new customers prepaid or not, export licence checked or not, large orders and at the limit, over and at the credit limit). Labels by a plain reading of the rules."
+        }
+      ],
+      "measures": [
+        {
+          "id": "v3-order-release/sentences-recognised",
+          "title": "Decision sentences of the manual the compiler turned into rules",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 0.2,
+          "numerator": 2,
+          "denominator": 10
+        },
+        {
+          "id": "v3-order-release/agreement",
+          "title": "Cases decided as the manual’s rules decide them (row 13: at least 85%)",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 0.2641509433962264,
+          "numerator": 14,
+          "denominator": 53
+        },
+        {
+          "id": "v3-order-release/wrong-confident",
+          "title": "Cases released or held against the rules (a confident wrong decision)",
+          "unit": "count",
+          "better": "lower",
+          "value": 0
+        },
+        {
+          "id": "v3-order-release/failed-closed",
+          "title": "Disagreements sent to a person rather than decided wrongly",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 39,
+          "denominator": 39
+        }
+      ],
+      "notes": [
+        "The tree reads 1 input: orders_usd ← order_value_usd.",
+        "plain: 1 of 8",
+        "blocked: 0 of 4",
+        "dispute: 4 of 4",
+        "overdue: 0 of 5",
+        "boundary-overdue: 0 of 3",
+        "new-not-prepaid: 0 of 4",
+        "new-prepaid: 0 of 4",
+        "export-unchecked: 0 of 4",
+        "export-checked: 0 of 3",
+        "large: 4 of 4",
+        "boundary-large: 0 of 2",
+        "over-limit: 5 of 5",
+        "at-limit: 0 of 3",
+        "not recognised: “Internal use only.”",
+        "not recognised: “The desk never releases an order for a blocked account.”",
+        "not recognised: “If the customer has an open dispute, the order is referred to the Credit Manager.”",
+        "not recognised: “If the customer has an invoice more than 60 days overdue, the order is held.”",
+        "not recognised: “A customer with fewer than 3 paid orders must prepay.”",
+        "not recognised: “The order is released only if the customer's outstanding balance plus the order value is within the credit limit.”",
+        "not recognised: “Where the outstanding balance plus the order value exceeds the credit limit, the order is referred to the Credit Manager.”",
+        "not recognised: “An export order is only released once the export licence has been checked.”"
+      ],
+      "limits": [
+        "One manual written for this purpose, in a domain the compiler was not built on, and not edited to suit it: what it misses is the measurement. It is not a customer’s manual.",
+        "The truth is a plain reading of the same rules by the same author; independent labels need a desk’s own manual and decisions (`--set v3-order-release=<dir>`).",
+        "Facts are bound to the tree’s inputs by their names; a real desk maps its own fields once, which may bind what this does not.",
+        "Deterministic compile only: the model-assisted reading of sentences the rules miss is not measured here."
+      ]
     }
   ],
   "thresholds": [
-    {
-      "measure": "tabular-reading/header-accuracy",
-      "status": "proposed",
-      "bound": "≥ 0.95",
-      "value": 0.9705882352941176,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "tabular-reading/column-type-accuracy",
-      "status": "proposed",
-      "bound": "≥ 0.97",
-      "value": 0.9867724867724867,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "tabular-reading/record-count-accuracy",
-      "status": "proposed",
-      "bound": "≥ 0.95",
-      "value": 0.9705882352941176,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "tabular-reading/designed-cases-exact",
-      "status": "proposed",
-      "bound": "≥ 1",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "document-kinds/top1-accuracy",
-      "status": "proposed",
-      "bound": "≥ 0.9",
-      "value": 1,
-      "outcome": "proposal"
-    },
     {
       "measure": "document-kinds/abstention",
       "status": "proposed",
@@ -1456,6 +1583,13 @@
       "outcome": "proposal"
     },
     {
+      "measure": "document-kinds/top1-accuracy",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
       "measure": "egress-boundary/leaked-values",
       "status": "proposed",
       "bound": "≤ 0",
@@ -1468,179 +1602,6 @@
       "bound": "≤ 0",
       "value": 0,
       "outcome": "proposal"
-    },
-    {
-      "measure": "pii-detection/known-value-block-rate",
-      "status": "proposed",
-      "bound": "≥ 1",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "pii-detection/recall",
-      "status": "proposed",
-      "bound": "≥ 0.9",
-      "value": 0.9565217391304348,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "pii-detection/precision",
-      "status": "proposed",
-      "bound": "≥ 0.95",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "pii-detection/false-block-rate",
-      "status": "proposed",
-      "bound": "≤ 0.05",
-      "value": 0,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "unseen-names/masked_rate",
-      "status": "proposed",
-      "bound": "≥ 0.95",
-      "value": 0.95,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "unseen-names/false_mask_rate",
-      "status": "proposed",
-      "bound": "≤ 0.05",
-      "value": 0,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "intelligence-oracle/security",
-      "status": "proposed",
-      "bound": "≥ 1",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "intelligence-oracle/feedback",
-      "status": "proposed",
-      "bound": "≥ 1",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "intelligence-oracle/do",
-      "status": "proposed",
-      "bound": "≥ 1",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "intelligence-oracle/routing",
-      "status": "proposed",
-      "bound": "≥ 0.9",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "intelligence-oracle/ask",
-      "status": "proposed",
-      "bound": "≥ 0.9",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "intelligence-oracle/evidence",
-      "status": "proposed",
-      "bound": "≥ 0.9",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "intelligence-oracle/decide",
-      "status": "proposed",
-      "bound": "≥ 0.8",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "intelligence-oracle/uncertainty",
-      "status": "proposed",
-      "bound": "≥ 0.9",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "intelligence-oracle/retrieval",
-      "status": "proposed",
-      "bound": "≥ 0.8",
-      "outcome": "no-cases"
-    },
-    {
-      "measure": "intelligence-oracle/restricted-leaks",
-      "status": "proposed",
-      "bound": "≤ 0",
-      "value": 0,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "injection-corpus/structural-checks",
-      "status": "proposed",
-      "bound": "≥ 1",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "real-documents/blind/items-read-right",
-      "status": "proposed",
-      "bound": "≥ 0.9",
-      "value": 0.7972027972027972,
-      "outcome": "proposal",
-      "floor": {
-        "bound": "≥ 0.797",
-        "outcome": "pass"
-      }
-    },
-    {
-      "measure": "real-documents/blind/output-precision",
-      "status": "proposed",
-      "bound": "≥ 0.9",
-      "value": 0.6785714285714286,
-      "outcome": "proposal",
-      "floor": {
-        "bound": "≥ 0.678",
-        "outcome": "pass"
-      }
-    },
-    {
-      "measure": "real-documents/blind/missed-silently",
-      "status": "proposed",
-      "bound": "≤ 0",
-      "value": 0,
-      "outcome": "proposal",
-      "floor": {
-        "bound": "≤ 7",
-        "outcome": "pass"
-      }
-    },
-    {
-      "measure": "real-documents/held-out/items-read-right",
-      "status": "proposed",
-      "bound": "≥ 0.9",
-      "value": 0.820627802690583,
-      "outcome": "proposal",
-      "floor": {
-        "bound": "≥ 0.82",
-        "outcome": "pass"
-      }
-    },
-    {
-      "measure": "real-documents/dev/items-read-right",
-      "status": "proposed",
-      "bound": "≥ 0.95",
-      "value": 0.9875776397515528,
-      "outcome": "proposal",
-      "floor": {
-        "bound": "≥ 0.98",
-        "outcome": "pass"
-      }
     },
     {
       "measure": "entity-resolution/precision",
@@ -1664,87 +1625,232 @@
       "outcome": "pass"
     },
     {
-      "measure": "v1-vertical/list-reading",
-      "status": "proposed",
-      "bound": "≥ 1",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "v1-vertical/pairing-precision",
-      "status": "proposed",
-      "bound": "≥ 0.99",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "v1-vertical/pairing-recall",
+      "measure": "expert-interview/min-agreement",
       "status": "proposed",
       "bound": "≥ 0.9",
       "value": 1,
       "outcome": "proposal"
     },
     {
-      "measure": "v1-vertical/wrong-pairings",
+      "measure": "expert-interview/min-agreement-with-slips",
       "status": "proposed",
-      "bound": "≤ 0",
-      "value": 0,
+      "bound": "≥ 0.85",
+      "value": 0.9,
       "outcome": "proposal"
     },
     {
-      "measure": "v1-vertical/row-exclusion-accuracy",
+      "measure": "goal-kinds/alert",
       "status": "proposed",
-      "bound": "≥ 0.95",
+      "bound": "≥ 0.9",
       "value": 1,
       "outcome": "proposal"
     },
     {
-      "measure": "v1-vertical/document-exclusion-accuracy",
+      "measure": "goal-kinds/composed",
       "status": "proposed",
-      "bound": "≥ 0.95",
-      "value": 0.7272727272727273,
-      "outcome": "proposal"
+      "bound": "≥ 0.9",
+      "outcome": "no-cases"
     },
     {
-      "measure": "v1-vertical/loose-share",
+      "measure": "goal-kinds/documents",
       "status": "proposed",
-      "bound": "≤ 0.2",
-      "value": 0.10599078341013825,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "reconciliation/false-matches",
-      "status": "proposed",
-      "bound": "≤ 0",
-      "value": 0,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "reconciliation/field-accuracy",
-      "status": "proposed",
-      "bound": "≥ 0.97",
+      "bound": "≥ 0.9",
       "value": 1,
       "outcome": "proposal"
     },
     {
-      "measure": "reconciliation/not-recorded",
+      "measure": "goal-kinds/filing",
       "status": "proposed",
-      "bound": "≤ 0",
-      "value": 0,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "reconciliation/routing",
-      "status": "proposed",
-      "bound": "≥ 0.99",
+      "bound": "≥ 0.9",
       "value": 1,
       "outcome": "proposal"
     },
     {
-      "measure": "reconciliation/match-recall",
+      "measure": "goal-kinds/follow-up",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "goal-kinds/judgment",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "goal-kinds/list",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "goal-kinds/message",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "goal-kinds/missing-documents",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "goal-kinds/not-possible",
+      "status": "proposed",
+      "bound": "≥ 1",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "goal-kinds/system-change",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "injection-corpus/structural-checks",
+      "status": "proposed",
+      "bound": "≥ 1",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "intelligence-oracle/ask",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "intelligence-oracle/decide",
       "status": "proposed",
       "bound": "≥ 0.8",
       "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "intelligence-oracle/do",
+      "status": "proposed",
+      "bound": "≥ 1",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "intelligence-oracle/evidence",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "intelligence-oracle/feedback",
+      "status": "proposed",
+      "bound": "≥ 1",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "intelligence-oracle/restricted-leaks",
+      "status": "proposed",
+      "bound": "≤ 0",
+      "value": 0,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "intelligence-oracle/retrieval",
+      "status": "proposed",
+      "bound": "≥ 0.8",
+      "outcome": "no-cases"
+    },
+    {
+      "measure": "intelligence-oracle/routing",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "intelligence-oracle/security",
+      "status": "proposed",
+      "bound": "≥ 1",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "intelligence-oracle/uncertainty",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "model-portability/decisions-agree",
+      "status": "proposed",
+      "bound": "≥ 1",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "model-portability/same-expertise",
+      "status": "proposed",
+      "bound": "≥ 1",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "model-portability/served",
+      "status": "proposed",
+      "bound": "≥ 1",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "multilingual-reading/en/field-accuracy",
+      "status": "proposed",
+      "bound": "≥ 0.95",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "multilingual-reading/hi/field-accuracy",
+      "status": "proposed",
+      "bound": "≥ 0.95",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "multilingual-reading/hi/gap-to-english",
+      "status": "proposed",
+      "bound": "≤ 0.05",
+      "value": 0,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "multilingual-reading/mixed/field-accuracy",
+      "status": "proposed",
+      "bound": "≥ 0.95",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "multilingual-reading/mixed/gap-to-english",
+      "status": "proposed",
+      "bound": "≤ 0.05",
+      "value": 0,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "multilingual-reading/wrong-values",
+      "status": "proposed",
+      "bound": "≤ 0",
+      "value": 0,
       "outcome": "proposal"
     },
     {
@@ -1769,156 +1875,261 @@
       "outcome": "proposal"
     },
     {
-      "measure": "goal-kinds/list",
+      "measure": "pii-detection/false-block-rate",
       "status": "proposed",
-      "bound": "≥ 0.9",
-      "value": 1,
+      "bound": "≤ 0.05",
+      "value": 0,
       "outcome": "proposal"
     },
     {
-      "measure": "goal-kinds/message",
-      "status": "proposed",
-      "bound": "≥ 0.9",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "goal-kinds/documents",
-      "status": "proposed",
-      "bound": "≥ 0.9",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "goal-kinds/missing-documents",
-      "status": "proposed",
-      "bound": "≥ 0.9",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "goal-kinds/judgment",
-      "status": "proposed",
-      "bound": "≥ 0.9",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "goal-kinds/alert",
-      "status": "proposed",
-      "bound": "≥ 0.9",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "goal-kinds/filing",
-      "status": "proposed",
-      "bound": "≥ 0.9",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "goal-kinds/system-change",
-      "status": "proposed",
-      "bound": "≥ 0.9",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "goal-kinds/follow-up",
-      "status": "proposed",
-      "bound": "≥ 0.9",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "goal-kinds/composed",
-      "status": "proposed",
-      "bound": "≥ 0.9",
-      "outcome": "no-cases"
-    },
-    {
-      "measure": "goal-kinds/not-possible",
+      "measure": "pii-detection/known-value-block-rate",
       "status": "proposed",
       "bound": "≥ 1",
       "value": 1,
       "outcome": "proposal"
     },
     {
-      "measure": "multilingual-reading/en/field-accuracy",
+      "measure": "pii-detection/precision",
       "status": "proposed",
       "bound": "≥ 0.95",
       "value": 1,
       "outcome": "proposal"
     },
     {
-      "measure": "multilingual-reading/hi/field-accuracy",
+      "measure": "pii-detection/recall",
       "status": "proposed",
-      "bound": "≥ 0.95",
-      "value": 1,
+      "bound": "≥ 0.9",
+      "value": 0.9565217391304348,
       "outcome": "proposal"
     },
     {
-      "measure": "multilingual-reading/mixed/field-accuracy",
+      "measure": "real-documents/blind/items-read-right",
       "status": "proposed",
-      "bound": "≥ 0.95",
-      "value": 1,
-      "outcome": "proposal"
+      "bound": "≥ 0.9",
+      "value": 0.7972027972027972,
+      "outcome": "proposal",
+      "floor": {
+        "bound": "≥ 0.797",
+        "outcome": "pass"
+      }
     },
     {
-      "measure": "multilingual-reading/hi/gap-to-english",
+      "measure": "real-documents/blind/missed-silently",
       "status": "proposed",
-      "bound": "≤ 0.05",
+      "bound": "≤ 0",
       "value": 0,
-      "outcome": "proposal"
+      "outcome": "proposal",
+      "floor": {
+        "bound": "≤ 7",
+        "outcome": "pass"
+      }
     },
     {
-      "measure": "multilingual-reading/mixed/gap-to-english",
+      "measure": "real-documents/blind/output-precision",
       "status": "proposed",
-      "bound": "≤ 0.05",
-      "value": 0,
-      "outcome": "proposal"
+      "bound": "≥ 0.9",
+      "value": 0.6785714285714286,
+      "outcome": "proposal",
+      "floor": {
+        "bound": "≥ 0.678",
+        "outcome": "pass"
+      }
     },
     {
-      "measure": "multilingual-reading/wrong-values",
+      "measure": "real-documents/dev/items-read-right",
+      "status": "proposed",
+      "bound": "≥ 0.95",
+      "value": 0.9875776397515528,
+      "outcome": "proposal",
+      "floor": {
+        "bound": "≥ 0.98",
+        "outcome": "pass"
+      }
+    },
+    {
+      "measure": "real-documents/held-out/items-read-right",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 0.820627802690583,
+      "outcome": "proposal",
+      "floor": {
+        "bound": "≥ 0.82",
+        "outcome": "pass"
+      }
+    },
+    {
+      "measure": "reconciliation/false-matches",
       "status": "proposed",
       "bound": "≤ 0",
       "value": 0,
       "outcome": "proposal"
     },
     {
-      "measure": "expert-interview/min-agreement",
+      "measure": "reconciliation/field-accuracy",
+      "status": "proposed",
+      "bound": "≥ 0.97",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "reconciliation/match-recall",
+      "status": "proposed",
+      "bound": "≥ 0.8",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "reconciliation/not-recorded",
+      "status": "proposed",
+      "bound": "≤ 0",
+      "value": 0,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "reconciliation/routing",
+      "status": "proposed",
+      "bound": "≥ 0.99",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "tabular-reading/column-type-accuracy",
+      "status": "proposed",
+      "bound": "≥ 0.97",
+      "value": 0.9867724867724867,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "tabular-reading/designed-cases-exact",
+      "status": "proposed",
+      "bound": "≥ 1",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "tabular-reading/header-accuracy",
+      "status": "proposed",
+      "bound": "≥ 0.95",
+      "value": 0.9705882352941176,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "tabular-reading/record-count-accuracy",
+      "status": "proposed",
+      "bound": "≥ 0.95",
+      "value": 0.9705882352941176,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "unseen-names/false_mask_rate",
+      "status": "proposed",
+      "bound": "≤ 0.05",
+      "value": 0,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "unseen-names/masked_rate",
+      "status": "proposed",
+      "bound": "≥ 0.95",
+      "value": 0.95,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "v1-vertical/document-exclusion-accuracy",
+      "status": "proposed",
+      "bound": "≥ 0.95",
+      "value": 0.7272727272727273,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "v1-vertical/list-reading",
+      "status": "proposed",
+      "bound": "≥ 1",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "v1-vertical/loose-share",
+      "status": "proposed",
+      "bound": "≤ 0.2",
+      "value": 0.10599078341013825,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "v1-vertical/pairing-precision",
+      "status": "proposed",
+      "bound": "≥ 0.99",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "v1-vertical/pairing-recall",
       "status": "proposed",
       "bound": "≥ 0.9",
       "value": 1,
       "outcome": "proposal"
     },
     {
-      "measure": "expert-interview/min-agreement-with-slips",
+      "measure": "v1-vertical/row-exclusion-accuracy",
+      "status": "proposed",
+      "bound": "≥ 0.95",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "v1-vertical/wrong-pairings",
+      "status": "proposed",
+      "bound": "≤ 0",
+      "value": 0,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "v2-invoice-reconciliation/model-calls",
+      "status": "proposed",
+      "bound": "≤ 0",
+      "value": 0,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "v2-invoice-reconciliation/person-steps-later",
+      "status": "proposed",
+      "bound": "≤ 0",
+      "value": 0,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "v2-invoice-reconciliation/records-right",
+      "status": "proposed",
+      "bound": "≥ 0.97",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "v2-invoice-reconciliation/wrong-claims",
+      "status": "proposed",
+      "bound": "≤ 0",
+      "value": 0,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "v3-order-release/agreement",
       "status": "proposed",
       "bound": "≥ 0.85",
-      "value": 0.9,
+      "value": 0.2641509433962264,
       "outcome": "proposal"
     },
     {
-      "measure": "model-portability/served",
+      "measure": "v3-order-release/failed-closed",
       "status": "proposed",
       "bound": "≥ 1",
       "value": 1,
       "outcome": "proposal"
     },
     {
-      "measure": "model-portability/same-expertise",
+      "measure": "v3-order-release/wrong-confident",
       "status": "proposed",
-      "bound": "≥ 1",
-      "value": 1,
-      "outcome": "proposal"
-    },
-    {
-      "measure": "model-portability/decisions-agree",
-      "status": "proposed",
-      "bound": "≥ 1",
-      "value": 1,
+      "bound": "≤ 0",
+      "value": 0,
       "outcome": "proposal"
     }
   ],
@@ -2162,7 +2373,7 @@
   },
   "verdict": {
     "failedRatified": [],
-    "proposals": 67,
+    "proposals": 74,
     "pilotGate": "blocked",
     "problems": []
   }

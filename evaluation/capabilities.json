@@ -471,6 +471,40 @@
       "next": "T"
     },
     {
+      "id": "execute.v2-invoice-reconciliation",
+      "area": "execute",
+      "capability": "A second business on the same generic code: bank credits reconciled against invoices",
+      "level": "measured",
+      "measure": {
+        "suite": "v2-invoice-reconciliation",
+        "labels": "synthetic"
+      },
+      "evidence": [
+        "apps/api/test/generality-verticals.test.ts",
+        "packages/evaluation/test/generality.test.ts",
+        "docs/adr/0107-generality-suites-e6.md"
+      ],
+      "limits": "Synthetic set, labels by construction, a simulated person answering from the set's own column labels; no customer's statements measured yet.",
+      "next": "T"
+    },
+    {
+      "id": "compose.v3-order-release",
+      "area": "compose",
+      "capability": "A third domain compiled from its manual with no hand-edited tree (row 13)",
+      "level": "measured",
+      "measure": {
+        "suite": "v3-order-release",
+        "labels": "synthetic"
+      },
+      "evidence": [
+        "apps/cli/test/third-domain-create.test.ts",
+        "packages/evaluation/test/generality.test.ts",
+        "docs/adr/0107-generality-suites-e6.md"
+      ],
+      "limits": "2 of 10 decision sentences recognised and 26% agreement on the order release manual; every disagreement goes to a person. Row 13's 85% is not met.",
+      "next": "T"
+    },
+    {
       "id": "execute.reconciliation",
       "area": "execute",
       "capability": "Reconcile bank credits against expected payments without a false match, naming the evidence for each decision",

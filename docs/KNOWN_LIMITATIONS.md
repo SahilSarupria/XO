@@ -84,7 +84,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
     that the mechanisms work, not how XO does on real customer documents.
   - **No threshold is ratified.** Every threshold is a proposal until the owner ratifies it, so nothing gates on accuracy yet.
   - **Live-model evaluation is not in the harness report.** It exists separately for customer intelligence.
-  - **Not yet suites:** the benchmark package's cross-domain corpus and the V2 and V3 vertical runs (generality wave; ADR 0053). The agent baseline is the E5 benchmark (below). The V1 vertical is measured by `v1-vertical` on a synthetic set whose labels follow from how it was built; the owner's sample is still needed. The generic-code-diff gate (G-1) is informational.
+  - **Not yet suites:** the benchmark package's cross-domain clause corpus (`packages/benchmark/xdomain`, a candidate script). The V2 and V3 verticals are the E6 suites, and the agent baseline is the E5 benchmark (below). The V1 vertical is measured by `v1-vertical` on a synthetic set whose labels follow from how it was built; the owner's sample is still needed. The generic-code-diff gate (G-1) is informational.
   - **A document whose person is on two rows is not listed as left out** (both rows are), so `document-exclusion-accuracy` is below 1 on the synthetic set.
   - **Four register titles are unconfirmed.** R8, R9, R15 and R16 are not titled in the plan text available.
 - [K15] **Source connections (UW-12a, ADR 0038):**
@@ -693,6 +693,17 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   catalogue.
 - [M10] **Commission is per agreement, at the time of the order.** A changed commission needs a new agreement (end the old one); an
   order keeps the commission of the agreement in force when it was made.
+
+## Generality: a second and a third vertical (E6)
+
+- [E6] **Synthetic sets only.** V2 (invoice reconciliation) and V3 (an order release desk) are measured on sets written for the
+  purpose, with labels by construction or by the manual's author. Both suites read a real set kept outside the repository
+  (`--set …=<dir>`), and none has been given one yet.
+- [E6] **The compiler does not yet generalise to a new desk's prose.** On the order release manual, 2 of its 10 decision sentences
+  become rules. The tree sends every case it cannot decide to a person (no wrong decision), so agreement is 26% against row 13's 85%.
+  XO's other ways to capture a desk's rules (the expert interview, K11; rules written in the XO editor, X1) are not this measure.
+- [E6] **V2's person is simulated.** XO's questions are answered from the set's own column labels; a real person may answer
+  differently.
 
 ## XO next to a general agent and an automation tool (E5)
 

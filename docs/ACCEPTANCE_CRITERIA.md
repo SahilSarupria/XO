@@ -54,3 +54,11 @@ gate on it. Run it on the reference host:
 The development container is not the reference host; its numbers show the harness works and where the targets sit, not that they
 hold on the reference host. **Ratification:** the owner ratifies each row's target against the reference host's run, in the
 Ratification table of that run's report; until then every target above stays a proposal.
+
+## Row 13 (E6)
+
+The `v3-order-release` suite is row 13's third-domain offline compile-and-measure: the Northwind order release manual, compiled by
+the production policy path with no hand-edited tree, against 53 seeded cases (`npm run eval -- --suite v3-order-release`). On
+2026-12-31 it recognised 2 of the manual's 10 decision sentences and agreed with the rules on 26% of cases. It sent every
+disagreement to a person and released or held nothing against the rules. Row 13's target (at least 85%) is **not met**; see
+ADR 0107 and KNOWN_LIMITATIONS [E6].

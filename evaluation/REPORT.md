@@ -7,7 +7,7 @@ Format xo-evaluation/1; Node 22.
 ## Verdict
 
 - Ratified thresholds failed: none.
-- Thresholds awaiting the owner's ratification: 67. A proposal is shown beside its measure and is never a gate (UAC-19).
+- Thresholds awaiting the owner's ratification: 74. A proposal is shown beside its measure and is never a gate (UAC-19).
 - First pilot with real data: **blocked** by R1, R2, R3, R4, R6, R8, R9, R10, R11, R12, R13, R15, R16, R17 (UAC-20).
 
 ## Proposing what kind of document a source is (`document-kinds`)
@@ -382,6 +382,73 @@ Evidence for UAC-5, UAC-19. Mode: deterministic.
 - A synthetic set’s labels follow from how it was built, with the matcher’s tiers in view (`labelledWith: construction`): it shows the matcher does what it was designed to do, not accuracy on a customer’s files.
 - A fully blank line is dropped by the table reader before pairing, so a blank row counts as left out when it does not appear as a record.
 - Thresholds are proposals until the owner ratifies them (UAC-19); `wrong-pairings` max 0 restates the vertical’s rule and should be ratified first.
+
+## The second vertical: invoice reconciliation, bank credits against invoices, through the composed workflow (`v2-invoice-reconciliation`)
+
+Evidence for UAC-5, UAC-19. Mode: deterministic.
+
+- Labelled set `v2-invoice-synthetic` v1: 52 cases, synthetic, sha256 `e7b8bdce8c6c00b5…`. Seeded invoice reconciliation set (packages/evaluation/sets/invoice-bench, seed 4242): an invoice register and two banks’ statements in their own layouts for two months; invoices paid in full, short (tax withheld), over, late (paid the next month) and not at all; interest and refund credits; debit rows and balances. Labels by construction.
+
+| Measure | Value | Threshold |
+| --- | --- | --- |
+| Invoices and credits whose category (and amounts) is right after the last month, of all of them | 100.0% (52/52) | ≥ 0.97 (proposed) |
+| Months after which everything reconciled so far is exactly right | 100.0% (2/2) |  |
+| Records claimed with the wrong category or amounts, or for a key that is no record (debits, balances) | 0 | ≤ 0 (proposed) |
+| Questions a person answered the first month (and the relationship confirmed) | 4 |  |
+| Questions a person answered in the months after the first | 0 | ≤ 0 (proposed) |
+| Model calls | 0 | ≤ 0 (proposed) |
+
+**Notes:**
+- April: 26 of 26 right, 0 wrong claims, 4 steps by a person.
+- May: 52 of 52 right, 0 wrong claims, 0 steps by a person.
+
+**Limits:**
+- A synthetic set’s labels follow from how it was built: it shows the generic reconciliation path works on a second business, not its accuracy on a customer’s own statements.
+- The person’s answers are simulated from the set’s own column labels; a real person may answer differently, and their steps are counted, not timed.
+- Thresholds are proposals until the owner ratifies them (UAC-19); wrong-claims max 0 restates the reconciliation rule that a wrong claim is a failure.
+
+## The third vertical: an order release desk, compiled from its manual, against the manual’s own rules (`v3-order-release`)
+
+Evidence for UAC-19. Mode: deterministic.
+
+- Labelled set `v3-order-release-synthetic` v1: 53 cases, synthetic, sha256 `ae0bbb1743b3ddee…`. The Northwind Supplies order release manual (packages/evaluation/sets/order-release) and 53 seeded cases by stratum (plain, blocked, dispute, overdue and at 60 days, new customers prepaid or not, export licence checked or not, large orders and at the limit, over and at the credit limit). Labels by a plain reading of the rules.
+
+| Measure | Value | Threshold |
+| --- | --- | --- |
+| Decision sentences of the manual the compiler turned into rules | 20.0% (2/10) |  |
+| Cases decided as the manual’s rules decide them (row 13: at least 85%) | 26.4% (14/53) | ≥ 0.85 (proposed) |
+| Cases released or held against the rules (a confident wrong decision) | 0 | ≤ 0 (proposed) |
+| Disagreements sent to a person rather than decided wrongly | 100.0% (39/39) | ≥ 1 (proposed) |
+
+**Notes:**
+- The tree reads 1 input: orders_usd ← order_value_usd.
+- plain: 1 of 8
+- blocked: 0 of 4
+- dispute: 4 of 4
+- overdue: 0 of 5
+- boundary-overdue: 0 of 3
+- new-not-prepaid: 0 of 4
+- new-prepaid: 0 of 4
+- export-unchecked: 0 of 4
+- export-checked: 0 of 3
+- large: 4 of 4
+- boundary-large: 0 of 2
+- over-limit: 5 of 5
+- at-limit: 0 of 3
+- not recognised: “Internal use only.”
+- not recognised: “The desk never releases an order for a blocked account.”
+- not recognised: “If the customer has an open dispute, the order is referred to the Credit Manager.”
+- not recognised: “If the customer has an invoice more than 60 days overdue, the order is held.”
+- not recognised: “A customer with fewer than 3 paid orders must prepay.”
+- not recognised: “The order is released only if the customer's outstanding balance plus the order value is within the credit limit.”
+- not recognised: “Where the outstanding balance plus the order value exceeds the credit limit, the order is referred to the Credit Manager.”
+- not recognised: “An export order is only released once the export licence has been checked.”
+
+**Limits:**
+- One manual written for this purpose, in a domain the compiler was not built on, and not edited to suit it: what it misses is the measurement. It is not a customer’s manual.
+- The truth is a plain reading of the same rules by the same author; independent labels need a desk’s own manual and decisions (`--set v3-order-release=<dir>`).
+- Facts are bound to the tree’s inputs by their names; a real desk maps its own fields once, which may bind what this does not.
+- Deterministic compile only: the model-assisted reading of sentences the rules miss is not measured here.
 
 ## Commercial readiness register (R1 to R18)
 

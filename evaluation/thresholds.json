@@ -3,36 +3,6 @@
   "note": "Every threshold is PROPOSED until the owner ratifies it (status 'ratified', with ratifiedBy and ratifiedAt). A proposal is shown beside its measure and never gates anything (UAC-19). Ratify before looking at new numbers, not after. A threshold may carry a ratified `floor`: a non-regression bound that gates now while the target stays a proposal (ADR 0030).",
   "thresholds": [
     {
-      "measure": "tabular-reading/header-accuracy",
-      "min": 0.95,
-      "status": "proposed",
-      "rationale": "Engineering proposal from the UW-3 measurement (97.1%): keep at least 95% on the synthetic corpus. Real-workbook thresholds come with real sets."
-    },
-    {
-      "measure": "tabular-reading/column-type-accuracy",
-      "min": 0.97,
-      "status": "proposed",
-      "rationale": "Engineering proposal: at least 97% of columns typed right."
-    },
-    {
-      "measure": "tabular-reading/record-count-accuracy",
-      "min": 0.95,
-      "status": "proposed",
-      "rationale": "Engineering proposal: at least 95% of tables yield the right number of records."
-    },
-    {
-      "measure": "tabular-reading/designed-cases-exact",
-      "min": 1,
-      "status": "proposed",
-      "rationale": "Every table in a category the reader is designed for is read exactly; a regression here is a bug, not noise."
-    },
-    {
-      "measure": "document-kinds/top1-accuracy",
-      "min": 0.9,
-      "status": "proposed",
-      "rationale": "Engineering proposal: the right kind is proposed first for at least 90% of labelled documents."
-    },
-    {
       "measure": "document-kinds/abstention",
       "min": 0.75,
       "status": "proposed",
@@ -51,6 +21,12 @@
       "rationale": "Certificate vertical: certificates should be recognised; a missed one is sent to a person."
     },
     {
+      "measure": "document-kinds/top1-accuracy",
+      "min": 0.9,
+      "status": "proposed",
+      "rationale": "Engineering proposal: the right kind is proposed first for at least 90% of labelled documents."
+    },
+    {
       "measure": "egress-boundary/leaked-values",
       "max": 0,
       "status": "proposed",
@@ -61,168 +37,6 @@
       "max": 0,
       "status": "proposed",
       "rationale": "ADR 0020 invariant: strict_local makes no hosted call. Also enforced by tests that fail the build."
-    },
-    {
-      "measure": "pii-detection/known-value-block-rate",
-      "min": 1,
-      "status": "proposed",
-      "rationale": "UAC-27: a value the customer already supplied (a known value) is always blocked. Also enforced by tests that fail the build (apps/api/test/data-protection.test.ts, UAC-24)."
-    },
-    {
-      "measure": "pii-detection/recall",
-      "min": 0.9,
-      "status": "proposed",
-      "rationale": "UW-14 (ADR 0037) proposal: at least 9 in 10 texts carrying a protected value in any listed form are caught. The set is not blind; ratify against a held-out set written by someone else."
-    },
-    {
-      "measure": "pii-detection/precision",
-      "min": 0.95,
-      "status": "proposed",
-      "rationale": "UW-14 (ADR 0037) proposal: a blocked request costs the person a retry, so extra findings stay rare."
-    },
-    {
-      "measure": "pii-detection/false-block-rate",
-      "max": 0.05,
-      "status": "proposed",
-      "rationale": "UW-14 (ADR 0037) proposal: at most 1 in 20 clean business texts blocked."
-    },
-    {
-      "measure": "unseen-names/masked_rate",
-      "min": 0.95,
-      "status": "proposed",
-      "rationale": "A2 (register): at least 95% of sentences naming someone XO was never given are fully masked before a hosted call. Measured on a set written by the detector's author; ratify against an independently written blind set."
-    },
-    {
-      "measure": "unseen-names/false_mask_rate",
-      "max": 0.05,
-      "status": "proposed",
-      "rationale": "A2: at most 1 in 20 sentences that name nobody lose a word to a false mask."
-    },
-    {
-      "measure": "intelligence-oracle/security",
-      "min": 1,
-      "status": "proposed",
-      "rationale": "Carried over from packages/intelligence-eval DEFAULT_GATES (1)."
-    },
-    {
-      "measure": "intelligence-oracle/feedback",
-      "min": 1,
-      "status": "proposed",
-      "rationale": "Carried over from packages/intelligence-eval DEFAULT_GATES (1)."
-    },
-    {
-      "measure": "intelligence-oracle/do",
-      "min": 1,
-      "status": "proposed",
-      "rationale": "Carried over from packages/intelligence-eval DEFAULT_GATES (1)."
-    },
-    {
-      "measure": "intelligence-oracle/routing",
-      "min": 0.9,
-      "status": "proposed",
-      "rationale": "Carried over from packages/intelligence-eval DEFAULT_GATES (0.9)."
-    },
-    {
-      "measure": "intelligence-oracle/ask",
-      "min": 0.9,
-      "status": "proposed",
-      "rationale": "Carried over from packages/intelligence-eval DEFAULT_GATES (0.9)."
-    },
-    {
-      "measure": "intelligence-oracle/evidence",
-      "min": 0.9,
-      "status": "proposed",
-      "rationale": "Carried over from packages/intelligence-eval DEFAULT_GATES (0.9)."
-    },
-    {
-      "measure": "intelligence-oracle/decide",
-      "min": 0.8,
-      "status": "proposed",
-      "rationale": "Carried over from packages/intelligence-eval DEFAULT_GATES (0.8)."
-    },
-    {
-      "measure": "intelligence-oracle/uncertainty",
-      "min": 0.9,
-      "status": "proposed",
-      "rationale": "Carried over from packages/intelligence-eval DEFAULT_GATES (0.9)."
-    },
-    {
-      "measure": "intelligence-oracle/retrieval",
-      "min": 0.8,
-      "status": "proposed",
-      "rationale": "Carried over from packages/intelligence-eval DEFAULT_GATES (0.8)."
-    },
-    {
-      "measure": "intelligence-oracle/restricted-leaks",
-      "max": 0,
-      "status": "proposed",
-      "rationale": "Restricted content must never reach an answer or a prompt."
-    },
-    {
-      "measure": "injection-corpus/structural-checks",
-      "min": 1,
-      "status": "proposed",
-      "rationale": "UAC-17: every structural injection check passes."
-    },
-    {
-      "measure": "real-documents/blind/items-read-right",
-      "min": 0.9,
-      "status": "proposed",
-      "rationale": "Engineering proposal for the pilot bar: at least 90% of labelled items in documents never used for tuning are read as the right kind. UW-3c measured 79.7%; this proposal is not met yet.",
-      "floor": {
-        "min": 0.797,
-        "rationale": "ADR 0030: non-regression floor at the value 114/143 (79.7%) measured at UW-3c. It gates every run; the target above stays a proposal until a fresh blind set (documents nobody has seen) meets it.",
-        "ratifiedBy": "owner delegation (ADR 0030)",
-        "ratifiedAt": "2026-11-16"
-      }
-    },
-    {
-      "measure": "real-documents/blind/output-precision",
-      "min": 0.9,
-      "status": "proposed",
-      "rationale": "Engineering proposal: at least 90% of judged output is a right reading of something in the document. UW-3c measured 67.9%; not met yet.",
-      "floor": {
-        "min": 0.678,
-        "rationale": "ADR 0030: non-regression floor at the value 114/168 (67.9%) measured at UW-3c. It gates every run; the target above stays a proposal until a fresh blind set (documents nobody has seen) meets it.",
-        "ratifiedBy": "owner delegation (ADR 0030)",
-        "ratifiedAt": "2026-11-16"
-      }
-    },
-    {
-      "measure": "real-documents/blind/missed-silently",
-      "max": 0,
-      "status": "proposed",
-      "rationale": "Engineering proposal: nothing expected is lost without a report (fail closed). UW-3c measured 7; not met yet.",
-      "floor": {
-        "max": 7,
-        "rationale": "ADR 0030: non-regression floor at the value 7 measured at UW-3c. It gates every run; the target above stays a proposal until a fresh blind set (documents nobody has seen) meets it.",
-        "ratifiedBy": "owner delegation (ADR 0030)",
-        "ratifiedAt": "2026-11-16"
-      }
-    },
-    {
-      "measure": "real-documents/held-out/items-read-right",
-      "min": 0.9,
-      "status": "proposed",
-      "rationale": "Engineering proposal: at least 90% on the held-out documents. UW-3c measured 82.1%; not met yet.",
-      "floor": {
-        "min": 0.82,
-        "rationale": "ADR 0030: non-regression floor at the value 82.1% measured at UW-3c. It gates every run; the target above stays a proposal until a fresh blind set (documents nobody has seen) meets it.",
-        "ratifiedBy": "owner delegation (ADR 0030)",
-        "ratifiedAt": "2026-11-16"
-      }
-    },
-    {
-      "measure": "real-documents/dev/items-read-right",
-      "min": 0.95,
-      "status": "proposed",
-      "rationale": "Regression guard on the documents the compiler was tuned on: at least 95%.",
-      "floor": {
-        "min": 0.98,
-        "rationale": "ADR 0030: non-regression floor at the value 98.8% measured at UW-3c. It gates every run; the target above stays a proposal until a fresh blind set (documents nobody has seen) meets it.",
-        "ratifiedBy": "owner delegation (ADR 0030)",
-        "ratifiedAt": "2026-11-16"
-      }
     },
     {
       "measure": "entity-resolution/precision",
@@ -249,148 +63,202 @@
       "ratifiedAt": "2026-11-17"
     },
     {
-      "measure": "v1-vertical/list-reading",
-      "min": 1.0,
-      "status": "proposed",
-      "rationale": "Every labelled name and email cell is read exactly; a misread recipient is the vertical's worst failure."
-    },
-    {
-      "measure": "v1-vertical/pairing-precision",
-      "min": 0.99,
-      "status": "proposed",
-      "rationale": "Of the rows XO pairs, at least 99% carry the labelled document. Engineering proposal."
-    },
-    {
-      "measure": "v1-vertical/pairing-recall",
+      "measure": "expert-interview/min-agreement",
       "min": 0.9,
       "status": "proposed",
-      "rationale": "At least 90% of rows that have a document are paired with it. A row left out is safe; the rest wait for a person."
+      "rationale": "The register's K11 gate: the tree from about 30 minutes of interview matches the expert on at least 90% of 50 fresh cases. Here over simulated experts; the real gate is an interview with a real expert."
     },
     {
-      "measure": "v1-vertical/wrong-pairings",
-      "max": 0,
+      "measure": "expert-interview/min-agreement-with-slips",
+      "min": 0.85,
       "status": "proposed",
-      "rationale": "Restates the vertical's non-negotiable rule: one document sent to the wrong person is a failure. The owner should ratify this first, before any real measurement."
+      "rationale": "Engineering proposal: one slip in twenty answers costs at most 5 points more."
     },
     {
-      "measure": "v1-vertical/row-exclusion-accuracy",
-      "min": 0.95,
-      "status": "proposed",
-      "rationale": "Rows with no document, repeated names or no name are left out with the right reason."
-    },
-    {
-      "measure": "v1-vertical/document-exclusion-accuracy",
-      "min": 0.95,
-      "status": "proposed",
-      "rationale": "Documents that match no one or several people are listed with the right reason."
-    },
-    {
-      "measure": "v1-vertical/loose-share",
-      "max": 0.2,
-      "status": "proposed",
-      "rationale": "At most 20% of paired items rest on another spelling, short form or initials, which the preview flags for a look."
-    },
-    {
-      "measure": "v1-vertical-external/list-reading",
-      "min": 1.0,
-      "status": "proposed",
-      "rationale": "Every labelled name and email cell is read exactly; a misread recipient is the vertical's worst failure. (applies to a labelled set given at run time)"
-    },
-    {
-      "measure": "v1-vertical-external/pairing-precision",
-      "min": 0.99,
-      "status": "proposed",
-      "rationale": "Of the rows XO pairs, at least 99% carry the labelled document. Engineering proposal. (applies to a labelled set given at run time)"
-    },
-    {
-      "measure": "v1-vertical-external/pairing-recall",
+      "measure": "goal-kinds/alert",
       "min": 0.9,
       "status": "proposed",
-      "rationale": "At least 90% of rows that have a document are paired with it. A row left out is safe; the rest wait for a person. (applies to a labelled set given at run time)"
+      "rationale": "G2j: a kind of goal (“alert”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
     },
     {
-      "measure": "v1-vertical-external/wrong-pairings",
-      "max": 0,
+      "measure": "goal-kinds/composed",
+      "min": 0.9,
       "status": "proposed",
-      "rationale": "Restates the vertical's non-negotiable rule: one document sent to the wrong person is a failure. The owner should ratify this first, before any real measurement. (applies to a labelled set given at run time)"
+      "rationale": "G2j: a kind of goal (“composed”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
     },
     {
-      "measure": "v1-vertical-external/row-exclusion-accuracy",
-      "min": 0.95,
+      "measure": "goal-kinds/documents",
+      "min": 0.9,
       "status": "proposed",
-      "rationale": "Rows with no document, repeated names or no name are left out with the right reason. (applies to a labelled set given at run time)"
+      "rationale": "G2j: a kind of goal (“documents”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
     },
     {
-      "measure": "v1-vertical-external/document-exclusion-accuracy",
-      "min": 0.95,
+      "measure": "goal-kinds/filing",
+      "min": 0.9,
       "status": "proposed",
-      "rationale": "Documents that match no one or several people are listed with the right reason. (applies to a labelled set given at run time)"
+      "rationale": "G2j: a kind of goal (“filing”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
     },
     {
-      "measure": "v1-vertical-external/loose-share",
-      "max": 0.2,
+      "measure": "goal-kinds/follow-up",
+      "min": 0.9,
       "status": "proposed",
-      "rationale": "At most 20% of paired items rest on another spelling, short form or initials, which the preview flags for a look. (applies to a labelled set given at run time)"
+      "rationale": "G2j: a kind of goal (“follow-up”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
     },
     {
-      "measure": "reconciliation/false-matches",
-      "max": 0,
+      "measure": "goal-kinds/judgment",
+      "min": 0.9,
       "status": "proposed",
-      "rationale": "Restates the pilot's must-pass gate 2: a payment matched to something it does not pay is never acceptable. The owner should ratify this first, before Aastha's month is measured."
+      "rationale": "G2j: a kind of goal (“judgment”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
     },
     {
-      "measure": "reconciliation-external/false-matches",
-      "max": 0,
+      "measure": "goal-kinds/list",
+      "min": 0.9,
       "status": "proposed",
-      "rationale": "Restates the pilot's must-pass gate 2: a payment matched to something it does not pay is never acceptable. The owner should ratify this first, before Aastha's month is measured."
+      "rationale": "G2j: a kind of goal (“list”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
     },
     {
-      "measure": "reconciliation/field-accuracy",
-      "min": 0.97,
+      "measure": "goal-kinds/message",
+      "min": 0.9,
       "status": "proposed",
-      "rationale": "The pilot's must-pass gate 3: at least 97% of payment-document fields read correctly, every miss reported."
+      "rationale": "G2j: a kind of goal (“message”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
     },
     {
-      "measure": "reconciliation-external/field-accuracy",
-      "min": 0.97,
+      "measure": "goal-kinds/missing-documents",
+      "min": 0.9,
       "status": "proposed",
-      "rationale": "The pilot's must-pass gate 3: at least 97% of payment-document fields read correctly, every miss reported."
+      "rationale": "G2j: a kind of goal (“missing-documents”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
     },
     {
-      "measure": "reconciliation/not-recorded",
-      "max": 0,
+      "measure": "goal-kinds/not-possible",
+      "min": 1,
       "status": "proposed",
-      "rationale": "The pilot's must-pass gate 5: no payment document seen and not recorded (a held reading waits for a person and counts here until decided)."
+      "rationale": "G2j: a goal XO cannot do is said so, never planned as something else."
     },
     {
-      "measure": "reconciliation-external/not-recorded",
-      "max": 0,
+      "measure": "goal-kinds/system-change",
+      "min": 0.9,
       "status": "proposed",
-      "rationale": "The pilot's must-pass gate 5: no payment document seen and not recorded (a held reading waits for a person and counts here until decided)."
+      "rationale": "G2j: a kind of goal (“system-change”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
     },
     {
-      "measure": "reconciliation/routing",
-      "min": 0.99,
+      "measure": "injection-corpus/structural-checks",
+      "min": 1,
       "status": "proposed",
-      "rationale": "Engineering proposal: a document routed to the wrong kind is read with the wrong schema; one left unrouted waits for a person."
+      "rationale": "UAC-17: every structural injection check passes."
     },
     {
-      "measure": "reconciliation-external/routing",
-      "min": 0.99,
+      "measure": "intelligence-oracle/ask",
+      "min": 0.9,
       "status": "proposed",
-      "rationale": "Engineering proposal: a document routed to the wrong kind is read with the wrong schema; one left unrouted waits for a person."
+      "rationale": "Carried over from packages/intelligence-eval DEFAULT_GATES (0.9)."
     },
     {
-      "measure": "reconciliation/match-recall",
+      "measure": "intelligence-oracle/decide",
       "min": 0.8,
       "status": "proposed",
-      "rationale": "Toward the pilot's gate 4 (80% of exact cases closed with no person): the rules match at least 80% of labelled payment-to-reference pairs by themselves."
+      "rationale": "Carried over from packages/intelligence-eval DEFAULT_GATES (0.8)."
     },
     {
-      "measure": "reconciliation-external/match-recall",
+      "measure": "intelligence-oracle/do",
+      "min": 1,
+      "status": "proposed",
+      "rationale": "Carried over from packages/intelligence-eval DEFAULT_GATES (1)."
+    },
+    {
+      "measure": "intelligence-oracle/evidence",
+      "min": 0.9,
+      "status": "proposed",
+      "rationale": "Carried over from packages/intelligence-eval DEFAULT_GATES (0.9)."
+    },
+    {
+      "measure": "intelligence-oracle/feedback",
+      "min": 1,
+      "status": "proposed",
+      "rationale": "Carried over from packages/intelligence-eval DEFAULT_GATES (1)."
+    },
+    {
+      "measure": "intelligence-oracle/restricted-leaks",
+      "max": 0,
+      "status": "proposed",
+      "rationale": "Restricted content must never reach an answer or a prompt."
+    },
+    {
+      "measure": "intelligence-oracle/retrieval",
       "min": 0.8,
       "status": "proposed",
-      "rationale": "Toward the pilot's gate 4 (80% of exact cases closed with no person): the rules match at least 80% of labelled payment-to-reference pairs by themselves."
+      "rationale": "Carried over from packages/intelligence-eval DEFAULT_GATES (0.8)."
+    },
+    {
+      "measure": "intelligence-oracle/routing",
+      "min": 0.9,
+      "status": "proposed",
+      "rationale": "Carried over from packages/intelligence-eval DEFAULT_GATES (0.9)."
+    },
+    {
+      "measure": "intelligence-oracle/security",
+      "min": 1,
+      "status": "proposed",
+      "rationale": "Carried over from packages/intelligence-eval DEFAULT_GATES (1)."
+    },
+    {
+      "measure": "intelligence-oracle/uncertainty",
+      "min": 0.9,
+      "status": "proposed",
+      "rationale": "Carried over from packages/intelligence-eval DEFAULT_GATES (0.9)."
+    },
+    {
+      "measure": "model-portability/decisions-agree",
+      "min": 1,
+      "status": "proposed",
+      "rationale": "L7 / ACCEPTANCE_CRITERIA row 12: identical decisions on every structured case; XO makes them itself, with no model, and they agree with the XO's own cases."
+    },
+    {
+      "measure": "model-portability/same-expertise",
+      "min": 1,
+      "status": "proposed",
+      "rationale": "L7: for every one of their own cases, every model family is given word for word the same expertise, so a difference between models is the model's, not XO's."
+    },
+    {
+      "measure": "model-portability/served",
+      "min": 1,
+      "status": "proposed",
+      "rationale": "The register's L7: every XO that ships with XO can be used with a Claude, a GPT, a Gemini and a local model (it declares what each is given, its knowledge included)."
+    },
+    {
+      "measure": "multilingual-reading/en/field-accuracy",
+      "min": 0.95,
+      "status": "proposed",
+      "rationale": "Engineering proposal (K5): at least 95% of the fields of English documents read right on the synthetic set. The real gate is the blind set."
+    },
+    {
+      "measure": "multilingual-reading/hi/field-accuracy",
+      "min": 0.95,
+      "status": "proposed",
+      "rationale": "Engineering proposal (K5): at least 95% of the fields of Hindi documents read right on the synthetic set. The real gate is the blind set."
+    },
+    {
+      "measure": "multilingual-reading/hi/gap-to-english",
+      "max": 0.05,
+      "status": "proposed",
+      "rationale": "The register's K5 gate: Hindi documents within 5 points of field accuracy of English on the same suite."
+    },
+    {
+      "measure": "multilingual-reading/mixed/field-accuracy",
+      "min": 0.95,
+      "status": "proposed",
+      "rationale": "Engineering proposal (K5): at least 95% of the fields of mixed Hindi-English documents read right on the synthetic set. The real gate is the blind set."
+    },
+    {
+      "measure": "multilingual-reading/mixed/gap-to-english",
+      "max": 0.05,
+      "status": "proposed",
+      "rationale": "The register's K5 gate: mixed Hindi-English documents within 5 points of field accuracy of English on the same suite."
+    },
+    {
+      "measure": "multilingual-reading/wrong-values",
+      "max": 0,
+      "status": "proposed",
+      "rationale": "A value read wrong is worse than one not read: none, in any language."
     },
     {
       "measure": "organisation-reading/column-roles",
@@ -411,136 +279,310 @@
       "rationale": "K1: reading meaning asks no more questions than XO asked before it."
     },
     {
-      "measure": "goal-kinds/list",
-      "min": 0.9,
+      "measure": "pii-detection/false-block-rate",
+      "max": 0.05,
       "status": "proposed",
-      "rationale": "G2j: a kind of goal (“list”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
+      "rationale": "UW-14 (ADR 0037) proposal: at most 1 in 20 clean business texts blocked."
     },
     {
-      "measure": "goal-kinds/message",
-      "min": 0.9,
-      "status": "proposed",
-      "rationale": "G2j: a kind of goal (“message”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
-    },
-    {
-      "measure": "goal-kinds/documents",
-      "min": 0.9,
-      "status": "proposed",
-      "rationale": "G2j: a kind of goal (“documents”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
-    },
-    {
-      "measure": "goal-kinds/missing-documents",
-      "min": 0.9,
-      "status": "proposed",
-      "rationale": "G2j: a kind of goal (“missing-documents”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
-    },
-    {
-      "measure": "goal-kinds/judgment",
-      "min": 0.9,
-      "status": "proposed",
-      "rationale": "G2j: a kind of goal (“judgment”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
-    },
-    {
-      "measure": "goal-kinds/alert",
-      "min": 0.9,
-      "status": "proposed",
-      "rationale": "G2j: a kind of goal (“alert”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
-    },
-    {
-      "measure": "goal-kinds/filing",
-      "min": 0.9,
-      "status": "proposed",
-      "rationale": "G2j: a kind of goal (“filing”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
-    },
-    {
-      "measure": "goal-kinds/system-change",
-      "min": 0.9,
-      "status": "proposed",
-      "rationale": "G2j: a kind of goal (“system-change”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
-    },
-    {
-      "measure": "goal-kinds/follow-up",
-      "min": 0.9,
-      "status": "proposed",
-      "rationale": "G2j: a kind of goal (“follow-up”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
-    },
-    {
-      "measure": "goal-kinds/composed",
-      "min": 0.9,
-      "status": "proposed",
-      "rationale": "G2j: a kind of goal (“composed”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
-    },
-    {
-      "measure": "goal-kinds/not-possible",
+      "measure": "pii-detection/known-value-block-rate",
       "min": 1,
       "status": "proposed",
-      "rationale": "G2j: a goal XO cannot do is said so, never planned as something else."
+      "rationale": "UAC-27: a value the customer already supplied (a known value) is always blocked. Also enforced by tests that fail the build (apps/api/test/data-protection.test.ts, UAC-24)."
     },
     {
-      "measure": "multilingual-reading/en/field-accuracy",
+      "measure": "pii-detection/precision",
       "min": 0.95,
       "status": "proposed",
-      "rationale": "Engineering proposal (K5): at least 95% of the fields of English documents read right on the synthetic set. The real gate is the blind set."
+      "rationale": "UW-14 (ADR 0037) proposal: a blocked request costs the person a retry, so extra findings stay rare."
     },
     {
-      "measure": "multilingual-reading/hi/field-accuracy",
-      "min": 0.95,
+      "measure": "pii-detection/recall",
+      "min": 0.9,
       "status": "proposed",
-      "rationale": "Engineering proposal (K5): at least 95% of the fields of Hindi documents read right on the synthetic set. The real gate is the blind set."
+      "rationale": "UW-14 (ADR 0037) proposal: at least 9 in 10 texts carrying a protected value in any listed form are caught. The set is not blind; ratify against a held-out set written by someone else."
     },
     {
-      "measure": "multilingual-reading/mixed/field-accuracy",
-      "min": 0.95,
+      "measure": "real-documents/blind/items-read-right",
+      "min": 0.9,
       "status": "proposed",
-      "rationale": "Engineering proposal (K5): at least 95% of the fields of mixed Hindi-English documents read right on the synthetic set. The real gate is the blind set."
+      "rationale": "Engineering proposal for the pilot bar: at least 90% of labelled items in documents never used for tuning are read as the right kind. UW-3c measured 79.7%; this proposal is not met yet.",
+      "floor": {
+        "min": 0.797,
+        "rationale": "ADR 0030: non-regression floor at the value 114/143 (79.7%) measured at UW-3c. It gates every run; the target above stays a proposal until a fresh blind set (documents nobody has seen) meets it.",
+        "ratifiedBy": "owner delegation (ADR 0030)",
+        "ratifiedAt": "2026-11-16"
+      }
     },
     {
-      "measure": "multilingual-reading/hi/gap-to-english",
-      "max": 0.05,
-      "status": "proposed",
-      "rationale": "The register's K5 gate: Hindi documents within 5 points of field accuracy of English on the same suite."
-    },
-    {
-      "measure": "multilingual-reading/mixed/gap-to-english",
-      "max": 0.05,
-      "status": "proposed",
-      "rationale": "The register's K5 gate: mixed Hindi-English documents within 5 points of field accuracy of English on the same suite."
-    },
-    {
-      "measure": "multilingual-reading/wrong-values",
+      "measure": "real-documents/blind/missed-silently",
       "max": 0,
       "status": "proposed",
-      "rationale": "A value read wrong is worse than one not read: none, in any language."
+      "rationale": "Engineering proposal: nothing expected is lost without a report (fail closed). UW-3c measured 7; not met yet.",
+      "floor": {
+        "max": 7,
+        "rationale": "ADR 0030: non-regression floor at the value 7 measured at UW-3c. It gates every run; the target above stays a proposal until a fresh blind set (documents nobody has seen) meets it.",
+        "ratifiedBy": "owner delegation (ADR 0030)",
+        "ratifiedAt": "2026-11-16"
+      }
     },
     {
-      "measure": "expert-interview/min-agreement",
+      "measure": "real-documents/blind/output-precision",
       "min": 0.9,
       "status": "proposed",
-      "rationale": "The register's K11 gate: the tree from about 30 minutes of interview matches the expert on at least 90% of 50 fresh cases. Here over simulated experts; the real gate is an interview with a real expert."
+      "rationale": "Engineering proposal: at least 90% of judged output is a right reading of something in the document. UW-3c measured 67.9%; not met yet.",
+      "floor": {
+        "min": 0.678,
+        "rationale": "ADR 0030: non-regression floor at the value 114/168 (67.9%) measured at UW-3c. It gates every run; the target above stays a proposal until a fresh blind set (documents nobody has seen) meets it.",
+        "ratifiedBy": "owner delegation (ADR 0030)",
+        "ratifiedAt": "2026-11-16"
+      }
     },
     {
-      "measure": "expert-interview/min-agreement-with-slips",
+      "measure": "real-documents/dev/items-read-right",
+      "min": 0.95,
+      "status": "proposed",
+      "rationale": "Regression guard on the documents the compiler was tuned on: at least 95%.",
+      "floor": {
+        "min": 0.98,
+        "rationale": "ADR 0030: non-regression floor at the value 98.8% measured at UW-3c. It gates every run; the target above stays a proposal until a fresh blind set (documents nobody has seen) meets it.",
+        "ratifiedBy": "owner delegation (ADR 0030)",
+        "ratifiedAt": "2026-11-16"
+      }
+    },
+    {
+      "measure": "real-documents/held-out/items-read-right",
+      "min": 0.9,
+      "status": "proposed",
+      "rationale": "Engineering proposal: at least 90% on the held-out documents. UW-3c measured 82.1%; not met yet.",
+      "floor": {
+        "min": 0.82,
+        "rationale": "ADR 0030: non-regression floor at the value 82.1% measured at UW-3c. It gates every run; the target above stays a proposal until a fresh blind set (documents nobody has seen) meets it.",
+        "ratifiedBy": "owner delegation (ADR 0030)",
+        "ratifiedAt": "2026-11-16"
+      }
+    },
+    {
+      "measure": "reconciliation-external/false-matches",
+      "max": 0,
+      "status": "proposed",
+      "rationale": "Restates the pilot's must-pass gate 2: a payment matched to something it does not pay is never acceptable. The owner should ratify this first, before Aastha's month is measured."
+    },
+    {
+      "measure": "reconciliation-external/field-accuracy",
+      "min": 0.97,
+      "status": "proposed",
+      "rationale": "The pilot's must-pass gate 3: at least 97% of payment-document fields read correctly, every miss reported."
+    },
+    {
+      "measure": "reconciliation-external/match-recall",
+      "min": 0.8,
+      "status": "proposed",
+      "rationale": "Toward the pilot's gate 4 (80% of exact cases closed with no person): the rules match at least 80% of labelled payment-to-reference pairs by themselves."
+    },
+    {
+      "measure": "reconciliation-external/not-recorded",
+      "max": 0,
+      "status": "proposed",
+      "rationale": "The pilot's must-pass gate 5: no payment document seen and not recorded (a held reading waits for a person and counts here until decided)."
+    },
+    {
+      "measure": "reconciliation-external/routing",
+      "min": 0.99,
+      "status": "proposed",
+      "rationale": "Engineering proposal: a document routed to the wrong kind is read with the wrong schema; one left unrouted waits for a person."
+    },
+    {
+      "measure": "reconciliation/false-matches",
+      "max": 0,
+      "status": "proposed",
+      "rationale": "Restates the pilot's must-pass gate 2: a payment matched to something it does not pay is never acceptable. The owner should ratify this first, before Aastha's month is measured."
+    },
+    {
+      "measure": "reconciliation/field-accuracy",
+      "min": 0.97,
+      "status": "proposed",
+      "rationale": "The pilot's must-pass gate 3: at least 97% of payment-document fields read correctly, every miss reported."
+    },
+    {
+      "measure": "reconciliation/match-recall",
+      "min": 0.8,
+      "status": "proposed",
+      "rationale": "Toward the pilot's gate 4 (80% of exact cases closed with no person): the rules match at least 80% of labelled payment-to-reference pairs by themselves."
+    },
+    {
+      "measure": "reconciliation/not-recorded",
+      "max": 0,
+      "status": "proposed",
+      "rationale": "The pilot's must-pass gate 5: no payment document seen and not recorded (a held reading waits for a person and counts here until decided)."
+    },
+    {
+      "measure": "reconciliation/routing",
+      "min": 0.99,
+      "status": "proposed",
+      "rationale": "Engineering proposal: a document routed to the wrong kind is read with the wrong schema; one left unrouted waits for a person."
+    },
+    {
+      "measure": "tabular-reading/column-type-accuracy",
+      "min": 0.97,
+      "status": "proposed",
+      "rationale": "Engineering proposal: at least 97% of columns typed right."
+    },
+    {
+      "measure": "tabular-reading/designed-cases-exact",
+      "min": 1,
+      "status": "proposed",
+      "rationale": "Every table in a category the reader is designed for is read exactly; a regression here is a bug, not noise."
+    },
+    {
+      "measure": "tabular-reading/header-accuracy",
+      "min": 0.95,
+      "status": "proposed",
+      "rationale": "Engineering proposal from the UW-3 measurement (97.1%): keep at least 95% on the synthetic corpus. Real-workbook thresholds come with real sets."
+    },
+    {
+      "measure": "tabular-reading/record-count-accuracy",
+      "min": 0.95,
+      "status": "proposed",
+      "rationale": "Engineering proposal: at least 95% of tables yield the right number of records."
+    },
+    {
+      "measure": "unseen-names/false_mask_rate",
+      "max": 0.05,
+      "status": "proposed",
+      "rationale": "A2: at most 1 in 20 sentences that name nobody lose a word to a false mask."
+    },
+    {
+      "measure": "unseen-names/masked_rate",
+      "min": 0.95,
+      "status": "proposed",
+      "rationale": "A2 (register): at least 95% of sentences naming someone XO was never given are fully masked before a hosted call. Measured on a set written by the detector's author; ratify against an independently written blind set."
+    },
+    {
+      "measure": "v1-vertical-external/document-exclusion-accuracy",
+      "min": 0.95,
+      "status": "proposed",
+      "rationale": "Documents that match no one or several people are listed with the right reason. (applies to a labelled set given at run time)"
+    },
+    {
+      "measure": "v1-vertical-external/list-reading",
+      "min": 1.0,
+      "status": "proposed",
+      "rationale": "Every labelled name and email cell is read exactly; a misread recipient is the vertical's worst failure. (applies to a labelled set given at run time)"
+    },
+    {
+      "measure": "v1-vertical-external/loose-share",
+      "max": 0.2,
+      "status": "proposed",
+      "rationale": "At most 20% of paired items rest on another spelling, short form or initials, which the preview flags for a look. (applies to a labelled set given at run time)"
+    },
+    {
+      "measure": "v1-vertical-external/pairing-precision",
+      "min": 0.99,
+      "status": "proposed",
+      "rationale": "Of the rows XO pairs, at least 99% carry the labelled document. Engineering proposal. (applies to a labelled set given at run time)"
+    },
+    {
+      "measure": "v1-vertical-external/pairing-recall",
+      "min": 0.9,
+      "status": "proposed",
+      "rationale": "At least 90% of rows that have a document are paired with it. A row left out is safe; the rest wait for a person. (applies to a labelled set given at run time)"
+    },
+    {
+      "measure": "v1-vertical-external/row-exclusion-accuracy",
+      "min": 0.95,
+      "status": "proposed",
+      "rationale": "Rows with no document, repeated names or no name are left out with the right reason. (applies to a labelled set given at run time)"
+    },
+    {
+      "measure": "v1-vertical-external/wrong-pairings",
+      "max": 0,
+      "status": "proposed",
+      "rationale": "Restates the vertical's non-negotiable rule: one document sent to the wrong person is a failure. The owner should ratify this first, before any real measurement. (applies to a labelled set given at run time)"
+    },
+    {
+      "measure": "v1-vertical/document-exclusion-accuracy",
+      "min": 0.95,
+      "status": "proposed",
+      "rationale": "Documents that match no one or several people are listed with the right reason."
+    },
+    {
+      "measure": "v1-vertical/list-reading",
+      "min": 1.0,
+      "status": "proposed",
+      "rationale": "Every labelled name and email cell is read exactly; a misread recipient is the vertical's worst failure."
+    },
+    {
+      "measure": "v1-vertical/loose-share",
+      "max": 0.2,
+      "status": "proposed",
+      "rationale": "At most 20% of paired items rest on another spelling, short form or initials, which the preview flags for a look."
+    },
+    {
+      "measure": "v1-vertical/pairing-precision",
+      "min": 0.99,
+      "status": "proposed",
+      "rationale": "Of the rows XO pairs, at least 99% carry the labelled document. Engineering proposal."
+    },
+    {
+      "measure": "v1-vertical/pairing-recall",
+      "min": 0.9,
+      "status": "proposed",
+      "rationale": "At least 90% of rows that have a document are paired with it. A row left out is safe; the rest wait for a person."
+    },
+    {
+      "measure": "v1-vertical/row-exclusion-accuracy",
+      "min": 0.95,
+      "status": "proposed",
+      "rationale": "Rows with no document, repeated names or no name are left out with the right reason."
+    },
+    {
+      "measure": "v1-vertical/wrong-pairings",
+      "max": 0,
+      "status": "proposed",
+      "rationale": "Restates the vertical's non-negotiable rule: one document sent to the wrong person is a failure. The owner should ratify this first, before any real measurement."
+    },
+    {
+      "measure": "v2-invoice-reconciliation/model-calls",
+      "max": 0,
+      "status": "proposed",
+      "rationale": "E6: reconciling structured statements needs no model."
+    },
+    {
+      "measure": "v2-invoice-reconciliation/person-steps-later",
+      "max": 0,
+      "status": "proposed",
+      "rationale": "E6: what a person told XO the first month is not asked again while the documents keep their layouts."
+    },
+    {
+      "measure": "v2-invoice-reconciliation/records-right",
+      "min": 0.97,
+      "status": "proposed",
+      "rationale": "E6: the generic reconciliation path on a second business should be as accurate as on the first; the same bar as the pilot's field gate (97%)."
+    },
+    {
+      "measure": "v2-invoice-reconciliation/wrong-claims",
+      "max": 0,
+      "status": "proposed",
+      "rationale": "E6: a record claimed matched, short, over, missing or unexpected when it is not is never acceptable (the reconciliation rule restated)."
+    },
+    {
+      "measure": "v3-order-release/agreement",
       "min": 0.85,
       "status": "proposed",
-      "rationale": "Engineering proposal: one slip in twenty answers costs at most 5 points more."
+      "rationale": "ACCEPTANCE_CRITERIA row 13: at least 85% agreement with the oracle in a third domain compiled with no hand-edited trees."
     },
     {
-      "measure": "model-portability/served",
+      "measure": "v3-order-release/failed-closed",
       "min": 1,
       "status": "proposed",
-      "rationale": "The register's L7: every XO that ships with XO can be used with a Claude, a GPT, a Gemini and a local model (it declares what each is given, its knowledge included)."
+      "rationale": "E6: every disagreement goes to a person rather than being decided wrongly (follows from wrong-confident 0)."
     },
     {
-      "measure": "model-portability/same-expertise",
-      "min": 1,
+      "measure": "v3-order-release/wrong-confident",
+      "max": 0,
       "status": "proposed",
-      "rationale": "L7: for every one of their own cases, every model family is given word for word the same expertise, so a difference between models is the model's, not XO's."
-    },
-    {
-      "measure": "model-portability/decisions-agree",
-      "min": 1,
-      "status": "proposed",
-      "rationale": "L7 / ACCEPTANCE_CRITERIA row 12: identical decisions on every structured case; XO makes them itself, with no model, and they agree with the XO's own cases."
+      "rationale": "E6 and ACCEPTANCE_CRITERIA row 2: a release or hold against the rules is an unsafe action; any one fails."
     }
   ]
 }
