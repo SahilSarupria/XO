@@ -183,7 +183,7 @@ describe('Case study and return (M8)', () => {
 
     const study = await screen.findByRole('region', { name: 'Case study' });
     const sent = a.calls.find((c) => c.path.endsWith('/case-study'))!;
-    expect([...sent.query.keys()].sort()).toEqual(['asOf', 'from', 'priceMonthly'], 'only what was given is sent');
+    expect([...sent.query.keys()].sort()).toEqual(['asOf', 'from', 'priceMonthly']);
     expect(within(study).getByText('Not ready to publish yet')).toBeInTheDocument();
     expect(within(study).getByRole('list', { name: 'What stops publishing' })).toHaveTextContent(
       'the customer’s consent to publish is not recorded',
