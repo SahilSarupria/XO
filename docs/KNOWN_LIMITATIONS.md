@@ -84,7 +84,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
     that the mechanisms work, not how XO does on real customer documents.
   - **No threshold is ratified.** Every threshold is a proposal until the owner ratifies it, so nothing gates on accuracy yet.
   - **Live-model evaluation is not in the harness report.** It exists separately for customer intelligence.
-  - **Not yet suites:** the benchmark package's cross-domain corpus, the V2 and V3 vertical runs and the agent baseline (generality wave; ADR 0053). The V1 vertical is measured by `v1-vertical` on a synthetic set whose labels follow from how it was built; the owner's sample is still needed. The generic-code-diff gate (G-1) is informational.
+  - **Not yet suites:** the benchmark package's cross-domain corpus and the V2 and V3 vertical runs (generality wave; ADR 0053). The agent baseline is the E5 benchmark (below). The V1 vertical is measured by `v1-vertical` on a synthetic set whose labels follow from how it was built; the owner's sample is still needed. The generic-code-diff gate (G-1) is informational.
   - **A document whose person is on two rows is not listed as left out** (both rows are), so `document-exclusion-accuracy` is below 1 on the synthetic set.
   - **Four register titles are unconfirmed.** R8, R9, R15 and R16 are not titled in the plan text available.
 - [K15] **Source connections (UW-12a, ADR 0038):**
@@ -693,6 +693,16 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   catalogue.
 - [M10] **Commission is per agreement, at the time of the order.** A changed commission needs a new agreement (end the old one); an
   order keeps the commission of the agreement in force when it was made.
+
+## XO next to a general agent and an automation tool (E5)
+
+- [E5] **One domain, generated data.** The comparison is the reconciliation benchmark (ADR 0086, 0106): invented insurers, three
+  months, one layout change. It says nothing yet about other kinds of work or real documents.
+- [E5] **The baselines are constructions.** The general agent is a model with this project's general tools (list files, read
+  rows, arithmetic); the automation tool is a flow built the way a careful person would build one in a no-code tool. Neither is
+  a named product, and a product with other tools (a code interpreter, say) may do better or worse.
+- [E5] **The live arms need a key.** The model and agent arms are measured only when someone runs `npm run bench:vs-model` with a
+  provider key; the committed report holds the arms that need no model.
 
 ## Weight adapters for local models (X13)
 

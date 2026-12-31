@@ -182,6 +182,8 @@ export function decidePlacement(i: {
   readonly issuer?: string;
   /** A person said it was placed wrongly: ask again, and use no layout, name or earlier answer to place it (ADR 0084). */
   readonly reopened?: boolean;
+  /** E5: who a document of that name is from (as `issuer` is found), to tell a sender's changed layout from a new document. */
+  readonly issuerOfName?: (filename: string) => string | undefined;
 }): { readonly placed: Placed; readonly profile: DocumentProfile } | { readonly question: Question; readonly profile: DocumentProfile } {
   const profile = profileDocument(i.opened.input);
   if (i.reopened === true) {
@@ -216,6 +218,7 @@ export function decidePlacement(i: {
   // a remembered layout, for one of this blueprint's schemas
   let apply: Placed | undefined;
   let drift: { why: string; claimId: string; similarity: number } | undefined;
+  let senderChanged: { sentence: string; claimId: string } | undefined;
   for (const l of i.layouts) {
     if (!i.schemas.some((s) => s.id === l.layout.schemaId)) continue;
     const m = matchLayout(l.layout, profile, l.threshold ?? DEFAULT_LAYOUT_THRESHOLD);
@@ -235,22 +238,38 @@ export function decidePlacement(i: {
       drift = { why: m.why, claimId: l.claimId, similarity: m.similarity };
   }
   if (apply !== undefined) return { profile, placed: apply };
+  // E5: the same sender's documents were read with columns a person confirmed, and this one's header is not like them: its layout
+  // changed (renamed or reordered columns). Placed by its name instead, it would be read by guesswork or not at all
+  if (drift === undefined && i.issuer !== undefined && i.issuerOfName !== undefined)
+    for (const l of i.layouts)
+      if (
+        i.schemas.some((s) => s.id === l.layout.schemaId) &&
+        l.sourceName !== undefined &&
+        l.sourceName !== i.opened.shape.filename &&
+        i.issuerOfName(l.sourceName) === i.issuer
+      ) {
+        senderChanged = {
+          sentence: `Documents from ${i.issuer} were read with columns a person confirmed on “${l.sourceName}”, but this one’s columns are different`,
+          claimId: l.claimId,
+        };
+        break;
+      }
   const proposals = () =>
     proposeRoles(profile, i.schemas, {
       ...(i.blueprint.vocabulary !== undefined ? { vocabulary: i.blueprint.vocabulary } : {}),
       hints: hintsFor(i.blueprint, i.opened),
       ...(i.issuer !== undefined ? { issuer: i.issuer, issuerColumns: issuerColumnsOf(i.blueprint) } : {}),
     });
-  if (drift !== undefined)
+  if (drift !== undefined || senderChanged !== undefined)
     return {
       profile,
       question: {
         sourceId: i.sourceId,
         filename: i.opened.shape.filename,
         kind: 'drift',
-        why: `It looks like a layout a person confirmed before, but ${drift.why}. XO does not apply a mapping that may be stale.`,
+        why: `${drift !== undefined ? `It looks like a layout a person confirmed before, but ${drift.why}` : senderChanged!.sentence}. XO does not apply a mapping that may be stale.`,
         proposals: proposals(),
-        layoutClaimId: drift.claimId,
+        layoutClaimId: drift?.claimId ?? senderChanged!.claimId,
         documentTables: documentTablesOf(profile),
         at: i.at,
       },
@@ -304,7 +323,25 @@ export function roleQuestion(
   };
 }
 
-/** What a reading lacks that its schema needs by structure (a whole table, a required field): undefined when it has it all. */
+/**
+ * E5: required columns of a table that was read, found in none of its rows: the document has no column by any name XO knows for
+ * them (a sender renamed its columns, say). Its rows would all be held, and a reconciliation would call every record missing.
+ */
+export function missingRequiredColumns(reading: DocumentReading, schema: DocumentSchema): string[] {
+  const out: string[] = [];
+  for (const t of schema.tables) {
+    const rows = reading.tables[t.name];
+    if (rows === undefined || rows.length === 0) continue;
+    for (const c of t.columns)
+      if (c.required === true && rows.every((r) => r[c.name] === undefined)) out.push(`no ${c.label.toLowerCase()} column could be found`);
+  }
+  return out;
+}
+
+/**
+ * What a reading lacks that its schema needs by structure (a whole table, a required field, a required column of a table it has):
+ * undefined when it has it all.
+ */
 export function structuralMiss(reading: DocumentReading, schema: DocumentSchema): string | undefined {
   const missing: string[] = [];
   for (const t of schema.tables) {
@@ -313,5 +350,6 @@ export function structuralMiss(reading: DocumentReading, schema: DocumentSchema)
   }
   for (const f of schema.fields)
     if (f.required === true && reading.fields[f.name] === undefined) missing.push(`no ${f.label.toLowerCase()} could be read`);
+  missing.push(...missingRequiredColumns(reading, schema));
   return missing.length === 0 ? undefined : missing.join(', ');
 }

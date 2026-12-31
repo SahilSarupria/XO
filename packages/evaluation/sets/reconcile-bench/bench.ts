@@ -106,15 +106,31 @@ function rng(seed: number): () => number {
 
 const rupees = (minor: number): number => Math.round(minor) / 100;
 
+/**
+ * E5: the layout one insurer moves to in the third month: its columns renamed and reordered, as happens when an insurer changes the
+ * system it reports from. An arm configured once on the old headers meets it unprepared.
+ */
+export const DRIFT_LAYOUT: { readonly header: readonly string[]; readonly columns: Readonly<Record<string, string>> } = {
+  header: ['Client Name', 'Policy Reference', 'TDS Deducted', 'Brokerage Paid (INR)', 'Premium (Net)'],
+  columns: { policy_number: 'Policy Reference', brokerage: 'Brokerage Paid (INR)', insured: 'Client Name', premium: 'Premium (Net)' },
+};
+/** E5: the insurer whose statement layout changes in the third month (covered by the register). */
+export const DRIFT_INSURER = 'Birch Assurance';
+
 export interface BenchOptions {
   readonly seed?: number;
   readonly insurers?: number;
   /** How many of them the register covers (the first ones). */
   readonly covered?: number;
   readonly recordsPerInsurer?: number;
+  /** E5: a third month (June) in which one covered insurer's statement layout changes (DRIFT_LAYOUT). */
+  readonly drift?: boolean;
 }
 
-export function generateMonth(label: string, o: BenchOptions & { readonly month: number }): BenchMonth {
+export function generateMonth(
+  label: string,
+  o: BenchOptions & { readonly month: number; readonly layoutOf?: Readonly<Record<string, (typeof LAYOUTS)[number]>> },
+): BenchMonth {
   const r = rng((o.seed ?? 31337) + o.month * 7919);
   const n = Math.min(INSURERS.length, o.insurers ?? 6);
   const covered = Math.min(n, o.covered ?? 3);
@@ -124,7 +140,7 @@ export function generateMonth(label: string, o: BenchOptions & { readonly month:
   const truth: TruthParty[] = [];
   for (let i = 0; i < n; i++) {
     const insurer = INSURERS[i]!;
-    const layout = LAYOUTS[i % LAYOUTS.length]!;
+    const layout = o.layoutOf?.[insurer] ?? LAYOUTS[i % LAYOUTS.length]!;
     const isCovered = i < covered;
     const rows: (string | number)[][] = [];
     const records: TruthRecord[] = [];
@@ -209,7 +225,9 @@ export function generateMonth(label: string, o: BenchOptions & { readonly month:
 }
 
 export function generateBench(o: BenchOptions = {}): BenchMonth[] {
-  return [generateMonth('April', { ...o, month: 0 }), generateMonth('May', { ...o, month: 1 })];
+  const months = [generateMonth('April', { ...o, month: 0 }), generateMonth('May', { ...o, month: 1 })];
+  if (o.drift === true) months.push(generateMonth('June', { ...o, month: 2, layoutOf: { [DRIFT_INSURER]: DRIFT_LAYOUT } }));
+  return months;
 }
 
 // ------------------------------------------------------------------------------------------------------------------ scoring

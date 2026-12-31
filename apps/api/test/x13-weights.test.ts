@@ -34,7 +34,7 @@ function fakeOllama(pulled: Record<string, string>) {
   const blobs = new Map<string, Buffer>();
   const made: { model: string; from: string; adapters: Record<string, string> }[] = [];
   const models: Record<string, string> = { ...pulled };
-  const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(String(input));
     if (url.pathname === '/api/show') {
       const { model } = JSON.parse(String(init?.body)) as { model: string };
@@ -63,7 +63,10 @@ function fakeOllama(pulled: Record<string, string>) {
 class LocalModel implements ModelProvider {
   readonly id = 'ollama' as const;
   readonly asked: { model: string; withXo: boolean }[] = [];
-  constructor(readonly weightAdapters: OllamaAdapterLoader | undefined) {}
+  weightAdapters?: OllamaAdapterLoader;
+  constructor(loader: OllamaAdapterLoader | undefined) {
+    if (loader !== undefined) this.weightAdapters = loader;
+  }
   describeCapabilities() {
     return {
       providerId: 'ollama',
@@ -133,7 +136,7 @@ test('X13: a LoRA adapter loads on the local model it was trained on, and is ski
       const id = d.draft.draftId;
       const before = d.check.packageId;
       const adapterUrl = (q: Record<string, string | number>) =>
-        `${base}/xo-drafts/${id}/adapters/llama-3b?${new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)]))}`;
+        `${base}/xo-drafts/${id}/adapters/llama-3b?${new URLSearchParams(Object.entries(q).map(([k, v]): [string, string] => [k, String(v)]))}`;
 
       // what is not an adapter is refused, saying why
       const pickled = await server.request(
@@ -267,7 +270,7 @@ test('X13: a LoRA adapter loads on the local model it was trained on, and is ski
       delete ollama.models['llama3.2:3b'];
       for (const k of Object.keys(ollama.models)) if (k.startsWith('xo-')) delete ollama.models[k];
       const fresh = new LocalModel(new OllamaAdapterLoader({ fetchImpl: ollama.fetchImpl }));
-      Object.assign(local, { weightAdapters: fresh.weightAdapters });
+      local.weightAdapters = fresh.weightAdapters!;
       await useModel('ollama', 'llama3.2:3b');
       const missing = await runOn();
       assert.equal(missing.model.adapter?.as, undefined);

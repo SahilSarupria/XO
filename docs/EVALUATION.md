@@ -118,11 +118,25 @@ before any image is released (`image-release.yml`, which also attaches the relea
   (`POST /workspaces/{id}/library/packages/{id}/suite-runs`, X3); a publisher can also record a benchmark run
   (`POST /workspaces/{id}/registry/packages/{id}/benchmarks`). Either is the workspace’s scorecard, not the release’s.
 
+## XO next to a model, a general agent and an automation tool (E1, E5)
+
+The reconciliation benchmark (ADR 0086, 0106) runs one goal on generated months through four arms, scored by one scorer: XO
+through its API, an automation tool built once from the first month, a model given the files, and a general agent with general
+tools (list files, read rows, arithmetic). In the third month one insurer changes its layout.
+
+```bash
+npm run bench:vs-model -w @xo/api                      # XO and the automation tool (no model)
+XO_BENCH_PROVIDER=gemini XO_BENCH_MODEL=... GEMINI_API_KEY=... npm run bench:vs-model -w @xo/api   # all four arms
+```
+
+`evaluation/reports/reconcile-baselines.md` holds the arms that need no model, for seed 31337; `apps/api/test/agent-baseline.test.ts`
+checks it against the code (regenerate it with `XO_BENCH_TRIALS=1 XO_BENCH_OUT=../../evaluation/reports/reconcile-baselines.md`).
+
 ## Not yet
 
 - **Live-model evaluation (Q1).** It exists for customer intelligence (`npm run eval -w @xo/intelligence-eval -- --mode live`) but is
   not part of the harness report. A live run is not reproducible and costs money, so it will be a separate, stamped report.
 - **Real labelled sets** for the certificate vertical (R12, R13).
 - **The generality wave.** The V2 and V3 vertical runs (they need labelled data written by someone other than the engineer and a read-only
-  database connector) and the head-to-head against an agent baseline (it needs a live model, which `strict_local` refuses by default).
+  database connector).
 - **The benchmark package's cross-domain corpus** (`packages/benchmark`) is not yet a suite here.

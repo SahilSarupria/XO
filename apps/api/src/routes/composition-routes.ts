@@ -82,6 +82,7 @@ import {
   issuerFor,
   roleQuestion,
   structuralMiss,
+  missingRequiredColumns,
   type Question,
   type Unreadable,
 } from '../understanding/understand.js';
@@ -418,7 +419,7 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
         placements: ext.placements ?? [],
         layouts,
         at: now,
-        ...(issuer !== undefined ? { issuer } : {}),
+        ...(issuer !== undefined ? { issuer, issuerOfName: (name: string) => issuerFor(b, name, siblings) } : {}),
         ...((ext.reopened ?? []).some((x) => x.sourceId === r.sourceId) ? { reopened: true } : {}),
       });
       if ('question' in decided) {
@@ -468,8 +469,13 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
           hints: hintsFor(b, { shape: shaped.shape, input: opened.input, canonical: opened.canonical }),
           ...(issuer !== undefined ? { issuer, issuerColumns: issuerColumnsOf(b) } : {}),
         });
-        // another role fits, or this one does once its columns are confirmed: either way, a question with the evidence
-        const answerable = proposals[0] !== undefined && proposals[0].score >= 0.5;
+        // another role fits, or this one does once its columns are confirmed: either way, a question with the evidence. A document
+        // a reconciliation compares is always asked about (E5): placed as it is, unread, its party's records would all be called
+        // missing (a sender that renamed its columns, say); so is a table read without a column it requires
+        const answerable =
+          (proposals[0] !== undefined && proposals[0].score >= 0.5) ||
+          missingRequiredColumns(reading, schema).length > 0 ||
+          (reconciled.has(schemaId) && !usableReading(reading));
         if (answerable) {
           questions.push(
             roleQuestion(r.sourceId, r.originalFilename, decided.profile, proposals, now, { schemaId, label: schema.label, missing: miss }),
