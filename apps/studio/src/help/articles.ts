@@ -301,6 +301,12 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         ],
       },
       {
+        heading: 'Finding one',
+        paragraphs: [
+          'Search the Library by what you need done, in your own words: “an expert in acquisitions”. XO looks at what each XO is built from — what it can do, what it covers, the decisions it makes and what it knows — and puts first the ones that match best, that can be trusted most here (signed by their author and a reviewer, tested on your model), and that your model can use most of. Each one says why it was found. Its own description counts for little, so an XO cannot climb by repeating words in it.',
+        ],
+      },
+      {
         heading: 'When an XO needs others',
         paragraphs: [
           'Some XOs build on others: a claims desk may need a set of policy rules and a fraud check. When you install one, XO shows which others it brings with it and at which versions, chosen so that they all fit together and nothing already installed stops working. Installing it again later gives exactly the same versions, because XO records them; choose “Use the newest versions instead” to take newer ones on purpose.',

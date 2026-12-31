@@ -482,14 +482,14 @@ export const studioPaths = {
     get: {
       summary: 'Packages in this workspace registry, with installed state and recorded trust facts',
       description:
-        'The catalog is this workspace only: there is no cross-organization marketplace, price or rating data. `trust` reports only what records say — whether signature entries are present (`signed`), never whether they are valid (`signaturesVerified` is always false: this server resolves no signer keys), whether benchmark runs exist, and the mean of the latest score per category. `independentlyVerified` is always false because benchmark runs do not record who ran them.',
+        'The catalog is this workspace only: there is no cross-organization marketplace, price or rating data. `trust` reports only what records say — whether signature entries are present (`signed`), never whether they are valid (`signaturesVerified` is always false: this server resolves no signer keys), whether benchmark runs exist, and the mean of the latest score per category. `independentlyVerified` is always false because benchmark runs do not record who ran them.\n\nX19: with `q`, a search by what the XOs can do (SPECIFICATION §9): the query\'s words (stemmed; words like "expert" or "need" left out) are matched against what each XO is built from — capabilities, domain, scope, tags, decisions, knowledge, test categories, workflows — with its own description carrying at most a fifth of the relevance, and the results ranked by relevance × trust × fit. Trust (0.4 to 1) counts only what this workspace can check: author and reviewer signatures under its keys, its own tests on this workspace\'s model, publisher benchmark runs. Fit (0.2 to 1) is how much of the XO\'s model-facing expertise the workspace\'s primary model is given. Each item then carries `search: { score, relevance, trust: { score, because }, fit: { score, because }, matched: [{ term, field, in }], byName }`, items come in rank order, and the response adds `search: { terms, host }`. A name or author DID still finds its XO.',
       'x-xo-permission': 'read',
       parameters: [
         WS,
-        query('q', 'Search text'),
+        query('q', "What you need done, or an XO's name (X19: ranked by relevance × trust × fit)"),
         query('scope', 'all (default), installed, or mine', { type: 'string', enum: ['all', 'installed', 'mine'] }),
       ],
-      responses: { '200': ok('{ items, counts: { all, installed, mine }, catalog: "workspace" }'), '400': R_400, ...standard() },
+      responses: { '200': ok('{ items, counts: { all, installed, mine }, catalog: "workspace", search? }'), '400': R_400, ...standard() },
     },
   },
   '/workspaces/{workspaceId}/library/packages/{packageId}': {

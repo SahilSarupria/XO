@@ -663,6 +663,17 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   compilations have none. It attests what this instance did; it does not prove the compiler's code is the published one (the build
   fingerprint names the code, and a published list of fingerprints is not kept yet).
 
+## Searching XOs by what they can do (X19)
+
+- [X19] **Words, not embeddings.** Search ranks by BM25F over what each XO is built from (capabilities, domain, scope, tags,
+  decisions, knowledge, test categories, workflows), with words reduced to a simple English stem. It finds "acquisitions" from
+  "acquisition", not "takeover" from "acquisition": there are no synonyms and no embedding model (SPECIFICATION §9 describes
+  embeddings; none is bundled until one measurably does better). Words in other languages match only as written.
+- [X19] **One workspace.** It searches the workspace's own registry; the hosted registry (X4) is not searched. An XO whose archive
+  was not kept is found by its manifest only.
+- [X19] **Trust and fit are this workspace's.** Trust counts only what this workspace can check (its keys, its model runs,
+  publisher runs); fit is measured against the primary model selected in Settings, and is not measured when none is.
+
 ## Dependencies between XOs (X23)
 
 - [X23] **One version of each.** A workspace has one active version of each XO, so the resolver chooses one version of every XO an

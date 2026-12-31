@@ -43,6 +43,8 @@ export interface FakeLibraryItem {
   dependencyProblem?: string;
   /** X23: set once installed: the versions recorded then (followed on the next install). */
   locked?: boolean;
+  /** X19: the words it is found by, and the hit the platform would return for them. */
+  searchHit?: { terms: string[]; hit: Record<string, unknown> & { score: number } };
 }
 /** X3: a run of an XO's tests; it finishes on the second look, the way a background run would. */
 interface FakeSuiteRun {
@@ -628,11 +630,23 @@ export class StudioFake {
     if (method === 'GET' && rest === '/library') {
       const scope = q.get('scope') ?? 'all';
       const text = (q.get('q') ?? '').toLowerCase();
-      const items = this.library.filter((i) => text === '' || i.name.toLowerCase().includes(text)).map((i) => this.libItem(i));
+      // X19: an item with a search hit set is found by it (in its order); otherwise by its name
+      const hits = (i: FakeLibraryItem) => i.searchHit !== undefined && text !== '' && i.searchHit.terms.some((t) => text.includes(t));
+      const found = this.library.filter((i) => text === '' || hits(i) || i.name.toLowerCase().includes(text));
+      if (text !== '') found.sort((a, b) => (b.searchHit?.hit.score ?? 0) - (a.searchHit?.hit.score ?? 0));
+      const items = found.map((i) => ({ ...this.libItem(i), ...(text !== '' && hits(i) ? { search: i.searchHit!.hit } : {}) }));
       return reply(200, {
         items: items.filter((i) => (scope === 'installed' ? i.installed : scope === 'mine' ? i.madeByMe : true)),
         counts: { all: items.length, installed: items.filter((i) => i.installed).length, mine: items.filter((i) => i.madeByMe).length },
         catalog: 'workspace',
+        ...(text !== ''
+          ? {
+              search: {
+                terms: [...new Set(this.library.flatMap((i) => i.searchHit?.terms ?? []).filter((t) => text.includes(t)))],
+                host: null,
+              },
+            }
+          : {}),
       });
     }
     if ((m = rest.match(/^\/library\/packages\/([^/]+)\/suite-runs(?:\/([^/]+))?$/))) {

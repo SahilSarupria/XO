@@ -455,6 +455,35 @@ export interface LibraryItem {
   readonly trust: LibraryTrust;
   /** X3: the newest finished run of its own tests on this workspace's model (with it, and the model alone). */
   readonly onYourModel: SuiteRunSummary | null;
+  /** X19: when the list answers a search, why this XO is in it and where it ranks. */
+  readonly search?: LibrarySearchHit;
+}
+/** X19: relevance × trust × fit, each with its reasons. */
+export interface LibrarySearchHit {
+  readonly score: number;
+  readonly relevance: number;
+  readonly trust: { readonly score: number; readonly because: readonly string[] };
+  readonly fit: { readonly score: number; readonly because: readonly string[] };
+  readonly matched: readonly { readonly term: string; readonly field: string; readonly in: string }[];
+  readonly byName: boolean;
+}
+function parseReasoned(v: unknown, path: string): { score: number; because: string[] } {
+  const o = obj(v, path);
+  return { score: num(o['score'], `${path}.score`), because: list(o['because'] ?? [], `${path}.because`, (x, p) => str(x, p)) };
+}
+function parseSearchHit(v: unknown, path: string): LibrarySearchHit {
+  const o = obj(v, path);
+  return {
+    score: num(o['score'], `${path}.score`),
+    relevance: num(o['relevance'], `${path}.relevance`),
+    trust: parseReasoned(o['trust'], `${path}.trust`),
+    fit: parseReasoned(o['fit'], `${path}.fit`),
+    matched: list(o['matched'] ?? [], `${path}.matched`, (m, p) => {
+      const x = obj(m, p);
+      return { term: str(x['term'], `${p}.term`), field: str(x['field'], `${p}.field`), in: str(x['in'] ?? '', `${p}.in`) };
+    }),
+    byName: o['byName'] === true,
+  };
 }
 export function parseLibraryItem(v: unknown, path = 'item'): LibraryItem {
   const o = obj(v, path);
@@ -481,18 +510,34 @@ export function parseLibraryItem(v: unknown, path = 'item'): LibraryItem {
       independentlyVerified: literalFalse(t['independentlyVerified'], `${path}.trust.independentlyVerified`),
     },
     onYourModel: parseOptionalSuiteRunSummary(o['onYourModel'], `${path}.onYourModel`),
+    ...(o['search'] !== undefined ? { search: parseSearchHit(o['search'], `${path}.search`) } : {}),
   };
 }
 export interface LibraryList {
   readonly items: readonly LibraryItem[];
   readonly counts: { readonly all: number; readonly installed: number; readonly mine: number };
+  /** X19: present when the list answers a search: the words searched for, and the model fit was measured against. */
+  readonly search?: { readonly terms: readonly string[]; readonly host: { readonly provider: string; readonly model: string } | null };
 }
 export function parseLibraryList(v: unknown): LibraryList {
   const o = obj(v, 'body');
   const c = obj(o['counts'], 'counts');
+  const search = o['search'] === undefined ? undefined : obj(o['search'], 'search');
+  const host = search === undefined || search['host'] === null || search['host'] === undefined ? null : obj(search['host'], 'search.host');
   return {
     items: list(o['items'], 'items', parseLibraryItem),
     counts: { all: num(c['all'], 'counts.all'), installed: num(c['installed'], 'counts.installed'), mine: num(c['mine'], 'counts.mine') },
+    ...(search !== undefined
+      ? {
+          search: {
+            terms: list(search['terms'] ?? [], 'search.terms', (x, p) => str(x, p)),
+            host:
+              host === null
+                ? null
+                : { provider: str(host['provider'], 'search.host.provider'), model: str(host['model'], 'search.host.model') },
+          },
+        }
+      : {}),
   };
 }
 export interface LibraryDetail extends LibraryItem {

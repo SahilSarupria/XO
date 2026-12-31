@@ -4,7 +4,7 @@ import type { StartTarget } from '../domain/start';
 import { shortDid, type XoItem } from '../domain/xo';
 import type { ApiProblem } from '../platform/client';
 import type { Workspace } from '../platform/wire';
-import type { InstallPlanView, LibraryDetail, LibraryItem } from '../platform/wire-studio';
+import type { InstallPlanView, LibraryDetail, LibraryItem, LibrarySearchHit } from '../platform/wire-studio';
 import { Badge, Button, EmptyState, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
 import { StarterXos } from './StarterXos';
@@ -148,7 +148,7 @@ export function LibraryScreen(props: {
           className="searchbox"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Search by name or what it does, e.g. “onboarding”…"
+          placeholder="Search by what you need done, e.g. “an expert in acquisitions”…"
         />
         <Button variant="quiet" type="submit">
           Search
@@ -175,6 +175,16 @@ export function LibraryScreen(props: {
           </button>
         ))}
       </div>
+      {loaded?.search !== undefined && registry.length > 0 ? (
+        <p className="muted small">
+          Ranked for {loaded.search.terms.length > 0 ? loaded.search.terms.map((t) => `“${t}”`).join(', ') : `“${query}”`}: by how well each
+          matches what it is built from, how far it can be trusted here, and how much of it{' '}
+          {loaded.search.host !== null
+            ? `${loaded.search.host.provider}/${loaded.search.host.model} can use`
+            : 'your model can use (no model is selected, so that is not measured)'}
+          .
+        </p>
+      ) : null}
       {library.state.phase === 'loading' ? <Skeleton label="Loading the library" rows={3} /> : null}
       {library.state.phase === 'error' ? <ProblemNotice problem={library.state.problem} onRetry={library.reload} /> : null}
       <ul className="xo-grid bare-list" aria-label="XOs">
@@ -214,6 +224,7 @@ export function LibraryScreen(props: {
             <p className="xo-card-text">
               {item.summary ?? `${item.capabilities.length} ${item.capabilities.length === 1 ? 'capability' : 'capabilities'} declared`}
             </p>
+            {item.search !== undefined ? <WhyFound name={item.name} hit={item.search} /> : null}
             <ul className="bare-list xo-trust" aria-label={`What is recorded about ${item.name}`}>
               <li>{item.trust.signed ? `Signature entries present (${item.trust.signerCount}) — not checked` : 'No signature entries'}</li>
               <li>
@@ -312,6 +323,39 @@ export function LibraryScreen(props: {
         XO and without it.
       </p>
     </section>
+  );
+}
+
+/** X19: where a search found each word in an XO, in words. */
+const FIELD_WORDS: Readonly<Record<string, string>> = {
+  name: 'its name',
+  domain: 'what it covers',
+  scope: 'its scope',
+  tags: 'its tags',
+  capability: 'what it can do',
+  capabilityDescription: 'what it can do',
+  decision: 'a decision it makes',
+  knowledge: 'what it knows',
+  test: 'what its tests cover',
+  workflow: 'its workflows',
+  description: 'its description',
+};
+
+/** X19: why a search found this XO, and what ranks it: the words it matched, its trust here, and its fit with your model. */
+function WhyFound(props: { name: string; hit: LibrarySearchHit }) {
+  const { hit } = props;
+  return (
+    <ul className="bare-list small" aria-label={`Why ${props.name} was found`}>
+      {hit.byName && hit.matched.length === 0 ? <li>Its name or author matches what you searched for.</li> : null}
+      {hit.matched.map((m) => (
+        <li key={m.term}>
+          “{m.term}” in {FIELD_WORDS[m.field] ?? m.field}
+          {m.in !== '' ? `: ${m.in}` : ''}
+        </li>
+      ))}
+      <li className="muted">Trust here: {hit.trust.because.join('; ')}.</li>
+      <li className="muted">Fit: {hit.fit.because.join('; ')}.</li>
+    </ul>
   );
 }
 

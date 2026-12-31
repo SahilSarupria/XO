@@ -9,7 +9,8 @@ import { bundlePackage, installedVersions } from '../capabilities/packages.js';
 import { carryOut, dependents, planInstall, type InstallPlan, type PlannedPackage } from '../capabilities/dependencies.js';
 import { upgradeReports } from '../capabilities/upgrade.js';
 import { listPolicies } from '../organisation/policies.js';
-import { RegistryClient, FsPackageRepository } from '@xo/registry';
+import { RegistryClient, FsPackageRepository, queryTerms, type RankedXo } from '@xo/registry';
+import { searchLibrary } from '../library/capability-search.js';
 import { PackageInstaller } from '@xo/package-sdk';
 import type { PackageRecord } from '@xo/registry-core';
 import type { XoManifest } from '@xo/types';
@@ -155,7 +156,26 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
     const q = req.query.get('q');
     const c = ctx(workspace);
 
-    const records = q !== null && q.trim().length > 0 ? await c.registry.search(q) : await c.packages.listAll();
+    // X19: a query searches by what the XOs can do, ranked by relevance × trust × fit with this workspace's model
+    const searching = q !== null && q.trim().length > 0;
+    let ranked: Map<string, RankedXo> | undefined;
+    let host: { provider: string; model: string } | null = null;
+    if (searching) {
+      const settings = await new FsSettingsStore(workspaceStateStore(workspace, dataConfig), workspace.workspaceId).get();
+      const choice = settings.model.primary ?? settings.model.fallback;
+      host = choice === null ? null : { provider: choice.provider, model: choice.model };
+      const found = await searchLibrary({
+        query: q,
+        packages: c.packages,
+        archives: c.archives,
+        keys: await listSigningKeys(workspace, dataConfig),
+        host,
+        benchOf: async (id) => summarizeBenchmarks(await c.registry.listBenchmarksForPackage(id)),
+        onYourModelOf: async (id) => (await suiteRunState(c.state, id)).latest,
+      });
+      ranked = new Map(found.ranked.map((r) => [r.id, r]));
+    }
+    const records = (await c.packages.listAll()).filter((r) => ranked === undefined || ranked.has(r.id));
     const installedList = await c.installer.listInstalled();
     const installed = new Set(installedList.map((i) => `${i.name}@${i.version}`));
     const publishers = await readPublishers(c.state);
@@ -170,11 +190,21 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
       items.push(toItem(record, installed, publishers, me, bench, (await suiteRunState(c.state, record.id)).latest));
     }
     const filtered = items.filter((i) => (scope === 'installed' ? i.installed : scope === 'mine' ? i.madeByMe : true));
-    filtered.sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : a.publishedAt > b.publishedAt ? -1 : 0));
+    if (ranked === undefined) filtered.sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : a.publishedAt > b.publishedAt ? -1 : 0));
+    else {
+      const order = [...ranked.keys()];
+      filtered.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    }
     return json(200, {
-      items: filtered,
+      items: filtered.map((i) => {
+        const r = ranked?.get(i.id);
+        return r === undefined
+          ? i
+          : { ...i, search: { score: r.score, relevance: r.relevance, trust: r.trust, fit: r.fit, matched: r.matched, byName: r.byName } };
+      }),
       counts: { all: items.length, installed: items.filter((i) => i.installed).length, mine: items.filter((i) => i.madeByMe).length },
       catalog: 'workspace',
+      ...(searching ? { search: { terms: queryTerms(q), host } } : {}),
     });
   }
 

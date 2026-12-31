@@ -267,4 +267,51 @@ describe('Library', () => {
     );
     expect(within(refused).queryByRole('button', { name: /Install/ })).not.toBeInTheDocument();
   });
+
+  it('X19: a search by what is needed ranks XOs and says, for each, which words it matched, its trust here and its fit', async () => {
+    const api = new FakeXo();
+    const hit = (score: number, trust: string, field: string, phrase: string) => ({
+      score,
+      relevance: 0.7,
+      trust: { score: 1, because: [trust] },
+      fit: { score: 1, because: ['no model is selected for this workspace, so fit is not measured'] },
+      matched: [{ term: 'acquisition', field, in: phrase }],
+      byName: false,
+    });
+    api.studio.library.push(
+      item({
+        id: 'u',
+        name: 'deal-desk-copy',
+        searchHit: { terms: ['acquisition'], hit: hit(0.3, 'not signed', 'domain', 'mergers and acquisitions') },
+      }),
+      item({
+        id: 's',
+        name: 'deal-desk',
+        searchHit: {
+          terms: ['acquisition'],
+          hit: hit(
+            0.7,
+            'signed by its author and a different reviewer, with keys this workspace holds',
+            'domain',
+            'mergers and acquisitions',
+          ),
+        },
+      }),
+      item({ id: 'r', name: 'motor-renewals' }),
+    );
+    const user = await open(api);
+    await user.type(screen.getByLabelText('Search the library'), 'an expert in acquisitions');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await screen.findByText(/Ranked for “acquisition”: by how well each matches what it is built from/);
+    const names = within(screen.getByRole('list', { name: 'XOs' }))
+      .getAllByRole('heading', { level: 3 })
+      .map((h) => h.textContent);
+    expect(names).toEqual(['deal-desk', 'deal-desk-copy']);
+    const why = within(card('deal-desk')).getByRole('list', { name: 'Why deal-desk was found' });
+    expect(within(why).getByText('“acquisition” in what it covers: mergers and acquisitions')).toBeInTheDocument();
+    expect(
+      within(why).getByText(/Trust here: signed by its author and a different reviewer, with keys this workspace holds\./),
+    ).toBeInTheDocument();
+    expect(within(why).getByText(/Fit: no model is selected for this workspace, so fit is not measured\./)).toBeInTheDocument();
+  });
 });
