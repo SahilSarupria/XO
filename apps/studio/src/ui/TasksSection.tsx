@@ -25,7 +25,7 @@ import { ExecutionOutcome } from './runs';
 import { BatchCard, ReconcileCard, RuntimeStepCard } from './ControlCards';
 import { FallbackNote, RevokeBatchApproval, StandingCard } from './StandingApprovals';
 import type { InboxAttention, InboxBatch, InboxStep, StandingInbox } from '../platform/wire-control';
-import type { PlanWaitingView } from '../platform/wire-constructed';
+import { taskWords, type PlanWaitingView } from '../platform/wire-constructed';
 
 type StandingInboxProposal = StandingInbox['proposals'][number];
 import { useSession } from './session';
@@ -106,15 +106,38 @@ export function TasksSection(props: {
   const [banner, setBanner] = useState<string | undefined>();
   const [picked, setPicked] = useState<string | undefined>();
 
+  // V9: who has each waiting approval and when it is due; the caller's own and the soonest first
+  const waitingKey = (props.planWaiting ?? []).map((w) => `${w.runId}:${w.approvalId}`).join(',');
+  const myTasks = useLoad(() => client.tasks(props.workspaceId), [client, props.workspaceId, waitingKey]);
+  const taskOf = new Map((loadedValue(myTasks.state) ?? []).map((t) => [`${t.runId}:${t.approvalId}`, t] as const));
+  const taskRank = (w: PlanWaitingView): number => {
+    const t = taskOf.get(`${w.runId}:${w.approvalId}`);
+    if (t === undefined) return 3;
+    return t.overdue ? 0 : t.mine && t.assignedTo !== undefined ? 1 : 2;
+  };
+  const plans = [...(props.planWaiting ?? [])].sort((a, b) => {
+    const r = taskRank(a) - taskRank(b);
+    if (r !== 0) return r;
+    const da = taskOf.get(`${a.runId}:${a.approvalId}`)?.dueAt ?? '9999';
+    const db = taskOf.get(`${b.runId}:${b.approvalId}`)?.dueAt ?? '9999';
+    return da.localeCompare(db);
+  });
+  const mineCount = [...taskOf.values()].filter((t) => t.mine && t.assignedTo !== undefined).length;
+  const overdueCount = [...taskOf.values()].filter((t) => t.overdue).length;
+
   /** One list for everything waiting on a person. The detail pane always shows the platform's own record for the chosen item. */
   const items: InboxItem[] = [
-    ...(props.planWaiting ?? []).map((w): InboxItem => ({
-      key: `plan:${w.runId}:${w.approvalId}`,
-      title: tidyName(w.name),
-      sub: `Changes to approve \u00b7 ${formatAgo(w.at)}`,
-      badge: 'Approve the changes',
-      plan: w,
-    })),
+    ...plans.map((w): InboxItem => {
+      const t = taskOf.get(`${w.runId}:${w.approvalId}`);
+      const words = t !== undefined ? taskWords(t) : '';
+      return {
+        key: `plan:${w.runId}:${w.approvalId}`,
+        title: tidyName(w.name),
+        sub: `Changes to approve \u00b7 ${formatAgo(w.at)}${words !== '' ? ` \u00b7 ${words}` : ''}`,
+        badge: t?.overdue === true ? 'Overdue' : 'Approve the changes',
+        plan: w,
+      };
+    }),
     ...(runtime?.standing.proposals ?? []).map((sp): InboxItem => ({
       key: `standing:${sp.standingApprovalId}`,
       title: 'Let a workflow run without asking each time',
@@ -205,6 +228,13 @@ export function TasksSection(props: {
         {banner !== undefined ? (
           <p className="notice notice-warning" role="alert">
             {banner}
+          </p>
+        ) : null}
+        {tab === 'needs' && (mineCount > 0 || overdueCount > 0) ? (
+          <p className="small" role="status" aria-label="Your tasks">
+            {mineCount > 0 ? `${mineCount} assigned to you` : ''}
+            {mineCount > 0 && overdueCount > 0 ? ' · ' : ''}
+            {overdueCount > 0 ? `${overdueCount} overdue` : ''}
           </p>
         ) : null}
         {props.onOpenBusiness !== undefined ? <MatchingWaiting workspaceId={props.workspaceId} onOpen={props.onOpenBusiness} /> : null}

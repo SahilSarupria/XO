@@ -1014,3 +1014,58 @@ export function parseSetAside(v: unknown): SetAsideView {
     }),
   };
 }
+
+/** V9: one approval the caller may decide now, with who has it and when it is due. */
+export interface TaskView {
+  readonly workflowId: string;
+  readonly workflow: string;
+  readonly runId: string;
+  readonly approvalId: string;
+  readonly summary: string;
+  readonly requestedAt: string;
+  readonly dueAt?: string;
+  readonly overdue: boolean;
+  readonly assignedTo?: string;
+  readonly escalated: boolean;
+  /** K9: assigned to the person the rule's words mean, by the people directory. */
+  readonly byDirectory: boolean;
+  /** Assigned to the caller, or to nobody in particular. */
+  readonly mine: boolean;
+}
+
+export function parseTasks(v: unknown): TaskView[] {
+  return arr(obj(v, 'body')['tasks'] ?? [], 'tasks').map((x, i) => {
+    const t = obj(x, `tasks[${i}]`);
+    const opt = (k: string) => (typeof t[k] === 'string' ? (t[k] as string) : undefined);
+    const dueAt = opt('dueAt');
+    const assignedTo = opt('assignedTo');
+    return {
+      workflowId: str(t['workflowId'], `tasks[${i}].workflowId`),
+      workflow: typeof t['workflow'] === 'string' ? t['workflow'] : str(t['workflowId'], `tasks[${i}].workflowId`),
+      runId: str(t['runId'], `tasks[${i}].runId`),
+      approvalId: str(t['approvalId'], `tasks[${i}].approvalId`),
+      summary: typeof t['summary'] === 'string' ? t['summary'] : '',
+      requestedAt: str(t['requestedAt'], `tasks[${i}].requestedAt`),
+      ...(dueAt !== undefined ? { dueAt } : {}),
+      overdue: t['overdue'] === true,
+      ...(assignedTo !== undefined ? { assignedTo } : {}),
+      escalated: t['escalated'] === true,
+      byDirectory: t['byDirectory'] === true,
+      mine: t['mine'] === true,
+    };
+  });
+}
+
+/** V9: a task in words, for its row: who has it and when it is due. */
+export function taskWords(t: TaskView, now: number = Date.now()): string {
+  const parts: string[] = [];
+  if (t.assignedTo !== undefined) parts.push(t.mine ? 'Assigned to you' : `Assigned to ${t.assignedTo}`);
+  if (t.escalated) parts.push('escalated');
+  if (t.dueAt !== undefined) {
+    const ms = Date.parse(t.dueAt) - now;
+    const hours = Math.round(Math.abs(ms) / 3_600_000);
+    const span = hours < 1 ? 'under an hour' : hours < 48 ? `${hours} ${hours === 1 ? 'hour' : 'hours'}` : `${Math.round(hours / 24)} days`;
+    parts.push(t.overdue || ms < 0 ? `overdue by ${span}` : `due in ${span}`);
+  }
+  return parts.join(' · ');
+}

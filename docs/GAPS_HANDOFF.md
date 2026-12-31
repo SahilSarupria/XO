@@ -18,17 +18,12 @@ Every code gap in the register is built. The last ones, done on 31 December, wer
 
 What remains:
 
-- **Studio screens for API operations people use** (the list below). Done so far: withdrawing a request for changes on a standing approval (V12), and the C10 OpenAPI import screen (Capabilities → Integrations).
-- The RT6 run below.
+- **Studio screens for API operations people use** (the list below). Done so far: withdrawing a request for changes on a standing approval (V12), the C10 OpenAPI import screen (Capabilities → Integrations), and who has each waiting approval and when it is due (V9, in Approvals).
 - The Studio production audit.
 
 To use high availability (O2), read docs/operations/HIGH_AVAILABILITY.md. The failover tests need PostgreSQL: set `XO_TEST_POSTGRES_URL` (CI sets it).
 
-RT6 needs one more run. The 10,000-item drain was not run to the end; the 600-item default passes. To run it:
-
-```
-cd packages/workflow-runtime && XO_QUEUE_ITEMS=10000 node --import tsx --test test/job-queue.test.ts
-```
+RT6's 10,000-item drain passed on one host on 31 December: two worker processes, no item done twice, the batch added up once; one worker took 267 s and two took 153 s (speedup 1.75). What is left is a run with the workers on separate machines over shared storage.
 
 ## Rules
 
@@ -89,7 +84,7 @@ That leaves 55 operations a person should be able to use, about 20 features, tha
 - Usage: monthly model usage.
 - Desks: creating a desk (ledger), its intake, and dashboard versions.
 - C10: OpenAPI import. Done (31 December).
-- Approvals: the "my tasks" list, and withdrawing a change request on a standing approval. The withdrawal is done (V12, 31 December).
+- Approvals: the "my tasks" list, and withdrawing a change request on a standing approval. Both are done (V9 and V12, 31 December).
 
 Problems seen in the screenshots of every screen (gallery: https://claude.ai/artifact/6j1WBd6FV7vHC1wV1ByJQo):
 

@@ -40,6 +40,8 @@ import {
   parsePlanTriggers,
   parsePlanRuns,
   parsePlanWaiting,
+  parseTasks,
+  type TaskView,
   parseRecentPlanRuns,
   parseSetAside,
   type SetAsideView,
@@ -2227,6 +2229,10 @@ export class XoClient {
   /** ADR 0095: every run of a workflow built from a goal that waits for a person. */
   planWaiting(ws: string): Promise<Result<PlanWaitingView[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/constructed-runs/waiting`, parsePlanWaiting);
+  }
+  /** V9: every approval the caller may decide now, with who has it and when it is due; theirs and the soonest first. */
+  tasks(ws: string): Promise<Result<TaskView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/tasks`, parseTasks);
   }
   /** V7: every item a run set aside, grouped by why. */
   setAside(ws: string): Promise<Result<SetAsideView>> {
