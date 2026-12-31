@@ -1,4 +1,5 @@
 import { checkCompileInferenceAuthority } from './inference-authority.js';
+import { compilerFingerprint, UnitMemo, type IncrementalStageReport, type UnitExtractionCache } from './incremental.js';
 import type { GrammarLexicon } from '@xo/capability-contract';
 import { err, ok, ContentHash, type Result } from '@xo/types';
 import { ErrorCode, SourceError, type XoError } from '@xo/errors';
@@ -139,6 +140,8 @@ export interface PromptInterpretationReport {
 }
 
 export interface CompileSourcesResult extends CompiledXoirResult {
+  /** X21: present when the compilation was asked to be incremental. */
+  readonly incremental?: IncrementalReport;
   /**
    * Executable decision logic read from the same documents (decision tree, safety rules, worked examples, review report).
    * Absent when no document in the run states decidable rules. Pass it to `packageXoirGraph({ policy })`.
@@ -226,6 +229,22 @@ export interface CompileSourcesOptions {
    * `checkCompileInferenceAuthority`). Obtain it from `createCompilerAiLayer`, never default it.
    */
   readonly allowUnboundedInference?: boolean;
+  /**
+   * X21 (EXPERIENCE_COMPILER §8.2): keep each unit's readings by what the unit is, so a later compilation of a changed document
+   * reads again only the units the change touched (`incremental.ts`). With a model (`aiCore`), readings are kept only when
+   * `modelIdentity` names the model, so a reading made by one model is never used for another.
+   */
+  readonly incremental?: { readonly cache: UnitExtractionCache; readonly modelIdentity?: string };
+}
+
+/** X21: how much of a compilation was read anew, and how much was kept from earlier compilations of the same units. */
+export interface IncrementalReport {
+  /** False when nothing could be kept (a model with no identity); `why` says so. Every unit was then read. */
+  readonly kept: boolean;
+  readonly why?: string;
+  /** The compiler build the readings belong to (a fingerprint of its code). */
+  readonly build: string;
+  readonly stages: readonly IncrementalStageReport[];
 }
 
 /**
@@ -629,10 +648,23 @@ export async function compileSources(
     canonicalSources.length === 1 ? canonicalSources[0]!.sourceId : `multi:${canonicalSources.map((s) => s.sourceId).join('+')}`;
   const merged = mergeExperienceDocuments(experienceDocuments, mergedPath);
 
+  // X21: per-unit readings kept by what the unit is; never across compiler builds, and never across models
+  let memo: UnitMemo | undefined;
+  let incrementalHead: Omit<IncrementalReport, 'stages'> | undefined;
+  if (options.incremental !== undefined) {
+    const build = await compilerFingerprint();
+    if (options.aiCore !== undefined && options.incremental.modelIdentity === undefined) {
+      incrementalHead = { kept: false, why: 'a model reads this compilation and no model identity was given', build };
+    } else {
+      incrementalHead = { kept: true, build };
+      memo = new UnitMemo(options.incremental.cache, `${build}|${options.incremental.modelIdentity ?? 'no-model'}`);
+    }
+  }
   const extractionOptions = {
     ...(options.aiCore !== undefined ? { aiCore: options.aiCore } : {}),
     ...(options.domainHint !== undefined ? { domainHint: options.domainHint } : {}),
     ...(options.logger !== undefined ? { logger: options.logger } : {}),
+    ...(memo !== undefined ? { memo } : {}),
   };
 
   const knowledge = await extractKnowledgeGraph(merged, extractionOptions);
@@ -919,6 +951,7 @@ export async function compileSources(
     }),
     ...(promptReports.length > 0 ? { promptInterpretations: promptReports } : {}),
     ...(policy !== undefined ? { policy } : {}),
+    ...(incrementalHead !== undefined ? { incremental: { ...incrementalHead, stages: memo?.report() ?? [] } } : {}),
   });
 }
 

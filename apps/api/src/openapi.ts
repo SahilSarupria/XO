@@ -3268,6 +3268,8 @@ export const openApiDocument = {
     '/workspaces/{workspaceId}/compilations/{compilationId}': {
       get: {
         summary: "Get a compilation's status/metadata",
+        description:
+          'X21: `incremental` says, per extraction stage, how many units the compilation read and how many it took from earlier compilations of the same units (the workspace compile cache, `XO_COMPILE_CACHE_MB`), and how many cache entries (unit readings, recovered pages) it reused and kept. `attestation` is `{ status: signed, keyId, statementDigest }` (the envelope: `GET …/attestation`) or `{ status: not_signed, why }`.',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'compilationId', in: 'path', required: true, schema: { type: 'string' } },
@@ -3290,6 +3292,27 @@ export const openApiDocument = {
         responses: {
           '200': { description: 'CompilationArtifact (@xo/pre-execution)' },
           '404': { description: 'Unknown compilation, no artifact, failed integrity check, or workspace not owned by the caller' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/compilations/{compilationId}/attestation': {
+      get: {
+        summary: "Get and check a compilation's signed attestation (X21)",
+        description:
+          "An in-toto Statement v1 (predicate `https://xo.dev/attestations/compilation/v1`) in a DSSE envelope, signed with the instance's Ed25519 key: the compilation's artifact (by its digest) and compiled graph (by its hash) were produced by this compiler build from exactly these sources (each by its SHA-256) under this configuration, with how much was read anew. Returned with `verification` — the signature under the instance's keyring, that it names this compilation, and that the artifact and graph stored now are the ones it attests — and `publicKeyPem`, so it can be checked without XO (DSSE PAE, Ed25519).",
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'compilationId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': {
+            description:
+              '{ envelope: { payloadType, payload, signatures: [{ keyid, sig }] }, verification: { ok, keyId?, checks: [{ check, ok, detail }] }, publicKeyPem? }',
+          },
+          '404': {
+            description:
+              'Unknown compilation, one with no attestation (made before X21, or not signed: the message says why), or workspace not owned by the caller',
+          },
         },
       },
     },

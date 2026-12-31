@@ -50,6 +50,8 @@ import type { PermissionPolicy } from '@xo/permissions';
 import { createAuthorizationPoint, type AuthorizationPoint } from './auth/authorization-point.js';
 import { parseStepUpMaxAgeMinutes } from './auth/step-up.js';
 import { extractionFromEnv, type CompileExtraction } from './compilations/extraction-tiers.js';
+import { compileCacheBytes } from './compilations/compile-cache.js';
+import { approvalKeyring } from './pre-execution/approval-keys.js';
 import { resolveResidency, type ResidencyPolicy } from '@xo/ai-core';
 import { auditAnchorSinkFromEnv, type AuditAnchorSink } from './audit/anchor.js';
 import { AuditAccessController, NonProductionAuditSink, type AuditSink } from '@xo/audit';
@@ -415,6 +417,11 @@ export function buildRouter(deps: ServerDeps = {}): Router {
     // UW-3: local OCR for scans and photos by default; throws on invalid configuration so startup fails visibly.
     // UW-14: a hosted vision tier is refused unless residency allows sending page images.
     extraction: deps.extraction ?? extractionFromEnv(deps.env ?? process.env, undefined, residency),
+    // X21: compilations keep their readings between them (bounded) and are attested with the instance's signing key
+    compile: {
+      cacheBytes: compileCacheBytes(deps.env ?? process.env),
+      signingKeys: () => approvalKeyring(dataRootDir, deps.env ?? process.env),
+    },
     preExecution: {
       connectorAdapters: deps.connectorAdapters ?? new Map(),
       adapterFactories: deps.adapterFactories ?? new Map([['email', emailAdapterFactory]]),

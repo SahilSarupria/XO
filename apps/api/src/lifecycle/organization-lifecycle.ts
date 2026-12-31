@@ -142,7 +142,10 @@ export async function exportOrganization(
     add(`workspaces/${w.workspaceId}/record.json`, Buffer.from(JSON.stringify(w)));
     const wd = join(dataConfig.dataRootDir, w.workspaceId);
     // S4: sealed areas are exported opened (an archive is restored on another instance, under its own keys); data keys are not exported
-    for (const rel of await filesUnder(wd, (r) => r === 'keys' || r.startsWith('keys/'))) {
+    for (const rel of await filesUnder(
+      wd,
+      (r) => r === 'keys' || r.startsWith('keys/') || r === 'compile-cache' || r.startsWith('compile-cache/'),
+    )) {
       let bytes: Buffer = await readFile(join(wd, rel));
       const area = rel.split('/')[0] as SealedArea;
       if (isSealed(bytes) && (SEALED_AREAS as readonly string[]).includes(area)) {

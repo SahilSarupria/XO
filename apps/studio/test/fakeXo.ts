@@ -88,7 +88,20 @@ export class FakeXo {
     createdAt: string;
     errorMessage?: string;
     errorCode?: string;
+    incremental?: unknown;
+    attestation?: unknown;
   }> = [];
+  /** X21: what the next successful compilation reports it read again, and what the attestation check finds. */
+  nextIncremental: unknown = {
+    stages: [
+      { stage: 'knowledge', units: 7, reused: 6, extracted: 1 },
+      { stage: 'capability', units: 7, reused: 6, extracted: 1 },
+      { stage: 'reasoning', units: 7, reused: 6, extracted: 1 },
+    ],
+    cacheEntriesReused: 18,
+    cacheEntriesKept: 3,
+  };
+  attestationTampered = false;
   approvals = new ApprovalSet();
   executions: FakeExecution[] = [];
   /** When true, the deterministic capability publishes an input contract, as the platform now does. */
@@ -878,9 +891,33 @@ export class FakeXo {
         status: failing ? ('failed' as const) : ('succeeded' as const),
         createdAt: new Date().toISOString(),
         ...(failing ?? {}),
+        ...(failing
+          ? {}
+          : {
+              incremental: this.nextIncremental,
+              attestation: { status: 'signed', keyId: 'k'.repeat(32), statementDigest: `sha256:${'cd'.repeat(32)}` },
+            }),
       };
       this.compilations.push(c);
       return reply(failing ? 200 : 201, { ...c, sourceDigestSha256: 'ab'.repeat(32), completedAt: c.createdAt });
+    }
+    if (method === 'GET' && (m = path.match(/^\/workspaces\/[^/]+\/compilations\/([^/]+)\/attestation$/))) {
+      const t = this.attestationTampered;
+      return reply(200, {
+        envelope: { payloadType: 'application/vnd.in-toto+json', payload: 'e30=', signatures: [{ keyid: 'k'.repeat(32), sig: 'c2ln' }] },
+        verification: {
+          ok: !t,
+          keyId: 'k'.repeat(32),
+          checks: [
+            { check: 'signature', ok: true, detail: 'signed' },
+            { check: 'statement', ok: true, detail: 'a statement' },
+            { check: 'compilation', ok: true, detail: 'it names this compilation' },
+            { check: 'artifact', ok: !t, detail: t ? 'the stored artifact is not the one it attests' : 'matches' },
+            { check: 'graph', ok: true, detail: 'matches' },
+          ],
+        },
+        publicKeyPem: '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA\n-----END PUBLIC KEY-----\n',
+      });
     }
     if (method === 'GET' && path.endsWith('/compilations'))
       return reply(200, {

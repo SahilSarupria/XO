@@ -45,6 +45,7 @@ export const SEALED_AREAS = [
   'approvals',
   'waivers',
   'rulings',
+  'compile-cache',
 ] as const;
 export type SealedArea = (typeof SEALED_AREAS)[number];
 

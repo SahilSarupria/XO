@@ -25,6 +25,8 @@ export interface LoadedPdfPage {
   readonly recovery?: { readonly tier: string; readonly confidence: number; readonly costClass?: 'free' | 'local' | 'model' };
   /** Set when this page could not be loaded; the failure is isolated to the page (WS1-02) and the coverage ledger records it as unaccounted. */
   readonly loadFailure?: { readonly code: string; readonly message: string };
+  /** X21: a digest of what this page draws, so text recovered from it is kept by the page, not the whole file. */
+  readonly contentDigest?: string;
   /**
    * The same per-font `/ToUnicode` / base-encoding-plus-`/Differences`
    * resolver `plainText` above was decoded through (see `font-encoding.ts`).
@@ -95,6 +97,7 @@ function toLoadedPage(raw: RawPdfPage, doc: PdfDocument, options: PdfLoadOptions
       requiresOcr: !hasText || (raw.hasFullPageImageXObject && plainText.trim().length < 20),
       isBlank: !hasText && raw.isContentEmpty && !raw.hasImageXObject,
       hasImage: raw.hasImageXObject,
+      ...(raw.contentDigest !== undefined ? { contentDigest: raw.contentDigest } : {}),
       resolveFontEncoding,
     };
   } catch (cause) {

@@ -1,3 +1,4 @@
+import { knowledgeContext, type UnitMemo } from '../pipeline/incremental.js';
 import { getInferenceDenial, type AiCapabilityLayer } from '@xo/ai-core';
 import type { Logger } from '@xo/logger';
 import { AiCapabilityExtractor } from './ai-extractor.js';
@@ -16,6 +17,8 @@ export interface CapabilityExtractionOptions {
   readonly logger?: Logger;
   /** Escape hatch for a caller that wants to supply its own `CapabilityExtractor` entirely (e.g. a test double), bypassing the default hybrid wiring. */
   readonly extractor?: CapabilityExtractor;
+  /** X21: keeps each unit's reading by what it is and the knowledge it may cite, so an unchanged unit is not read again. */
+  readonly memo?: UnitMemo;
 }
 
 /**
@@ -49,7 +52,17 @@ export async function extractCapabilityGraph(
 
   const perUnit: PerUnitCapabilityExtraction[] = [];
   for (const unit of experienceDocument.units) {
-    const result = await extractor.extract(unit, knowledgeGraph);
+    const result =
+      // a supplied extractor (a test double) is always asked: only the default extractor's readings are known to be kept safely
+      options.memo === undefined || options.extractor !== undefined
+        ? await extractor.extract(unit, knowledgeGraph)
+        : await options.memo.run(
+            'capability',
+            unit,
+            { domainHint: options.domainHint },
+            knowledgeContext(unit, knowledgeGraph, options.aiCore !== undefined),
+            () => extractor.extract(unit, knowledgeGraph),
+          );
     const extraction = result.ok ? result.value : { capabilities: [], edges: [] };
     if (!result.ok) {
       options.logger?.warn('Capability extraction failed for a unit; it contributes no capabilities', {

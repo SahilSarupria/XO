@@ -1,3 +1,4 @@
+import { workspaceCompileCache } from '../compilations/compile-services.js';
 import { extname } from 'node:path';
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_CHUNK_BYTES, UploadSessionStore, type UploadSession } from '../sources/upload-sessions.js';
 import { ErrorCode, XoError } from '@xo/errors';
@@ -299,6 +300,10 @@ export function registerSourceRoutes(
     const store = new FsSourceStore(workspaceSourcesStore(workspace, dataConfig));
     const deleted = await store.delete(sourceId);
     if (!deleted.ok) throw deleted.error;
+    // X21: what compilations kept from this source alone goes with it
+    await workspaceCompileCache(workspace, dataConfig)
+      ?.forget(sourceId)
+      .catch(() => undefined);
     await recordAudit(req, workspace, dataConfig, {
       event: 'source.deleted',
       result: 'succeeded',

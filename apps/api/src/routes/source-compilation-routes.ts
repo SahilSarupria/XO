@@ -24,6 +24,7 @@ import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js'
 import { FsSourceStore } from '../sources/fs-source-store.js';
 import { FsCompilationStore } from '../compilations/fs-compilation-store.js';
 import { compileSourceRecord, compileSourcesRecord, sourceSetEntryOf } from '../compilations/compile-source.js';
+import { attestationOf, compileServicesFor } from '../compilations/compile-services.js';
 import { createHash } from 'node:crypto';
 import { parseJsonBody } from '../http/body.js';
 import type { SourceRecord } from '../sources/source.js';
@@ -144,6 +145,7 @@ export async function compileSourceById(
     dataConfig.extraction,
     confirmedRules,
     ruleReading,
+    await compileServicesFor(workspace, dataConfig, [sourceId]),
   );
 
   const finished = await compilationStore.get(created.value.compilationId);
@@ -200,7 +202,15 @@ export async function compileSourcesTogether(
     await new FsRulingStore(workspaceRulingsStore(workspace, dataConfig)).forSourceSet(setId),
     setId,
   );
-  await compileSourcesRecord(compilationStore, created.value.compilationId, items, dataConfig.extraction, confirmedRules);
+  await compileSourcesRecord(
+    compilationStore,
+    created.value.compilationId,
+    items,
+    dataConfig.extraction,
+    confirmedRules,
+    undefined,
+    await compileServicesFor(workspace, dataConfig, ids),
+  );
   const finished = await compilationStore.get(created.value.compilationId);
   if (!finished.ok) throw finished.error;
   await recordAudit(req, workspace, dataConfig, {
@@ -244,6 +254,20 @@ export function registerCompilationRoutes(
     const found = await store.get(compilationId);
     if (!found.ok) throw found.error;
     return json(200, toWireRecord(found.value));
+  }
+
+  /**
+   * X21: the compilation's signed attestation (an in-toto statement in a DSSE envelope), checked against the instance's keyring and
+   * against the artifact and graph stored now, with the public key it verifies under.
+   */
+  async function getAttestation(req: ApiRequest): Promise<ApiResponse> {
+    const workspace = await requireOwnedWorkspace(req, workspaceStore);
+    const compilationId = req.params['compilationId'];
+    if (compilationId === undefined) throw new XoError(ErrorCode.INVALID_ARGUMENT, 'missing compilation id');
+    const store = new FsCompilationStore(workspaceCompilationsStore(workspace, dataConfig));
+    const view = await attestationOf(store, workspace, dataConfig, compilationId);
+    if ('none' in view) throw new NotFoundError(`compilation "${compilationId}" has no attestation: ${view.none}`);
+    return json(200, view);
   }
 
   /**
@@ -668,6 +692,7 @@ export function registerCompilationRoutes(
   router.get('/workspaces/:workspaceId/compilations', guarded(listCompilations));
   router.get('/workspaces/:workspaceId/compilations/:compilationId', guarded(getCompilation));
   router.get('/workspaces/:workspaceId/compilations/:compilationId/artifact', guarded(getArtifact));
+  router.get('/workspaces/:workspaceId/compilations/:compilationId/attestation', guarded(getAttestation));
   router.get('/workspaces/:workspaceId/compilations/:compilationId/source-quality', guarded(getSourceQuality));
   router.post('/workspaces/:workspaceId/compilations/:compilationId/waivers', guarded(createWaiver));
   router.get('/workspaces/:workspaceId/waivers', guarded(listWaivers));

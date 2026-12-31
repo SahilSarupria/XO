@@ -1,3 +1,4 @@
+import type { UnitMemo } from '../pipeline/incremental.js';
 import { getInferenceDenial, type AiCapabilityLayer } from '@xo/ai-core';
 import type { GrammarLexicon } from '@xo/capability-contract';
 import type { Logger } from '@xo/logger';
@@ -22,6 +23,8 @@ export interface ReasoningExtractionOptions {
   readonly extractor?: ReasoningExtractor;
   /** Human-confirmed rule proposals (WS1-09). Nothing else promotes a review item to a rule. */
   readonly confirmedRules?: readonly ConfirmedRule[];
+  /** X21: keeps each unit's reading by what it is, so an unchanged unit is not read again (`../pipeline/incremental.ts`). */
+  readonly memo?: UnitMemo;
 }
 
 /**
@@ -61,7 +64,10 @@ export async function extractReasoningGraph(
   const unclassified: UnclassifiedSentence[] = [];
   const seenUnclassified = new Set<string>();
   for (const unit of experienceDocument.units) {
-    const result = await extractor.extract(unit);
+    const result =
+      options.memo === undefined || options.extractor !== undefined
+        ? await extractor.extract(unit)
+        : await options.memo.run('reasoning', unit, reasoningSalt(options), undefined, () => extractor.extract(unit));
     const extraction = result.ok ? result.value : { nodes: [], edges: [] };
     if (!result.ok) {
       options.logger?.warn('Reasoning extraction failed for a unit; it contributes no nodes', {
@@ -86,4 +92,14 @@ export async function extractReasoningGraph(
   const edges = buildReasoningEdges(perUnit, mergeResult);
 
   return { nodes: mergeResult.nodes, edges, unclassified };
+}
+
+/** What, besides the unit and the compiler build, changes a unit's reasoning reading. */
+function reasoningSalt(options: ReasoningExtractionOptions): unknown {
+  return {
+    domainHint: options.domainHint,
+    focusQuestion: options.focusQuestion,
+    lexicon: options.lexicon,
+    confirmedRules: options.confirmedRules,
+  };
 }

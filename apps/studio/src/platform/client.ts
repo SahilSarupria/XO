@@ -248,6 +248,7 @@ import {
 import {
   parseApiDescription,
   parseCapabilityList,
+  parseAttestationView,
   parseCompilation,
   parseCompilationList,
   parseExecution,
@@ -270,6 +271,7 @@ import {
   type ApiDescription,
   type BenchmarkRun,
   type Capability,
+  type AttestationView,
   type Compilation,
   type Execution,
   type RegistryPackage,
@@ -1387,6 +1389,10 @@ export class XoClient {
   // ---- compilation (analysis)
   compileSource(ws: string, sourceId: string): Promise<Result<Compilation>> {
     return this.call('POST', `/workspaces/${enc(ws)}/sources/${enc(sourceId)}/compile`, (b) => parseCompilation(b));
+  }
+  /** X21: a compilation's signed record, checked by the server against its keyring and what is stored now. */
+  getAttestation(ws: string, compilationId: string): Promise<Result<AttestationView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/compilations/${enc(compilationId)}/attestation`, parseAttestationView);
   }
   listCompilations(ws: string): Promise<Result<Compilation[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/compilations`, parseCompilationList);

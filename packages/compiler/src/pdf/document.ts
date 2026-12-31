@@ -1,6 +1,7 @@
 import { PdfError, ErrorCode } from '@xo/errors';
 import { decodeStream } from './filters.js';
 import { Lexer } from './lexer.js';
+import { PageDigester } from './page-digest.js';
 import { ObjectParser } from './object-parser.js';
 import { decodePdfTextString } from './text-decoder.js';
 import { isArray, isDictionary, isName, isPdfString, isReference, isStream, type PdfDictionary, type PdfValue } from './types.js';
@@ -47,6 +48,8 @@ export interface RawPdfPage {
   readonly hasImageXObject: boolean;
   /** True when the page's content streams decode to nothing but whitespace (or the page has no `/Contents`). Together with `hasImageXObject: false` this is the only condition under which a page may be recorded as `excluded: blank_page`. */
   readonly isContentEmpty: boolean;
+  /** X21: a digest of what the page draws (`page-digest.ts`); absent when it could not be made within its bounds. */
+  readonly contentDigest?: string;
   /**
    * Set when this one page could not be built (an unsupported stream filter, a malformed
    * content stream, an unresolvable page-tree node). The failure is isolated to the page:
@@ -367,6 +370,8 @@ export class PdfDocument {
     return objectNumber;
   }
 
+  private readonly pageDigester = new PageDigester((objectNumber) => this.getObject(objectNumber));
+
   private buildPage(
     pageNumber: number,
     objectNumber: number,
@@ -388,6 +393,13 @@ export class PdfDocument {
       }
     }
     const contentBytes = concatWithNewlines(streams);
+    const contentDigest = this.pageDigester.page({
+      contentBytes,
+      resources,
+      annotations: node.entries.get('Annots'),
+      mediaBox,
+      rotate,
+    });
 
     return {
       pageNumber,
@@ -399,6 +411,7 @@ export class PdfDocument {
       resources,
       hasImageXObject: hasAnyImage(this, resources),
       isContentEmpty: isWhitespaceOnly(contentBytes),
+      ...(contentDigest !== undefined ? { contentDigest } : {}),
     };
   }
 }

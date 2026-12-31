@@ -18,6 +18,7 @@ import type { BenchmarkRun, Capability, Compilation, RegistryPackage, Source } f
 import { documentLabel } from '../domain/xo';
 import { Badge, Button, EmptyState, formatBytes, formatWhen, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
+import { AnalysisRecord } from './AnalysisRecord';
 import '../styles/xo.css';
 
 type Tab = 'overview' | 'knowledge' | 'rules' | 'benchmarks' | 'versions';
@@ -241,6 +242,7 @@ function AnalysisInspector(props: {
           <p className="muted small">Each rule keeps the pages it came from. They are listed under Rules.</p>
         </section>
       ) : null}
+      {tab === 'knowledge' ? <AnalysisRecord workspaceId={props.workspaceId} compilation={c} /> : null}
       {tab === 'rules' ? (
         <section className="xoi-card">
           <div className="row between">

@@ -1,6 +1,7 @@
 import type { CapabilityInputSchema, Result } from '@xo/types';
 import type { NotFoundError, XoError } from '@xo/errors';
 import type { CompilationArtifact } from '@xo/pre-execution';
+import type { DsseEnvelope } from './attestation.js';
 
 /**
  * `running` exists in this union for forward-compatibility only — see
@@ -40,6 +41,23 @@ export interface CompilationRecord {
    * of the set (the sources' digests in order), so an approval binds to exactly these sources as they are.
    */
   readonly sourceIds?: readonly string[];
+  /** X21 — how much of it was read anew, and how much was taken from earlier compilations of the same units and pages. */
+  readonly incremental?: CompilationIncremental;
+  /** X21 — its signed attestation (the envelope itself: `GET …/compilations/:id/attestation`), or why it has none. */
+  readonly attestation?:
+    | { readonly status: 'signed'; readonly keyId: string; readonly statementDigest: string }
+    | { readonly status: 'not_signed'; readonly why: string };
+}
+
+/** X21 — what an incremental compilation took from earlier compilations. */
+export interface CompilationIncremental {
+  /** Per stage: units read, of them taken from earlier compilations, of them read anew. */
+  readonly stages: readonly { readonly stage: string; readonly units: number; readonly reused: number; readonly extracted: number }[];
+  /** Entries (unit readings and recovered pages) taken from the cache, and newly kept in it. */
+  readonly cacheEntriesReused: number;
+  readonly cacheEntriesKept: number;
+  /** Set when nothing could be kept, and why. */
+  readonly notKept?: string;
 }
 
 /**
@@ -146,6 +164,10 @@ export interface CompilationSuccessInput {
    * `result.json` only.
    */
   readonly graph: unknown;
+  /** X21 — see `CompilationRecord.incremental`. */
+  readonly incremental?: CompilationIncremental;
+  /** X21 — the signed attestation, or why there is none. */
+  readonly attestation?: { readonly envelope: DsseEnvelope; readonly keyId: string } | { readonly notSigned: string };
 }
 
 export interface CompilationFailureInput {
@@ -172,6 +194,8 @@ export interface CompilationStore {
   getCompiledGraph(compilationId: string): Promise<Result<unknown, NotFoundError>>;
   /** PX-1 — the complete compilation artifact; absent for compilations made before PX-1. */
   getArtifact(compilationId: string): Promise<Result<CompilationArtifact, NotFoundError>>;
+  /** X21 — the compilation's signed attestation (a DSSE envelope); absent for compilations made before X21 or not signed. */
+  getAttestation(compilationId: string): Promise<Result<DsseEnvelope, NotFoundError>>;
 }
 
 const COMPILATION_ID_PATTERN = /^cmp_[0-9a-f]{32}$/;

@@ -19,6 +19,7 @@ import {
   type PageTier,
   type ExtractionBudget,
   type RecoveryCache,
+  type UnitExtractionCache,
   type ReviewLedger,
 } from '@xo/compiler';
 import { digestOf, type Digest } from './canonical.js';
@@ -58,6 +59,8 @@ export interface CompileRuntime {
   readonly pageTiers?: readonly PageTier[];
   readonly extractionBudget?: ExtractionBudget;
   readonly recoveryCache?: RecoveryCache;
+  /** X21: per-unit readings kept between compilations, so a changed document is read again only where it changed. */
+  readonly incremental?: { readonly cache: UnitExtractionCache; readonly modelIdentity?: string };
   /** K14: false when this instance does not decode HEIC photos (`XO_HEIC=off`); they then stay unread, with the reason. */
   readonly readHeic?: boolean;
   /** Fixed clock for reproducible node timestamps (they are not part of any content hash). */
@@ -97,6 +100,7 @@ export function toCompileSourcesOptions(config: CompileConfiguration, runtime: C
     ...(ocrOn ? { pageTiers: runtime.pageTiers! } : {}),
     ...(ocrOn && runtime.extractionBudget !== undefined ? { extractionBudget: runtime.extractionBudget } : {}),
     ...(runtime.recoveryCache !== undefined ? { recoveryCache: runtime.recoveryCache } : {}),
+    ...(runtime.incremental !== undefined ? { incremental: runtime.incremental } : {}),
     ...(runtime.readHeic === false ? { readHeic: false } : {}),
     ...(runtime.now !== undefined ? { now: runtime.now } : {}),
   };

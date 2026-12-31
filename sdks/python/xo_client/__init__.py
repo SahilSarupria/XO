@@ -793,6 +793,10 @@ class XoClient:
         """GET /workspaces/{workspaceId}/compilations/{compilationId}/artifact — Get the complete compilation artifact (PX-1)"""
         return self.request("GET", "/workspaces/%s/compilations/%s/artifact" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(compilation_id, safe="")), query)
 
+    def list_workspaces_compilations_attestation(self, workspace_id: str, compilation_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/compilations/{compilationId}/attestation — Get and check a compilation's signed attestation (X21)"""
+        return self.request("GET", "/workspaces/%s/compilations/%s/attestation" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(compilation_id, safe="")), query)
+
     def list_workspaces_compilations_capabilities(self, workspace_id: str, compilation_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/compilations/{compilationId}/capabilities — Get the capabilities discovered/resolved by a succeeded compilation"""
         return self.request("GET", "/workspaces/%s/compilations/%s/capabilities" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(compilation_id, safe="")), query)

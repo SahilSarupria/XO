@@ -100,6 +100,13 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         ],
       },
       {
+        heading: 'When a document changes',
+        paragraphs: [
+          'When you add a new version of a document, XO reads again only the parts that changed and takes the rest from its earlier reading, so a long document with one corrected page is ready in moments. What it makes is exactly what it would make reading everything again. The XO’s Knowledge tab says how much it read again.',
+          'Every analysis comes with a signed record: which document XO read (by its fingerprint), which version of XO read it, and what it found. “Check the signed record” confirms the signature is this server’s and that nothing stored has changed since; anyone can also check the downloaded record with the server’s public key, without XO.',
+        ],
+      },
+      {
         heading: 'What XO will not do',
         points: [
           'Guess between two equally likely answers (for example, which of two invoices a payment is for). It asks.',

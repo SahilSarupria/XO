@@ -93,3 +93,8 @@ This ADR records the seventeen design decisions the specification (§12) require
 - The work is delivered as stacked pull requests `px-1` … `px-8`, in the specification's dependency order (`docs/pre-execution/PRE_EXECUTION_IMPLEMENTATION_PLAN.md`).
 - The frozen roadmaps (`specs/`, `docs/ROADMAP.md`) are not edited.
 - Runtime execution semantics are not changed. The only runtime-boundary change is that the API start route verifies the certificate and rechecks permission.
+
+## Addendum — X21: incremental compilation and attestations
+
+- `compileSourceSet` accepts `runtime.incremental` (a per-unit reading cache) and `runtime.recoveryCache`. Neither is part of the configuration or the artifact digest: an incremental compilation produces the same artifact, to the digest, as one from scratch, and a test compares the two. What was reused is recorded on the compilation record (`incremental`), not in the artifact.
+- Every API compilation carries an in-toto statement in a DSSE envelope, signed with the instance's governed key, naming the artifact digest, the hash of the graph executions run against, every source digest, the configuration digest and the compiler build. `GET …/compilations/:id/attestation` verifies it against the instance's keyring and the stored artifact and graph. See `docs/KNOWN_LIMITATIONS.md` [X21].

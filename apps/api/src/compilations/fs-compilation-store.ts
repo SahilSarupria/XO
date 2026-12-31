@@ -13,6 +13,7 @@ import {
   type CompilationSuccessInput,
   type CreateCompilationInput,
 } from './compilation.js';
+import { statementDigest, type DsseEnvelope } from './attestation.js';
 
 function metadataKey(compilationId: string): string {
   return `${compilationId}/metadata.json`;
@@ -24,6 +25,10 @@ function resultKey(compilationId: string): string {
 
 function artifactKey(compilationId: string): string {
   return `${compilationId}/artifact.json`;
+}
+
+function attestationKey(compilationId: string): string {
+  return `${compilationId}/attestation.json`;
 }
 
 function mintCompilationId(): string {
@@ -93,6 +98,12 @@ export class FsCompilationStore implements CompilationStore {
       });
       if (!putArtifact.ok) return err(putArtifact.error);
     }
+    if (input.attestation !== undefined && 'envelope' in input.attestation) {
+      const putAttestation = await this.store.put(attestationKey(compilationId), JSON.stringify(input.attestation.envelope), {
+        contentType: 'application/vnd.dsse.envelope.v1+json',
+      });
+      if (!putAttestation.ok) return err(putAttestation.error);
+    }
 
     const record: CompilationRecord = {
       ...found.value,
@@ -101,6 +112,19 @@ export class FsCompilationStore implements CompilationStore {
       resultStorageKey: resultKey(compilationId),
       ...(input.sourceReport !== undefined ? { sourceReport: input.sourceReport } : {}),
       ...(input.artifact !== undefined ? { sourceSetId: input.artifact.sourceSet.sourceSetId, artifactDigest: input.artifact.digest } : {}),
+      ...(input.incremental !== undefined ? { incremental: input.incremental } : {}),
+      ...(input.attestation !== undefined
+        ? {
+            attestation:
+              'envelope' in input.attestation
+                ? {
+                    status: 'signed' as const,
+                    keyId: input.attestation.keyId,
+                    statementDigest: statementDigest(input.attestation.envelope),
+                  }
+                : { status: 'not_signed' as const, why: input.attestation.notSigned },
+          }
+        : {}),
     };
     const putMetadata = await this.store.put(metadataKey(compilationId), JSON.stringify(record), { contentType: 'application/json' });
     if (!putMetadata.ok) return err(putMetadata.error);
@@ -163,6 +187,21 @@ export class FsCompilationStore implements CompilationStore {
       return ok(stored.capabilities);
     } catch {
       return err(new NotFoundError(`compilation "${compilationId}" result (stored result is corrupt)`));
+    }
+  }
+
+  async getAttestation(compilationId: string): Promise<Result<DsseEnvelope, NotFoundError>> {
+    const found = await this.get(compilationId);
+    if (!found.ok) return err(found.error);
+    if (found.value.attestation?.status !== 'signed') return err(new NotFoundError(`compilation "${compilationId}" has no attestation`));
+    const raw = await this.store.get(attestationKey(compilationId));
+    if (!raw.ok) return err(new NotFoundError(`compilation "${compilationId}" attestation`));
+    try {
+      const envelope = JSON.parse(new TextDecoder().decode(raw.value)) as DsseEnvelope;
+      if (typeof envelope.payload !== 'string' || !Array.isArray(envelope.signatures)) throw new Error('not an envelope');
+      return ok(envelope);
+    } catch {
+      return err(new NotFoundError(`compilation "${compilationId}" attestation (stored attestation is corrupt)`));
     }
   }
 

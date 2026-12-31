@@ -4,6 +4,7 @@ import type { CredentialsConfig } from '../credentials/credentials.js';
 import { PackageValidator, type PackageTrustPolicy } from '@xo/package-sdk';
 import type { AuditAnchorSink } from '../audit/anchor.js';
 import type { CompileExtraction } from '../compilations/extraction-tiers.js';
+import type { ApprovalSigningKey } from '../pre-execution/approval-keys.js';
 import { join } from 'node:path';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { LocalFsBlobStore } from '@xo/storage';
@@ -45,6 +46,14 @@ export interface WorkspaceDataConfig {
   readonly auditAnchor?: AuditAnchorSink;
   /** UW-3 — how compiles read pages and photos with no text layer (`compilations/extraction-tiers.ts`). Absent = no recovery. */
   readonly extraction?: CompileExtraction;
+  /**
+   * X21: what compilations keep between them (`compilations/compile-cache.ts`; `XO_COMPILE_CACHE_MB`, 0 = off) and the instance's
+   * signing keys, which attest every compilation (`compilations/attestation.ts`). Absent: no cache, and compilations are not attested.
+   */
+  readonly compile?: {
+    readonly cacheBytes: number;
+    readonly signingKeys?: () => Promise<{ readonly active: ApprovalSigningKey; readonly publicKeys: ReadonlyMap<string, string> }>;
+  };
   /**
    * ADR 0030 — the pre-execution host: adapters that carry out connector bindings (act steps of generated workflows), and
    * whether every workflow start needs a readiness certificate (`XO_READINESS_CERTIFICATE`; `required` in production).
@@ -231,6 +240,12 @@ export function workspaceSourcesStore(record: WorkspaceRecord, config: Workspace
 export function workspaceUploadsStore(record: WorkspaceRecord, config: WorkspaceDataConfig): LocalFsBlobStore {
   if (config.encryption === 'on') return sealedStore(record, config, 'uploads');
   return new LocalFsBlobStore(join(config.dataRootDir, record.workspaceId, 'uploads'));
+}
+
+/** X21 — what compilations keep between them, `<dataRootDir>/<workspaceId>/compile-cache` (sealed like the sources). */
+export function workspaceCompileCacheStore(record: WorkspaceRecord, config: WorkspaceDataConfig): LocalFsBlobStore {
+  if (config.encryption === 'on') return sealedStore(record, config, 'compile-cache');
+  return new LocalFsBlobStore(join(config.dataRootDir, record.workspaceId, 'compile-cache'));
 }
 
 export function workspaceCompilationsStore(record: WorkspaceRecord, config: WorkspaceDataConfig): LocalFsBlobStore {

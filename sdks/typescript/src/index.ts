@@ -981,6 +981,11 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/compilations/${encodeURIComponent(compilationId)}/artifact`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/compilations/{compilationId}/attestation — Get and check a compilation's signed attestation (X21) */
+  listWorkspacesCompilationsAttestation<T = unknown>(workspaceId: string, compilationId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/compilations/${encodeURIComponent(compilationId)}/attestation`, query);
+  }
+
   /** GET /workspaces/{workspaceId}/compilations/{compilationId}/capabilities — Get the capabilities discovered/resolved by a succeeded compilation */
   listWorkspacesCompilationsCapabilities<T = unknown>(workspaceId: string, compilationId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/compilations/${encodeURIComponent(compilationId)}/capabilities`, query);

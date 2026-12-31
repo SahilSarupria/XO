@@ -112,7 +112,10 @@ async function* itemsOf(
   for (const w of workspaces) {
     yield { path: `workspaces/${w.workspaceId}/record.json`, bytes: Buffer.from(JSON.stringify(w)) };
     const wd = join(dataConfig.dataRootDir, w.workspaceId);
-    for (const rel of await filesUnder(wd, (r) => r === 'keys' || r.startsWith('keys/'))) {
+    for (const rel of await filesUnder(
+      wd,
+      (r) => r === 'keys' || r.startsWith('keys/') || r === 'compile-cache' || r.startsWith('compile-cache/'),
+    )) {
       const area = rel.split('/')[0] as SealedArea;
       const path = `workspaces/${w.workspaceId}/data/${rel}`;
       if ((SEALED_AREAS as readonly string[]).includes(area)) {

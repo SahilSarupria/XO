@@ -1,3 +1,4 @@
+import type { UnitMemo } from '../pipeline/incremental.js';
 import type { AiCapabilityLayer } from '@xo/ai-core';
 import type { Logger } from '@xo/logger';
 import { AiKnowledgeExtractor } from './ai-extractor.js';
@@ -18,6 +19,8 @@ export interface KnowledgeExtractionOptions {
   readonly logger?: Logger;
   /** Escape hatch for a caller that wants to supply its own `KnowledgeExtractor` entirely (e.g. a test double), bypassing the default hybrid wiring. */
   readonly extractor?: KnowledgeExtractor;
+  /** X21: keeps each unit's reading by what it is, so an unchanged unit is not read again (`../pipeline/incremental.ts`). */
+  readonly memo?: UnitMemo;
 }
 
 /**
@@ -54,7 +57,10 @@ export async function extractKnowledgeGraph(
 
   const perUnit: PerUnitExtraction[] = [];
   for (const unit of experienceDocument.units) {
-    const result = await extractor.extract(unit);
+    const result =
+      options.memo === undefined || options.extractor !== undefined
+        ? await extractor.extract(unit)
+        : await options.memo.run('knowledge', unit, knowledgeSalt(options), undefined, () => extractor.extract(unit));
     const extraction = result.ok ? result.value : { nodes: [], edges: [] };
     if (!result.ok) {
       options.logger?.warn('Knowledge extraction failed for a unit; it contributes no nodes', {
@@ -72,4 +78,12 @@ export async function extractKnowledgeGraph(
   const edges = buildKnowledgeEdges(experienceDocument, perUnit, mergeResult);
 
   return { nodes: mergeResult.nodes, edges };
+}
+
+/** What, besides the unit and the compiler build, changes a unit's knowledge reading. */
+function knowledgeSalt(options: KnowledgeExtractionOptions): unknown {
+  return {
+    domainHint: options.domainHint,
+    escalation: options.escalation,
+  };
 }

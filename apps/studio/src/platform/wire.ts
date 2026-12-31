@@ -150,6 +150,89 @@ export interface Compilation {
   readonly completedAt?: string;
   readonly errorCode?: string;
   readonly errorMessage?: string;
+  /** X21: how much was read anew, and how much taken from earlier analyses of the same parts. */
+  readonly incremental?: CompilationIncremental;
+  /** X21: its signed record, or why it has none. */
+  readonly attestation?:
+    | { readonly status: 'signed'; readonly keyId: string; readonly statementDigest: string }
+    | { readonly status: 'not_signed'; readonly why: string };
+}
+export interface CompilationIncremental {
+  readonly stages: readonly { readonly stage: string; readonly units: number; readonly reused: number; readonly extracted: number }[];
+  readonly cacheEntriesReused: number;
+  readonly cacheEntriesKept: number;
+  readonly notKept?: string;
+}
+function parseIncremental(v: unknown, path: string): CompilationIncremental {
+  const o = obj(v, path);
+  const notKept = optStr(o['notKept'], `${path}.notKept`);
+  return {
+    stages: arr(o['stages'], `${path}.stages`).map((x, i) => {
+      const s = obj(x, `${path}.stages[${i}]`);
+      return {
+        stage: str(s['stage'], `${path}.stages[${i}].stage`),
+        units: num(s['units'], `${path}.stages[${i}].units`),
+        reused: num(s['reused'], `${path}.stages[${i}].reused`),
+        extracted: num(s['extracted'], `${path}.stages[${i}].extracted`),
+      };
+    }),
+    cacheEntriesReused: num(o['cacheEntriesReused'], `${path}.cacheEntriesReused`),
+    cacheEntriesKept: num(o['cacheEntriesKept'], `${path}.cacheEntriesKept`),
+    ...(notKept !== undefined ? { notKept } : {}),
+  };
+}
+function parseAttestationSummary(v: unknown, path: string): NonNullable<Compilation['attestation']> {
+  const o = obj(v, path);
+  const status = str(o['status'], `${path}.status`);
+  if (status === 'signed')
+    return { status, keyId: str(o['keyId'], `${path}.keyId`), statementDigest: str(o['statementDigest'], `${path}.statementDigest`) };
+  if (status === 'not_signed') return { status, why: str(o['why'], `${path}.why`) };
+  throw new WireParseError(`${path}.status`, 'signed|not_signed');
+}
+
+/** X21: a compilation's signed record, and the server's check of it. */
+export interface AttestationView {
+  readonly envelope: {
+    readonly payloadType: string;
+    readonly payload: string;
+    readonly signatures: readonly { readonly keyid: string; readonly sig: string }[];
+  };
+  readonly verification: {
+    readonly ok: boolean;
+    readonly keyId?: string;
+    readonly checks: readonly { readonly check: string; readonly ok: boolean; readonly detail: string }[];
+  };
+  readonly publicKeyPem?: string;
+}
+export function parseAttestationView(v: unknown): AttestationView {
+  const o = obj(v, 'body');
+  const e = obj(o['envelope'], 'envelope');
+  const ver = obj(o['verification'], 'verification');
+  const keyId = optStr(ver['keyId'], 'verification.keyId');
+  const publicKeyPem = optStr(o['publicKeyPem'], 'publicKeyPem');
+  return {
+    envelope: {
+      payloadType: str(e['payloadType'], 'envelope.payloadType'),
+      payload: str(e['payload'], 'envelope.payload'),
+      signatures: arr(e['signatures'], 'envelope.signatures').map((x, i) => {
+        const s = obj(x, `envelope.signatures[${i}]`);
+        return { keyid: str(s['keyid'], `envelope.signatures[${i}].keyid`), sig: str(s['sig'], `envelope.signatures[${i}].sig`) };
+      }),
+    },
+    verification: {
+      ok: bool(ver['ok'], 'verification.ok'),
+      ...(keyId !== undefined ? { keyId } : {}),
+      checks: arr(ver['checks'], 'verification.checks').map((x, i) => {
+        const c = obj(x, `verification.checks[${i}]`);
+        return {
+          check: str(c['check'], `verification.checks[${i}].check`),
+          ok: bool(c['ok'], `verification.checks[${i}].ok`),
+          detail: str(c['detail'], `verification.checks[${i}].detail`),
+        };
+      }),
+    },
+    ...(publicKeyPem !== undefined ? { publicKeyPem } : {}),
+  };
 }
 export function parseCompilation(v: unknown, path = 'compilation'): Compilation {
   const o = obj(v, path);
@@ -169,6 +252,8 @@ export function parseCompilation(v: unknown, path = 'compilation'): Compilation 
     ...(completedAt !== undefined ? { completedAt } : {}),
     ...(errorCode !== undefined ? { errorCode } : {}),
     ...(errorMessage !== undefined ? { errorMessage } : {}),
+    ...(o['incremental'] !== undefined ? { incremental: parseIncremental(o['incremental'], `${path}.incremental`) } : {}),
+    ...(o['attestation'] !== undefined ? { attestation: parseAttestationSummary(o['attestation'], `${path}.attestation`) } : {}),
   };
 }
 export function parseCompilationList(v: unknown): Compilation[] {

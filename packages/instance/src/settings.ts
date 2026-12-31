@@ -359,7 +359,7 @@ export const SETTINGS: readonly SettingSpec[] = [
     kind: STR,
     secret: true,
     description:
-      'The Ed25519 private key (PKCS#8 DER, base64, one line) the platform signs approval decisions with on behalf of the reviewer. Required in production; in development a key is generated once and kept in the data directory. Rotate by setting a new key and restarting: every earlier public key stays in the keyring (<data>/approval-keys/), so earlier decisions keep verifying.',
+      'The Ed25519 private key (PKCS#8 DER, base64, one line) the platform signs approval decisions with on behalf of the reviewer, and its deletion certificates and compilation attestations (X21) with. Required in production; in development a key is generated once and kept in the data directory. Rotate by setting a new key and restarting: every earlier public key stays in the keyring (<data>/approval-keys/), so earlier decisions keep verifying.',
   },
   {
     name: 'XO_CREDENTIALS_KEY',
@@ -1141,6 +1141,14 @@ export const SETTINGS: readonly SettingSpec[] = [
     description: 'Read scanned pages and photos on this machine.',
   },
   { name: 'XO_OCR_WORKERS', group: 'reading', kind: int(1, 16), defaultText: '2', description: 'OCR worker threads.' },
+  {
+    name: 'XO_COMPILE_CACHE_MB',
+    group: 'reading',
+    kind: int(0, 1048576),
+    defaultText: '512',
+    description:
+      "X21: the most each workspace keeps between compilations, in megabytes: each unit's readings and the text recovered from each scanned page, so a new version of a document is read again only where it changed. Kept in the workspace (sealed with its sources when encryption at rest is on); the entries used longest ago go first; deleting a source removes what only it used. 0 turns it off (every compilation reads everything).",
+  },
   {
     name: 'XO_HEIC',
     group: 'reading',

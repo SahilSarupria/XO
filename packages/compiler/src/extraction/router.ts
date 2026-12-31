@@ -43,8 +43,13 @@ const DEFAULT_MIN_CONFIDENCE = 0.6;
 const DEFAULT_CONCURRENCY = 4;
 const DEFAULT_TIMEOUT_MS = 60_000;
 
-function cacheKey(documentHash: string, page: LoadedPdfPage, tier: PageTier): string {
-  return createHash('sha256').update(`${documentHash}\u0000${page.pageNumber}\u0000${tier.name}\u0000${tier.version}`).digest('hex');
+/**
+ * X21: a page with a content digest (`../pdf/page-digest.ts`) is kept by what it draws, so another version of the document that
+ * leaves the page unchanged reuses its reading; an image, or a page without one, is kept by the whole file and its page number.
+ */
+function cacheKey(documentHash: string, page: LoadedPdfPage, tier: PageTier, isImage: boolean): string {
+  const by = page.contentDigest !== undefined && !isImage ? `page\u0000${page.contentDigest}` : `${documentHash}\u0000${page.pageNumber}`;
+  return createHash('sha256').update(`${by}\u0000${tier.name}\u0000${tier.version}`).digest('hex');
 }
 
 function recoveredPage(page: LoadedPdfPage, tier: string, costClass: TierCostClass, recovery: PageRecovery): LoadedPdfPage {
@@ -143,7 +148,7 @@ export async function recoverUnreadPages(
     for (const tier of ordered) {
       if (document.sourceImage !== undefined && tier.acceptsImages !== true) continue;
       if (!tier.handles(page)) continue;
-      const key = cacheKey(documentHash, page, tier);
+      const key = cacheKey(documentHash, page, tier, document.sourceImage !== undefined);
       const t0 = Date.now();
       if (budget.signal?.aborted === true) {
         record({ tierObj: tier, page: page.pageNumber, tier: tier.name, outcome: 'cancelled', ms: 0, tokens: 0, costUsd: 0 });

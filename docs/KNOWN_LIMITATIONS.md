@@ -638,6 +638,31 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   connection syncs on its interval, and the connection says why. Tested against fakes that answer as Google and Graph document;
   not yet against Google or Microsoft themselves, which need a public address this workspace does not have.
 
+## Incremental compilation and attestations (X21)
+
+- [X21] **What is kept.** Each unit's readings (knowledge, steps, rules) are kept by what the unit says and where it sits (its
+  section path and pages), relative to its own id and its document's, with the compiler build's fingerprint; and the text recovered
+  from a scanned page is kept by what the page draws (its content, everything its resources reach, its annotations, size and
+  rotation). Merging, the graph, every pass, policy, validation and the review queue run again over the whole document every time,
+  as EXPERIENCE_COMPILER §8.2 asks, so the result is exactly what a compilation from scratch makes (the tests compare the two, and
+  the artifact digest is the same). A page whose drawing reaches more than 20,000 objects, an image file, or a page XO could not
+  digest is kept by the whole file as before. A PDF form's document-wide appearance settings are not part of a page's digest.
+- [X21] **What is not.** A compilation that uses a model (`aiCore`) keeps nothing unless the caller names the model
+  (`incremental.modelIdentity`); the API compiles without a model, and the CLI (`xo compile`) does not use the cache. A change to a
+  section re-reads every unit of that section whose text changed and any unit split by an inserted paragraph; an inserted page
+  re-reads the units of the pages after it (their page numbers move).
+- [X21] **The cache.** It lives in each workspace (`compile-cache`, sealed like the sources), bounded by `XO_COMPILE_CACHE_MB`
+  (default 512; 0 = off), the entries used longest ago going first. Deleting a source removes what only it used; an entry the index
+  does not know (another instance's write lost to a concurrent index update) is removed by the next sweep, at most every 10
+  minutes. It is not part of an organisation's export.
+- [X21] **Attestations.** Every compilation from X21 on carries an in-toto statement in a DSSE envelope, signed with the
+  instance's Ed25519 key (`XO_APPROVAL_SIGNING_KEY`, also used for approval decisions and deletion certificates; DSSE's encoding
+  names the payload type, so the signatures cannot be confused). It names the artifact (by digest), the graph executions run
+  against (by hash), each source (by SHA-256), the configuration digest, the compiler build and how much was read anew.
+  `GET …/compilations/:id/attestation` checks it against the instance's keyring and against what is stored now; earlier
+  compilations have none. It attests what this instance did; it does not prove the compiler's code is the published one (the build
+  fingerprint names the code, and a published list of fingerprints is not kept yet).
+
 ## Inbound webhooks (C5)
 
 - [G9] `POST /hooks/:hookId` verifies Stripe, Slack, GitHub, Shopify, Razorpay, Svix and XO's own signatures over the exact bytes, refuses a delivery older than 5 minutes where the scheme carries a time, and accepts each event id once for 7 days (`apps/api/test/inbound-hooks.test.ts`). Each scheme is tested against signatures computed as the provider documents them, not against the providers themselves. A delivery starts a workflow XO built from a goal; it does not yet pass the delivery's fields into the run as inputs.
